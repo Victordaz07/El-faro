@@ -1289,7 +1289,7 @@ function buildMissions() {
   const all = save.daily.list.every(x => x.claimed);
   const done = save.daily.list.filter(x => x.claimed).length;
   const row = document.createElement('div'); row.className = 'card dchest' + (all && !save.daily.bonus ? ' ready' : '') + (save.daily.bonus ? ' open' : '');
-  const ico = UI_ART['cofre-dia'] ? `<img src="${UI_ART['cofre-dia']}" alt="">` : '🎁';
+  const ico = UI_ART['cofre-dia'] ? `<img src="${UI_ART['cofre-dia']}" alt="">` : `<svg viewBox="0 0 64 64" width="62" height="62"><defs><linearGradient id="cw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a5a34"/><stop offset="1" stop-color="#4a2c18"/></linearGradient></defs><rect x="8" y="30" width="48" height="26" rx="4" fill="url(#cw)" stroke="#2a170b" stroke-width="2"/><path d="M8 32V24Q8 10 32 10T56 24V32Z" fill="#9a6538" stroke="#2a170b" stroke-width="2"/><rect x="8" y="28" width="48" height="5" fill="#3a3d44"/><rect x="14" y="10" width="6" height="46" fill="#3a3d44" opacity=".85"/><rect x="44" y="10" width="6" height="46" fill="#3a3d44" opacity=".85"/><rect x="27" y="27" width="10" height="12" rx="2" fill="#ffb35c" stroke="#2a170b" stroke-width="2"/><circle cx="32" cy="33" r="2" fill="#2a170b"/></svg>`;
   row.innerHTML = `<em>${ico}</em><div style="flex:1"><b>${t('Cofre del día')}</b><span>${t('Completa las 3 misiones')}</span>` +
     `<div class="dpips">${[0, 1, 2].map(i => `<i class="${i < done ? 'f' : ''}"></i>`).join('')}<small>${done}/3</small></div></div>`;
   const b = document.createElement('button'); b.className = 'g';
