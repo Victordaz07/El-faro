@@ -76,4 +76,4 @@ _Última actualización: 28 nov 2026 (tarde, Bestiario y logo)._
 
 ## Armas que se transforman (nov 2026)
 - Menú de ramas del nivel 4 rehecho como árbol gráfico. Formas evolucionadas **ya integradas**: los 8 modelos `assets/models/arma-<arma>-<1|2>.glb` de Victor, horneados con bake-costa.py a `assets/art/costa/arma-<arma>-<rama>*.webp` (prompts en `docs/armas-evolucion-3d.md`). Aura de color por rama en la muralla; el emblema provisional solo sale si falta un modelo. Ideas: una forma más al nivel 6 (máximo).
-- Esperamos de Victor: 14 íconos pintados de las armas de la Costa (`docs/armas-iconos-arte.md`) → `assets/art/armas/wi-*.webp`; el código ya los carga solo.
+- Íconos pintados de las armas de la Costa (14) ya integrados en `assets/art/armas/` (tarjetas de huecos y árbol de ramas).
