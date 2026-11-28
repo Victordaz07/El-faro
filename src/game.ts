@@ -83,7 +83,7 @@ export type GEvent = 'shot' | 'elem' | 'crit' | 'kill' | 'hurt' | 'wave' | 'boss
   | 'zap' | 'charge' | 'bite' | 'combo' | 'reveal' | 'win' | 'delivery' | 'sunk' | 'pickup' | 'cannon' | 'tap' | 'tapmiss' | 'heal' | 'crack' | 'fire' | 'poison' | 'newtype' | 'early' | 'volley' | 'blind' | 'fleet';
 
 interface Proto { hp: number; spd: number; r: number; dmg: number; rew: number; stop: number; atk: number; armor: number; }
-const P: Record<EType, Proto> = {
+export const P: Record<EType, Proto> = {
   crab: { hp: 20, spd: 26, r: 10, dmg: 5, rew: 2, stop: 36, atk: 0.9, armor: 0 },
   jelly: { hp: 12, spd: 46, r: 9, dmg: 3.5, rew: 2, stop: 34, atk: 0.8, armor: 0 },
   mini: { hp: 4, spd: 64, r: 5, dmg: 1.5, rew: 1, stop: 32, atk: 0.7, armor: 0 },

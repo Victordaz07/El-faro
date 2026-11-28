@@ -232,6 +232,7 @@ const EN: Record<string, string> = {
   '❄ ESCARCHA': '❄ FROST', OLEADA: 'WAVE', 'OLEADA 1': 'WAVE 1', 'Faro 100 / 100': 'Lighthouse 100 / 100', 'Récord: 0': 'Best: 0', OBJETIVO: 'TARGET', DESTELLO: 'FLASH',
   MERCADO: 'MARKET', AJUSTES: 'SETTINGS', ENGLISH: 'ENGLISH', 'ESPAÑOL': 'ESPAÑOL', Ajustes: 'Settings', IDIOMA: 'LANGUAGE', ESTRELLAS: 'STARS', 'Cambia coral por elementos y provisiones, o vende lo que te sobra.': 'Trade coral for elements and supplies, or sell what you don\'t need.',
   JUGAR: 'PLAY', 'DESAFÍO DIARIO': 'DAILY CHALLENGE', MAPA: 'MAP', INVESTIGAR: 'RESEARCH', MISIONES: 'MISSIONS',
+  BESTIARIO: 'BESTIARY', DESCUBIERTAS: 'DISCOVERED', CERRAR: 'CLOSE',
   LOGROS: 'ACHIEVEMENTS', RANKING: 'LEADERBOARD', 'EL FARO SE APAGÓ': 'THE LIGHT WENT OUT', 'OTRA VEZ': 'AGAIN',
   'MENÚ': 'MENU', PAUSA: 'PAUSED', CONTINUAR: 'RESUME', SONIDO: 'SOUND', 'MÚSICA': 'MUSIC', 'TERMINAR PARTIDA': 'END RUN',
   'ELIGE UNA BENDICIÓN': 'CHOOSE A BLESSING', 'Dura toda la partida.': 'It lasts the whole run.', 'RE-TIRAR': 'REROLL',

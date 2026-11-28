@@ -782,6 +782,45 @@ html[lang=en] .up.new::after{content:'NEW'}
 #helpbody p em{display:block;font-style:normal;font-family:var(--fd);font-size:12px;letter-spacing:.04em;color:#8a4b1c;text-transform:uppercase;margin-bottom:1px}
 #helpx{position:absolute;top:8px;right:10px;z-index:2;width:30px;height:30px;padding:0;border-radius:50%;border:1.5px solid rgba(110,70,30,.5);background:rgba(255,245,220,.7);color:#5a3a1c;font-size:15px;font-weight:900}
 [data-el]{cursor:pointer}
+
+/* Bestiario */
+#besthead{width:100%;max-width:350px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border-radius:14px;background:var(--glass2);border:1px solid rgba(160,205,235,.14);font-size:12px;font-weight:800;color:var(--txt2)}
+#besthead b{font-family:var(--fd);font-weight:400;font-size:18px;color:var(--acc)}
+#besthead i{flex:1;height:7px;border-radius:5px;background:rgba(255,255,255,.1);overflow:hidden;font-style:normal}
+#besthead i::after{content:"";display:block;height:100%;width:var(--p,0%);background:linear-gradient(90deg,var(--acc),#9ff6e8);border-radius:5px}
+#bestlist{width:100%;max-width:350px;display:flex;flex-direction:column;gap:12px;padding-bottom:6px}
+.bzh{display:flex;align-items:center;gap:8px;margin:4px 2px 7px;font-family:var(--fd);font-size:15px;letter-spacing:.04em;color:rgb(var(--zc,160,205,235))}
+.bzh::after{content:"";flex:1;height:1.5px;background:linear-gradient(90deg,rgba(var(--zc,160,205,235),.55),transparent)}
+.bzh small{font-family:var(--ff);font-size:10.5px;font-weight:900;color:var(--txt2);letter-spacing:.08em}
+.bgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.bc{position:relative;display:flex;flex-direction:column;gap:5px;padding:0;background:none;border:0;box-shadow:none;text-align:center;color:var(--txt);font-family:var(--fd);font-size:11.5px;letter-spacing:.02em;line-height:1.05}
+.bc .pic{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;background:radial-gradient(circle at 50% 38%,#16345a,#07142a 78%);border:1.5px solid rgba(var(--zc,160,205,235),.45);box-shadow:0 3px 0 rgba(4,10,20,.85),inset 0 0 14px rgba(var(--zc,160,205,235),.12);display:grid;place-items:center}
+.bc .pic img,.bc .pic canvas{width:100%;height:100%;object-fit:contain;display:block}
+.bc.sprite .pic img,.bc.sprite .pic canvas{width:86%;height:86%}
+.bc:active .pic{transform:translateY(2px);box-shadow:0 1px 0 rgba(4,10,20,.85)}
+.bc.lock .pic img,.bc.lock .pic canvas{filter:brightness(0) opacity(.5)}
+.bc.lock .pic::after{content:"?";position:absolute;inset:0;display:grid;place-items:center;font-family:var(--fd);font-size:34px;color:rgba(190,225,250,.65)}
+.bc.lock{color:var(--txt2)}
+#bmod{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(3,8,16,.84);backdrop-filter:blur(4px)}
+#bmod.on{display:flex}
+.beastcard{position:relative;width:100%;max-width:364px;max-height:92vh;overflow-y:auto;border-radius:20px;padding:14px 14px 16px;background:linear-gradient(180deg,rgba(24,48,76,.98),rgba(9,22,38,.98));border:1.5px solid rgba(var(--zc,160,205,235),.55);box-shadow:0 10px 30px rgba(0,0,0,.6),0 0 0 3px rgba(var(--zc,160,205,235),.1);animation:bpop .28s cubic-bezier(.2,.9,.3,1.25)}
+@keyframes bpop{from{transform:scale(.92);opacity:0}}
+.beastcard .bpic{aspect-ratio:1;max-height:230px;margin:0 auto 10px;border-radius:16px;overflow:hidden;background:radial-gradient(circle at 50% 40%,#173a64,#06122a 80%);border:1.5px solid rgba(var(--zc,160,205,235),.4);display:grid;place-items:center}
+.beastcard .bpic img,.beastcard .bpic canvas{width:100%;height:100%;object-fit:contain;display:block}
+.beastcard .bpic.sprite img,.beastcard .bpic.sprite canvas{width:70%;height:70%}
+.beastcard h3{margin:0;font-family:var(--fd);font-weight:400;font-size:24px;letter-spacing:.03em;text-align:center;color:var(--txt)}
+.beastcard .bz{text-align:center;margin:2px 0 10px;font-size:10.5px;font-weight:900;letter-spacing:.14em;color:rgb(var(--zc,160,205,235))}
+.bstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.bstats div{display:flex;flex-direction:column;gap:4px;font-size:9.5px;font-weight:900;letter-spacing:.1em;color:var(--txt2);text-align:center}
+.bstats i{display:block;height:6px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden;font-style:normal}
+.bstats i::after{content:"";display:block;height:100%;width:var(--p,0%);background:var(--c,var(--acc));border-radius:4px}
+.brow{display:flex;gap:10px;padding:9px 0;border-top:1px solid rgba(160,205,235,.12)}
+.brow em{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-style:normal;font-size:16px;background:rgba(var(--c,127,240,224),.16);border:1px solid rgba(var(--c,127,240,224),.4)}
+.brow b{display:block;font-size:10px;font-weight:900;letter-spacing:.12em;color:rgb(var(--c,127,240,224));margin-bottom:2px}
+.brow span{font-size:13px;line-height:1.35;color:#d9ebf8}
+.bnav{display:flex;gap:8px;margin-top:10px}
+.bnav button{flex:1;padding:10px 6px;font-size:22px;line-height:1}.bnav button:nth-child(2){font-size:16px;flex:1.4}
+.beastcard .bhint{margin:6px 0 4px;text-align:center;font-size:13px;line-height:1.4;color:var(--txt2)}
 </style>
 </head>
 <body>
@@ -831,7 +870,7 @@ html[lang=en] .up.new::after{content:'NEW'}
     <canvas id="menufx"></canvas>
     <div class="mtop">
       <div id="lvl"><i class="ring"><b id="lvlnum">1</b></i><div><small id="lvlsub">NIVEL</small><span id="lvltxt">FARERO</span></div></div>
-      <div class="mbtns"><button class="gear" id="gearbtn" aria-label="Ajustes"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6a.5.5 0 0 0 .1-.6l-2-3.5a.5.5 0 0 0-.6-.2l-2.5 1a7.4 7.4 0 0 0-1.7-1l-.4-2.6a.5.5 0 0 0-.5-.4h-4a.5.5 0 0 0-.5.4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1a.5.5 0 0 0-.6.2l-2 3.5a.5.5 0 0 0 .1.6L4.6 11a7.600 7.600 0 0 0 0 2l-2.1 1.600a.5.5 0 0 0-.1.600l2 3.500a.5.5 0 0 0 .6.200l2.500-1a7.400 7.400 0 0 0 1.700 1l.4 2.600a.5.5 0 0 0 .5.400h4a.5.5 0 0 0 .5-.4l.4-2.600a7.400 7.400 0 0 0 1.700-1l2.500 1a.5.5 0 0 0 .6-.2l2-3.500a.5.5 0 0 0-.1-.6zM12 15.500A3.500 3.500 0 1 1 12 8.500a3.500 3.500 0 0 1 0 7z"/></svg></button></div>
+      <div class="mbtns"><button class="gear bestbtn" id="bestbtn" aria-label="Bestiario"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M5 3.5A1.5 1.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H7a1.5 1.5 0 0 0 0 3h12v1H7a2.5 2.5 0 0 1-2-4zM7 4v12.2c.3-.1.6-.2 1-.2h10V4zm3 2h6v1.6h-6zm0 3h6v1.6h-6z"/></svg></button><button class="gear" id="gearbtn" aria-label="Ajustes"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6a.5.5 0 0 0 .1-.6l-2-3.5a.5.5 0 0 0-.6-.2l-2.5 1a7.4 7.4 0 0 0-1.7-1l-.4-2.6a.5.5 0 0 0-.5-.4h-4a.5.5 0 0 0-.5.4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1a.5.5 0 0 0-.6.2l-2 3.5a.5.5 0 0 0 .1.6L4.6 11a7.600 7.600 0 0 0 0 2l-2.1 1.600a.5.5 0 0 0-.1.600l2 3.500a.5.5 0 0 0 .6.200l2.500-1a7.400 7.400 0 0 0 1.700 1l.4 2.600a.5.5 0 0 0 .5.400h4a.5.5 0 0 0 .5-.4l.4-2.600a7.400 7.400 0 0 0 1.700-1l2.500 1a.5.5 0 0 0 .6-.2l2-3.500a.5.5 0 0 0-.1-.6zM12 15.500A3.500 3.500 0 1 1 12 8.500a3.500 3.500 0 0 1 0 7z"/></svg></button></div>
     </div>
     <h1>FARO EN LA<br><em>TORMENTA</em></h1>
     <div class="mbottom">
@@ -935,6 +974,13 @@ html[lang=en] .up.new::after{content:'NEW'}
     <div class="list" id="achlist"></div>
     <button class="big sec back">VOLVER</button>
   </div>
+  <div class="ov" id="bestiary">
+    <h2>BESTIARIO</h2>
+    <div id="besthead"></div>
+    <div class="list" id="bestlist"></div>
+    <button class="big sec back">VOLVER</button>
+  </div>
+  <div id="bmod"><div class="beastcard" id="beastcard"></div></div>
   <div id="helpov"><div class="scroll"><i class="top"></i><div class="mid"><button id="helpx" aria-label="Cerrar">✕</button><div id="helpbody"></div></div><i class="bot"></i></div></div>
   <div class="ov" id="settings">
     <h2>AJUSTES</h2>

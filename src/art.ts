@@ -303,3 +303,15 @@ export const UI_ART: Record<string, string> = {};
 for (const [k, v] of Object.entries(uiFiles)) UI_ART[k.split('/').pop()!.replace(/\.webp$/, '')] = v;
 // La moneda de coral nueva (ui/coral.webp), si existe, reemplaza a la de investigación en todo el juego.
 if (UI_ART.coral) RES_ART.coral = UI_ART.coral;
+
+/* ---------- Bestiario: retratos de las criaturas nuevas (ChatGPT, 512 px, assets/art/catalogo/) ---------- */
+const bestFiles = import.meta.glob('../assets/art/catalogo/enemigo-*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const BEST_FILE: Record<string, string> = {
+  caballito: 'seahorse', estrella: 'star', langosta: 'lobster', 'pez-leon': 'lionfish', narval: 'narwhal', foca: 'seal',
+  'pez-igneo': 'firefish', 'tortuga-volcanica': 'volturtle', rape: 'angler', 'medusa-fantasma': 'ghost',
+};
+export const BEST_ART: Record<string, string> = {};
+for (const [k, v] of Object.entries(bestFiles)) {
+  const id = BEST_FILE[k.split('/').pop()!.replace(/^enemigo-|\.webp$/g, '')];
+  if (id) BEST_ART[id] = v;
+}

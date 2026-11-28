@@ -7,6 +7,10 @@ export type Tx = [string, string];
 export interface HelpTopic { id: string; ico: string; title: Tx; what: Tx; use?: Tx; get?: Tx }
 
 export const HELP: Record<string, HelpTopic> = {
+  bestiario: { id: 'bestiario', ico: 'niveles', title: ['Bestiario', 'Bestiary'],
+    what: ['El catálogo de las criaturas del juego: qué es cada una, su poder, qué le afecta y su debilidad.', 'The catalog of the game\'s creatures: what each one is, its power, what hurts it and its weakness.'],
+    use: ['Te dice qué usar contra cada una: luz, torretas o toques. Las barras muestran su vida, velocidad y daño.', 'It tells you what to use against each one: light, turrets or taps. The bars show its health, speed and damage.'],
+    get: ['Las criaturas nuevas aparecen en silueta hasta que las ves por primera vez en una partida.', 'New creatures show as a silhouette until you see them for the first time in a run.'] },
   perlas: { id: 'perlas', ico: 'perla', title: ['Perlas', 'Pearls'],
     what: ['La moneda de cada partida. Empiezas cada nivel con algunas y se pierden al terminar.', 'The currency of each run. You start every level with some and they are lost when it ends.'],
     use: ['Compra mejoras en la barra de abajo: daño, cadencia, vida, torretas y más.', 'Buy upgrades in the bottom bar: damage, fire rate, health, turrets and more.'],
@@ -98,7 +102,8 @@ export const HELP: Record<string, HelpTopic> = {
 
 /** Qué temas muestra el «?» de cada pantalla (id del overlay → temas). */
 export const SCREEN_HELP: Record<string, string[]> = {
-  menu: ['perlas', 'coral', 'estrellas', 'farero', 'cofre', 'desafio'],
+  menu: ['perlas', 'coral', 'estrellas', 'farero', 'cofre', 'desafio', 'bestiario'],
+  bestiary: ['bestiario'],
   map: ['campana', 'estrellas'],
   stars: ['estrellas'],
   market: ['mercado', 'coral', 'elementos', 'provisiones'],

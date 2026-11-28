@@ -1,18 +1,19 @@
 // Controlador de interfaz: pantallas, panel de mejoras, HUD, tutorial y bucle principal.
+import { BEASTS, BeastInfo } from './bestiary';
 import { MODES, MODE_RULES, LEVELS_PER_WORLD, LEVEL_WAVES, levelClearCoral, starsFor, levelOf, runXp, levelCoral, SKINS, BEAMS, STREAK, CHEST_HOURS, CREATURES, DEFS, tabName, branchName, BLESSINGS, PERM, BRANCHES, TABS, ZONES, MPOOL, DAILY_BONUS, UNLOCK_WAVE, HINTS, ACHIEVEMENTS, permCost, Zone, FLEET, COSTA, WEAPONS, WeaponId, WBRANCHES, KIND_INFO, CostaKind } from './data';
 import {
   load, persist, ensureDaily, track, zoneUnlocked, readyMissions, checkAchievements,
   researchTotal, zonesOpen, achCtx, challengeZone, challengeSeed, today, chestState,
   starsOf, levelUnlocked, nextLevel, endlessUnlocked, totalStars,
 } from './save';
-import { Game, GEvent, AIMS, TAP_MAX, Mode } from './game';
+import { Game, GEvent, AIMS, TAP_MAX, Mode, P } from './game';
 import '@fontsource/lilita-one/latin-400.css';
 import '@fontsource/nunito/latin-700.css';
 import '@fontsource/nunito/latin-800.css';
 import '@fontsource/nunito/latin-900.css';
 import { draw, camFocus, view, lastCam, setBeam, setSkin, skinnedFaro } from './render';
 import { ICONS, TAB_ICONS, PERM_ICONS, BRANCH_ICONS } from './icons';
-import { menuArt, menuFaroArt, bossArt, BUTTON_ART, GEAR_ART, gearIcon, BLESS_ART, RES_ART, ACH_ART, BULB_ART, ELEM_ART, UI_ART } from './art';
+import { menuArt, menuFaroArt, bossArt, BUTTON_ART, GEAR_ART, gearIcon, BLESS_ART, RES_ART, ACH_ART, BULB_ART, ELEM_ART, UI_ART, BEST_ART, sheetFor } from './art';
 import { TRIAL_NAMES, FAROS, BULBS, ELEMENTS, FaroDef, ElemId, MAX_LV, elemDef, faroDef, bulbDef, faroFx, bulbFx, fxLines, collBonus, canPay, recipeFor, craftBulb, trialSpec, nextTier, addElems, winTrial } from './collection';
 import { GEAR, gearDef, RARITY, relicSlots, TOOL_SLOTS, gearRewards, Drop, ToolId, GearKind } from './gear';
 import { initAudio, setMuted, sfx } from './audio';
@@ -1103,7 +1104,7 @@ function updateHud() {
 }
 
 /* ---------- Pantallas ---------- */
-const OVS = ['settings', 'stars', 'market', 'trials', 'arsenal', 'menu', 'over', 'shop', 'map', 'missions', 'pauseov', 'cards', 'achs', 'rank', 'coll', 'dailyrw', 'endless', 'modes'];
+const OVS = ['settings', 'stars', 'market', 'trials', 'arsenal', 'menu', 'over', 'shop', 'map', 'missions', 'pauseov', 'cards', 'achs', 'rank', 'coll', 'dailyrw', 'endless', 'modes', 'bestiary'];
 let backTo = 'menu';
 function hideAll() { OVS.forEach(i => $(i).classList.remove('on')); }
 function open(id: string, from = 'menu') { audio(); sfx.click(); hideAll(); backTo = from; $(id).classList.add('on'); }
@@ -1364,6 +1365,91 @@ for (const [ov, ids] of Object.entries(SCREEN_HELP)) {
   if (ov === 'menu') document.querySelector('#menu .mbtns')!.prepend(b);
   else $(ov).appendChild(b);
 }
+
+/* ---------- Bestiario: qué es cada criatura, su poder, qué le afecta y su debilidad ---------- */
+const BEAST_COL = ['127,240,200', '255,120,100', '160,215,255', '255,160,70', '190,150,255', '255,200,110'];
+const beastCol = (b: BeastInfo) => BEAST_COL[b.zone < 0 ? 5 : b.zone] || BEAST_COL[0];
+const beastName = (b: BeastInfo) => b.name ? tx(b.name) : (CREATURES.find(c => c.id === b.id)?.name || b.id);
+const beastZone = (b: BeastInfo) => b.zone < 0 ? L('Asedio y Costa', 'Siege and Coast') : ZONES[b.zone].name;
+const beastSeen = (b: BeastInfo) => !b.discover || !!save.seen?.includes(b.id);
+/** Retrato: la ilustración del catálogo, o un cuadro de la hoja de sprites mientras no hay ilustración. */
+function beastPic(b: BeastInfo): HTMLElement {
+  const url = BEST_ART[b.id];
+  if (url) { const im = document.createElement('img'); im.src = url; im.alt = ''; im.loading = 'lazy'; im.draggable = false; return im; }
+  const sh = sheetFor(b.id);
+  const c = document.createElement('canvas'); c.width = c.height = 96;
+  if (sh) { const dir = 0; c.getContext('2d')!.drawImage(sh.img, 0, dir * sh.px, sh.px, sh.px, 0, 0, 96, 96); }
+  return c;
+}
+function buildBestiary() {
+  const seen = BEASTS.filter(beastSeen).length;
+  $('besthead').style.setProperty('--p', Math.round(seen / BEASTS.length * 100) + '%');
+  $('besthead').innerHTML = `<b>${seen}/${BEASTS.length}</b><i></i><span>${t('DESCUBIERTAS')}</span>`;
+  const list = $('bestlist'); list.innerHTML = '';
+  const groups: number[] = [0, 1, 2, 3, 4, -1];
+  for (const z of groups) {
+    const items = BEASTS.filter(b => b.zone === z);
+    if (!items.length) continue;
+    const sec = document.createElement('div');
+    const nSeen = items.filter(beastSeen).length;
+    sec.innerHTML = `<div class="bzh" style="--zc:${BEAST_COL[z < 0 ? 5 : z]}">${z < 0 ? L('Asedio y Costa', 'Siege and Coast') : ZONES[z].name}<small>${nSeen}/${items.length}</small></div>`;
+    const grid = document.createElement('div'); grid.className = 'bgrid';
+    for (const b of items) {
+      const ok = beastSeen(b);
+      const btn = document.createElement('button'); btn.className = 'bc' + (ok ? '' : ' lock') + (BEST_ART[b.id] ? '' : ' sprite');
+      btn.style.setProperty('--zc', beastCol(b));
+      const pic = document.createElement('span'); pic.className = 'pic'; pic.appendChild(beastPic(b));
+      const nm = document.createElement('span'); nm.textContent = ok ? beastName(b) : '???';
+      btn.append(pic, nm);
+      btn.addEventListener('click', () => { sfx.click(); showBeast(BEASTS.indexOf(b)); });
+      grid.appendChild(btn);
+    }
+    sec.appendChild(grid); list.appendChild(sec);
+  }
+}
+let beastIdx = 0;
+function showBeast(i: number) {
+  beastIdx = (i + BEASTS.length) % BEASTS.length;
+  const b = BEASTS[beastIdx], ok = beastSeen(b), card = $('beastcard');
+  card.style.setProperty('--zc', beastCol(b));
+  card.innerHTML = '';
+  const pic = document.createElement('div'); pic.className = 'bpic' + (BEST_ART[b.id] ? '' : ' sprite'); pic.appendChild(beastPic(b));
+  if (!ok) (pic.firstElementChild as HTMLElement).style.filter = 'brightness(0) opacity(.5)';
+  const head = document.createElement('div');
+  head.innerHTML = `<h3>${ok ? esc(beastName(b)) : '???'}</h3><div class="bz">${esc(beastZone(b).toUpperCase())}</div>`;
+  card.append(pic, head);
+  if (!ok) {
+    const h = document.createElement('p'); h.className = 'bhint';
+    h.textContent = L(`Aún no la has visto. Aparece en ${beastZone(b)}.`, `You have not seen it yet. It appears in ${beastZone(b)}.`);
+    card.appendChild(h);
+  } else {
+    const pr = P[b.id];
+    const bars: [string, number, string][] = [
+      [L('VIDA', 'HEALTH'), pr.hp / 90, '#5fe39a'], [L('VELOCIDAD', 'SPEED'), pr.spd / 80, '#7fd0ff'], [L('DAÑO', 'DAMAGE'), pr.dmg / 24, '#ff8f7a'],
+    ];
+    const st = document.createElement('div'); st.className = 'bstats';
+    st.innerHTML = bars.map(([k, v, c]) => `<div>${k}<i style="--p:${Math.round(Math.min(1, Math.max(0.04, v)) * 100)}%;--c:${c}"></i></div>`).join('');
+    card.appendChild(st);
+    const rows: [string, string, string, string][] = [
+      ['📖', L('QUÉ ES', 'WHAT IT IS'), tx(b.what), '127,200,255'],
+      ['⚡', L('SU PODER', 'ITS POWER'), tx(b.power), '255,200,90'],
+      ['🎯', L('QUÉ LE AFECTA', 'WHAT HURTS IT'), tx(b.hurts), '127,240,200'],
+      ['💔', L('SU DEBILIDAD', 'ITS WEAKNESS'), tx(b.weak), '255,125,150'],
+    ];
+    for (const [ic, k, v, c] of rows) {
+      const r = document.createElement('div'); r.className = 'brow'; r.style.setProperty('--c', c);
+      r.innerHTML = `<em>${ic}</em><div><b>${k}</b><span>${esc(v)}</span></div>`;
+      card.appendChild(r);
+    }
+  }
+  const nav = document.createElement('div'); nav.className = 'bnav';
+  const mk = (txt: string, cls: string, fn: () => void) => { const x = document.createElement('button'); x.className = 'big ' + cls; x.textContent = txt; x.addEventListener('click', ev => { ev.stopPropagation(); sfx.click(); fn(); }); return x; };
+  nav.append(mk('‹', 'sec', () => showBeast(beastIdx - 1)), mk(t('CERRAR'), '', () => $('bmod').classList.remove('on')), mk('›', 'sec', () => showBeast(beastIdx + 1)));
+  card.appendChild(nav);
+  $('bmod').classList.add('on');
+}
+$('bmod').addEventListener('click', ev => { if (ev.target === $('bmod')) $('bmod').classList.remove('on'); });
+$('bestbtn').addEventListener('click', () => { buildBestiary(); open('bestiary'); });
 
 /* ---------- Estrellas: de dónde salen y cuáles faltan ---------- */
 const starIco = (size = 18) => UI_ART.estrella ? `<img src="${UI_ART.estrella}" alt="" style="width:${size}px;height:${size}px;object-fit:contain;vertical-align:middle">` : `<span style="color:#ffd166">★</span>`;

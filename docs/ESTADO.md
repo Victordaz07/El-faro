@@ -3,7 +3,7 @@
 **Léelo al empezar cualquier sesión.** Resume de qué se trata, cómo trabajamos, qué se hizo y qué sigue.
 El mapa técnico detallado está en [`CLAUDE.md`](../CLAUDE.md). Actualiza este archivo al terminar cada tanda de trabajo.
 
-_Última actualización: 28 nov 2026 (tarde)._
+_Última actualización: 28 nov 2026 (tarde, Bestiario)._
 
 ## De qué se trata
 - **Faro en la Tormenta**: juego de defensa por oleadas para celular, de Victor (Victordaz07). Eres el farero de una isla en un mar nocturno; el faro dispara solo y tú eliges mejoras, usas el Destello y tocas criaturas.
@@ -40,6 +40,7 @@ _Última actualización: 28 nov 2026 (tarde)._
   - **Ayuda**: botón «?» en cada pantalla que abre un pergamino (`src/help.ts`) con qué es, para qué sirve y cómo se consigue cada cosa, más una ficha para cada elemento.
   - README con capturas (`docs/capturas/`) y este archivo.
   - Pergamino de ayuda pintado en 3 piezas (el centro se repite) y botón «?» pintado.
+  - **Bestiario (28 nov):** pantalla nueva (botón de libro en el menú) con 19 criaturas: qué es, poder, qué le afecta y debilidad, con retratos pintados (`assets/art/catalogo/`). Las criaturas de los mundos quedan en silueta hasta verlas. Faltan retratos para las 7 básicas y los barcos pirata (usan un cuadro de la hoja de sprites).
   - **Criaturas V2 (28 nov):** las 10 criaturas de los mundos con modelo 3D propio (`assets/models/enemigo-*.glb`, animaciones en `sheet.js`, `bake-enemies.py`); sin tinte de zona (`OWN_PALETTE`). El build subió a ~7 MB.
 
 ## Dónde quedamos / esperando de Victor
