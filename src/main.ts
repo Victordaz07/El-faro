@@ -1140,10 +1140,12 @@ function updateHud() {
       const cards = order.filter(k => pv.c[k] > 0).map(k => {
         const ki = KIND_INFO[k], w = WEAPONS.find(x => x.id === ki.best)!;
         const ic = weaponIcon(w.id);
-        const wi = ic ? `<img src="${ic.src}" alt="">` : `<span>${w.icon}</span>`;
-        return `<div class="ck${pv.theme === k ? ' th' : ''}" style="--kc:${ki.col}"><div class="kn">${ki.icon} ${esc(ki.name)}</div><div class="kc">×${pv.c[k]}</div><div class="kw">${wi}</div><div class="kb">${esc(w.name)}</div></div>`;
+        const tw = ic ? `<img src="${ic.src}" alt="">` : w.icon;
+        // retratos de los enemigos de esa clase (los más numerosos primero)
+        const faces = Object.entries(pv.types[k]).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([ty]) => BEST_ART[ty] ? `<img src="${BEST_ART[ty]}" alt="">` : '').join('');
+        return `<div class="ck${pv.theme === k ? ' th' : ''}" style="--kc:${ki.col}"><div class="kn">${ki.icon} ${esc(ki.name)}</div><div class="kf">${faces}</div><div class="kc">×${pv.c[k]}</div><div class="kb">${L('Vence: ', 'Beat: ')}<span class="kt">${tw}</span></div></div>`;
       }).join('');
-      $('cnexttxt').innerHTML = '<div class="chd">' + L('PRÓXIMA OLEADA ', 'NEXT WAVE ') + '<b>' + pv.w + '</b>' + (pv.boss ? ' ☠️' : '') + '</div><div class="crow">' + cards + '</div><div class="cft">' + L('Cada tarjeta: cuántos vienen y el arma que mejor los vence · ! = la clase que domina', 'Each card: how many come and the weapon that beats them best · ! = dominant class') + '</div>';
+      $('cnexttxt').innerHTML = '<div class="chd">' + L('PRÓXIMA OLEADA ', 'NEXT WAVE ') + '<b>' + pv.w + '</b>' + (pv.boss ? ' ☠️' : '') + '</div><div class="crow">' + cards + '</div><div class="cft">' + L('Enemigos que vienen · «Vence» = tu arma más eficaz contra ellos · ! = clase que domina', 'Incoming enemies · “Beat” = your most effective weapon against them · ! = dominant class') + '</div>';
       $('earlyb').textContent = g.earlyBonus > 0 ? '+' + g.earlyBonus + ' ●' : '';
     }
   }

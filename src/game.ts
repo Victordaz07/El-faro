@@ -542,8 +542,9 @@ export class Game {
   get costaPreview() {
     if (this.mode !== 'costa' || !this.plan || this.state !== 'pause') return null;
     const c = { armor: 0, fast: 0, swarm: 0 } as Record<'armor' | 'fast' | 'swarm', number>;
-    for (const ty of this.plan.q) c[costaKind(ty)] += ty === 'sardine' ? 4 : 1;
-    return { w: this.plan.w, c, theme: this.plan.theme, boss: this.plan.q.includes('boss') || this.plan.q.includes('captain') };
+    const types = { armor: {}, fast: {}, swarm: {} } as Record<'armor' | 'fast' | 'swarm', Record<string, number>>;
+    for (const ty of this.plan.q) { const k = costaKind(ty); c[k] += ty === 'sardine' ? 4 : 1; types[k][ty] = (types[k][ty] || 0) + 1; }
+    return { w: this.plan.w, c, types, theme: this.plan.theme, boss: this.plan.q.includes('boss') || this.plan.q.includes('captain') };
   }
   /** Por dónde van a salir las próximas criaturas (flechas arriba de la pantalla). */
   get costaArrows(): { x: number; k: 'armor' | 'fast' | 'swarm' }[] {
