@@ -1,0 +1,61 @@
+# Estado del proyecto: dónde quedamos
+
+**Léelo al empezar cualquier sesión.** Resume de qué se trata, cómo trabajamos, qué se hizo y qué sigue.
+El mapa técnico detallado está en [`CLAUDE.md`](../CLAUDE.md). Actualiza este archivo al terminar cada tanda de trabajo.
+
+_Última actualización: 28 nov 2026._
+
+## De qué se trata
+- **Faro en la Tormenta**: juego de defensa por oleadas para celular, de Victor (Victordaz07). Eres el farero de una isla en un mar nocturno; el faro dispara solo y tú eliges mejoras, usas el Destello y tocas criaturas.
+- **Hoy** se juega como página web publicada en un artifact de Claude: https://claude.ai/artifact/QfPSLGwrCg9fgj24d4Vwwk (slug `bf9e4793-037b-48e7-a9bd-1d9d112f054f`).
+- **Después**: app Android con Capacitor (ya configurado en `android/` y `capacitor.config.ts`) y Play Store.
+- Idiomas: español (principal) e inglés. Victor habla español; todo lo que se le responde va en español.
+
+## Cómo trabajamos (cada cambio)
+1. Cambiar el código.
+2. `npm test` (perlas que cuadran, traducciones completas, todos los modos corren) y, si se tocó el balance, el bot que corresponda (`npm run sim`, `sim:camp`, etc.).
+3. `npm run build` → `dist/index.html` (un solo archivo con todo el arte).
+4. Revisar con capturas en tamaño celular (Playwright + Chrome contra `npx vite preview --port 4173`).
+5. Commit en `main`, `git push origin main` y `git push origin main:barcos-3d` (las dos ramas quedan iguales).
+6. Republicar el artifact con `dist/index.html` (herramienta de artifacts, `publish_files`, slug de arriba).
+7. Contarle a Victor en español qué cambió y qué no se pudo comprobar.
+
+## Cómo hacemos el arte
+- Victor genera las imágenes con **ChatGPT**. Nosotros escribimos los prompts en `docs/*-arte.md` (o `*-3d.md` para modelos) y se los mandamos como archivo para que los pegue de una vez.
+- Él manda un zip; se procesa: fondo transparente, quitar el halo de alfa bajo (< 48), recortar, WebP del tamaño indicado en `assets/art/<carpeta>/`, original en `assets/art/originales/<carpeta>/`.
+- El juego carga el arte con `import.meta.glob` y, si falta una imagen, usa un dibujo por código o emoji. Así nunca se rompe.
+- Modelos 3D (.glb) → hojas de sprites con `tools/glb-sprite/`.
+- Gustos de Victor: estilo pintado estilizado tipo juego móvil premium; nada de dorado brillante; agua plana estilizada sin reflejos; "no exagerar, sino mejorar"; que se vea original y no "hecho por Claude Code".
+
+## Qué está hecho (resumen por áreas)
+- **Juego base:** 5 mundos con criaturas propias y jefes, torretas, Destello, toques, bendiciones, combos, clima e iluminación, música y sonidos generados.
+- **Campaña** de 50 niveles con estrellas, y **modos**: Aguante, Escolta, Travesía, Modo Costa, Asedio pirata, Infinito, desafío diario y ranking.
+- **Arsenal** (equipo que fabrican los modos), **Investigación** en árbol, **Colección** (faros por Pruebas del faro, bombillas por elementos), **Logros** con premios y títulos.
+- **Interfaz rediseñada** con estilo de juego: botones con relieve, cintas, tarjetas de vidrio, íconos pintados en todo el menú, bendiciones, investigación, logros (33 medallas), colección, arsenal y botones de habilidad.
+- **Noviembre 2026, últimas tandas:**
+  - Cofre del día de las misiones con su arte; medallas que faltaban.
+  - Mapa de niveles nuevo (medallones con retrato del jefe, camino en S y ficha con JUGAR).
+  - Menú principal con **fondo pintado animado** (`src/menufx.ts`): mar ondulando, faro en capa aparte, haz de dos lentes que gira, tentáculos que se mecen, espuma, gaviotas, lluvia, niebla y relámpagos. Respuesta al toque en los botones.
+  - Pantalla de **Estrellas** (de dónde salen y cuáles faltan) y **Mercado del puerto** (`src/market.ts`: ofertas del día, vender, trueque), con íconos pintados de estrella, coral y mercado.
+  - **Ayuda**: botón «?» en cada pantalla que abre un pergamino (`src/help.ts`) con qué es, para qué sirve y cómo se consigue cada cosa, más una ficha para cada elemento.
+  - README con capturas (`docs/capturas/`) y este archivo.
+
+## Dónde quedamos / esperando de Victor
+- **Arte pedido y pendiente de recibir:**
+  - Pergamino de ayuda en 3 piezas + botón «?» (`docs/ayuda-arte.md` → `assets/art/ui/pergamino-arriba|centro|abajo.webp`, `boton-ayuda.webp`). Hoy el pergamino se dibuja por CSS.
+  - `cofre-faro.png` (cofre del menú; hoy usa el cofre del día) y `menu-coleccion.png` (ícono de Colección; hoy usa la bombilla de aceite). Prompts al final de `docs/interfaz-arte.md`.
+- Nada de código a medias: todo lo de arriba está en `main`, publicado y con pruebas pasando.
+
+## Pendientes conocidos (ideas, en orden aproximado)
+1. **Balance:** con investigación 3, Escolta, Travesía y Asedio todavía se ganan siempre; la investigación pesa mucho. Revisar con `npm run sim:modes`.
+2. **Arsenal fase B:** mazo de cartas para Aguante; fragmentos y rarezas para el Infinito.
+3. **Faros de la colección:** hoy son el mismo sprite recoloreado; se ofrecieron prompts 3D para formas únicas.
+4. **Criaturas nuevas** dibujadas por código mientras llegan sus modelos 3D (`docs/criaturas-nuevas-3d.md`).
+5. **Peso del build:** `dist/index.html` ronda los 6 MB; conviene revisar el arte más pesado antes de Android.
+6. **Android / Play Store:** `npm run android:sync`, probar en un teléfono, ícono y pantalla de carga, firmar el AAB.
+7. Detalle menor: en inglés "ACHIEVEMENTS" no cabe completo en su ficha del menú.
+
+## Notas para la próxima sesión
+- El repo es `Victordaz07/El-faro` (GitHub). Si `git push` avisa "This repository moved", es solo el cambio de mayúsculas del nombre; los push llegan igual.
+- El guardado del juego está en `localStorage` con la clave `faro_tormenta_v2`; para capturas se puede preparar un guardado con progreso desde Playwright.
+- Al agregar algo nuevo al juego: textos con `t()`/`L()` y su inglés, su tema en `src/help.ts`, y una línea en `CLAUDE.md` y en este archivo.

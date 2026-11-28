@@ -3,6 +3,8 @@
 Juego de defensa por oleadas para celular (web primero, Android con Capacitor después).
 Idiomas del juego: **español e inglés** (`src/i18n.ts`). Comentarios del código: español.
 
+**Al empezar una sesión, lee [`docs/ESTADO.md`](docs/ESTADO.md):** de qué se trata, cómo trabajamos (test → build → commit → push a `main` y `barcos-3d` → republicar el artifact), qué se hizo, qué arte esperamos de Victor y qué sigue. Actualízalo al terminar cada tanda.
+
 ## Comandos
 - `npm install`
 - `npm run dev` — servidor local (con `--host` para probar desde el celular)
