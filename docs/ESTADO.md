@@ -67,3 +67,4 @@ _Última actualización: 28 nov 2026 (tarde, Bestiario y logo)._
 - Al agregar algo nuevo al juego: textos con `t()`/`L()` y su inglés, su tema en `src/help.ts`, y una línea en `CLAUDE.md` y en este archivo.
 - Cintas: Victor no está contento con el recoloreado; prompts nuevos (cinta turquesa + recolores, pensada para cortar en 3) en `docs/cintas-arte.md`. Esperamos `cinta-<color>.png` ×6.
 - 28 nov: íconos pintados de la barra de mejoras integrados (`assets/art/mejoras/*.webp` 128 px + `ui/perla.webp`; originales 512 px en `originales/mejoras/`). Falta probarlos en un celular real.
+- 28 nov: cintas nuevas pintadas por Victor integradas (6 colores, 3 piezas; el centro se estira). Falta verlas en un celular real.
