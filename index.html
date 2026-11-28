@@ -748,7 +748,11 @@ html[lang=en] .up.new::after{content:'NEW'}
 #helpov.art .top{background:var(--ptop) center/100% 100% no-repeat;box-shadow:none;border-radius:0;height:auto;aspect-ratio:4/1}
 #helpov.art .bot{background:var(--pbot) center/100% 100% no-repeat;box-shadow:none;border-radius:0;height:auto;aspect-ratio:4/1}
 #helpov.art .mid{background:var(--pmid) center top/100% auto repeat-y;box-shadow:none}
-#helpov.art .top,#helpov.art .bot{margin:0 -4%}
+#helpov.art .top,#helpov.art .bot{margin:0}
+#helpov.art .top{margin-bottom:-1px}#helpov.art .bot{margin-top:-1px}
+#helpov.art #helpbody{padding:6px 11% 10px}
+#helpov.art #helpx{top:0;right:9%}
+#helpov.art .scroll{max-width:400px}
 #helpbody{max-height:calc(86vh - 70px);overflow-y:auto;padding:20px 26px 22px;color:#3d2713;text-align:left;-webkit-overflow-scrolling:touch}
 #helpbody section+section{margin-top:14px;padding-top:12px;border-top:1.5px dashed rgba(110,70,30,.35)}
 #helpbody header{display:flex;align-items:center;gap:10px;margin-bottom:6px}

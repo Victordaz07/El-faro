@@ -39,10 +39,10 @@ _Última actualización: 28 nov 2026._
   - Pantalla de **Estrellas** (de dónde salen y cuáles faltan) y **Mercado del puerto** (`src/market.ts`: ofertas del día, vender, trueque), con íconos pintados de estrella, coral y mercado.
   - **Ayuda**: botón «?» en cada pantalla que abre un pergamino (`src/help.ts`) con qué es, para qué sirve y cómo se consigue cada cosa, más una ficha para cada elemento.
   - README con capturas (`docs/capturas/`) y este archivo.
+  - Pergamino de ayuda pintado en 3 piezas (el centro se repite) y botón «?» pintado.
 
 ## Dónde quedamos / esperando de Victor
 - **Arte pedido y pendiente de recibir:**
-  - Pergamino de ayuda en 3 piezas + botón «?» (`docs/ayuda-arte.md` → `assets/art/ui/pergamino-arriba|centro|abajo.webp`, `boton-ayuda.webp`). Hoy el pergamino se dibuja por CSS.
   - `cofre-faro.png` (cofre del menú; hoy usa el cofre del día) y `menu-coleccion.png` (ícono de Colección; hoy usa la bombilla de aceite). Prompts al final de `docs/interfaz-arte.md`.
 - Nada de código a medias: todo lo de arriba está en `main`, publicado y con pruebas pasando.
 
