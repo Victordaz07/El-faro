@@ -228,7 +228,7 @@ const wep = (b: string, h: string, key: string, len: number): TurretArt => { con
 const WEAPON_ART: Record<string, TurretArt> = {
   canon: wep(wCanonB, wCanon, 'arma-canon', 36),
   ballesta: wep(wBallestaB, wBallesta, 'arma-ballesta', 38),
-  mortero: wep(wMorteroB, wMortero, 'arma-mortero', 32),
+  mortero: wep(wMorteroB, wMortero, 'arma-mortero', 25),
   luz: wep(wLuzB, wLuz, 'arma-luz', 36),
 };
 /** Formas evolucionadas (nivel 4+): `arma-<arma>-<rama>.webp` + `-base.webp` horneadas por bake-costa.py desde `arma-<arma>-<rama>.glb`. Si no existen, se usa la forma base. */
@@ -236,7 +236,7 @@ const EVO_URL = import.meta.glob('../assets/art/costa/arma-*-[12]*.webp', { eage
 const EVO_ART: Record<string, TurretArt> = {};
 for (const w of ['canon', 'ballesta', 'mortero', 'luz']) for (const br of [1, 2]) {
   const key = `arma-${w}-${br}`, head = EVO_URL[`../assets/art/costa/${key}.webp`], base = EVO_URL[`../assets/art/costa/${key}-base.webp`];
-  if (head && base && CM[key]) EVO_ART[`${w}-${br}`] = wep(base, head, key, ({ canon: 24, ballesta: 26, mortero: 23, luz: 25 } as Record<string, number>)[w]);
+  if (head && base && CM[key]) EVO_ART[`${w}-${br}`] = wep(base, head, key, ({ canon: 27, ballesta: 29, mortero: 26, luz: 28 } as Record<string, number>)[w]);
 }
 /** ¿Hay arte propio para la forma evolucionada de esta arma? (si no, se dibuja la base con un distintivo) */
 export const hasEvoArt = (id: string, br: number) => !!EVO_ART[`${id}-${br}`];

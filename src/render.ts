@@ -1802,20 +1802,21 @@ function drawSlot(ctx: CanvasRenderingContext2D, g: Game, i: number, t: number, 
 
 function drawWeapon(ctx: CanvasRenderingContext2D, s: Game['slots'][number], x: number, y: number, t: number) {
   const W = WEAPONS.find(w => w.id === s.w)!, k = s.br > 0 && hasEvoArt(s.w!, s.br) ? 1 : 1 + 0.07 * (s.lv - 1), rec = s.fire > 0 ? s.fire / 0.22 : 0;
+  const dy = paintedCosta() ? 9 : 0; // el arte pintado tiene el centro de la plataforma más abajo que el arte 3D antiguo
   const art = weaponArt(s.w!, s.br), evo = s.br > 0, own = evo && hasEvoArt(s.w!, s.br);
   if (art) {
     // Forma evolucionada: aura del color de su rama y, mientras no haya modelo propio, la base más grande con su emblema
     if (evo) {
       const bc = WBRANCH_COL[s.w + '-' + s.br] || W.col, pu = 0.6 + 0.4 * Math.sin(t * 3 + x);
-      ctx.fillStyle = radial(ctx, x, y - 6, 24, [[0, bc + '66'], [1, bc + '00']]); ctx.globalAlpha = 0.55 + 0.25 * pu; ctx.beginPath(); ctx.arc(x, y - 6, 24, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+      ctx.fillStyle = radial(ctx, x, y - 6 + dy, 24, [[0, bc + '66'], [1, bc + '00']]); ctx.globalAlpha = 0.55 + 0.25 * pu; ctx.beginPath(); ctx.arc(x, y - 6 + dy, 24, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
     }
     const dir = Math.round((((s.aim % TAU) + TAU) % TAU) / (TAU / art.dirs)) % art.dirs;
     const frame = s.fire > 0 ? Math.min(art.frames - 1, 1 + Math.floor((1 - s.fire / 0.22) * (art.frames - 1))) : 0;
-    const kk = art.k * k * (evo && !own ? 1.16 : 1), w = art.px * kk, ox = x - art.ox * kk, oy = y - 3 - art.oy * kk;
-    ctx.fillStyle = 'rgba(0,10,25,.28)'; ctx.beginPath(); ctx.ellipse(x + 1, y + 3, 12 * k, 5 * k, 0, 0, TAU); ctx.fill();
+    const kk = art.k * k * (evo && !own ? 1.16 : 1), w = art.px * kk, ox = x - art.ox * kk, oy = y - 3 + dy - art.oy * kk;
+    ctx.fillStyle = 'rgba(0,10,25,.28)'; ctx.beginPath(); ctx.ellipse(x + 1, y + 3 + dy, 12 * k, 5 * k, 0, 0, TAU); ctx.fill();
     ctx.drawImage(art.base, ox, oy, w, w);
     ctx.drawImage(art.head, frame * art.px, dir * art.px, art.px, art.px, ox, oy, w, w);
-    if (evo && !own) { const wb = WBRANCHES.find(q => q.w === s.w && q.br === s.br); if (wb) { ctx.font = '12px system-ui'; ctx.textAlign = 'center'; ctx.fillText(wb.icon, x, y - 34 * k); } }
+    if (evo && !own) { const wb = WBRANCHES.find(q => q.w === s.w && q.br === s.br); if (wb) { ctx.font = '12px system-ui'; ctx.textAlign = 'center'; ctx.fillText(wb.icon, x, y - 34 * k + dy); } }
     for (let i = 0; i < s.lv; i++) { ctx.fillStyle = W.col; ctx.strokeStyle = 'rgba(0,10,20,.7)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x + (i - (s.lv - 1) / 2) * 5.4, y + 13, 1.9, 0, TAU); ctx.stroke(); ctx.fill(); }
     return;
   }
