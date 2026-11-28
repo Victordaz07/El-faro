@@ -581,14 +581,15 @@ export class Game {
     const n = Math.floor(5 + w * 1.5), q: EType[] = [];
     // Desde la oleada 3, cada oleada trae mayoría de una clase: obliga a tener armas variadas
     const kinds: CostaKind[] = ['armor', 'fast', 'swarm'];
-    const theme: CostaKind | null = w >= 3 && w !== this.lastWave ? kinds[(w + Math.floor(this.wr() * 3)) % 3] : null;
+    const theme: CostaKind | null = w >= 3 && w !== this.lastWave && !MEGA.waves.includes(w) ? kinds[(w + Math.floor(this.wr() * 3)) % 3] : null;
     const one = (): EType => {
       if (theme && this.wr() < 0.7) { const pool = KIND_POOL[theme].filter(ty => ty !== 'pirate' || w >= 2); return pool[Math.floor(this.wr() * pool.length)] as EType; }
       return this.pick();
     };
     if (w === this.lastWave) { q.push('boss'); for (let i = 0; i < Math.floor(n / 3); i++) q.push(one()); }
     else for (let i = 0; i < n; i++) q.push(one());
-    if (MEGA.waves.includes(w)) q.push('mega');
+    // La oleada del mega barco es solo para él (los barquitos llegan muy de vez en cuando, ver megaUpdate)
+    if (MEGA.waves.includes(w)) { q.length = 0; q.push('mega'); }
     const xs = q.map(() => (this.wr() * 2 - 1) * (COSTA.half + 25));
     const rng = this.wr;
     this.wave = kw; this.wr = kr;
@@ -771,7 +772,8 @@ export class Game {
     this.wr = mulberry(this.seed + w * 7919);
     const R = this.wr;
     this.mod = null;
-    if (!boss && w >= 6 && (w >= 15 || R() < 0.45)) {
+    const megaWave = this.mode === 'costa' && MEGA.waves.includes(w);
+    if (!boss && !megaWave && w >= 6 && (w >= 15 || R() < 0.45)) {
       const pool = MODS.filter(m => (!m.good || R() < 0.35) && (w >= 11 || m.id !== 'marea'));
       this.mod = pool[Math.floor(R() * pool.length)];
     }
@@ -1007,7 +1009,7 @@ export class Game {
     // La vez que vuelve, trae el casco y las armas más duros
     const mul = second ? 1.4 : 1;
     h.hp = h.max = h.max * mul;
-    h.mega = { ph: 0, wait: 0, dead: MEGA.guns.map(() => false), lvl: second ? 2 : 1, exit: 0, said: 0 };
+    h.mega = { ph: 0, wait: 0, dead: MEGA.guns.map(() => false), lvl: second ? 2 : 1, exit: 0, said: 14 };
     const { hs } = this.scale();
     MEGA.guns.forEach((gd, i) => {
       const g = this.make('megagun', h.x, h.y);
@@ -1045,6 +1047,18 @@ export class Game {
       // Huye hacia arriba; mientras esté al alcance se puede hundir
       e.y -= (MEGA.fleeSpd + Math.max(0, -e.y - 300) * 0.05) * dt * (e.slowT > 0 ? 0.5 : 1);
       if (e.y < -this.spawnR() * 1.15) this.megaEscape(e);
+    }
+    // Muy de vez en cuando se acerca un barquito suelto (no es una oleada: el protagonista es el mega barco)
+    if (ph.t === 'fight' || ph.t === 'flee') {
+      m.said -= dt;
+      if (m.said <= 0) {
+        m.said = 20 + Math.random() * 10;
+        if (this.enemies.filter(o => !o.dead && !o.gun && o.type !== 'mega').length < 1) {
+          const x = (Math.random() * 2 - 1) * (COSTA.half - 20);
+          this.make(Math.random() < 0.3 && this.wave >= 8 ? 'pirate' : 'raider', x, -this.spawnR() * 1.1);
+          this.waveTotal++;
+        }
+      }
     }
     e.wakeT -= dt;
     if (ph.t !== 'fight' && e.wakeT <= 0) { e.wakeT = 0.3; this.fx.push({ kind: 'wake', x: e.x, y: e.y, vx: 0, vy: 0, t: 0.9, max: 0.9, c: '', r: 30 }); }
