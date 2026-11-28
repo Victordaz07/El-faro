@@ -87,3 +87,6 @@ _Última actualización: 28 nov 2026 (tarde, Bestiario y logo)._
 
 ### 28 nov — Fase 4: balance de modos
 Asedio y Travesía suben la vida enemiga con una rampa cuadrática (`MODE_RULES.*.hp`); Escolta: barco de 24 de vida y `aggro` 0.9. Antes con investigación 2-3 se ganaban siempre; ahora la investigación decide (ver CLAUDE.md). Para reajustar: `ASHP=… TVHP=… SHP=… AGG=… npm run sim:modes`.
+
+### 28 nov — Fase 6 (Android) en curso
+Build separado para Android (`vite --mode android` → `dist-android`, 8,9 MB, `capacitor.config.ts` apunta ahí) y guía `docs/android.md`. Falta: probar en un celular real y firmar el AAB (necesita Android Studio en la computadora de Victor; aquí no hay SDK).

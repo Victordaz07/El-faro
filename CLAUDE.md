@@ -17,7 +17,7 @@ Idiomas del juego: **español e inglés** (`src/i18n.ts`). Comentarios del códi
 - `npm run sim:modes` — bot que juega Aguante, Escolta, Travesía y Asedio
 - `npm run sim:costa` — bot del Modo Costa (`N`, `PERM=0,3`, `ARMAS`, `HP`, `SC`, `WC` para afinar)
 - `npm test` — verifica que las perlas cuadren (iniciales + ganadas − gastadas) en partidas completas y que todo texto tenga traducción al inglés (`tests/i18n.ts`)
-- `npm run android:sync` / `npm run android:open` — Capacitor
+- `npm run build:android` — build para Android en `dist-android/` (archivos separados, sin base64; el `npm run build` sigue siendo el HTML único para publicar). `npm run android:sync` / `npm run android:open` — Capacitor (guía en `docs/android.md`)
 
 ## Estructura
 - `src/data.ts` — números de diseño: mejoras, torretas, investigación, bendiciones, zonas, misiones, logros. **El balance se toca aquí y en `scale()` de game.ts.** `DIFFICULTY` (vida ×1.25, daño ×1.1) sube a todas las criaturas de todos los modos (los sim aceptan `DHP`/`DDMG` para probar otros valores); en la campaña hay además una rampa de +4 % de vida por nivel dentro de cada mundo (`RAMP`), y los niveles 1-3 de la Bahía quedan sin el extra global (entrada al juego). Asedio lleva vida ×1.1 más una rampa cuadrática hasta ×(1+1.25) en la última oleada (`MODE_RULES.asedio.hp`) y Travesía ×1.2 con rampa hasta ×(1+1.3) al llegar (`MODE_RULES.travesia.hp`); Escolta usa `shipHp: 24` y `aggro: 0.9`. Todos se afinan por variable de entorno (`ASHP`, `TVHP`, `SHP`, `AGG`) con `npm run sim:modes` (`N`, `NIV="0:300,3:1500"`, `MODOS`).
