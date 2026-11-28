@@ -86,7 +86,8 @@ export interface Txt { x: number; y: number; s: string; c: string; t: number; ma
 export interface Hazard { x: number; y: number; t: number; r: number; }
 export type GEvent = 'shot' | 'elem' | 'crit' | 'kill' | 'hurt' | 'wave' | 'boss' | 'bossdown' | 'over' | 'flash' | 'buy'
   | 'thunder' | 'boom' | 'enrage' | 'elite' | 'cards' | 'revive' | 'frostwarn' | 'frost' | 'erupt' | 'harpoon' | 'net' | 'slam'
-  | 'zap' | 'charge' | 'bite' | 'combo' | 'reveal' | 'win' | 'delivery' | 'sunk' | 'pickup' | 'cannon' | 'tap' | 'tapmiss' | 'heal' | 'crack' | 'fire' | 'poison' | 'newtype' | 'early' | 'volley' | 'blind' | 'fleet';
+  | 'zap' | 'charge' | 'bite' | 'combo' | 'reveal' | 'win' | 'delivery' | 'sunk' | 'pickup' | 'cannon' | 'tap' | 'tapmiss' | 'heal' | 'crack' | 'fire' | 'poison' | 'newtype' | 'early' | 'volley' | 'blind' | 'fleet'
+  | 'megahorn' | 'megaturn' | 'megashot' | 'megabreak' | 'megaflee' | 'megasunk';
 
 interface Proto { hp: number; spd: number; r: number; dmg: number; rew: number; stop: number; atk: number; armor: number; }
 export const P: Record<EType, Proto> = {
@@ -1018,7 +1019,7 @@ export class Game {
     });
     this.text(0, -140, t('¡MEGA BARCO PIRATA!'), '#ffb35c', true, 2);
     this.shake = Math.max(this.shake, 0.4);
-    this.emit('boss');
+    this.emit('megahorn');
   }
 
   /** Coreografía del casco: entra de frente, enseña un costado, el otro, da la espalda y huye. */
@@ -1038,7 +1039,7 @@ export class Game {
       const left = this.enemies.some(o => !o.dead && o.gun && o.gun.hull === e && MEGA.guns[o.gun.i].g === ph.g);
       if (!left) {
         m.exit += dt;
-        if (m.exit >= MEGA.rest) { m.exit = 0; m.ph++; if (MEGA.phases[m.ph].t === 'flee') this.megaFlee(e); }
+        if (m.exit >= MEGA.rest) { m.exit = 0; m.ph++; if (MEGA.phases[m.ph].t === 'flee') this.megaFlee(e); else this.emit('megaturn'); }
       } else m.exit = 0;
       // de espaldas se va alejando despacio
       if (ph.g === 4) e.y -= MEGA.driftSpd * dt;
@@ -1066,7 +1067,7 @@ export class Game {
 
   private megaFlee(e: Enemy) {
     this.text(e.x, e.y - 100, t('¡CASCO AL DESCUBIERTO!'), '#ffe27a', true, 1.6);
-    this.emit('enrage');
+    this.emit('megaturn');
   }
 
   /** El barco escapa sin hundirse: da una parte del botín y volverá más fuerte. */
@@ -1074,6 +1075,7 @@ export class Game {
     e.dead = true; this.waveDone++;
     const pr = Math.round(e.rew * this.st.pk * 0.35 * (1 + 0.06 * (this.wave - 1)));
     this.gain(pr);
+    this.emit('megaflee');
     this.text(0, -150, t('¡EL MEGA BARCO HUYE!'), '#ffb35c', true, 1.8);
     this.text(0, -125, '+' + pr, '#8fe9ff');
     this.dropMegaGuns(e);
@@ -1082,6 +1084,7 @@ export class Game {
     this.fx.push({ kind: 'boom', x: e.x, y: e.y, vx: 0, vy: 0, t: 0.9, max: 0.9, c: '#ffb35c', r: 90 });
     this.fx.push({ kind: 'ring', x: e.x, y: e.y, vx: 0, vy: 0, t: 0.9, max: 0.9, c: '#ffd27a' });
     this.burst(e.x, e.y, '#8a5530', 40, 170);
+    this.emit('megasunk');
     this.text(e.x, e.y - 50, t('¡MEGA BARCO HUNDIDO!'), '#ffe27a', true, 2);
     this.dropMegaGuns(e);
   }
@@ -1106,7 +1109,7 @@ export class Game {
       this.fireballs.push({ sx: e.x, sy: e.y - 6, tx, ty, t: -i * 0.18, max: gd.k === 'mortar' ? 2.2 : gd.k === 'ballista' ? 1.1 : 1.7, d: e.dmg * m.lvl ** 0.5, ball: true, toShip: false });
     }
     this.fx.push({ kind: 'cannon', x: e.x, y: e.y, vx: 0, vy: 0, t: 0.5, max: 0.5, c: '', r: gd.k === 'bow' ? 15 : 11, h: Math.atan2(-e.y, -e.x * 0.2) });
-    this.emit('cannon');
+    this.emit('megashot', gd.k === 'bow' || gd.k === 'mortar' ? 1 : gd.k === 'ballista' ? 2 : 0);
   }
 
   /** Arma destruida: da perlas, no cuenta para terminar la oleada y deja el hueco humeando. */
@@ -1123,6 +1126,7 @@ export class Game {
     this.burst(e.x, e.y, '#ff9a3d', 16, 130);
     this.burst(e.x, e.y, '#3a3a40', 8, 70);
     this.shake = Math.max(this.shake, 0.22);
+    this.emit('megabreak');
     this.emit('boom');
   }
 

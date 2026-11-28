@@ -145,6 +145,11 @@ function achievements() {
   persist(save);
 }
 
+function markSeen(id: string) {
+  save.seen = save.seen || [];
+  if (!save.seen.includes(id)) { save.seen.push(id); persist(save); }
+}
+
 function onEvent(e: GEvent, d?: number) {
   switch (e) {
     case 'shot': sfx.shot(); break;
@@ -154,7 +159,7 @@ function onEvent(e: GEvent, d?: number) {
     case 'wave': if (g && !g.daily && d && recordFrom > 0 && d === recordFrom + 1) { setTimeout(() => { banner(t('¡NUEVO RÉCORD!')); sfx.ach(); vibrate(60); }, 1300); }
       banner(t('OLEADA') + ' ' + (g?.level ? g.shownWave + '/' + g.level.waves : d) + (g?.mod ? '\n' + g.mod.name : '')); sfx.wave(); tutorialFor(d || 0); break;
     case 'win': endRun(); break;
-    case 'boss': sfx.boss(); vibrate(150); break;
+    case 'boss': sfx.boss(); vibrate(150); if (g?.boss?.type === 'captain') markSeen('captain'); break;
     case 'bossdown': banner(t('¡JEFE DERROTADO!')); sfx.bossdown(); vibrate(80); break;
     case 'flash': sfx.flash(); vibrate(40); break;
     case 'buy': sfx.buy(); break;
@@ -172,6 +177,12 @@ function onEvent(e: GEvent, d?: number) {
     case 'sunk': sfx.boom(); vibrate(250); break;
     case 'pickup': sfx.card(); vibrate(20); break;
     case 'cannon': sfx.slam(); break;
+    case 'megahorn': markSeen('mega'); sfx.megahorn(); vibrate(200); break;
+    case 'megaturn': sfx.megaturn(); vibrate(40); break;
+    case 'megashot': sfx.megashot(d || 0); vibrate(18); break;
+    case 'megabreak': sfx.megabreak(); vibrate(35); break;
+    case 'megaflee': sfx.megaflee(); vibrate(80); break;
+    case 'megasunk': sfx.megasunk(); vibrate(260); break;
     case 'elite': sfx.elite(); break;
     case 'harpoon': sfx.harpoon(); break;
     case 'net': sfx.net(); break;
@@ -1457,9 +1468,23 @@ function beastPic(b: BeastInfo): HTMLElement {
   const url = BEST_ART[b.id];
   if (url) { const im = document.createElement('img'); im.src = url; im.alt = ''; im.loading = 'lazy'; im.draggable = false; return im; }
   const sh = sheetFor(b.id);
-  const c = document.createElement('canvas'); c.width = c.height = 96;
-  if (sh) { const dir = 0; c.getContext('2d')!.drawImage(sh.img, 0, dir * sh.px, sh.px, sh.px, 0, 0, 96, 96); }
-  return c;
+  const im = document.createElement('img'); im.alt = ''; im.draggable = false;
+  if (sh) {
+    // Un cuadro de la hoja (el mega barco, de frente), recortado a lo que se ve y centrado.
+    const dir = b.id === 'mega' ? Math.round(sh.dirs / 4) : 0;
+    const t0 = document.createElement('canvas'); t0.width = t0.height = sh.px;
+    const x0 = t0.getContext('2d')!; x0.drawImage(sh.img, 0, dir * sh.px, sh.px, sh.px, 0, 0, sh.px, sh.px);
+    const d = x0.getImageData(0, 0, sh.px, sh.px).data;
+    let x1 = sh.px, y1 = sh.px, x2 = 0, y2 = 0;
+    for (let y = 0; y < sh.px; y++) for (let x = 0; x < sh.px; x++) if (d[(y * sh.px + x) * 4 + 3] > 40) { if (x < x1) x1 = x; if (x > x2) x2 = x; if (y < y1) y1 = y; if (y > y2) y2 = y; }
+    if (x2 <= x1 || y2 <= y1) { x1 = 0; y1 = 0; x2 = y2 = sh.px - 1; }
+    const w = x2 - x1 + 1, h = y2 - y1 + 1, S = 192, k = Math.min(S / w, S / h) * 0.92;
+    const c = document.createElement('canvas'); c.width = c.height = S;
+    const cx = c.getContext('2d')!; cx.imageSmoothingQuality = 'high';
+    cx.drawImage(t0, x1, y1, w, h, (S - w * k) / 2, (S - h * k) / 2, w * k, h * k);
+    im.src = c.toDataURL('image/png');
+  }
+  return im;
 }
 function buildBestiary() {
   const seen = BEASTS.filter(beastSeen).length;

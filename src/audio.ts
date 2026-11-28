@@ -123,5 +123,28 @@ export const sfx = {
   ach() { [659, 784, 988, 1319].forEach((f, i) => tone(f, 0.2, 'triangle', 0.1, undefined, i * 0.08)); },
   boom() { if (gate('boom', 80)) { noise(0.5, 0.35, 500); tone(160, 0.4, 'sawtooth', 0.12, 40); } },
   enrage() { tone(70, 1.0, 'sawtooth', 0.2, 140); noise(0.8, 0.2, 400); },
+  /** Mega barco: cuerno grave de llegada (dos notas bajas con trueno de casco). */
+  megahorn() { tone(55, 1.6, 'sawtooth', 0.2, 48); tone(82, 1.5, 'sawtooth', 0.14, 70, 0.35); tone(110, 1.2, 'square', 0.05, 96, 0.35); noise(1.3, 0.2, 180); },
+  /** Giro del casco: madera que cruje y agua que se mueve. */
+  megaturn() { if (gate('mturn', 600)) { noise(1.2, 0.14, 500, 'lowpass'); tone(95, 1.1, 'sawtooth', 0.05, 62); tone(160, 0.5, 'square', 0.025, 120, 0.2); } },
+  /** Disparo de sus armas: 0 cañón de costado, 1 proa/mortero (más grave), 2 ballesta. */
+  megashot(k = 0) {
+    if (!gate('mshot' + k, k === 2 ? 90 : 160)) return;
+    if (k === 2) { noise(0.12, 0.14, 2200, 'bandpass'); tone(300, 0.12, 'triangle', 0.07, 130); return; }
+    const big = k === 1;
+    noise(big ? 0.7 : 0.45, big ? 0.34 : 0.26, big ? 260 : 420);
+    tone(big ? 70 : 105, big ? 0.55 : 0.35, 'sine', big ? 0.3 : 0.22, big ? 32 : 45);
+    tone(big ? 150 : 210, 0.15, 'sawtooth', 0.05, 70);
+  },
+  /** Arma destruida: estallido seco con astillas. */
+  megabreak() { if (gate('mbreak', 100)) { noise(0.5, 0.3, 700); tone(140, 0.4, 'sawtooth', 0.12, 38); noise(0.2, 0.12, 4000, 'highpass', 0.05); } },
+  /** Huye: cuerno que se aleja y baja de tono. */
+  megaflee() { tone(150, 1.3, 'sawtooth', 0.12, 60); tone(112, 1.4, 'sawtooth', 0.09, 50, 0.25); noise(1.0, 0.1, 300); },
+  /** Hundimiento: explosiones encadenadas, crujido y fanfarria. */
+  megasunk() {
+    [0, 0.22, 0.5, 0.85].forEach((d, i) => { noise(0.7, 0.34 - i * 0.04, 380 - i * 50, 'lowpass', d); tone(120 - i * 18, 0.6, 'sawtooth', 0.14, 30, d); });
+    noise(1.8, 0.16, 160, 'lowpass', 0.2);
+    [392, 523, 659, 784, 1046, 1319].forEach((f, i) => tone(f, 0.28, 'triangle', 0.12, undefined, 1.0 + i * 0.09));
+  },
   elite() { if (gate('elite', 400)) [880, 660].forEach((f, i) => tone(f, 0.15, 'square', 0.05, undefined, i * 0.1)); },
 };

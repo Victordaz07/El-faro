@@ -122,6 +122,16 @@ export const BEASTS: BeastInfo[] = [
     power: ['Rema directo a tu isla para abordarla.', 'It rows straight to your island to board it.'],
     hurts: ['La luz, las torretas y los toques; es muy frágil.', 'The light, turrets and taps; it is very fragile.'],
     weak: ['Un golpe y se hunde; el problema es cuando llegan muchos juntos. En la Costa, la Ballesta.', 'One hit sinks it; the trouble is when many arrive together. On the Coast, the Crossbow.'] },
+  { id: 'captain', zone: -1, discover: true, name: ['Capitán pirata', 'Pirate captain'],
+    what: ['El galeón del capitán, jefe del Asedio pirata.', 'The captain\'s galleon, boss of the Pirate siege.'],
+    power: ['Mucha vida y cañonazos pesados en arco, con una escolta de piratas y monstruos.', 'Lots of health and heavy arcing cannonballs, escorted by pirates and monsters.'],
+    hurts: ['La luz, las torretas y los toques.', 'The light, turrets and taps.'],
+    weak: ['Desvía sus balas tocándolas y concentra las torretas en él mientras la escolta se agota.', 'Deflect its shots by tapping them and focus your turrets on it while the escort runs thin.'] },
+  { id: 'mega', zone: -1, discover: true, name: ['Mega barco pirata', 'Pirate mega ship'],
+    what: ['Un enorme navío de guerra, mini jefe de la Costa. Llega de frente, se planta ante la muralla y la bombardea con diez armas.', 'A huge warship, mini boss of the Coast. It sails in head-on, stops before the wall and bombards it with ten weapons.'],
+    power: ['Enseña un frente a la vez: proa, babor, estribor y popa. El casco es invulnerable hasta que rompes las armas de ese frente.', 'It shows one front at a time: bow, port, starboard and stern. The hull is invulnerable until you break the weapons of every front.'],
+    hurts: ['Solo sus armas activas (marcadas con una mira naranja) y, al final, el casco al descubierto. Cañón y Mortero pegan fuerte.', 'Only its active weapons (marked with an orange reticle) and, at the end, the exposed hull. Cannon and Mortar hit hard.'],
+    weak: ['Rompe cada frente rápido para que no pueda disparar más. Con todas las armas rotas huye: si escapa vuelve más duro.', 'Break each front quickly so it stops firing. With all weapons broken it flees: if it escapes it returns tougher.'] },
 ];
 
 export const BEAST_BY_ID: Record<string, BeastInfo> = Object.fromEntries(BEASTS.map(b => [b.id, b]));

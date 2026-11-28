@@ -80,7 +80,7 @@ const SHEETS: Record<string, Sheet> = {
 };
 /** Hoja de sprites lista para un tipo de criatura, o null para usar el dibujo por código. */
 export function sheetFor(type: string): Sheet | null {
-  const s = SHEETS[type] || (type === 'pirate' || type === 'captain' || type === 'raider' ? BARCOS[type] : undefined);
+  const s = SHEETS[type] || (type === 'pirate' || type === 'captain' || type === 'raider' || type === 'mega' ? BARCOS[type] : undefined);
   return s && ready(s.img) ? s : null;
 }
 
