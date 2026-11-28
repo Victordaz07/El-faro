@@ -81,9 +81,10 @@ function decorateUi() {
   const h1 = document.querySelector<HTMLElement>('#menu h1');
   if (h1) {
     const en = lang === 'en', art = en ? UI_ART['logo-en'] : UI_ART.logo;
+    h1.classList.toggle('en', en);
     if (art) h1.innerHTML = `<img class="logoimg" src="${art}" alt="${en ? 'Lighthouse in the Storm' : 'Faro en la Tormenta'}" draggable="false">`;
     else {
-      if (en) { h1.classList.add('en'); h1.querySelector('.t1')!.textContent = 'LIGHTHOUSE IN THE'; h1.querySelector('em')!.textContent = 'STORM'; }
+      if (en) { h1.querySelector('.t1')!.textContent = 'LIGHTHOUSE IN THE'; h1.querySelector('em')!.textContent = 'STORM'; }
       h1.querySelectorAll<HTMLElement>('.t1,em').forEach(el => { el.dataset.t = el.textContent || ''; });
     }
   }
