@@ -83,3 +83,7 @@ _Última actualización: 28 nov 2026 (tarde, Bestiario y logo)._
 - 28 nov, Fase 1 (barcos protagonistas): sonidos propios del mega barco, fichas en Bestiario (mega y capitán) y Ayuda, y prompts de pirata y galeón grandes en `docs/barcos-grandes-3d.md` (**ya integrados**: modelos de Victor horneados, `len` 5.6 en `art.ts` → pirata ~100 px y capitán ~165 px en pantalla, originales/vistas en `assets/art/originales/barcos-grandes/`). `sim:costa` N=20: ~35/90/100 % con investigación 1/2/3, sin cambios que ajustar.
 - Formas finales de las armas (nivel 6, máximo): prompts 3D + íconos en `docs/armas-nivel6-3d.md` (8 `.glb` `arma-<arma>-<rama>-max` + 8 íconos `wi-…-max`), **ya integradas** (28 nov): 8 modelos + 8 íconos de Victor, efectos extra y toast al llegar al nivel 6. `sim:costa` N=30: ~43 % con investigación 1 y ~93 % con 2.
 - Pendiente: versión del mega barco sin armas horneadas (para verlas desaparecer de verdad) y revisar en celular si el pirata/capitán grandes estorban en el Asedio (su hitbox `r` no cambió).
+
+
+### 28 nov — Fase 4: balance de modos
+Asedio y Travesía suben la vida enemiga con una rampa cuadrática (`MODE_RULES.*.hp`); Escolta: barco de 24 de vida y `aggro` 0.9. Antes con investigación 2-3 se ganaban siempre; ahora la investigación decide (ver CLAUDE.md). Para reajustar: `ASHP=… TVHP=… SHP=… AGG=… npm run sim:modes`.

@@ -850,8 +850,9 @@ export class Game {
       if (this.level.zi === 0 && n <= 3) hs /= DIFFICULTY.hp;
     }
     if (this.gear?.prov === 'brea') hs *= 0.88;
-    if (this.mode === 'asedio') hs *= 1.1;
-    if (this.mode === 'travesia') hs *= 1.2;
+    // Asedio y Travesía: la vida sube hasta ×(1+hp) al final, con curva cuadrática (balance: npm run sim:modes)
+    if (this.mode === 'asedio') hs *= 1.1 * (1 + MODE_RULES.asedio.hp * Math.pow(Math.min(1, (w - 1) / (MODE_RULES.asedio.waves - 1)), 2));
+    if (this.mode === 'travesia') hs *= 1.2 * (1 + MODE_RULES.travesia.hp * Math.pow(Math.min(1, this.voyage / MODE_RULES.travesia.total), 2));
     if (this.mode === 'costa') hs *= 1 + COSTA.hp * Math.pow(Math.min(1, (w - 1) / 14), 2);
     return { hs: hs * DIFFICULTY.hp, ds: Math.pow(1.05, w - 1) * this.zone.dmg * DIFFICULTY.dmg };
   }

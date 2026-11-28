@@ -142,9 +142,9 @@ export const starsFor = (hpRatio: number) => (hpRatio >= 0.7 ? 3 : hpRatio >= 0.
 /** Reglas de cada modo. unlock = nivel de campaña ('mundo-nivel') que hay que superar para abrirlo. */
 export const MODE_RULES = {
   aguante: { unlock: '0-2' },
-  escolta: { unlock: '0-4', total: 6, shipHp: 34, speed: 30, dock: 70, unload: 10, gap: 3, aggro: 0.7 },
-  travesia: { unlock: '0-6', speed: 16, total: 2600 },
-  asedio: { unlock: '0-8', waves: 12 },
+  escolta: { unlock: '0-4', total: 6, shipHp: +(globalThis.process?.env?.SHP ?? 24), speed: 30, dock: 70, unload: 10, gap: 3, aggro: +(globalThis.process?.env?.AGG ?? 0.9) },
+  travesia: { unlock: '0-6', speed: 16, total: 2600, hp: +(globalThis.process?.env?.TVHP ?? 1.3) },
+  asedio: { unlock: '0-8', waves: 12, hp: +(globalThis.process?.env?.ASHP ?? 1.25) },
   costa: { unlock: '0-3', waves: 15 },
   endless: { unlock: '0-10' },
 };
