@@ -65,3 +65,4 @@ _Última actualización: 28 nov 2026 (tarde, Bestiario y logo)._
 - El repo es `Victordaz07/El-faro` (GitHub). Si `git push` avisa "This repository moved", es solo el cambio de mayúsculas del nombre; los push llegan igual.
 - El guardado del juego está en `localStorage` con la clave `faro_tormenta_v2`; para capturas se puede preparar un guardado con progreso desde Playwright.
 - Al agregar algo nuevo al juego: textos con `t()`/`L()` y su inglés, su tema en `src/help.ts`, y una línea en `CLAUDE.md` y en este archivo.
+- Cintas: Victor no está contento con el recoloreado; prompts nuevos (cinta turquesa + recolores, pensada para cortar en 3) en `docs/cintas-arte.md`. Esperamos `cinta-<color>.png` ×6.
