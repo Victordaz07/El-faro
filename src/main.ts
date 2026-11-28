@@ -76,6 +76,12 @@ function decorateUi() {
     const art = UI_ART['menu-' + k] || (k === 'coleccion' ? BULB_ART.calida : '');
     el.innerHTML = art ? `<img src="${art}" alt="">` : `<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${MENU_SVG[k] || ''}</svg>`;
   });
+  // Logo: la pintura `logo.webp` si existe; si no, el texto con relieve (el relleno degradado sale de data-t)
+  const h1 = document.querySelector<HTMLElement>('#menu h1');
+  if (h1) {
+    if (UI_ART.logo) h1.innerHTML = `<img class="logoimg" src="${UI_ART.logo}" alt="Faro en la Tormenta" draggable="false">`;
+    else { const em = h1.querySelector('em'); if (em) (em as HTMLElement).dataset.t = em.textContent || ''; }
+  }
   const chestArt = UI_ART['cofre-faro'] || UI_ART['cofre-dia'];
   if (chestArt) $('chest').querySelector('em')!.innerHTML = `<img src="${chestArt}" alt="">`;
   if (UI_ART.cinta) {

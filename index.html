@@ -639,11 +639,17 @@ html[lang=en] .up.new::after{content:'NEW'}
 #menu .mtop{position:static;width:100%;max-width:420px;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 4px}
 #menu #lvl,#menu .mbtns button{position:static;margin:0}
 #menu .mbtns{display:flex;gap:6px}
-#menu h1{margin:4px 0 0;animation:titlein .9s cubic-bezier(.2,.9,.3,1.2) both;transition:text-shadow .15s}
-#menu h1{font-size:clamp(30px,10vw,42px)}#menu h1 em{font-size:clamp(36px,12.5vw,50px);animation:tshine 5s ease-in-out infinite}
-#menu.flash h1{text-shadow:0 0 24px rgba(200,230,255,.9),0 3px 18px rgba(0,0,0,.7)}
+#menu h1{margin:2px 0 0;animation:titlein .9s cubic-bezier(.2,.9,.3,1.2) both;transition:filter .15s;display:flex;flex-direction:column;align-items:center;gap:0;line-height:1}
+#menu h1 .l1{display:flex;align-items:center;gap:10px;font-size:clamp(17px,5.4vw,23px);letter-spacing:.2em;color:#e9fbff;text-shadow:0 2px 0 #06222d,0 0 12px rgba(0,0,0,.6);margin-bottom:-2px}
+#menu h1 .l1::before,#menu h1 .l1::after{content:"";width:clamp(26px,9vw,44px);height:3px;border-radius:3px}
+#menu h1 .l1::before{background:linear-gradient(90deg,transparent,#7ff0e0)}
+#menu h1 .l1::after{background:linear-gradient(270deg,transparent,#7ff0e0)}
+#menu h1 em{position:relative;display:block;font-style:normal;font-size:clamp(46px,16.4vw,68px);letter-spacing:.015em;color:#06222d;-webkit-text-stroke:clamp(8px,2.6vw,11px) #06222d;paint-order:stroke;text-shadow:0 clamp(4px,1.3vw,6px) 0 #041823,0 10px 22px rgba(0,0,0,.55);animation:tshine 5s ease-in-out infinite}
+#menu h1 em::after{content:attr(data-t);position:absolute;left:0;right:0;top:0;text-align:center;-webkit-text-stroke:0;text-shadow:none;background:linear-gradient(180deg,#ffffff 0%,#d4fff7 34%,#6fe9d6 62%,#22a99b 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+#menu h1 .logoimg{display:block;width:min(88vw,380px);height:auto;filter:drop-shadow(0 6px 14px rgba(0,0,0,.6))}
+#menu.flash h1{filter:drop-shadow(0 0 16px rgba(200,230,255,.95))}
 @keyframes titlein{from{opacity:0;transform:translateY(-14px) scale(.94)}}
-@keyframes tshine{0%,100%{text-shadow:0 3px 18px rgba(0,0,0,.7),0 0 0 rgba(127,240,224,0)}50%{text-shadow:0 3px 18px rgba(0,0,0,.7),0 0 22px rgba(127,240,224,.45)}}
+@keyframes tshine{0%,100%{filter:drop-shadow(0 0 0 rgba(127,240,224,0))}50%{filter:drop-shadow(0 0 14px rgba(127,240,224,.5))}}
 #menu .mrow{display:flex;align-items:center;gap:6px;justify-content:center}#menu .mrow>*{margin:0}#lvl b{flex:none}#chest{position:relative;flex:none;width:auto;max-width:none;flex-direction:row;gap:4px;height:34px;padding:0 10px 0 4px;border-radius:20px!important;border-radius:16px;background:linear-gradient(180deg,rgba(29,55,83,.85),rgba(15,34,56,.85));border:1.5px solid var(--rim);box-shadow:0 4px 0 rgba(6,16,28,.8);margin:0;z-index:2}
 #chest em{font-size:24px;line-height:1}
 #chest>em img{width:38px;height:38px;margin-top:-8px}
@@ -788,6 +794,8 @@ html[lang=en] .up.new::after{content:'NEW'}
 #besthead b{font-family:var(--fd);font-weight:400;font-size:18px;color:var(--acc)}
 #besthead i{flex:1;height:7px;border-radius:5px;background:rgba(255,255,255,.1);overflow:hidden;font-style:normal}
 #besthead i::after{content:"";display:block;height:100%;width:var(--p,0%);background:linear-gradient(90deg,var(--acc),#9ff6e8);border-radius:5px}
+#bestlist>div{width:100%}
+#bestiary{background:#040a12}
 #bestlist{width:100%;max-width:350px;display:flex;flex-direction:column;gap:12px;padding-bottom:6px}
 .bzh{display:flex;align-items:center;gap:8px;margin:4px 2px 7px;font-family:var(--fd);font-size:15px;letter-spacing:.04em;color:rgb(var(--zc,160,205,235))}
 .bzh::after{content:"";flex:1;height:1.5px;background:linear-gradient(90deg,rgba(var(--zc,160,205,235),.55),transparent)}
@@ -872,7 +880,7 @@ html[lang=en] .up.new::after{content:'NEW'}
       <div id="lvl"><i class="ring"><b id="lvlnum">1</b></i><div><small id="lvlsub">NIVEL</small><span id="lvltxt">FARERO</span></div></div>
       <div class="mbtns"><button class="gear bestbtn" id="bestbtn" aria-label="Bestiario"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M5 3.5A1.5 1.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H7a1.5 1.5 0 0 0 0 3h12v1H7a2.5 2.5 0 0 1-2-4zM7 4v12.2c.3-.1.6-.2 1-.2h10V4zm3 2h6v1.6h-6zm0 3h6v1.6h-6z"/></svg></button><button class="gear" id="gearbtn" aria-label="Ajustes"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6a.5.5 0 0 0 .1-.6l-2-3.5a.5.5 0 0 0-.6-.2l-2.5 1a7.4 7.4 0 0 0-1.7-1l-.4-2.6a.5.5 0 0 0-.5-.4h-4a.5.5 0 0 0-.5.4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1a.5.5 0 0 0-.6.2l-2 3.5a.5.5 0 0 0 .1.6L4.6 11a7.600 7.600 0 0 0 0 2l-2.1 1.600a.5.5 0 0 0-.1.600l2 3.500a.5.5 0 0 0 .6.200l2.500-1a7.400 7.400 0 0 0 1.700 1l.4 2.600a.5.5 0 0 0 .5.400h4a.5.5 0 0 0 .5-.4l.4-2.600a7.400 7.400 0 0 0 1.700-1l2.500 1a.5.5 0 0 0 .6-.2l2-3.500a.5.5 0 0 0-.1-.6zM12 15.500A3.500 3.500 0 1 1 12 8.500a3.500 3.500 0 0 1 0 7z"/></svg></button></div>
     </div>
-    <h1>FARO EN LA<br><em>TORMENTA</em></h1>
+    <h1><span class="l1">FARO EN LA</span><em>TORMENTA</em></h1>
     <div class="mbottom">
       <div class="mrow"><p id="menuinfo"></p><button id="chest"><em>🎁</em><b id="chesttxt"></b><small id="chestsub"></small><div class="prog"><div id="chestbar"></div></div></button></div>
       <button class="big" id="play"><span id="playtxt">JUGAR</span><small id="playsub"></small></button>

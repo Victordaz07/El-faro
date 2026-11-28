@@ -309,6 +309,9 @@ const bestFiles = import.meta.glob('../assets/art/catalogo/enemigo-*.webp', { ea
 const BEST_FILE: Record<string, string> = {
   caballito: 'seahorse', estrella: 'star', langosta: 'lobster', 'pez-leon': 'lionfish', narval: 'narwhal', foca: 'seal',
   'pez-igneo': 'firefish', 'tortuga-volcanica': 'volturtle', rape: 'angler', 'medusa-fantasma': 'ghost',
+  // Básicas y barcos pirata (retratos pendientes, ver docs/bestiario-retratos.md)
+  cangrejo: 'crab', medusa: 'jelly', sardina: 'sardine', anguila: 'eel', 'pez-globo': 'puffer', tortuga: 'turtle', ermitano: 'hermit',
+  pirata: 'pirate', abordador: 'raider',
 };
 export const BEST_ART: Record<string, string> = {};
 for (const [k, v] of Object.entries(bestFiles)) {
