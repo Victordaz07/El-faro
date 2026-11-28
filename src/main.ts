@@ -213,7 +213,7 @@ function onEvent(e: GEvent, d?: number) {
 let runLevel: { zi: number; n: number } | null = null;
 let runMode: Mode = 'campaign';
 let runTrial: { id: string; tier: number } | null = null;
-const bossName = () => (g?.boss?.type === 'captain' ? t('CAPITÁN PIRATA') : runZone.boss);
+const bossName = () => (g?.boss?.type === 'captain' ? t('CAPITÁN PIRATA') : g?.boss?.type === 'mega' ? t('MEGA BARCO PIRATA') + ' · ' + g.megaLabel(g.boss) : runZone.boss);
 /** Un modo está abierto si se superó su nivel de campaña. */
 const modeOpen = (id: keyof typeof MODE_RULES) => { const [zi, n] = MODE_RULES[id].unlock.split('-').map(Number); return starsOf(save, zi, n) > 0; };
 const lvName = (zi: number, n: number) => `${zi + 1}-${n}`;
@@ -1142,7 +1142,7 @@ function updateHud() {
         const ic = weaponIcon(w.id);
         const tw = ic ? `<img src="${ic.src}" alt="">` : w.icon;
         // retratos de los enemigos de esa clase (los más numerosos primero)
-        const faces = Object.entries(pv.types[k]).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([ty]) => BEST_ART[ty] ? `<img src="${BEST_ART[ty]}" alt="">` : '').join('');
+        const faces = Object.entries(pv.types[k]).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([ty]) => BEST_ART[ty] ? `<img src="${BEST_ART[ty]}" alt="">` : ty === 'mega' ? '<span class="mg">☠️</span>' : '').join('');
         return `<div class="ck${pv.theme === k ? ' th' : ''}" style="--kc:${ki.col}"><div class="kn">${ki.icon} ${esc(ki.name)}</div><div class="kf">${faces}</div><div class="kc">×${pv.c[k]}</div><div class="kb">${L('Vence: ', 'Beat: ')}<span class="kt">${tw}</span></div></div>`;
       }).join('');
       $('cnexttxt').innerHTML = '<div class="chd">' + L('PRÓXIMA OLEADA ', 'NEXT WAVE ') + '<b>' + pv.w + '</b>' + (pv.boss ? ' ☠️' : '') + '</div><div class="crow">' + cards + '</div><div class="cft">' + L('Enemigos que vienen · «Vence» = tu arma más eficaz contra ellos · ! = clase que domina', 'Incoming enemies · “Beat” = your most effective weapon against them · ! = dominant class') + '</div>';
@@ -1169,7 +1169,7 @@ function updateHud() {
   const boss = g.boss;
   $('boss').style.display = boss ? 'block' : 'none';
   $('boss').classList.toggle('on', !!boss);
-  if (boss) { $('bossname').textContent = bossName() + (boss.enraged ? L(' · FURIOSO', ' · ENRAGED') : ''); $('bossfill').style.width = Math.max(0, (boss.hp / boss.max) * 100) + '%'; }
+  if (boss) { $('bossname').textContent = bossName() + (boss.enraged ? L(' · FURIOSO', ' · ENRAGED') : ''); $('bossfill').style.width = g.bossFrac(boss) * 100 + '%'; }
   setMusicLevel(boss ? 2 : 1);
   g.toolList.slice(0, TOOL_SLOTS).forEach((id, i) => {
     const sb = $('tool' + i), busy = id === 'buque' && !!g!.fleet, cd = g!.toolCds[id] || 0;

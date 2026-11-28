@@ -15,7 +15,7 @@ export interface Stats {
 }
 export type EType = 'crab' | 'jelly' | 'mini' | 'sardine' | 'eel' | 'puffer' | 'turtle' | 'hermit' | 'boss'
   | 'seahorse' | 'star' | 'starlet' | 'lobster' | 'lionfish' | 'narwhal' | 'seal' | 'firefish' | 'volturtle' | 'lavacrab' | 'angler' | 'ghost'
-  | 'pirate' | 'raider' | 'captain';
+  | 'pirate' | 'raider' | 'captain' | 'mega' | 'megagun';
 export type Aim = 'cerca' | 'peligro' | 'fuerte' | 'debil';
 export const AIMS: { id: Aim; name: string }[] = [
   { id: 'cerca', name: 'CERCANO' }, { id: 'peligro', name: 'PELIGRO' },
@@ -43,7 +43,13 @@ export interface Enemy {
   mode: number;
   /** Rumbo hacia su objetivo (para dibujarla) y si ataca al barco de suministros. */
   hd: number; toShip: boolean;
+  /** Mega barco (casco): su coreografía. Arma del mega barco: a qué casco pertenece. */
+  mega?: MegaState; gun?: MegaGun;
 }
+/** Estado del casco del mega barco pirata (mini jefe de la Costa). */
+export interface MegaState { ph: number; wait: number; dead: boolean[]; lvl: number; exit: number; said: number; }
+/** Una de sus 10 armas: es una criatura aparte, siempre pegada al casco, que solo se apunta cuando le toca. */
+export interface MegaGun { hull: Enemy; i: number; on: boolean; atk: number; }
 /** Bola de fuego del pez ígneo: vuela en arco hacia el faro y se puede apagar tocándola. */
 export interface Fireball { sx: number; sy: number; tx: number; ty: number; t: number; max: number; d: number; ball?: boolean; toShip?: boolean; gone?: boolean; }
 /** Modos de juego. */
@@ -110,6 +116,9 @@ export const P: Record<EType, Proto> = {
   pirate: { hp: 60, spd: 20, r: 16, dmg: 11, rew: 8, stop: 180, atk: 3.4, armor: 0 },
   raider: { hp: 13, spd: 58, r: 8, dmg: 4, rew: 3, stop: 34, atk: 0.9, armor: 0 },
   captain: { hp: 150, spd: 13, r: 26, dmg: 16, rew: 60, stop: 190, atk: 2.4, armor: 0 },
+  // Mega barco pirata (Costa): el casco solo recibe daño al final; cada arma tiene su vida y su daño (ver MEGA)
+  mega: { hp: 70, spd: 28, r: 40, dmg: 0, rew: 140, stop: 0, atk: 99, armor: 0 },
+  megagun: { hp: 10, spd: 0, r: 15, dmg: 5, rew: 14, stop: 0, atk: 2.6, armor: 0 },
 };
 // [tipo, oleada mínima, peso, mundo donde aparece]. En su mundo salen a partir de esa oleada;
 // en los mundos siguientes salen antes (3 oleadas antes, mínimo la 2) y con algo menos de peso.
@@ -129,9 +138,55 @@ export const COLORS: Record<EType, string> = {
   puffer: '#ffd166', turtle: '#9be15d', hermit: '#e8c39e', boss: '#ffd27a',
   seahorse: '#7ef0c0', star: '#ff9f6b', starlet: '#ffbe8f', lobster: '#e0442e', lionfish: '#ff8c6b',
   narwhal: '#cfe6f5', seal: '#9fb3c4', firefish: '#ff8a3d', volturtle: '#6b5a4e', lavacrab: '#ff7a2e',
-  angler: '#5ee7ff', ghost: '#e8e6ff', pirate: '#6b4a2c', raider: '#a0764a', captain: '#3b2a20',
+  angler: '#5ee7ff', ghost: '#e8e6ff', pirate: '#6b4a2c', raider: '#a0764a', captain: '#3b2a20', mega: '#3b2a20', megagun: '#ff7a2e',
 };
 export const LAMP_Y = -48;
+
+/* ---------- Mega barco pirata (mini jefe de la Costa) ----------
+   Modelo barco-mega.glb (sprite de 24 direcciones). Las posiciones de las armas son las del modelo
+   (x a un lado, y arriba, z hacia la proa) y se proyectan igual que el sprite (cámara a 32°). */
+export type MegaGunKind = 'cannon' | 'bow' | 'mortar' | 'ballista';
+export const MEGA = {
+  /** Largo del barco en unidades del juego, y distancia a la que se planta frente a la muralla. */
+  L: 230, stopY: -205, dirs: 24, elev: (32 * Math.PI) / 180,
+  /** Oleadas en las que aparece (la segunda vez vuelve más fuerte). */
+  waves: [8, 12],
+  /** Grupo = fase en que se puede apuntar: 1 proa, 2 un costado, 3 el otro, 4 popa. */
+  guns: [
+    { n: 'Bow_Cannon', k: 'bow', g: 1, p: [0, 0.2873, 0.2241], hp: 1.5, dmg: 2.4, rate: 4.2 },
+    { n: 'Mortar_Center', k: 'mortar', g: 1, p: [0, 0.2449, 0.0486], hp: 1.3, dmg: 1.8, rate: 5.4 },
+    { n: 'Cannon_L1', k: 'cannon', g: 2, p: [-0.1365, 0.2539, 0.1016], hp: 1, dmg: 1, rate: 2.7 },
+    { n: 'Cannon_L2', k: 'cannon', g: 2, p: [-0.1568, 0.2448, -0.0576], hp: 1, dmg: 1, rate: 2.7 },
+    { n: 'Cannon_L3', k: 'cannon', g: 2, p: [-0.1608, 0.2482, -0.2086], hp: 1, dmg: 1, rate: 2.7 },
+    { n: 'Cannon_R1', k: 'cannon', g: 3, p: [0.1365, 0.2539, 0.1016], hp: 1, dmg: 1, rate: 2.7 },
+    { n: 'Cannon_R2', k: 'cannon', g: 3, p: [0.1568, 0.2448, -0.0576], hp: 1, dmg: 1, rate: 2.7 },
+    { n: 'Cannon_R3', k: 'cannon', g: 3, p: [0.1608, 0.2482, -0.2086], hp: 1, dmg: 1, rate: 2.7 },
+    { n: 'Ballista_L', k: 'ballista', g: 4, p: [-0.1061, 0.3714, -0.3637], hp: 1.1, dmg: 0.8, rate: 1.7 },
+    { n: 'Ballista_R', k: 'ballista', g: 4, p: [0.1061, 0.3714, -0.3637], hp: 1.1, dmg: 0.8, rate: 1.7 },
+  ] as { n: string; k: MegaGunKind; g: number; p: number[]; hp: number; dmg: number; rate: number }[],
+  /** Coreografía: llega de frente, se pone de un lado, luego del otro, da la espalda y huye. g = armas activas; h = rumbo (continuo, sin dar la vuelta corta). */
+  phases: [
+    { t: 'enter', h: Math.PI / 2 },
+    { t: 'fight', g: 1, h: Math.PI / 2 },
+    { t: 'turn', h: 0 },
+    { t: 'fight', g: 2, h: 0 },
+    { t: 'turn', h: Math.PI },
+    { t: 'fight', g: 3, h: Math.PI },
+    { t: 'turn', h: Math.PI * 1.5 },
+    { t: 'fight', g: 4, h: Math.PI * 1.5 },
+    { t: 'flee', h: Math.PI * 1.5 },
+  ] as { t: 'enter' | 'fight' | 'turn' | 'flee'; g?: number; h: number }[],
+  turn: 0.85, enterSpd: 70, driftSpd: 5, fleeSpd: 9, rest: 0.9,
+};
+/** Punto del modelo (lx, ly, lz) en pantalla, respecto a la base del casco, para un rumbo h del juego. */
+export function megaPt(h: number, p: number[]) {
+  const th = Math.PI / 2 - h, c = Math.cos(th), s = Math.sin(th);
+  const X = p[0] * c + p[2] * s, Z = -p[0] * s + p[2] * c;
+  return { x: X * MEGA.L, y: (Z * Math.sin(MEGA.elev) - p[1] * Math.cos(MEGA.elev)) * MEGA.L };
+}
+/** Rumbo del casco ajustado a las direcciones del sprite (para que las armas caigan donde se ven). */
+export const megaHd = (h: number) => Math.round((((h % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2 / MEGA.dirs)) * (Math.PI * 2 / MEGA.dirs);
+
 /** Posición de cada torreta sobre la isla. */
 export const TURRET_POS: Record<'tA' | 'tR' | 'tN', { x: number; y: number }> = {
   // Centros de las plataformas de isla-base.glb (mundo × 40, vistas con la cámara de 32°)
@@ -498,6 +553,7 @@ export class Game {
   }
   /** Multiplicador de un arma contra una criatura (la Escorpión no sufre contra blindados). */
   weakMul(w: WeaponId, br: number, e: Enemy) {
+    if (e.type === 'megagun' || e.type === 'mega') return 1;
     const k = costaKind(e.type);
     if (w === 'ballesta' && br === 1 && k === 'armor') return 1.1;
     return WEAK[w][k];
@@ -532,7 +588,7 @@ export class Game {
     };
     if (w === this.lastWave) { q.push('boss'); for (let i = 0; i < Math.floor(n / 3); i++) q.push(one()); }
     else for (let i = 0; i < n; i++) q.push(one());
-    if (w === 8) q.push('captain');
+    if (MEGA.waves.includes(w)) q.push('mega');
     const xs = q.map(() => (this.wr() * 2 - 1) * (COSTA.half + 25));
     const rng = this.wr;
     this.wave = kw; this.wr = kr;
@@ -544,7 +600,7 @@ export class Game {
     const c = { armor: 0, fast: 0, swarm: 0 } as Record<'armor' | 'fast' | 'swarm', number>;
     const types = { armor: {}, fast: {}, swarm: {} } as Record<'armor' | 'fast' | 'swarm', Record<string, number>>;
     for (const ty of this.plan.q) { const k = costaKind(ty); c[k] += ty === 'sardine' ? 4 : 1; types[k][ty] = (types[k][ty] || 0) + 1; }
-    return { w: this.plan.w, c, types, theme: this.plan.theme, boss: this.plan.q.includes('boss') || this.plan.q.includes('captain') };
+    return { w: this.plan.w, c, types, theme: this.plan.theme, boss: this.plan.q.includes('boss') || this.plan.q.includes('captain') || this.plan.q.includes('mega') };
   }
   /** Por dónde van a salir las próximas criaturas (flechas arriba de la pantalla). */
   get costaArrows(): { x: number; k: 'armor' | 'fast' | 'swarm' }[] {
@@ -671,7 +727,7 @@ export class Game {
     }
     let best: Enemy | null = null, bd = Infinity;
     for (const e of this.enemies) {
-      if (e.dead) continue;
+      if (e.dead || ((e.type === 'megagun' || e.type === 'mega') && this.hidden(e))) continue;
       const d = Math.hypot(e.x - x, e.y - y);
       if (d < e.r + (e.type === 'boss' ? 8 : 16) && d < bd) { bd = d; best = e; }
     }
@@ -725,7 +781,7 @@ export class Game {
     const q: EType[] = [];
     if (boss) { q.push(this.mode === 'asedio' ? 'captain' : 'boss'); for (let i = 0; i < Math.floor(n / 3); i++) q.push(this.pick()); }
     else for (let i = 0; i < n; i++) q.push(this.pick());
-    if (this.mode === 'costa' && w === 8) q.push('captain');
+    if (this.mode === 'costa' && MEGA.waves.includes(w)) q.push('mega');
     if (this.trial) {
       // Prueba del faro: la criatura de la meta aparece mucho; la última oleada trae al mini jefe o al jefe
       const T = this.trial;
@@ -828,6 +884,7 @@ export class Game {
       : this.mod?.id === 'corriente' ? this.current + (this.wr() - 0.5) * 1.4 : this.wr() * Math.PI * 2;
     let x = Math.cos(a) * R, y = Math.sin(a) * R;
     if (this.mode === 'costa') { x = this.costaXs.length ? this.costaXs.shift()! : (this.wr() * 2 - 1) * (COSTA.half + 25); y = -R * 1.1; }
+    if (type === 'mega') { this.spawnMega(); return; }
     if (type === 'sardine') {
       for (let i = 0; i < 4; i++) this.make('sardine', x + (Math.random() - 0.5) * 30, y + (Math.random() - 0.5) * 30);
       return;
@@ -853,7 +910,9 @@ export class Game {
   }
 
   /** La foca bajo el agua y la medusa fantasma intangible no se pueden apuntar. */
-  hidden(e: Enemy) { return (e.type === 'seal' && e.under) || this.phased(e); }
+  hidden(e: Enemy) { return (e.type === 'seal' && e.under) || this.phased(e) || (e.type === 'megagun' && !e.gun!.on) || (e.type === 'mega' && !this.megaOpen(e)); }
+  /** El casco solo se puede dañar cuando ya no le quedan armas y huye. */
+  megaOpen(e: Enemy) { return !!e.mega && MEGA.phases[e.mega.ph].t === 'flee'; }
   phased(e: Enemy) { return e.type === 'ghost' && e.phase % 3 > 1.8; }
 
   /** Aplica daño teniendo en cuenta la coraza del ermitaño, el caparazón de la langosta y la fase
@@ -861,6 +920,7 @@ export class Game {
   private damage(e: Enemy, d: number, pierce = false, src: 'beam' | 'turret' | 'tap' | 'area' = 'beam') {
     if (e.dead) return 0;
     if (this.phased(e) && src !== 'tap' && src !== 'area') return 0;
+    if ((e.type === 'megagun' || e.type === 'mega') && this.hidden(e)) return 0;
     if (e.shell > 0) {
       const k = src === 'beam' ? 0.25 : src === 'tap' ? 2 : 1;
       const used = Math.min(e.shell, d * k);
@@ -889,6 +949,7 @@ export class Game {
   private kill(e: Enemy, reward = true) {
     if (e.dead) return;
     e.dead = true;
+    if (e.type === 'megagun') { this.killMegaGun(e); return; }
     this.waveDone++;
     if (!reward) return;
     this.kills++;
@@ -918,7 +979,8 @@ export class Game {
     this.text(e.x, e.y, '+' + pr, '#8fe9ff');
     this.burst(e.x, e.y, COLORS[e.type], e.type === 'boss' ? 46 : e.elite ? 20 : 9, e.type === 'boss' ? 170 : 90);
     this.fx.push({ kind: 'splash', x: e.x, y: e.y, vx: 0, vy: 0, t: 0.5, max: 0.5, c: '#bfe8ff', r: e.r });
-    if (e.type !== 'boss') this.fx.push({ kind: 'sink', x: e.x, y: e.y, vx: 0, vy: 0, t: 0.55, max: 0.55, c: '', r: e.r, et: e.type, h: e.hd });
+    if (e.type === 'mega') this.megaSunk(e);
+    else if (e.type !== 'boss') this.fx.push({ kind: 'sink', x: e.x, y: e.y, vx: 0, vy: 0, t: 0.55, max: 0.55, c: '', r: e.r, et: e.type, h: e.hd });
     if (e.type === 'star') {
       for (let i = 0; i < 2; i++) { this.make('starlet', e.x + (i ? 9 : -9), e.y + (i ? 4 : -4)); this.waveTotal++; }
     }
@@ -929,12 +991,125 @@ export class Game {
     if (e.type === 'jelly' && this.wave >= 6) {
       for (let i = 0; i < 2; i++) { this.make('mini', e.x + (i ? 8 : -8), e.y); this.waveTotal++; }
     }
-    if (e.type === 'boss') {
+    if (e.type === 'boss' || e.type === 'mega') {
       this.bosses++;
       this.shake = 0.6;
       this.fx.push({ kind: 'ring', x: e.x, y: e.y, vx: 0, vy: 0, t: 0.9, max: 0.9, c: '#ffd27a' });
       this.emit('bossdown');
     } else this.emit('kill');
+  }
+
+  /* ---------- Mega barco pirata ---------- */
+  private spawnMega() {
+    const second = this.wave > MEGA.waves[0];
+    const h = this.make('mega', 0, -this.spawnR() * 1.1);
+    h.hd = Math.PI / 2; h.r = 40;
+    // La vez que vuelve, trae el casco y las armas más duros
+    const mul = second ? 1.4 : 1;
+    h.hp = h.max = h.max * mul;
+    h.mega = { ph: 0, wait: 0, dead: MEGA.guns.map(() => false), lvl: second ? 2 : 1, exit: 0, said: 0 };
+    const { hs } = this.scale();
+    MEGA.guns.forEach((gd, i) => {
+      const g = this.make('megagun', h.x, h.y);
+      g.hp = g.max = P.megagun.hp * hs * gd.hp * mul; g.dmg = g.dmg * gd.dmg; g.atkRate = gd.rate;
+      g.gun = { hull: h, i, on: false, atk: 1 + i * 0.35 };
+    });
+    this.text(0, -140, t('¡MEGA BARCO PIRATA!'), '#ffb35c', true, 2);
+    this.shake = Math.max(this.shake, 0.4);
+    this.emit('boss');
+  }
+
+  /** Coreografía del casco: entra de frente, enseña un costado, el otro, da la espalda y huye. */
+  private megaUpdate(e: Enemy, dt: number) {
+    const m = e.mega!, ph = MEGA.phases[m.ph];
+    e.hitT = 0;
+    if (ph.t === 'enter') {
+      e.y += MEGA.enterSpd * dt;
+      if (e.y >= MEGA.stopY) { e.y = MEGA.stopY; m.ph++; m.wait = 0.6; this.text(e.x, e.y - 90, t('¡FUEGO A LA PROA!'), '#ffb35c', true, 1.2); }
+    } else if (ph.t === 'turn') {
+      const d = ph.h - e.hd, st = Math.sign(d) * Math.min(Math.abs(d), MEGA.turn * dt);
+      e.hd += st;
+      if (Math.abs(ph.h - e.hd) < 0.01) { e.hd = ph.h; m.ph++; m.wait = 0.7; }
+    } else if (ph.t === 'fight') {
+      e.hd = ph.h;
+      m.wait -= dt;
+      const left = this.enemies.some(o => !o.dead && o.gun && o.gun.hull === e && MEGA.guns[o.gun.i].g === ph.g);
+      if (!left) {
+        m.exit += dt;
+        if (m.exit >= MEGA.rest) { m.exit = 0; m.ph++; if (MEGA.phases[m.ph].t === 'flee') this.megaFlee(e); }
+      } else m.exit = 0;
+      // de espaldas se va alejando despacio
+      if (ph.g === 4) e.y -= MEGA.driftSpd * dt;
+    } else if (ph.t === 'flee') {
+      e.hd = ph.h;
+      // Huye hacia arriba; mientras esté al alcance se puede hundir
+      e.y -= (MEGA.fleeSpd + Math.max(0, -e.y - 300) * 0.05) * dt * (e.slowT > 0 ? 0.5 : 1);
+      if (e.y < -this.spawnR() * 1.15) this.megaEscape(e);
+    }
+    e.wakeT -= dt;
+    if (ph.t !== 'fight' && e.wakeT <= 0) { e.wakeT = 0.3; this.fx.push({ kind: 'wake', x: e.x, y: e.y, vx: 0, vy: 0, t: 0.9, max: 0.9, c: '', r: 30 }); }
+  }
+
+  private megaFlee(e: Enemy) {
+    this.text(e.x, e.y - 100, t('¡CASCO AL DESCUBIERTO!'), '#ffe27a', true, 1.6);
+    this.emit('enrage');
+  }
+
+  /** El barco escapa sin hundirse: da una parte del botín y volverá más fuerte. */
+  private megaEscape(e: Enemy) {
+    e.dead = true; this.waveDone++;
+    const pr = Math.round(e.rew * this.st.pk * 0.35 * (1 + 0.06 * (this.wave - 1)));
+    this.gain(pr);
+    this.text(0, -150, t('¡EL MEGA BARCO HUYE!'), '#ffb35c', true, 1.8);
+    this.text(0, -125, '+' + pr, '#8fe9ff');
+    this.dropMegaGuns(e);
+  }
+  private megaSunk(e: Enemy) {
+    this.fx.push({ kind: 'boom', x: e.x, y: e.y, vx: 0, vy: 0, t: 0.9, max: 0.9, c: '#ffb35c', r: 90 });
+    this.fx.push({ kind: 'ring', x: e.x, y: e.y, vx: 0, vy: 0, t: 0.9, max: 0.9, c: '#ffd27a' });
+    this.burst(e.x, e.y, '#8a5530', 40, 170);
+    this.text(e.x, e.y - 50, t('¡MEGA BARCO HUNDIDO!'), '#ffe27a', true, 2);
+    this.dropMegaGuns(e);
+  }
+  private dropMegaGuns(e: Enemy) { for (const o of this.enemies) if (o.gun && o.gun.hull === e && !o.dead) o.dead = true; }
+
+  /** Cada arma sigue al casco y, cuando le toca, dispara a la muralla. */
+  private megaGunUpdate(e: Enemy, dt: number) {
+    const gu = e.gun!, h = gu.hull, m = h.mega!;
+    if (h.dead) { e.dead = true; return; }
+    const gd = MEGA.guns[gu.i], ph = MEGA.phases[m.ph];
+    const q = megaPt(megaHd(h.hd), gd.p);
+    e.x = h.x + q.x; e.y = h.y + q.y; e.hd = Math.PI / 2;
+    gu.on = ph.t === 'fight' && ph.g === gd.g && m.wait <= 0;
+    if (e.stun > 0) { e.stun -= dt; return; }
+    if (!gu.on) return;
+    gu.atk -= dt * (e.slowT > 0 ? 0.6 : 1);
+    if (gu.atk > 0) return;
+    gu.atk = e.atkRate * (0.9 + Math.random() * 0.2);
+    const shots = gd.k === 'ballista' ? 2 : 1;
+    for (let i = 0; i < shots; i++) {
+      const tx = Math.max(-COSTA.half, Math.min(COSTA.half, e.x * 0.8 + (Math.random() - 0.5) * 50)), ty = -12 + Math.random() * 8;
+      this.fireballs.push({ sx: e.x, sy: e.y - 6, tx, ty, t: -i * 0.18, max: gd.k === 'mortar' ? 2.2 : gd.k === 'ballista' ? 1.1 : 1.7, d: e.dmg * m.lvl ** 0.5, ball: true, toShip: false });
+    }
+    this.fx.push({ kind: 'cannon', x: e.x, y: e.y, vx: 0, vy: 0, t: 0.5, max: 0.5, c: '', r: gd.k === 'bow' ? 15 : 11, h: Math.atan2(-e.y, -e.x * 0.2) });
+    this.emit('cannon');
+  }
+
+  /** Arma destruida: da perlas, no cuenta para terminar la oleada y deja el hueco humeando. */
+  private killMegaGun(e: Enemy) {
+    const gu = e.gun!, h = gu.hull;
+    if (h.mega) h.mega.dead[gu.i] = true;
+    const pr = Math.max(1, Math.round(e.rew * this.st.pk * (1 + 0.06 * (this.wave - 1))));
+    this.gain(pr);
+    this.coral += 0.03 * e.rew * this.st.ck * this.zone.reward;
+    this.kills++;
+    this.text(e.x, e.y - 10, '+' + pr, '#8fe9ff');
+    this.fx.push({ kind: 'boom', x: e.x, y: e.y, vx: 0, vy: 0, t: 0.6, max: 0.6, c: '#ffb35c', r: 34 });
+    this.fx.push({ kind: 'ring', x: e.x, y: e.y, vx: 0, vy: 0, t: 0.45, max: 0.45, c: '#fff1b8' });
+    this.burst(e.x, e.y, '#ff9a3d', 16, 130);
+    this.burst(e.x, e.y, '#3a3a40', 8, 70);
+    this.shake = Math.max(this.shake, 0.22);
+    this.emit('boom');
   }
 
   /** Golpe a lo que la criatura ataca: el faro o el barco. */
@@ -1119,7 +1294,7 @@ export class Game {
   get score() { return this.wave * 1000 + this.kills; }
 
   private threat(e: Enemy) {
-    const T: Partial<Record<EType, number>> = { puffer: 60, seahorse: 55, boss: 45, captain: 45, pirate: 40, angler: 42, eel: 35, firefish: 35, narwhal: 30 };
+    const T: Partial<Record<EType, number>> = { puffer: 60, seahorse: 55, boss: 45, captain: 45, megagun: 50, pirate: 40, angler: 42, eel: 35, firefish: 35, narwhal: 30 };
     if (e.toShip && this.ship) return 50 + (T[e.type] || 0);
     return (T[e.type] || 0) + (e.elite ? 25 : 0);
   }
@@ -1639,6 +1814,8 @@ export class Game {
         if (e.dead) continue;
       }
       e.phase += dt;
+      if (e.type === 'mega') { this.megaUpdate(e, dt); continue; }
+      if (e.type === 'megagun') { this.megaGunUpdate(e, dt); if (this.over) return; continue; }
       if (e.stun > 0) { e.stun -= dt; continue; }
       // Caballito: cura a las criaturas cercanas cada cierto tiempo, esté donde esté
       if (e.type === 'seahorse') {
@@ -1784,6 +1961,19 @@ export class Game {
     this.texts = this.texts.filter(t => t.t > 0);
   }
 
-  get boss() { return this.enemies.find(e => e.type === 'boss' || e.type === 'captain') || null; }
+  get boss() { return this.enemies.find(e => e.type === 'boss' || e.type === 'captain' || e.type === 'mega') || null; }
+  /** Barra del jefe: en el mega barco, lo que queda de sus armas (y al final, de su casco). */
+  bossFrac(b: Enemy) {
+    if (b.type !== 'mega') return Math.max(0, b.hp / b.max);
+    if (this.megaOpen(b)) return Math.max(0, b.hp / b.max);
+    let hp = 0, mx = 0;
+    for (const o of this.enemies) if (o.gun && o.gun.hull === b) { mx += o.max; if (!o.dead) hp += Math.max(0, o.hp); }
+    return mx > 0 ? hp / mx : 1;
+  }
+  /** Qué parte del mega barco se ataca ahora (para el nombre de la barra). */
+  megaLabel(b: Enemy) {
+    const ph = MEGA.phases[b.mega!.ph];
+    return ph.t === 'flee' ? L('¡CASCO AL DESCUBIERTO!', 'HULL EXPOSED') : ph.g === 1 ? L('PROA', 'BOW') : ph.g === 2 ? L('BABOR', 'PORT') : ph.g === 3 ? L('ESTRIBOR', 'STARBOARD') : ph.g === 4 ? L('POPA', 'STERN') : L('LLEGANDO', 'ARRIVING');
+  }
   get waveProgress() { return this.state === 'pause' || this.state === 'cards' ? 1 : Math.min(1, this.waveDone / Math.max(1, this.waveTotal)); }
 }

@@ -1,5 +1,5 @@
 // Dibujo en canvas: agua animada, faro 2.5D, criaturas sombreadas, efectos y clima.
-import { Game, Enemy, EType, LAMP_Y, TURRET_POS, Ship, Pickup } from './game';
+import { Game, Enemy, EType, LAMP_Y, TURRET_POS, Ship, Pickup, MEGA, megaPt, megaHd } from './game';
 import type { Zone, SkinDef } from './data';
 import { MODE_RULES, COSTA, WEAPONS, WBRANCHES, WBRANCH_COL } from './data';
 import { L } from './i18n';
@@ -728,6 +728,7 @@ const BASE_R: Record<EType, number> = {
   crab: 10, jelly: 9, mini: 9, sardine: 5, eel: 9, puffer: 11, turtle: 13, hermit: 11, boss: 32,
   seahorse: 9, star: 10, starlet: 10, lobster: 12, lionfish: 9, narwhal: 12, seal: 10, firefish: 9,
   volturtle: 14, lavacrab: 10, angler: 11, ghost: 9, pirate: 16, raider: 8, captain: 26,
+  mega: 40, megagun: 15,
 };
 /** Criaturas nuevas que, mientras llegan sus modelos, usan la hoja de otra con un tinte propio. */
 /** Criaturas con modelo propio: ya traen su paleta, no se les aplica el tinte de la zona. */
@@ -736,7 +737,85 @@ const BORROW: Partial<Record<EType, [string, string, number, number]>> = {
   lavacrab: ['crab', '255,110,40', 0.5, 2.8],
 };
 
+/* ---------- Mega barco pirata (Costa): sprite de 24 direcciones + marcas sobre sus armas ---------- */
+function drawMega(ctx: CanvasRenderingContext2D, e: Enemy, time: number, g: Game) {
+  const sh = boatSheet('mega'), m = e.mega!, L = MEGA.L;
+  const hs = megaHd(e.hd), dir = Math.round(hs / (TAU / MEGA.dirs)) % MEGA.dirs;
+  const open = g.megaOpen(e), t = time;
+  ctx.save();
+  ctx.translate(e.x, e.y);
+  // sombra y espuma en el agua (más larga si mira de lado)
+  const sx = Math.abs(Math.cos(hs)), sy = Math.abs(Math.sin(hs));
+  const rx = L * (0.18 + 0.32 * sx), ry = L * (0.1 + 0.07 * sx + 0.08 * sy);
+  ctx.fillStyle = 'rgba(0,10,25,.38)';
+  ctx.beginPath(); ctx.ellipse(0, 6, rx, ry, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = `rgba(225,242,255,${0.3 + 0.1 * Math.sin(t * 2)})`; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.ellipse(0, 6, rx * 1.08, ry * 1.12, 0, 0.2, Math.PI - 0.2); ctx.stroke();
+  // el barco se mece
+  ctx.save();
+  ctx.translate(0, Math.sin(t * 1.5) * 1.6);
+  ctx.rotate(Math.sin(t * 1.1) * 0.012);
+  if (sh) {
+    const k = L / sh.ppu, w = sh.px * k;
+    ctx.drawImage(sh.img, 0, dir * sh.px, sh.px, sh.px, -sh.ox * k, -sh.oy * k, w, w);
+    if (open && e.hitT > 0) {
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, e.hitT * 6);
+      ctx.drawImage(sh.img, 0, dir * sh.px, sh.px, sh.px, -sh.ox * k, -sh.oy * k, w, w);
+      ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    }
+  } else {
+    ctx.fillStyle = '#4a321c';
+    ctx.beginPath(); ctx.ellipse(0, -20, L * 0.3, L * 0.14, 0, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+  // armas: destruidas = hueco chamuscado y humeante; activas = mira que late y barrita de vida
+  MEGA.guns.forEach((gd, i) => {
+    const q = megaPt(hs, gd.p);
+    const gun = g.enemies.find(o => o.gun && o.gun.hull === e && o.gun.i === i && !o.dead);
+    if (m.dead[i] && !gun) {
+      ctx.fillStyle = 'rgba(15,12,10,.82)';
+      ctx.beginPath(); ctx.ellipse(q.x, q.y + 2, 11, 7, 0, 0, TAU); ctx.fill();
+      const f = 0.5 + 0.5 * Math.sin(t * 9 + i * 2.1);
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = radial(ctx, q.x, q.y, 11, [[0, `rgba(255,170,70,${0.55 * f})`], [1, 'rgba(255,120,40,0)']]);
+      ctx.beginPath(); ctx.arc(q.x, q.y, 11, 0, TAU); ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+      for (let s = 0; s < 3; s++) {
+        const ph = (t * 0.7 + s / 3 + i * 0.13) % 1;
+        ctx.fillStyle = `rgba(60,60,66,${0.5 * (1 - ph)})`;
+        ctx.beginPath(); ctx.arc(q.x + Math.sin(ph * 6 + s) * 4, q.y - 4 - ph * 26, 3 + ph * 5, 0, TAU); ctx.fill();
+      }
+      return;
+    }
+    if (!gun) return;
+    const on = gun.gun!.on;
+    if (gun.hitT > 0) {
+      ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(255,240,200,${Math.min(1, gun.hitT * 7) * 0.8})`;
+      ctx.beginPath(); ctx.arc(q.x, q.y, 14, 0, TAU); ctx.fill(); ctx.globalCompositeOperation = 'source-over';
+    }
+    if (on) {
+      const pulse = 0.5 + 0.5 * Math.sin(t * 7 + i);
+      ctx.strokeStyle = `rgba(255,150,70,${0.55 + 0.35 * pulse})`; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(q.x, q.y, 15 + pulse * 2.5, 0, TAU); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,230,190,.55)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(q.x, q.y, 11, 0, TAU); ctx.stroke();
+      const w = 30, fr = Math.max(0, gun.hp / gun.max);
+      ctx.fillStyle = 'rgba(8,14,24,.8)'; ctx.fillRect(q.x - w / 2 - 1, q.y - 26, w + 2, 6);
+      ctx.fillStyle = fr > 0.5 ? '#ffb35c' : '#ff6b6b'; ctx.fillRect(q.x - w / 2, q.y - 25, w * fr, 4);
+    }
+  });
+  // casco al descubierto: barra de vida y aviso
+  if (open) {
+    const w = 120, fr = Math.max(0, e.hp / e.max);
+    ctx.fillStyle = 'rgba(8,14,24,.85)'; ctx.fillRect(-w / 2 - 1, -L * 0.62, w + 2, 8);
+    ctx.fillStyle = '#ffe27a'; ctx.fillRect(-w / 2, -L * 0.62 + 1, w * fr, 6);
+  }
+  ctx.restore();
+}
+
 function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, time: number, zone: Zone, g: Game) {
+  if (e.type === 'megagun') return; // se dibujan junto al casco
+  if (e.type === 'mega') { drawMega(ctx, e, time, g); return; }
   const a = e.hd, t = time + e.wob, k = e.r / BASE_R[e.type];
   const dist = Math.hypot(e.x, e.y);
   ctx.save();

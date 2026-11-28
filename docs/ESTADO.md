@@ -77,3 +77,7 @@ _Última actualización: 28 nov 2026 (tarde, Bestiario y logo)._
 ## Armas que se transforman (nov 2026)
 - Menú de ramas del nivel 4 rehecho como árbol gráfico. Formas evolucionadas **ya integradas**: los 8 modelos `assets/models/arma-<arma>-<1|2>.glb` de Victor, horneados con bake-costa.py a `assets/art/costa/arma-<arma>-<rama>*.webp` (prompts en `docs/armas-evolucion-3d.md`). Aura de color por rama en la muralla; el emblema provisional solo sale si falta un modelo. Ideas: una forma más al nivel 6 (máximo).
 - Íconos pintados de las armas de la Costa (14) ya integrados en `assets/art/armas/` (tarjetas de huecos y árbol de ramas).
+
+## Mega barco pirata (28 nov 2026)
+- Integrado `barco-mega.glb` V2 (Victor): mini jefe de la Costa en las oleadas 8 y 12. Llega de frente, 4 fases de armas (proa → costado → otro costado → popa) y huye con el casco al descubierto. Detalles en CLAUDE.md.
+- Pendiente: afinar vida/daño de sus armas con el bot (`sim:costa` no cambió: ~0/25/85/100 %), sonidos propios, y quizá versiones más grandes del pirata y el capitán.

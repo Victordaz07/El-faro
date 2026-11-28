@@ -141,6 +141,7 @@ import bJugadorUrl from '../assets/art/barcos/barco-jugador.webp';
 import bSuministrosUrl from '../assets/art/barcos/barco-suministros.webp';
 import bPirataUrl from '../assets/art/barcos/barco-pirata.webp';
 import bCapitanUrl from '../assets/art/barcos/barco-capitan.webp';
+import bMegaUrl from '../assets/art/barcos/barco-mega.webp';
 import bAbordadorUrl from '../assets/art/barcos/barco-abordador.webp';
 import oBarrilUrl from '../assets/art/barcos/objeto-barril.webp';
 import oRestosUrl from '../assets/art/barcos/objeto-restos.webp';
@@ -158,6 +159,7 @@ const BARCOS: Record<string, Sheet> = {
   restos: mkB(oRestosUrl, 'objeto-restos', 28, 2),
   cofre: mkB(oCofreUrl, 'objeto-cofre', 24, 5),
   guerra: mkB(bGuerraUrl, 'barco-guerra', 64, 6),
+  mega: mkB(bMegaUrl, 'barco-mega', 230, 1),
 };
 /** Hoja de un barco u objeto, o null (dibujo por código) mientras la imagen no cargue. */
 export function boatSheet(k: string): Sheet | null {

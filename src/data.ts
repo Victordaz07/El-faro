@@ -186,7 +186,7 @@ export const DIFFICULTY = { hp: +(globalThis.process?.env?.DHP ?? 1.25), dmg: +(
 /** Clase de criatura en la Costa: cada arma es buena contra una. */
 export type CostaKind = 'armor' | 'fast' | 'swarm';
 export function costaKind(type: string): CostaKind {
-  if (type === 'turtle' || type === 'hermit' || type === 'pirate' || type === 'captain' || type === 'boss' || type === 'volturtle' || type === 'lobster') return 'armor';
+  if (type === 'turtle' || type === 'hermit' || type === 'pirate' || type === 'captain' || type === 'mega' || type === 'megagun' || type === 'boss' || type === 'volturtle' || type === 'lobster') return 'armor';
   if (type === 'sardine' || type === 'eel' || type === 'raider' || type === 'seahorse' || type === 'narwhal' || type === 'lavacrab') return 'fast';
   return 'swarm';
 }
