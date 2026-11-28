@@ -75,4 +75,4 @@ _Última actualización: 28 nov 2026 (tarde, Bestiario y logo)._
 - También: cintas pintadas (6 colores), 27 íconos de mejoras y botón del bestiario.
 
 ## Armas que se transforman (nov 2026)
-- Menú de ramas del nivel 4 rehecho como árbol gráfico. Formas evolucionadas: esperamos de Victor 8 modelos `arma-<arma>-<1|2>.glb` (prompts en `docs/armas-evolucion-3d.md`); mientras tanto la base se ve más grande con aura y emblema.
+- Menú de ramas del nivel 4 rehecho como árbol gráfico. Formas evolucionadas **ya integradas**: los 8 modelos `assets/models/arma-<arma>-<1|2>.glb` de Victor, horneados con bake-costa.py a `assets/art/costa/arma-<arma>-<rama>*.webp` (prompts en `docs/armas-evolucion-3d.md`). Aura de color por rama en la muralla; el emblema provisional solo sale si falta un modelo. Ideas: una forma más al nivel 6 (máximo).
