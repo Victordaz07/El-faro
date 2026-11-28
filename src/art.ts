@@ -152,8 +152,8 @@ const mkB = (url: string, key: keyof typeof barcosMeta, len: number, fps: number
 const BARCOS: Record<string, Sheet> = {
   jugador: mkB(bJugadorUrl, 'barco-jugador', 52, 6),
   suministros: mkB(bSuministrosUrl, 'barco-suministros', 54, 6),
-  pirate: mkB(bPirataUrl, 'barco-pirata', 2.35, 6),
-  captain: mkB(bCapitanUrl, 'barco-capitan', 2.05, 5),
+  pirate: mkB(bPirataUrl, 'barco-pirata', 5.6, 1),
+  captain: mkB(bCapitanUrl, 'barco-capitan', 5.6, 1),
   raider: mkB(bAbordadorUrl, 'barco-abordador', 2.6, 8),
   barril: mkB(oBarrilUrl, 'objeto-barril', 22, 1),
   restos: mkB(oRestosUrl, 'objeto-restos', 28, 2),

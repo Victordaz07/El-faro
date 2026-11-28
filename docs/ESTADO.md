@@ -80,5 +80,5 @@ _Última actualización: 28 nov 2026 (tarde, Bestiario y logo)._
 
 ## Mega barco pirata (28 nov 2026)
 - Integrado `barco-mega.glb` V2 (Victor): mini jefe de la Costa en las oleadas 8 y 12. Llega de frente, 4 fases de armas (proa → costado → otro costado → popa) y huye con el casco al descubierto. Detalles en CLAUDE.md.
-- 28 nov, Fase 1 (barcos protagonistas): sonidos propios del mega barco, fichas en Bestiario (mega y capitán) y Ayuda, y prompts de pirata y galeón grandes en `docs/barcos-grandes-3d.md` (esperamos `barco-pirata.glb` y `barco-capitan.glb`). `sim:costa` N=20: ~35/90/100 % con investigación 1/2/3, sin cambios que ajustar.
-- Pendiente: versión del mega barco sin armas horneadas (para verlas desaparecer de verdad) y subir la escala del pirata/capitán cuando lleguen los modelos.
+- 28 nov, Fase 1 (barcos protagonistas): sonidos propios del mega barco, fichas en Bestiario (mega y capitán) y Ayuda, y prompts de pirata y galeón grandes en `docs/barcos-grandes-3d.md` (**ya integrados**: modelos de Victor horneados, `len` 5.6 en `art.ts` → pirata ~100 px y capitán ~165 px en pantalla, originales/vistas en `assets/art/originales/barcos-grandes/`). `sim:costa` N=20: ~35/90/100 % con investigación 1/2/3, sin cambios que ajustar.
+- Pendiente: versión del mega barco sin armas horneadas (para verlas desaparecer de verdad) y revisar en celular si el pirata/capitán grandes estorban en el Asedio (su hitbox `r` no cambió).
