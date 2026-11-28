@@ -731,6 +731,33 @@ html[lang=en] .up.new::after{content:'NEW'}
 .swrow .slv button.lk{opacity:.35;filter:none}
 .swrow .slv button b{font-size:12px;display:block}
 #starhead .smiss b{display:inline;font-size:inherit}
+
+/* Ayuda: botón «?» y pergamino */
+.qbtn{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;z-index:3;width:34px;height:34px;padding:0;border-radius:50%;border:2px solid #c9a46a;background:radial-gradient(circle at 35% 30%,#f6e6c2,#d9b98a 70%);color:#5a3a1c;font-family:var(--fd);font-size:20px;line-height:1;box-shadow:0 3px 0 #6b4a26,0 6px 12px rgba(0,0,0,.45);background-size:cover;background-position:center}
+.qbtn.img{border:0;background-color:transparent;box-shadow:none;color:transparent;filter:drop-shadow(0 3px 4px rgba(0,0,0,.5))}
+.qbtn:active{transform:translateY(2px);box-shadow:0 1px 0 #6b4a26}
+#menu .mbtns .qbtn{position:static;width:40px;height:40px;font-size:22px}
+#helpov{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(3,8,14,.72);backdrop-filter:blur(3px)}
+#helpov.on{display:flex;animation:hfade .2s ease-out}
+@keyframes hfade{from{opacity:0}}
+#helpov .scroll{position:relative;width:100%;max-width:370px;max-height:86vh;display:flex;flex-direction:column;filter:drop-shadow(0 14px 24px rgba(0,0,0,.6));animation:hopen .35s cubic-bezier(.2,.9,.3,1.15)}
+@keyframes hopen{from{transform:scaleY(.15);opacity:0}}
+#helpov .top,#helpov .bot{flex:none;display:block;height:30px;margin:0 -10px;border-radius:15px;background:linear-gradient(180deg,#e9cf9c,#b88a52 55%,#8a5f30);box-shadow:inset 0 2px 0 rgba(255,255,255,.35),inset 0 -3px 4px rgba(0,0,0,.3)}
+#helpov .top{margin-bottom:-6px;z-index:1;position:relative}#helpov .bot{margin-top:-6px;z-index:1;position:relative}
+#helpov .mid{position:relative;flex:1;min-height:0;overflow:hidden;background:linear-gradient(90deg,#d9bd8a,#f3e2bd 12%,#f6e8c8 50%,#f3e2bd 88%,#d9bd8a);box-shadow:inset 0 10px 12px -8px rgba(80,50,20,.5),inset 0 -10px 12px -8px rgba(80,50,20,.5)}
+#helpov.art .top{background:var(--ptop) center/100% 100% no-repeat;box-shadow:none;border-radius:0;height:auto;aspect-ratio:4/1}
+#helpov.art .bot{background:var(--pbot) center/100% 100% no-repeat;box-shadow:none;border-radius:0;height:auto;aspect-ratio:4/1}
+#helpov.art .mid{background:var(--pmid) center top/100% auto repeat-y;box-shadow:none}
+#helpov.art .top,#helpov.art .bot{margin:0 -4%}
+#helpbody{max-height:calc(86vh - 70px);overflow-y:auto;padding:20px 26px 22px;color:#3d2713;text-align:left;-webkit-overflow-scrolling:touch}
+#helpbody section+section{margin-top:14px;padding-top:12px;border-top:1.5px dashed rgba(110,70,30,.35)}
+#helpbody header{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+#helpbody header i{flex:none;width:48px;height:48px;display:grid;place-items:center;font-style:normal;font-size:30px;filter:drop-shadow(0 2px 2px rgba(60,30,10,.35))}
+#helpbody header b{font-family:var(--fd);font-weight:400;font-size:20px;color:#4a2c12;letter-spacing:.01em}
+#helpbody p{margin:5px 0;font-size:13.5px;line-height:1.38;font-weight:700;color:#4a3420}
+#helpbody p em{display:block;font-style:normal;font-family:var(--fd);font-size:12px;letter-spacing:.04em;color:#8a4b1c;text-transform:uppercase;margin-bottom:1px}
+#helpx{position:absolute;top:8px;right:10px;z-index:2;width:30px;height:30px;padding:0;border-radius:50%;border:1.5px solid rgba(110,70,30,.5);background:rgba(255,245,220,.7);color:#5a3a1c;font-size:15px;font-weight:900}
+[data-el]{cursor:pointer}
 </style>
 </head>
 <body>
@@ -884,6 +911,7 @@ html[lang=en] .up.new::after{content:'NEW'}
     <div class="list" id="achlist"></div>
     <button class="big sec back">VOLVER</button>
   </div>
+  <div id="helpov"><div class="scroll"><i class="top"></i><div class="mid"><button id="helpx" aria-label="Cerrar">✕</button><div id="helpbody"></div></div><i class="bot"></i></div></div>
   <div class="ov" id="stars">
     <h2>ESTRELLAS</h2>
     <div id="starhead" class="card"></div>

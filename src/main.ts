@@ -12,11 +12,12 @@ import '@fontsource/nunito/latin-800.css';
 import '@fontsource/nunito/latin-900.css';
 import { draw, camFocus, view, lastCam, setBeam, setSkin, skinnedFaro } from './render';
 import { ICONS, TAB_ICONS, PERM_ICONS, BRANCH_ICONS } from './icons';
-import { menuArt, menuFaroArt, bossArt, BUTTON_ART, gearIcon, BLESS_ART, RES_ART, ACH_ART, BULB_ART, ELEM_ART, UI_ART } from './art';
+import { menuArt, menuFaroArt, bossArt, BUTTON_ART, GEAR_ART, gearIcon, BLESS_ART, RES_ART, ACH_ART, BULB_ART, ELEM_ART, UI_ART } from './art';
 import { TRIAL_NAMES, FAROS, BULBS, ELEMENTS, FaroDef, ElemId, MAX_LV, elemDef, faroDef, bulbDef, faroFx, bulbFx, fxLines, collBonus, canPay, recipeFor, craftBulb, trialSpec, nextTier, addElems, winTrial } from './collection';
 import { GEAR, gearDef, RARITY, relicSlots, TOOL_SLOTS, gearRewards, Drop, ToolId, GearKind } from './gear';
 import { initAudio, setMuted, sfx } from './audio';
 import { startMenuFx } from './menufx';
+import { HELP, SCREEN_HELP, type HelpTopic, type Tx } from './help';
 import { dailyOffers, buyOffer, sellElem, sellPrice, trade, TRADE, type Offer } from './market';
 import { startMusic, setMusicEnabled, setMusicLevel } from './music';
 import { getBoard, Row } from './leaderboard';
@@ -558,7 +559,7 @@ function buildColl() {
   // Inventario de elementos (pestaña de bombillas)
   const inv = $('elinv');
   inv.style.display = ctab === 1 ? '' : 'none';
-  if (ctab === 1) inv.innerHTML = `<b>${L('Elementos', 'Elements')}</b><div>` + ELEMENTS.map(e => `<span class="el${c.el[e.id] ? '' : ' z'}${e.rare ? ' r' : ''}" title="${esc(e.name)}">${elIcon(e.id, 30)}<em>${c.el[e.id] || 0}</em></span>`).join('') + `</div><small>${L('Caen al hundir criaturas en la campaña, el infinito y las pruebas. Los raros los sueltan criaturas concretas y los jefes.', 'They drop from creatures in the campaign, endless mode and trials. Rare ones come from specific creatures and bosses.')}</small>`;
+  if (ctab === 1) inv.innerHTML = `<b>${L('Elementos', 'Elements')}</b><div>` + ELEMENTS.map(e => `<span class="el${c.el[e.id] ? '' : ' z'}${e.rare ? ' r' : ''}" data-el="${e.id}" title="${esc(e.name)}">${elIcon(e.id, 30)}<em>${c.el[e.id] || 0}</em></span>`).join('') + `</div><small>${L('Caen al hundir criaturas en la campaña, el infinito y las pruebas. Los raros los sueltan criaturas concretas y los jefes.', 'They drop from creatures in the campaign, endless mode and trials. Rare ones come from specific creatures and bosses.')}</small>`;
   // Cuadrícula
   const list = ctab === 0 ? FAROS.map(f => f.id) : BULBS.map(b => b.id);
   if (!csel || !list.includes(csel)) csel = ctab === 0 ? fo : bo;
@@ -1295,6 +1296,66 @@ function buildMap() {
 }
 
 
+
+/* ---------- Ayuda: botón «?» y pergamino ---------- */
+const tx = (p: Tx) => L(p[0], p[1]);
+function helpIcon(k: string, size = 46) {
+  const img = (u?: string) => u ? `<img src="${u}" alt="" style="width:${size}px;height:${size}px;object-fit:contain">` : '';
+  if (k === 'coral') return coralIco(size);
+  if (k === 'estrella') return starIco(size);
+  if (k.startsWith('el-')) return elIcon(k.slice(3), size);
+  if (k.startsWith('bulb-')) return img(BULB_ART[k.slice(5)]) || '💡';
+  if (k.startsWith('gear-')) return gearIcon(k.slice(5), gearDef(k.slice(5))?.icon || '⚙️', size);
+  if (k === 'flash') return img(BUTTON_ART.flash) || '✨';
+  if (k === 'bless') return img(Object.values(BLESS_ART)[0]) || '🃏';
+  if (k === 'perla') return img(GEAR_ART.perla) || '⚪';
+  if (k === 'tap') return `<span style="font-size:${size * 0.7}px">👆</span>`;
+  if (k === 'faro') return img(UI_ART['menu-pruebas']) || '🗼';
+  if (k === 'cofre-faro') return img(UI_ART['cofre-faro'] || UI_ART['cofre-dia']) || '🎁';
+  return img(UI_ART[k] || UI_ART['menu-' + k]) || '❔';
+}
+const CRE_NAME: Record<string, Tx> = { eel: ['la anguila eléctrica', 'the electric eel'], lionfish: ['el pez león', 'the lionfish'], narwhal: ['el narval', 'the narwhal'], volturtle: ['la tortuga volcánica', 'the volcanic turtle'], angler: ['el rape abisal', 'the anglerfish'] };
+/** Ficha de un elemento concreto: qué es y quién lo suelta. */
+function elemTopic(id: string): HelpTopic {
+  const e = elemDef(id)!, wn = e.zi >= 0 ? ZONES[e.zi].name : '';
+  const get: Tx = id === 'perlanegra' ? ['La sueltan a veces los jefes y algunos logros. También aparece en el Mercado.', 'Bosses sometimes drop it, and some achievements give it. It also shows up at the Market.']
+    : e.rare ? [`Lo suelta ${CRE_NAME[e.from!]?.[0] || 'una criatura concreta'} (${wn}) y a veces el jefe de ese mundo.`, `Dropped by ${CRE_NAME[e.from!]?.[1] || 'one specific creature'} (${wn}) and sometimes by that world's boss.`]
+    : [`Cae a veces de cualquier criatura de ${wn}, y los jefes de ${wn} sueltan varios.`, `Sometimes drops from any creature in ${wn}, and ${wn} bosses drop several.`];
+  const uses = BULBS.filter(b => b.recipe && (b.recipe as Record<string, number>)[id]).map(b => BEAMS.find(x => x.id === b.id)?.name || b.id);
+  return { id, ico: 'el-' + id, title: [e.name, e.name], what: e.rare ? ['Elemento raro.', 'Rare element.'] : ['Elemento común.', 'Common element.'],
+    use: uses.length ? [`Sirve para fabricar: ${uses.join(', ')}.`, `Used to craft: ${uses.join(', ')}.`] : undefined, get };
+}
+function showHelp(topics: HelpTopic[]) {
+  const box = $('helpbody'); box.innerHTML = '';
+  for (const h of topics) {
+    const d = document.createElement('section');
+    const row = (lab: Tx, p?: Tx) => p ? `<p><em>${tx(lab)}</em>${tx(p)}</p>` : '';
+    d.innerHTML = `<header><i>${helpIcon(h.ico)}</i><b>${esc(tx(h.title))}</b></header>${row(['Qué es', 'What it is'], h.what)}${row(['Para qué sirve', 'What it does'], h.use)}${row(['Cómo se consigue', 'How to get it'], h.get)}`;
+    box.appendChild(d);
+  }
+  box.scrollTop = 0;
+  $('helpov').classList.add('on'); sfx.click();
+}
+$('helpov').addEventListener('click', ev => { if (ev.target === $('helpov') || (ev.target as HTMLElement).closest('#helpx')) { sfx.click(); $('helpov').classList.remove('on'); } });
+// Tocar un elemento (colección, mercado) muestra su ficha
+document.addEventListener('click', ev => {
+  const t0 = ev.target as HTMLElement;
+  if (t0.closest('button')) return;
+  const el = t0.closest<HTMLElement>('[data-el]');
+  if (el) showHelp([elemTopic(el.dataset.el!)]);
+});
+if (UI_ART['pergamino-arriba'] && UI_ART['pergamino-centro'] && UI_ART['pergamino-abajo']) {
+  const hv = $('helpov'); hv.classList.add('art');
+  hv.style.setProperty('--ptop', `url(${UI_ART['pergamino-arriba']})`); hv.style.setProperty('--pmid', `url(${UI_ART['pergamino-centro']})`); hv.style.setProperty('--pbot', `url(${UI_ART['pergamino-abajo']})`);
+}
+for (const [ov, ids] of Object.entries(SCREEN_HELP)) {
+  const b = document.createElement('button'); b.className = 'qbtn'; b.textContent = '?'; b.setAttribute('aria-label', L('Ayuda', 'Help'));
+  if (UI_ART['boton-ayuda']) { b.classList.add('img'); b.style.backgroundImage = `url(${UI_ART['boton-ayuda']})`; }
+  b.addEventListener('click', ev => { ev.stopPropagation(); showHelp(ids.map(i => HELP[i])); });
+  if (ov === 'menu') document.querySelector('#menu .mbtns')!.prepend(b);
+  else $(ov).appendChild(b);
+}
+
 /* ---------- Estrellas: de dónde salen y cuáles faltan ---------- */
 const starIco = (size = 18) => UI_ART.estrella ? `<img src="${UI_ART.estrella}" alt="" style="width:${size}px;height:${size}px;object-fit:contain;vertical-align:middle">` : `<span style="color:#ffd166">★</span>`;
 const coralIco = (size = 18) => { const u = UI_ART.coral || RES_ART.coral; return u ? `<img src="${u}" alt="" style="width:${size}px;height:${size}px;object-fit:contain;vertical-align:middle">` : '<span style="color:#ffb35c">◆</span>'; };
@@ -1361,6 +1422,7 @@ function buildMarket() {
     for (const o of dailyOffers(today(), worldsReached())) {
       const sold = m.bought.includes(o.id), rare = o.kind === 'el' && elemDef(o.item)!.rare;
       const card = document.createElement('div');
+      if (o.kind === 'el') card.dataset.el = o.item;
       card.className = 'mkoff' + (sold ? ' sold' : '') + (rare ? ' rare' : '') + (o.kind === 'prov' ? ' prov' : '');
       const sub = o.kind === 'prov' ? L('Provisión para una partida', 'Supplies for one run') : rare ? L('Elemento raro', 'Rare element') : L('Elemento', 'Element');
       card.innerHTML = `<i>${offerIcon(o, 52)}${o.n > 1 ? `<em>×${o.n}</em>` : ''}</i><b>${esc(offerName(o))}</b><small>${sub}</small>`;
@@ -1381,7 +1443,7 @@ function buildMarket() {
     const grid = document.createElement('div'); grid.className = 'mksell';
     for (const e of ELEMENTS) {
       const n = c.el[e.id] || 0;
-      const row = document.createElement('div'); row.className = 'mkrow' + (n ? '' : ' z');
+      const row = document.createElement('div'); row.className = 'mkrow' + (n ? '' : ' z'); row.dataset.el = e.id;
       row.innerHTML = `${elIcon(e.id, 34)}<div><b>${esc(e.name)}</b><small>${L('Tienes', 'You have')} ${n}</small></div>`;
       const b = document.createElement('button');
       b.innerHTML = `+${coralIco(14)} ${sellPrice(e.id)}`; b.disabled = !n;
