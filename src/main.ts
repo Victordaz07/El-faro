@@ -13,7 +13,7 @@ import '@fontsource/nunito/latin-800.css';
 import '@fontsource/nunito/latin-900.css';
 import { draw, camFocus, view, lastCam, setBeam, setSkin, skinnedFaro } from './render';
 import { ICONS, TAB_ICONS, PERM_ICONS, BRANCH_ICONS } from './icons';
-import { weaponArt as weaponArtOf, hasEvoArt, menuArt, menuFaroArt, bossArt, BUTTON_ART, GEAR_ART, gearIcon, BLESS_ART, RES_ART, ACH_ART, BULB_ART, ELEM_ART, UI_ART, BEST_ART, UP_ART, sheetFor } from './art';
+import { weaponArt as weaponArtOf, hasEvoArt, weaponIcon, hasWeaponIcon, menuArt, menuFaroArt, bossArt, BUTTON_ART, GEAR_ART, gearIcon, BLESS_ART, RES_ART, ACH_ART, BULB_ART, ELEM_ART, UI_ART, BEST_ART, UP_ART, sheetFor } from './art';
 import { TRIAL_NAMES, FAROS, BULBS, ELEMENTS, FaroDef, ElemId, MAX_LV, elemDef, faroDef, bulbDef, faroFx, bulbFx, fxLines, collBonus, canPay, recipeFor, craftBulb, trialSpec, nextTier, addElems, winTrial } from './collection';
 import { GEAR, gearDef, RARITY, relicSlots, TOOL_SLOTS, gearRewards, Drop, ToolId, GearKind } from './gear';
 import { initAudio, setMuted, sfx } from './audio';
@@ -905,6 +905,8 @@ function openPicker(i: number) {
 function weaponPreview(cv: HTMLCanvasElement, w: WeaponId, br: number, col: string): boolean {
   const c = cv.getContext('2d')!, S = cv.width;
   c.clearRect(0, 0, S, S);
+  const wid = br ? `${w}-${br}` : w;
+  if (hasWeaponIcon(wid)) { const ic = weaponIcon(wid); if (!ic) return false; c.drawImage(ic, 0, 0, S, S); return true; }
   const gl = c.createRadialGradient(S / 2, S * 0.62, 2, S / 2, S * 0.62, S * 0.5); gl.addColorStop(0, col + '55'); gl.addColorStop(1, col + '00');
   c.fillStyle = gl; c.fillRect(0, 0, S, S);
   const art = weaponArtOf(w, br);
@@ -958,6 +960,8 @@ function slotIcon(b: (typeof slotBtns)[number], state: 'weapon' | 'free' | 'lock
     if (weaponPreview(b.cv, w, br, br ? (WBRANCH_COL[w + '-' + br] || '#fff') : (WEAPONS.find(x => x.id === w)?.col || '#fff'))) b.key = key; // si el arte aún no cargó, se reintenta en la próxima actualización
     return;
   }
+  const sid = state === 'free' ? 'libre' : 'bloq';
+  if (hasWeaponIcon(sid)) { const ic = weaponIcon(sid); if (ic) { c.drawImage(ic, 0, 0, S, S); b.key = key; } else b.key = ''; return; }
   const col = state === 'free' ? '#7af3e1' : '#8497b0', g1 = c.createRadialGradient(S / 2, S / 2, 4, S / 2, S / 2, S * 0.5);
   g1.addColorStop(0, col + '55'); g1.addColorStop(1, col + '00'); c.fillStyle = g1; c.fillRect(0, 0, S, S);
   c.lineCap = 'round'; c.strokeStyle = col; c.fillStyle = col;

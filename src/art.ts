@@ -342,3 +342,14 @@ for (const [k, v] of Object.entries(bestFiles)) {
 const upFiles = import.meta.glob('../assets/art/mejoras/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 export const UP_ART: Record<string, string> = {};
 for (const [k, v] of Object.entries(upFiles)) UP_ART[k.split('/').pop()!.replace(/\.webp$/, '')] = v;
+
+/* ---------- Íconos pintados de las armas de la Costa (ChatGPT, docs/armas-iconos-arte.md, assets/art/armas/) ----------
+   wi-<arma>.webp (forma base), wi-<arma>-<1|2>.webp (formas evolucionadas), wi-libre.webp (hueco por abrir) y wi-bloq.webp (hueco bloqueado).
+   Si falta alguno, la tarjeta y el árbol de ramas dibujan el modelo 3D horneado. */
+const wiFiles = import.meta.glob('../assets/art/armas/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const WI_IMG: Record<string, HTMLImageElement> = {};
+for (const [k, v] of Object.entries(wiFiles)) WI_IMG[k.split('/').pop()!.replace(/\.webp$/, '').replace(/^wi-/, '')] = img(v);
+/** Ícono pintado de un arma (id = `canon`, `canon-1`, `libre`, `bloq`...), o null si no existe o no ha cargado. */
+export function weaponIcon(id: string): HTMLImageElement | null { const i = WI_IMG[id]; return i && ready(i) ? i : null; }
+/** ¿Existe el archivo de ese ícono? (aunque aún no haya cargado) */
+export const hasWeaponIcon = (id: string) => !!WI_IMG[id];
