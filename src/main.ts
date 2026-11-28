@@ -12,7 +12,7 @@ import '@fontsource/nunito/latin-800.css';
 import '@fontsource/nunito/latin-900.css';
 import { draw, camFocus, view, lastCam, setBeam, setSkin, skinnedFaro } from './render';
 import { ICONS, TAB_ICONS, PERM_ICONS, BRANCH_ICONS } from './icons';
-import { menuArt, bossArt, BUTTON_ART, gearIcon, BLESS_ART, RES_ART, ACH_ART, BULB_ART, ELEM_ART, UI_ART } from './art';
+import { menuArt, menuFaroArt, bossArt, BUTTON_ART, gearIcon, BLESS_ART, RES_ART, ACH_ART, BULB_ART, ELEM_ART, UI_ART } from './art';
 import { TRIAL_NAMES, FAROS, BULBS, ELEMENTS, FaroDef, ElemId, MAX_LV, elemDef, faroDef, bulbDef, faroFx, bulbFx, fxLines, collBonus, canPay, recipeFor, craftBulb, trialSpec, nextTier, addElems, winTrial } from './collection';
 import { GEAR, gearDef, RARITY, relicSlots, TOOL_SLOTS, gearRewards, Drop, ToolId, GearKind } from './gear';
 import { initAudio, setMuted, sfx } from './audio';
@@ -1740,7 +1740,7 @@ function loop(nowMs: number) {
 (window as unknown as { __zone: (id: string) => void }).__zone = (id: string) => { runZone = ZONES.find(z => z.id === id)!; if (g) g.zone = runZone; };
 
 $('menu').style.setProperty('--art', `url(${menuArt})`);
-startMenuFx($<HTMLCanvasElement>('menufx'), menuArt, () => $('menu').classList.contains('on'), () => {
+startMenuFx($<HTMLCanvasElement>('menufx'), menuArt, menuFaroArt, () => $('menu').classList.contains('on'), () => {
   const mn = $('menu'); mn.classList.add('flash'); setTimeout(() => mn.classList.remove('flash'), 180);
 });
 // Respuesta al toque en el menú: se hunde, onda de luz, el ícono rebota y vibra un poco

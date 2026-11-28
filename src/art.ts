@@ -1,6 +1,7 @@
 // Arte importado: isla, faro, torretas y jefes renderizados desde modelos 3D, fondo del
 // menú y retratos de jefes. Si una imagen no carga, el juego usa el dibujo por código.
 import menuUrl from '../assets/art/menu-fondo.webp';
+import menuFaroUrl from '../assets/art/menu-faro.webp';
 import krakenUrl from '../assets/art/jefe-kraken.webp';
 import reyUrl from '../assets/art/jefe-rey-cangrejo.webp';
 import serpienteUrl from '../assets/art/jefe-serpiente-hielo.webp';
@@ -15,6 +16,7 @@ function img(src: string) {
 }
 
 export const menuArt = menuUrl;
+export const menuFaroArt = menuFaroUrl;
 /** Retrato por zona (id de zona → imagen). Las zonas sin retrato no lo muestran. */
 export const bossArt: Record<string, string> = {
   bahia: krakenUrl,

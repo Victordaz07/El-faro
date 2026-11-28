@@ -5,17 +5,21 @@
  * Solo dibuja mientras el menú está visible y a ~30 cuadros por segundo.
  */
 
-// Puntos de la pintura (fracciones de la imagen 864×1536)
-const LAMP = { x: 0.4665, y: 0.156 };
-const SEA_Y = 0.30; // desde aquí hacia abajo el agua ondula
+// Puntos de la pintura (fracciones de la imagen 1080×1920)
+const LAMP = { x: 0.2796, y: 0.2047 };
+const SEA_Y = 0.325; // desde aquí hacia abajo el agua ondula (horizonte)
+// Capa del faro con la isla, recortada: va quieta encima del mar que ondula
+const FG = { x: 29 / 1080, y: 275 / 1920, w: 845 / 1080, h: 818 / 1920 };
 
 interface Drop { x: number; y: number; l: number; v: number }
 
-export function startMenuFx(cv: HTMLCanvasElement, url: string, visible: () => boolean, onFlash: () => void) {
+export function startMenuFx(cv: HTMLCanvasElement, url: string, fgUrl: string, visible: () => boolean, onFlash: () => void) {
   const ctx = cv.getContext('2d');
   if (!ctx) return;
   const img = new Image();
   img.src = url;
+  const fg = new Image();
+  if (fgUrl) fg.src = fgUrl;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let W = 0, H = 0, dpr = 1;
   const drops: Drop[] = [];
@@ -44,15 +48,21 @@ export function startMenuFx(cv: HTMLCanvasElement, url: string, visible: () => b
     const c = ctx!;
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     c.globalCompositeOperation = 'source-over';
-    c.fillStyle = '#050d17'; c.fillRect(0, 0, W, H);
+    c.fillStyle = '#061b2c'; c.fillRect(0, 0, W, H);
     if (!img.complete || !img.naturalWidth) return;
     const iw = img.naturalWidth, ih = img.naturalHeight;
     // Encuadre tipo "cover" con un acercamiento lento
     const zoom = 1.04 + 0.025 * Math.sin(t * 0.045);
     const s = Math.max(W / iw, H / ih) * zoom;
     const dw = iw * s, dh = ih * s;
-    const ox = (W - dw) * 0.5 + Math.sin(t * 0.03) * 6, oy = (H - dh) * 0.16;
+    // Bajamos la pintura para que el farol quede debajo del título; arriba se rellena con el color del cielo
+    const ox = (W - dw) * 0.42 + Math.sin(t * 0.03) * 6, oy = Math.max(0, H * 0.27 - dh * LAMP.y);
     c.drawImage(img, ox, oy, dw, dh);
+    if (oy > 0) { // unión suave entre el relleno y el borde de la pintura
+      const fade = c.createLinearGradient(0, oy, 0, oy + 40);
+      fade.addColorStop(0, '#061b2c'); fade.addColorStop(1, 'rgba(6,27,44,0)');
+      c.fillStyle = fade; c.fillRect(0, oy, W, 40);
+    }
     // Mar: franjas desplazadas en ondas (más fuerte cerca de la orilla)
     if (!still) {
       const sy0 = Math.max(0, Math.floor(oy + dh * SEA_Y)), strip = 3;
@@ -63,6 +73,7 @@ export function startMenuFx(cv: HTMLCanvasElement, url: string, visible: () => b
         c.drawImage(img, 0, srcY, iw, strip / s, ox + dx, y, dw, strip);
       }
     }
+    if (fg.complete && fg.naturalWidth) c.drawImage(fg, ox + dw * FG.x, oy + dh * FG.y, dw * FG.w, dh * FG.h);
     const lx = ox + dw * LAMP.x, ly = oy + dh * LAMP.y;
     c.globalCompositeOperation = 'lighter';
     // Haz del faro: gira de un lado a otro con perspectiva
