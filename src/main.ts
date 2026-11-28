@@ -530,7 +530,7 @@ function buildColl() {
   // Inventario de elementos (pestaña de bombillas)
   const inv = $('elinv');
   inv.style.display = ctab === 1 ? '' : 'none';
-  if (ctab === 1) inv.innerHTML = `<b>${L('Elementos', 'Elements')}</b><div>` + ELEMENTS.map(e => `<span class="el${c.el[e.id] ? '' : ' z'}${e.rare ? ' r' : ''}" title="${esc(e.name)}">${elIcon(e.id)}<em>${c.el[e.id] || 0}</em></span>`).join('') + `</div><small>${L('Caen al hundir criaturas en la campaña, el infinito y las pruebas. Los raros los sueltan criaturas concretas y los jefes.', 'They drop from creatures in the campaign, endless mode and trials. Rare ones come from specific creatures and bosses.')}</small>`;
+  if (ctab === 1) inv.innerHTML = `<b>${L('Elementos', 'Elements')}</b><div>` + ELEMENTS.map(e => `<span class="el${c.el[e.id] ? '' : ' z'}${e.rare ? ' r' : ''}" title="${esc(e.name)}">${elIcon(e.id, 30)}<em>${c.el[e.id] || 0}</em></span>`).join('') + `</div><small>${L('Caen al hundir criaturas en la campaña, el infinito y las pruebas. Los raros los sueltan criaturas concretas y los jefes.', 'They drop from creatures in the campaign, endless mode and trials. Rare ones come from specific creatures and bosses.')}</small>`;
   // Cuadrícula
   const list = ctab === 0 ? FAROS.map(f => f.id) : BULBS.map(b => b.id);
   if (!csel || !list.includes(csel)) csel = ctab === 0 ? fo : bo;
