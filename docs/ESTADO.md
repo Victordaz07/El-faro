@@ -44,7 +44,7 @@ _Última actualización: 28 nov 2026._
 ## Dónde quedamos / esperando de Victor
 - **Arte pedido y pendiente de recibir:**
   - `cofre-faro.png` (cofre del menú; hoy usa el cofre del día) y `menu-coleccion.png` (ícono de Colección; hoy usa la bombilla de aceite). Prompts al final de `docs/interfaz-arte.md`.
-  - `boton-ajustes.png` (engranaje del menú, pareja del «?»; hoy se dibuja un engranaje por código). Prompt en `docs/ajustes-arte.md`.
+  - (hecho) `boton-ajustes.webp` ya integrado.
 - Nada de código a medias: todo lo de arriba está en `main`, publicado y con pruebas pasando.
 
 ## Pendientes conocidos (ideas, en orden aproximado)
