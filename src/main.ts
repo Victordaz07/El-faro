@@ -2036,9 +2036,9 @@ function loop(nowMs: number) {
   }
   if (g && g.mode === 'costa') {
     const dockH = $('dock').getBoundingClientRect().height;
-    // Muralla pintada: más arriba para que se vea el pueblo, sin recortar el mar (las armas llegan a 300 unidades)
+    // Muralla pintada: casi pegada al panel (el pueblo asoma apenas) para dejar todo el espacio al mar (las armas llegan a 300 unidades)
     const sc = Math.min(vw, vh) / 400;
-    const tgt = Math.max(vh - dockH - 128 - 150, $('hud').getBoundingClientRect().height + 320 * sc);
+    const tgt = Math.max(vh - dockH - 128 - 8, $('hud').getBoundingClientRect().height + 320 * sc);
     view.costaY += ((view.costaY || tgt) - view.costaY) + (tgt - (view.costaY || tgt)) * Math.min(1, dt * 8);
     view.offY = 0;
   } else if (g) {
