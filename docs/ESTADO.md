@@ -69,3 +69,7 @@ _Última actualización: 28 nov 2026 (tarde, Bestiario y logo)._
 - 28 nov: íconos pintados de la barra de mejoras integrados (`assets/art/mejoras/*.webp` 128 px + `ui/perla.webp`; originales 512 px en `originales/mejoras/`). Falta probarlos en un celular real.
 - 28 nov: cintas nuevas pintadas por Victor integradas (6 colores, 3 piezas; el centro se estira). Falta verlas en un celular real.
 - 28 nov: Victor dijo que el Modo Costa se ve horrible. Eligió arte pintado: prompts en `docs/costa-pintado.md` (muralla 2160×720 con 7 huecos vacíos, suelo/pueblo 1080×1280, rompeolas 2160×320). Esperamos `costa-muralla.png`, `costa-suelo.png`, `costa-rompeolas.png`; al llegar: medir los 7 huecos, alinear `COSTA.slotX`, reubicar el pueblo, quitar el banderín repetido y poner «Ola N» solo en huecos cerrados.
+
+## Costa pintada (nov 2026)
+- Integrados muralla, suelo y rompeolas pintados (`assets/art/costa/pintado-*.webp`). Muralla más alta en pantalla (−150 px), spawn sin cambios. Ver CLAUDE.md (entrada Costa).
+- También: cintas pintadas (6 colores), 27 íconos de mejoras y botón del bestiario.

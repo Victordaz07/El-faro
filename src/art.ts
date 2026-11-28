@@ -216,6 +216,14 @@ export const costaArt = {
 };
 export function costaPiece(k: keyof typeof costaArt): Still | null { const s = costaArt[k]; return ready(s.img) ? s : null; }
 
+/* ---------- Costa pintada (ChatGPT, ver docs/costa-pintado.md): muralla 1080×360, suelo 1080×1280, rompeolas 1080×160 ---------- */
+import pMuralla from '../assets/art/costa/pintado-muralla.webp';
+import pSuelo from '../assets/art/costa/pintado-suelo.webp';
+import pRompeolas from '../assets/art/costa/pintado-rompeolas.webp';
+const PAINT = { muralla: { img: img(pMuralla), w: 1080, h: 360 }, suelo: { img: img(pSuelo), w: 1080, h: 1280 }, rompeolas: { img: img(pRompeolas), w: 1080, h: 160 } };
+/** Pieza pintada de la Costa (null mientras no cargue; entonces se usa el escenario por código). */
+export function costaPaint(k: keyof typeof PAINT): { img: HTMLImageElement; w: number; h: number } | null { const s = PAINT[k]; return ready(s.img) ? s : null; }
+
 const wep = (b: string, h: string, key: string, len: number): TurretArt => { const m = CM[key]; return { base: img(b), head: img(h), px: m.px, dirs: m.dirs, frames: m.frames, ox: m.ox, oy: m.oy, k: len / m.ppu }; };
 const WEAPON_ART: Record<string, TurretArt> = {
   canon: wep(wCanonB, wCanon, 'arma-canon', 36),

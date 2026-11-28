@@ -4,7 +4,7 @@ import type { Zone, SkinDef } from './data';
 import { MODE_RULES, COSTA, WEAPONS } from './data';
 import { L } from './i18n';
 import { Water } from './water';
-import { ready, sheetFor, Sheet, islaArt, faroArt, redArt, arponArt, turretArt, bossSheet, boatSheet, decoSheet, costaPiece, weaponArt, Still } from './art';
+import { ready, sheetFor, Sheet, islaArt, faroArt, redArt, arponArt, turretArt, bossSheet, boatSheet, decoSheet, costaPiece, costaPaint, weaponArt, Still } from './art';
 
 let water: Water | null | undefined;
 
@@ -103,6 +103,7 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, 
   if (g && g.shake > 0) { const k = g.shake * 22; sx = (Math.random() - 0.5) * k; sy = (Math.random() - 0.5) * k; }
   const z = camFocus.z, fx = camFocus.x, fy = camFocus.y;
   const costa = !!g && g.mode === 'costa';
+  if (costa) costaHalf = vw / 2 / sc + 10;
   const cam = costa
     ? { x: vw / 2 + sx, y: (view.costaY || vh * 0.7) + sy, s: sc }
     : g
@@ -1402,10 +1403,16 @@ function lighting(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, vw:
     // Luz de luna difusa sobre el mar y la muralla
     light(0, -150, 330, '120,150,215', 0.4); light(-170, -70, 220, '110,140,205', 0.3); light(170, -70, 220, '110,140,205', 0.3); light(0, 20, 300, '150,160,190', 0.35);
     // Antorchas entre los huecos y luz en cada arma abierta
+    if (paintedCosta()) {
+      for (const tx of PAINT_TORCHES) light(tx, PAINT_TORCH_Y, 64, '255,176,96', 0.62 + 0.12 * Math.sin(now * 9 + tx));
+      for (const sd of [-1, 1]) light(sd * 215, 38, 34, '255,200,130', 0.5);
+      for (const [lx, ly] of PAINT_LIGHTS) light(lx, ly, 40, '255,200,120', 0.55 + 0.08 * Math.sin(now * 5 + lx));
+    } else {
     for (const h of COSTA_HOUSES) for (const wx of [-0.22, 0.22]) light(h.x + wx * h.w, h.y - h.h * 0.45, 26, '255,200,120', 0.55);
     for (const lx of COSTA_LAMPS) light(lx, 30, 40, '255,210,140', 0.6);
     for (const sd of [-1, 1]) light(sd * 214, -40, 40, '255,200,130', 0.5);
     for (const x of COSTA.slotX) for (const dx of [26, -26]) if (Math.abs(x + dx) < 190 && (x + dx) % 52 !== 0) light(x + dx, -8, 46, '255,176,96', 0.5 + 0.12 * Math.sin(now * 9 + x + dx));
+    }
     for (const s of g!.slots) {
       if (!s.open) continue;
       light(s.x, -12, s.w === 'luz' ? 80 : 46, s.w === 'luz' ? '255,236,170' : '255,200,140', s.w === 'luz' ? 0.8 : 0.4);
@@ -1575,6 +1582,7 @@ const COSTA_DECO = [{ k: 'red', x: -150, y: 60, d: 3 }, { k: 'nasa', x: -84, y: 
 /** Tierra, cara de la muralla (hacia nosotros) y espuma en su base. Va antes que las criaturas. */
 function drawCostaBase(ctx: CanvasRenderingContext2D, g: Game, t: number, now: number) {
   const X = 720, wall = costaPiece('muralla');
+  if (paintedCosta()) { drawCostaPainted(ctx, g, now); return; }
   if (wall) { drawCostaScenery(ctx, g, now); return; }
   // Espuma del mar rompiendo contra la base norte de la muralla
   ctx.lineCap = 'round';
@@ -1628,6 +1636,16 @@ function drawCostaBase(ctx: CanvasRenderingContext2D, g: Game, t: number, now: n
 function drawCostaFront(ctx: CanvasRenderingContext2D, g: Game, t: number, now: number) {
   const X = 720;
   const wall = costaPiece('muralla'), torch = costaPiece('antorcha');
+  if (paintedCosta()) {
+    drawPaintedWall(ctx, now);
+    drawWallDamage(ctx, g, now);
+    // Siguiente hueco que se abre: es el único que muestra su oleada (los demás solo el candado)
+    nextSlot = -1;
+    g.slots.forEach((sl, i) => { if (!sl.open && !g.slotAvail(i) && (nextSlot < 0 || COSTA.slotWave[i] < COSTA.slotWave[nextSlot])) nextSlot = i; });
+    for (let i = 0; i < g.slots.length; i++) drawSlot(ctx, g, i, t, now);
+    drawCostaFx(ctx, g);
+    return;
+  }
   if (wall) {
     // Tramos del modelo 3D repetidos a lo ancho (1 unidad = 64 px)
     const k = wall.k, pitch = 64;
@@ -1673,12 +1691,86 @@ function drawCostaFront(ctx: CanvasRenderingContext2D, g: Game, t: number, now: 
   for (let i = 0; i < g.slots.length; i++) drawSlot(ctx, g, i, t, now);
 }
 
+/* ---------- Costa pintada: muralla, suelo y rompeolas de ChatGPT (docs/costa-pintado.md) ---------- */
+/** Medidas en unidades del juego: la muralla (1080×360) escala 0.4488 para que sus 7 plataformas caigan en COSTA.slotX (paso 52). */
+const PK = 0.4488, PW_W = 1080 * PK, PW_H = 360 * PK, PW_TOP = 1 - 137.5 * PK;
+/** Antorchas pintadas en la muralla (x) y su altura. */
+const PAINT_TORCHES = [-116.2, 0, 116.7], PAINT_TORCH_Y = PW_TOP + 208 * PK;
+/** Suelo: 1080 px → 540 unidades; arranca un poco bajo la base de la muralla. */
+const PS_K = 0.5, PS_TOP = PW_TOP + 283 * PK; // la base de la piedra termina en la fila 295 de la imagen (el resto es transparente)
+/** Luces cálidas de las lámparas y ventanas del pueblo pintado (px del suelo → unidades). */
+const PAINT_LIGHTS: [number, number][] = [[366, 176], [810, 176], [126, 180], [996, 184], [60, 300], [1016, 360]].map(([x, y]) => [(x - 540) * PS_K, PS_TOP + y * PS_K]);
+/** Mitad visible de la pantalla en unidades (la pone draw) y siguiente hueco que se abre. */
+let costaHalf = 200, nextSlot = -1;
+const paintedCosta = () => !!(costaPaint('muralla') && costaPaint('suelo'));
+
+/** Fondo: pueblo pintado, rompeolas con espuma y salpicaduras. */
+function drawCostaPainted(ctx: CanvasRenderingContext2D, g: Game, now: number) {
+  const suelo = costaPaint('suelo')!, romp = costaPaint('rompeolas');
+  const sw = 1080 * PS_K, sh = 1280 * PS_K, E = Math.max(0, costaHalf - sw / 2);
+  if (E > 0) { // pantallas más anchas: el borde del suelo se estira hacia los lados
+    ctx.drawImage(suelo.img, 0, 0, 10, 1280, -sw / 2 - E, PS_TOP, E + 1, sh);
+    ctx.drawImage(suelo.img, 1070, 0, 10, 1280, sw / 2 - 1, PS_TOP, E + 1, sh);
+  }
+  ctx.drawImage(suelo.img, -sw / 2, PS_TOP, sw, sh);
+  // Sombra de la muralla sobre el pueblo
+  const sy = PW_TOP + 293 * PK - 4, sd = ctx.createLinearGradient(0, sy, 0, sy + 22); sd.addColorStop(0, 'rgba(0,8,20,.5)'); sd.addColorStop(1, 'rgba(0,8,20,0)');
+  ctx.fillStyle = sd; ctx.fillRect(-costaHalf, sy, costaHalf * 2, 22);
+  // Agua revuelta y espuma al pie del rompeolas
+  const band = ctx.createLinearGradient(0, -64, 0, -8); band.addColorStop(0, 'rgba(200,230,245,0)'); band.addColorStop(1, 'rgba(200,230,245,.14)');
+  ctx.fillStyle = band; ctx.fillRect(-costaHalf, -64, costaHalf * 2, 56);
+  if (romp) {
+    const rw = 1080 * 0.5, rh = 160 * 0.5, ry = -49;
+    for (let n = -Math.ceil(costaHalf / rw); n <= Math.ceil(costaHalf / rw); n++) {
+      ctx.save(); ctx.translate(n * rw, ry); if (n % 2) ctx.scale(-1, 1);
+      ctx.drawImage(romp.img, -rw / 2, 0, rw, rh); ctx.restore();
+    }
+  }
+  ctx.lineCap = 'round';
+  for (let k = 0; k < 2; k++) {
+    ctx.strokeStyle = `rgba(235,246,255,${0.45 - k * 0.15})`; ctx.lineWidth = 2 - k * 0.5;
+    ctx.setLineDash([18 + k * 6, 12 + k * 9]); ctx.lineDashOffset = -now * (6 + k * 4) * (k % 2 ? -1 : 1);
+    ctx.beginPath();
+    for (let x = -costaHalf; x <= costaHalf; x += 10) { const y = -12 - k * 6 + Math.sin(x * 0.05 + now * (1.2 + k * 0.3) + k * 2) * 2; x === -costaHalf ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  // Olas que revientan en las rocas
+  for (let i = 0; i < 9; i++) {
+    const per = 2.6 + h01(i) * 2, ph = ((now + h01(i + 20) * per) % per) / per;
+    if (ph > 0.35) continue;
+    const k = ph / 0.35, x = (h01(i + 50) * 2 - 1) * Math.min(costaHalf, 270), y = -24;
+    ctx.fillStyle = `rgba(240,250,255,${0.7 * (1 - k)})`;
+    for (let j = 0; j < 6; j++) { const a = -Math.PI / 2 + (j - 2.5) * 0.35, rr = k * (10 + j % 3 * 4); ctx.beginPath(); ctx.arc(x + Math.cos(a) * rr * 1.4, y + Math.sin(a) * rr - k * 4, 1.8 * (1 - k) + 0.6, 0, TAU); ctx.fill(); }
+  }
+  void g;
+}
+
+/** Muralla pintada (con una extensión lisa si la pantalla es más ancha) y llamas de sus antorchas. */
+function drawPaintedWall(ctx: CanvasRenderingContext2D, now: number) {
+  const m = costaPaint('muralla')!, E = Math.max(0, costaHalf - PW_W / 2);
+  if (E > 0) {
+    ctx.drawImage(m.img, 118, 0, 8, 360, -PW_W / 2 - E, PW_TOP, E + 1, PW_H);
+    ctx.drawImage(m.img, 954, 0, 8, 360, PW_W / 2 - 1, PW_TOP, E + 1, PW_H);
+  }
+  ctx.drawImage(m.img, -PW_W / 2, PW_TOP, PW_W, PW_H);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (const x of PAINT_TORCHES) {
+    const f = 1 + 0.22 * Math.sin(now * 11 + x) + 0.1 * Math.sin(now * 17 + x * 2), y = PAINT_TORCH_Y - 3;
+    ctx.fillStyle = radial(ctx, x, y, 17 * f, [[0, 'rgba(255,190,90,.55)'], [0.5, 'rgba(255,130,40,.25)'], [1, 'rgba(255,90,20,0)']]);
+    ctx.beginPath(); ctx.arc(x, y, 17 * f, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+}
+
 function drawSlot(ctx: CanvasRenderingContext2D, g: Game, i: number, t: number, now: number) {
   const s = g.slots[i], x = s.x, y = -3;
   const avail = g.slotAvail(i);
-  const dais = costaPiece('hueco');
-  // Base de piedra
-  if (dais) {
+  const dais = costaPiece('hueco'), painted = paintedCosta();
+  // Base de piedra (con la muralla pintada la plataforma ya viene en el arte)
+  if (painted) {
+    if (!s.open) { ctx.fillStyle = 'rgba(8,16,30,.34)'; ctx.beginPath(); ctx.ellipse(x, y + 2, 17, 8.4, 0, 0, TAU); ctx.fill(); }
+  } else if (dais) {
     ctx.globalAlpha = s.open ? 1 : 0.8;
     ctx.drawImage(dais.img, x - dais.ox * dais.k, y + 4 - dais.oy * dais.k, dais.w * dais.k, dais.h * dais.k);
     ctx.globalAlpha = 1;
@@ -1701,8 +1793,10 @@ function drawSlot(ctx: CanvasRenderingContext2D, g: Game, i: number, t: number, 
     // Hueco todavía cerrado: candado y la oleada en que se abre
     ctx.fillStyle = 'rgba(30,36,46,.55)'; ctx.fillRect(x - 4.5, y - 1, 9, 6.5);
     ctx.strokeStyle = 'rgba(30,36,46,.55)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x, y - 1, 3, Math.PI, 0); ctx.stroke();
-    ctx.font = '900 8.5px system-ui'; ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(0,10,20,.75)';
-    const c = L('Ola ', 'Wave ') + COSTA.slotWave[i]; ctx.strokeText(c, x, y + 20); ctx.fillStyle = 'rgba(210,220,235,.8)'; ctx.fillText(c, x, y + 20);
+    if (!painted || i === nextSlot) {
+      ctx.font = '900 8.5px system-ui'; ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(0,10,20,.75)';
+      const c = L('Ola ', 'Wave ') + COSTA.slotWave[i]; ctx.strokeText(c, x, y + 20); ctx.fillStyle = 'rgba(210,220,235,.8)'; ctx.fillText(c, x, y + 20);
+    }
   }
 }
 
@@ -2021,13 +2115,13 @@ function drawWallDamage(ctx: CanvasRenderingContext2D, g: Game, now: number) {
   const p = Math.max(0, g.hp) / g.st.hp, n = Math.floor((1 - p) * 16);
   ctx.strokeStyle = 'rgba(25,20,18,.75)'; ctx.lineWidth = 1.1; ctx.lineCap = 'round';
   for (let i = 0; i < n; i++) {
-    let x = -185 + h01(i * 3 + 1) * 370, y = -6 + h01(i * 3 + 2) * 22;
+    let x = -185 + h01(i * 3 + 1) * 370, y = (paintedCosta() ? 22 : -6) + h01(i * 3 + 2) * (paintedCosta() ? 48 : 22);
     ctx.beginPath(); ctx.moveTo(x, y);
     for (let k = 0; k < 4; k++) { x += (h01(i * 17 + k) - 0.5) * 9; y += 2.5 + h01(i * 29 + k) * 3; ctx.lineTo(x, y); }
     ctx.stroke();
   }
   if (p < 0.4) for (let i = 0; i < 3; i++) {
-    const x = -140 + i * 140 + (h01(i + 70) - 0.5) * 40, y = -4;
+    const x = -140 + i * 140 + (h01(i + 70) - 0.5) * 40, y = paintedCosta() ? 24 : -4;
     ctx.fillStyle = radial(ctx, x, y, 7, [[0, 'rgba(255,220,120,.9)'], [0.5, 'rgba(255,120,40,.7)'], [1, 'rgba(255,60,20,0)']]);
     ctx.beginPath(); ctx.arc(x, y - 2 + Math.sin(now * 12 + i) * 1, 6 + Math.sin(now * 9 + i) * 1.5, 0, TAU); ctx.fill();
     for (let j = 0; j < 4; j++) {

@@ -56,7 +56,9 @@ function resize() {
   cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr);
 }
 // Modo Costa: las criaturas nacen justo arriba de la pantalla (la muralla está abajo)
-const spawnR = () => runMode === 'costa' ? Math.max(260, (view.costaY || vh * 0.7) / (Math.min(vw, vh) / 400) + 40) : Math.hypot(vw, vh) / 2 / (Math.min(vw, vh) / 400) + 16;
+/** Altura de la muralla antes del rediseño (el spawn se calcula con ella para no cambiar el balance). */
+const costaOldY = () => vh - $('dock').getBoundingClientRect().height - 128;
+const spawnR = () => runMode === 'costa' ? Math.max(260, (costaOldY() || vh * 0.7) / (Math.min(vw, vh) / 400) + 40) : Math.hypot(vw, vh) / 2 / (Math.min(vw, vh) / 400) + 16;
 
 /** Traduce los textos fijos de index.html (escritos en español). */
 /** Íconos del menú (pintados si existen; si no, dibujo simple) y cinta de los títulos. */
@@ -2034,7 +2036,9 @@ function loop(nowMs: number) {
   }
   if (g && g.mode === 'costa') {
     const dockH = $('dock').getBoundingClientRect().height;
-    const tgt = vh - dockH - 128;
+    // Muralla pintada: más arriba para que se vea el pueblo, sin recortar el mar (las armas llegan a 300 unidades)
+    const sc = Math.min(vw, vh) / 400;
+    const tgt = Math.max(vh - dockH - 128 - 150, $('hud').getBoundingClientRect().height + 320 * sc);
     view.costaY += ((view.costaY || tgt) - view.costaY) + (tgt - (view.costaY || tgt)) * Math.min(1, dt * 8);
     view.offY = 0;
   } else if (g) {
