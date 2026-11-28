@@ -1,21 +1,19 @@
-# Logo del menú principal — prompt para ChatGPT
+# Logo del menú principal (solo letras) — prompt para ChatGPT
 
-Hoy el título es texto con relieve hecho por código (funciona y se ve bien). Si pintas el logo, basta guardar el archivo como
-`assets/art/ui/logo.webp` (original PNG en `assets/art/originales/ui/logo.png`): el juego lo usa solo, en lugar del texto.
+El menú ya tiene el faro pintado, así que el logo es **solo texto**, sin faro, sin ola y sin tentáculo.
+Hoy lo dibuja el código; si pintas uno, guárdalo como `assets/art/ui/logo.webp` (original PNG en `assets/art/originales/ui/logo.png`) y el juego lo usa solo.
 
 ## Especificación
-- PNG con **fondo transparente**, 1536 × 768 px (2:1), el logo centrado con 6 % de margen.
-- Se muestra a ~380 px de ancho sobre una tormenta oscura: letras gruesas, borde oscuro marcado, buena lectura en celular.
-- Texto exacto: **FARO EN LA** (pequeño, arriba) y **TORMENTA** (grande, abajo). Sin otras palabras ni firma.
-- Paleta: turquesa y blanco marino para las letras, borde azul petróleo casi negro, un solo acento rojo (rayas del faro). Sin dorado.
+- PNG con **fondo transparente**, 1536 × 768 px (2:1), logo centrado con 8 % de margen por lado.
+- Se muestra a ~330 px de ancho sobre una tormenta oscura: letras gruesas, borde oscuro marcado, lectura clara en celular.
+- Texto exacto: **FARO EN LA** (pequeño, arriba) y **TORMENTA** (grande, abajo). Nada más.
+- Paleta: «FARO EN LA» crema; «TORMENTA» turquesa y blanco marino; borde azul petróleo casi negro. Sin dorado.
 
 ## Prompt
-> Game logo for a mobile tower-defense game, hand-painted stylized 3D look (Wind Waker / Sea of Thieves cartoon), transparent background. Two lines of chunky rounded display lettering: small "FARO EN LA" on top and huge "TORMENTA" below, thick dark teal outline, beveled letters with a glossy turquoise-to-white gradient, subtle wet-stone and sea-foam texture on the letter edges. A small red-and-white striped lighthouse rises from the letter "O" of TORMENTA, its lamp glowing warm yellow and sending a soft beam to both sides. A single lightning bolt and a tentacle curling around the lower right corner of the letters. Clean silhouette, readable at small size, no background, no extra text, no watermark. 1536x768, PNG with alpha.
+> Game title logo, lettering only, transparent background. Two lines of chunky rounded display letters in a hand-painted stylized 3D cartoon style (Wind Waker / Sea of Thieves look). Top line, small: "FARO EN LA" in warm cream letters. Bottom line, huge: "TORMENTA" in glossy turquoise letters with a white-to-aqua gradient, sea-foam highlights on the top edges and subtle wet-stone texture. Thick dark teal outline around every letter, a lighter teal inner rim, beveled edges and a solid drop-shadow lip underneath. Tight, even letter spacing, perfectly readable at small size. Nothing else: no lighthouse, no waves, no tentacles, no lightning, no clouds, no ornaments, no underline, no background, no watermark. Exactly the two lines of text, correct Spanish spelling. 1536x768, PNG with alpha.
 
-## Variantes que conviene pedir
-1. Con el faro en la **O**, como arriba.
-2. Solo texto, sin faro (más limpio).
-3. Versión **horizontal en una línea** (para la pantalla de carga): "FARO EN LA TORMENTA".
+## Si sale con adornos
+Repite añadiendo: «Remove every ornament; keep only the two lines of letters.» Si las letras salen mal escritas, pide «Fix spelling: FARO EN LA / TORMENTA».
 
 ## Al recibirlo
-Recortar el halo de alfa bajo (< 48), exportar WebP de ~1200 px de ancho y copiarlo a `assets/art/ui/logo.webp`.
+Recortar el halo de alfa bajo (< 48), exportar WebP de ~1200 px de ancho y copiarlo a `assets/art/ui/logo.webp`. Dime y lo ajusto de tamaño en el menú.
