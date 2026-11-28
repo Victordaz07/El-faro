@@ -12,7 +12,7 @@ import '@fontsource/nunito/latin-800.css';
 import '@fontsource/nunito/latin-900.css';
 import { draw, camFocus, view, lastCam, setBeam, setSkin, skinnedFaro } from './render';
 import { ICONS, TAB_ICONS, PERM_ICONS, BRANCH_ICONS } from './icons';
-import { menuArt, bossArt, BUTTON_ART, gearIcon, BLESS_ART, RES_ART } from './art';
+import { menuArt, bossArt, BUTTON_ART, gearIcon, BLESS_ART, RES_ART, ACH_ART } from './art';
 import { GEAR, gearDef, RARITY, relicSlots, TOOL_SLOTS, gearRewards, Drop, ToolId, GearKind } from './gear';
 import { initAudio, setMuted, sfx } from './audio';
 import { startMusic, setMusicEnabled, setMusicLevel } from './music';
@@ -1132,6 +1132,28 @@ function buildMissions() {
   row.appendChild(b); list.appendChild(row);
 }
 
+/** Rango de cada logro según su premio: bronce, plata, turquesa o épico. */
+const achTier = (r: number) => (r <= 15 ? 0 : r <= 25 ? 1 : r <= 50 ? 2 : 3);
+const TIER_COL = ['#d6905e', '#c9d6e6', '#3fd7c4', '#c084fc'];
+/** Símbolo de la medalla dibujada por código (mientras no haya arte pintado). */
+const ACH_SYM: Record<string, string> = {
+  w5: '<path d="M12 3v14M7 8l5-5 5 5"/>', w20: '<path d="M12 3v14M7 8l5-5 5 5M7 14l5-5 5 5"/>', w30: '<path d="M6 21V10l6-6 6 6v11zM10 21v-5h4v5"/>', w40: '<path d="M12 2l3 6 6 1-4.5 4 1 6-5.5-3-5.5 3 1-6L3 9l6-1z"/>',
+  k500: '<path d="M4 20 20 4M14 4h6v6M4 14l6 6"/>', k5000: '<path d="M4 20 20 4M14 4h6v6M20 20 4 4M4 10V4h6"/>',
+  b1: '<path d="M5 18c0-6 3-10 7-10s7 4 7 10M9 12h.01M15 12h.01M8 18v3M12 18v3M16 18v3"/>', b10: '<path d="M4 9l4 3 4-7 4 7 4-3-2 10H6z"/>',
+  el10: '<path d="M12 3 20 9l-8 12L4 9z"/><path d="M4 9h16"/>', puf: '<circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>',
+  crit: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>', cards: '<rect x="4" y="5" width="10" height="14" rx="2"/><rect x="10" y="3" width="10" height="14" rx="2"/>',
+  tur: '<path d="M4 20h16M6 20v-5h12v5M9 15l7-9"/>', clean: '<path d="M12 2 4 5v6c0 5 3.5 9 8 11 4.5-2 8-6 8-11V5z"/><path d="M9 12l2 2 4-4"/>',
+  runs: '<path d="M9 21V9l3-5 3 5v12zM6 21h12M12 4V2"/>', daily: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M9 15l2 2 4-4"/>',
+  res: '<path d="M9 3h6M10 3v6L5 19a1.5 1.5 0 0 0 1.3 2h11.4a1.5 1.5 0 0 0 1.3-2l-5-10V3"/>', z3: '<path d="M12 2v20M4 7l16 10M20 7 4 17"/>', z5: '<path d="M3 6c3 2 6 2 9 0s6-2 9 0M3 12c3 2 6 2 9 0s6-2 9 0M12 15v6M9 18l3 3 3-3"/>',
+};
+function achMedal(id: string, tier: number) {
+  if (ACH_ART[id]) return `<img src="${ACH_ART[id]}" alt="">`;
+  return `<svg viewBox="0 0 48 48" width="46" height="46"><path d="M16 2h6l2 9-6 1zM32 2h-6l-2 9 6 1z" fill="color-mix(in srgb,${TIER_COL[tier]} 55%,#0b1626)"/>
+    <circle cx="24" cy="28" r="17" fill="#0b1626" stroke="${TIER_COL[tier]}" stroke-width="3"/><circle cx="24" cy="28" r="12.5" fill="color-mix(in srgb,${TIER_COL[tier]} 22%,#0b1626)"/>
+    <g transform="translate(14.5 18.5) scale(.8)" fill="none" stroke="${TIER_COL[tier]}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ACH_SYM[id] || ''}</g></svg>`;
+}
+const coralChip = (n: number) => `<span class="rew">${RES_ART.coral ? `<img src="${RES_ART.coral}" alt="">` : '◆'}${n}</span>`;
+let achShowDone = false;
 function buildAchs() {
   const S = save.stats;
   const hrs = Math.floor(S.time / 3600), mins = Math.floor((S.time % 3600) / 60);
@@ -1141,17 +1163,30 @@ function buildAchs() {
     [t('Élites'), String(S.elites)], [t('Críticos'), num(S.crits)],
     [t('Bendiciones'), String(S.cards)], [t('Tiempo jugado'), hrs ? `${hrs}h ${mins}m` : `${mins}m`],
   ];
-  $('statgrid').innerHTML = cells.map(([k, v]) => `<div>${k}<b>${v}</b></div>`).join('');
+  $('statgrid').innerHTML = cells.map(([k, v]) => `<div><b>${v}</b><small>${k}</small></div>`).join('');
   const x = { research: researchTotal(save), zones: zonesOpen(save) };
+  const rows = ACHIEVEMENTS.map(a => { const [v, goal] = a.prog(S, x); return { a, v, goal, done: save.ach.includes(a.id), r: Math.min(1, v / goal) }; });
+  const done = rows.filter(r => r.done), todo = rows.filter(r => !r.done).sort((p, q) => q.r - p.r);
+  const earned = done.reduce((s, r) => s + r.a.reward, 0), total = rows.reduce((s, r) => s + r.a.reward, 0);
+  $('achhead').innerHTML = `<div class="ahring" style="--p:${done.length / rows.length}"><span><b>${done.length}</b>/${rows.length}</span></div>
+    <div><b>${L('Logros del farero', 'Keeper achievements')}</b><small>${L('Coral ganado', 'Coral earned')}: ${earned} / ${total}</small><div class="prog"><div style="width:${(earned / total) * 100}%"></div></div></div>`;
   const list = $('achlist'); list.innerHTML = '';
-  const got = ACHIEVEMENTS.filter(a => save.ach.includes(a.id)).length;
-  const head = document.createElement('p'); head.textContent = `${got} de ${ACHIEVEMENTS.length} logros`; list.appendChild(head);
-  for (const a of ACHIEVEMENTS) {
-    const done = save.ach.includes(a.id), [v, goal] = a.prog(S, x);
-    const row = document.createElement('div');
-    row.className = 'card' + (done ? ' sel' : '');
-    row.innerHTML = `<div style="flex:1"><b>${done ? '🏆 ' : ''}${a.name}</b><span>${a.desc}${goal > 1 && !done ? ` · ${v}/${goal}` : ''}</span>${!done && goal > 1 ? `<div class="prog"><div style="width:${(v / goal) * 100}%"></div></div>` : ''}</div><span style="font-weight:900;color:#ffb35c">${done ? '✓' : '+' + a.reward + ' ◆'}</span>`;
-    list.appendChild(row);
+  const card = (o: typeof rows[number], i: number) => {
+    const tier = achTier(o.a.reward), el = document.createElement('div');
+    el.className = 'ach' + (o.done ? ' done' : '') + (!o.done && o.r >= 0.75 ? ' near' : '');
+    el.style.setProperty('--tc', TIER_COL[tier]); el.style.animationDelay = Math.min(i, 10) * 0.03 + 's';
+    const prog = o.goal > 1 && !o.done ? `<div class="abar"><div style="width:${o.r * 100}%"></div></div><em>${num(Math.min(o.v, o.goal))} / ${num(o.goal)}</em>` : '';
+    el.innerHTML = `<div class="med${ACH_ART[o.a.id] ? ' img' : ''}">${achMedal(o.a.id, tier)}${o.done ? '<i class="ok">✓</i>' : ''}</div>
+      <div class="abody"><b>${esc(o.a.name)}</b><span>${esc(o.a.desc)}</span>${prog}</div>${o.done ? `<span class="got">${L('LOGRADO', 'DONE')}</span>` : coralChip(o.a.reward)}`;
+    return el;
+  };
+  todo.forEach((o, i) => list.appendChild(card(o, i)));
+  if (done.length) {
+    const h = document.createElement('button');
+    h.className = 'adiv'; h.innerHTML = `${L('Conseguidos', 'Unlocked')} · ${done.length} <i>${achShowDone ? '▲' : '▼'}</i>`;
+    h.addEventListener('click', () => { achShowDone = !achShowDone; sfx.click(); buildAchs(); });
+    list.appendChild(h);
+    if (achShowDone) done.forEach((o, i) => list.appendChild(card(o, i)));
   }
 }
 

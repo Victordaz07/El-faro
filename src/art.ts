@@ -257,3 +257,9 @@ for (const [k, v] of Object.entries(blessFiles)) BLESS_ART[k.split('/').pop()!.r
 const resFiles = import.meta.glob('../assets/art/investigacion/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 export const RES_ART: Record<string, string> = {};
 for (const [k, v] of Object.entries(resFiles)) RES_ART[k.split('/').pop()!.replace(/\.webp$/, '')] = v;
+
+/* ---------- Logros (ChatGPT, ver docs/logros-arte.md) ---------- */
+// ach-<id>.webp por logro; si falta, medalla dibujada por código.
+const achFiles = import.meta.glob('../assets/art/logros/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+export const ACH_ART: Record<string, string> = {};
+for (const [k, v] of Object.entries(achFiles)) ACH_ART[k.split('/').pop()!.replace(/^ach-|\.webp$/g, '')] = v;
