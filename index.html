@@ -247,11 +247,6 @@ html[lang=en] .up.new::after{content:'NEW'}
 
 /* Campaña */
 .lvgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;width:100%;max-width:330px}
-.lvgrid button{aspect-ratio:1;border-radius:14px;border:1px solid var(--line);background:var(--glass2);color:var(--txt);font-family:var(--fd);font-size:19px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0}
-.lvgrid button small{font-family:var(--ff);font-size:9px;font-weight:900;color:#ffd166;letter-spacing:.05em}
-.lvgrid button.cur{border-color:var(--acc);box-shadow:0 0 16px rgba(63,215,196,.45);animation:breath 1.6s ease-in-out infinite}
-.lvgrid button.lock{opacity:.35}
-.lvgrid button.boss{background:linear-gradient(180deg,#3a1e3e,#22142c);border-color:rgba(255,120,170,.5)}
 @keyframes breath{50%{box-shadow:0 0 26px rgba(63,215,196,.75)}}
 .stars{font-size:30px;letter-spacing:6px;color:#ffd166;text-shadow:0 2px 12px rgba(255,209,102,.4)}
 .stars i{font-style:normal;color:rgba(255,255,255,.18)}
@@ -577,6 +572,42 @@ html[lang=en] .up.new::after{content:'NEW'}
 #over .stars{filter:drop-shadow(0 3px 0 rgba(0,0,0,.4))}
 #over .xpbox{border-radius:16px;background:linear-gradient(180deg,rgba(28,50,76,.95),rgba(12,24,40,.97));border:1.5px solid rgba(160,205,235,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
 #menu #lvl{background:linear-gradient(180deg,rgba(29,55,83,.92),rgba(15,34,56,.92));border:1.5px solid var(--rim);box-shadow:0 4px 0 rgba(6,16,28,.8)}
+
+/* Mapa de niveles */
+#mapinfo{font-family:var(--fd);font-size:20px;color:#ffd166;margin:-4px 0 2px}#mapinfo small{font-size:14px;color:var(--txt2)}#mapinfo .mstar{text-shadow:0 0 10px rgba(255,209,102,.6)}
+.wtabs{display:flex;gap:10px;justify-content:center;width:100%;max-width:350px}
+.wmed{flex:none;width:54px;padding:0;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--txt2);font-family:var(--fd);font-size:12px}
+.wmed i{position:relative;width:50px;height:50px;border-radius:50%;overflow:hidden;display:block;border:2px solid rgba(var(--zr),.45);box-shadow:0 3px 0 #06101b,inset 0 0 0 2px rgba(0,0,0,.4);background:#0c1a2a;transition:transform .15s}
+.wmed img{width:100%;height:100%;object-fit:cover}
+.wmed.lock img{filter:grayscale(1) brightness(.35)}
+.wmed em{position:absolute;inset:0;display:grid;place-items:center;color:#8094a8}
+.wmed.on i{border-color:rgb(var(--zr));box-shadow:0 0 0 3px rgba(var(--zr),.25),0 0 16px rgba(var(--zr),.55),0 3px 0 #06101b;transform:translateY(-2px) scale(1.06)}
+.wmed.on{color:var(--txt)}
+.wmed.done span::after{content:' ✓';color:var(--acc)}
+.whead{width:100%;max-width:350px;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:linear-gradient(90deg,rgba(var(--zr),.16),rgba(10,22,36,.7) 70%);border:1px solid rgba(var(--zr),.35);text-align:left}
+.whead>div:first-child{flex:1;min-width:0}.whead b{display:block;font-family:var(--fd);font-size:17px;letter-spacing:.02em}.whead span{font-size:12px;color:var(--txt2)}
+.whead .wst{flex:none;width:78px;text-align:right}.whead .wst span{font-family:var(--fd);color:#ffd166;font-size:13px}.whead .prog{margin-top:4px}
+.lvgrid{position:relative;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:auto auto;row-gap:26px;column-gap:0;width:100%;max-width:340px;padding:4px 0;justify-items:center}
+.lvpath{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.lvpath path{fill:none;stroke:rgba(255,255,255,.14);stroke-width:4;stroke-dasharray:2 7;stroke-linecap:round}
+.lvpath path.on{stroke:rgba(63,215,196,.6);stroke-dasharray:none}
+.lvn{position:relative;z-index:1;width:54px;padding:0;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px}
+.lvn i{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 35% 30%,#2f5d7a,#16314a 70%);border:2px solid rgba(255,255,255,.18);box-shadow:inset 0 2px 0 rgba(255,255,255,.18),0 4px 0 #07121e,0 6px 10px rgba(0,0,0,.4);transition:transform .15s}
+.lvn i b{font-family:var(--fd);font-size:21px;color:var(--txt);text-shadow:0 2px 0 rgba(0,0,0,.45)}
+.lvn.won i{background:radial-gradient(circle at 35% 30%,#2fae9c,#145a54 70%);border-color:rgba(63,215,196,.55)}
+.lvn.lock i{color:#5d7086;background:#0e1a28;box-shadow:inset 0 2px 6px rgba(0,0,0,.6);border-color:rgba(255,255,255,.06)}
+.lvn small{display:flex;gap:1px;font-size:11px;line-height:1}.lvn small u{text-decoration:none;color:rgba(255,255,255,.16)}.lvn small u.f{color:#ffd166;text-shadow:0 0 4px rgba(255,209,102,.5)}
+.lvn.lock small{visibility:hidden}
+.lvn.cur i{border-color:var(--acc);animation:breath 1.6s ease-in-out infinite}
+.lvn.sel i{transform:translateY(-3px) scale(1.1);box-shadow:0 0 0 3px rgba(255,255,255,.85),0 0 18px rgba(63,215,196,.6),0 6px 0 #07121e}
+.lvn.boss i{position:relative;width:58px;height:58px;margin-top:-4px;border:3px solid #ff7aa8;background:#2a1430}
+.lvn.boss i img{width:100%;height:100%;object-fit:cover}
+.lvn.boss.lock i img{filter:grayscale(1) brightness(.35)}.lvn.boss i em{position:absolute;inset:0;display:grid;place-items:center;color:#c9a0b4}.lvn.boss.lock i{border-color:rgba(255,122,168,.4)}
+.lvn.boss.sel i{box-shadow:0 0 0 3px rgba(255,122,168,.9),0 0 20px rgba(255,122,168,.6),0 6px 0 #07121e}
+#lvdet{width:100%;max-width:350px;display:flex;align-items:center;gap:12px;padding:10px 10px 10px 14px;border-radius:16px;background:var(--glass2);border:1px solid var(--line2);text-align:left}
+#lvdet>div{flex:1}#lvdet b{display:block;font-family:var(--fd);font-size:18px}#lvdet span{font-size:12.5px;color:var(--txt2)}#lvdet em{font-style:normal;color:#ffd166}
+#lvdet .big{width:auto;flex:none;margin:0;padding:12px 22px;font-size:17px}
+#lvdet.boss{border-color:rgba(255,122,168,.5);background:linear-gradient(90deg,rgba(255,122,168,.14),var(--glass2) 60%)}
 </style>
 </head>
 <body>
@@ -696,9 +727,10 @@ html[lang=en] .up.new::after{content:'NEW'}
   <div class="ov" id="map">
     <h2>NIVELES</h2>
     <p id="mapinfo"></p>
-    <div class="seg" id="wtabs"></div>
-    <p id="worlddesc" class="tiny"></p>
+    <div class="wtabs" id="wtabs"></div>
+    <div class="whead" id="worlddesc"></div>
     <div class="lvgrid" id="lvgrid"></div>
+    <div id="lvdet"></div>
     <button class="big sec back">VOLVER</button>
   </div>
   <div class="ov" id="modes">

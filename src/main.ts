@@ -1226,30 +1226,65 @@ function buildShop() {
 
 /** Mapa de la campaña: pestañas por mundo y 10 niveles con sus estrellas. */
 let mapWorld = -1;
+let mapSel = 0;
 function buildMap() {
   if (mapWorld < 0) mapWorld = nextLevel(save).zi;
-  $('mapinfo').innerHTML = L(`Supera cada nivel para abrir el siguiente. Estrellas: <b style="color:#ffd166">★ ${totalStars(save)} / ${ZONES.length * LEVELS_PER_WORLD * 3}</b>`, `Beat each level to open the next. Stars: <b style="color:#ffd166">★ ${totalStars(save)} / ${ZONES.length * LEVELS_PER_WORLD * 3}</b>`);
+  const cur = nextLevel(save);
+  const wStars = (zi: number) => { let s = 0; for (let n = 1; n <= LEVELS_PER_WORLD; n++) s += starsOf(save, zi, n); return s; };
+  $('mapinfo').innerHTML = `<span class="mstar">★</span> ${totalStars(save)} <small>/ ${ZONES.length * LEVELS_PER_WORLD * 3}</small>`;
+  // Mundos: medallones con el retrato del jefe
   const tabs = $('wtabs'); tabs.innerHTML = '';
   ZONES.forEach((z, i) => {
     const b = document.createElement('button');
-    const open = levelUnlocked(save, i, 1);
-    b.textContent = open ? String(i + 1) : '🔒';
-    b.className = i === mapWorld ? 'on' : '';
-    b.addEventListener('click', () => { if (!open) { sfx.click(); return; } mapWorld = i; sfx.click(); buildMap(); });
+    const open = levelUnlocked(save, i, 1), done = starsOf(save, i, LEVELS_PER_WORLD) > 0;
+    b.className = 'wmed' + (i === mapWorld ? ' on' : '') + (open ? '' : ' lock') + (done ? ' done' : '');
+    b.style.setProperty('--zr', z.ring);
+    const art = bossArt[z.id];
+    b.innerHTML = `<i>${art ? `<img src="${art}" alt="">` : ''}${open ? '' : `<em>${LOCK_SVG}</em>`}</i><span>${i + 1}</span>`;
+    b.addEventListener('click', () => { sfx.click(); if (!open) { toast('🔒 ' + z.name, L('Vence al jefe del mundo anterior', 'Beat the previous world boss')); return; } mapWorld = i; mapSel = 0; buildMap(); });
     tabs.appendChild(b);
   });
-  const z = ZONES[mapWorld];
-  $('worlddesc').innerHTML = `<b>${z.name}</b> · ${z.desc}`;
+  const z = ZONES[mapWorld], ws = wStars(mapWorld), wmax = LEVELS_PER_WORLD * 3;
+  const head = $('worlddesc');
+  head.style.setProperty('--zr', z.ring);
+  head.innerHTML = `<div><b>${z.name}</b><span>${z.desc}</span></div><div class="wst"><span>★ ${ws}/${wmax}</span><div class="prog"><div style="width:${(ws / wmax) * 100}%"></div></div></div>`;
+  // Camino de niveles: 1-5 de izquierda a derecha, 6-9 de vuelta y el jefe al final
+  if (!mapSel || !levelUnlocked(save, mapWorld, mapSel)) {
+    mapSel = cur.zi === mapWorld ? cur.n : 1;
+    if (mapWorld < cur.zi) mapSel = LEVELS_PER_WORLD;
+  }
   const grid = $('lvgrid'); grid.innerHTML = '';
-  const cur = nextLevel(save);
+  const pos = (n: number) => n <= 5 ? [n - 1, 0] : [10 - n, 1];
+  const pts = Array.from({ length: LEVELS_PER_WORLD }, (_, i) => { const [c, r] = pos(i + 1); return [10 + c * 20, r ? 72 : 22]; });
+  const seg = (i: number) => { const [x1, y1] = pts[i], [x2, y2] = pts[i + 1]; return x1 === x2 ? `M${x1} ${y1} C${x1 + 9} ${y1 + 18} ${x2 + 9} ${y2 - 18} ${x2} ${y2}` : `M${x1} ${y1} L${x2} ${y2}`; };
+  let svg = '<svg class="lvpath" viewBox="0 0 100 94" preserveAspectRatio="none">';
+  for (let i = 0; i < LEVELS_PER_WORLD - 1; i++) svg += `<path d="${seg(i)}" class="${starsOf(save, mapWorld, i + 1) ? 'on' : ''}" vector-effect="non-scaling-stroke"/>`;
+  grid.innerHTML = svg + '</svg>';
   for (let n = 1; n <= LEVELS_PER_WORLD; n++) {
-    const open = levelUnlocked(save, mapWorld, n), st = starsOf(save, mapWorld, n);
+    const open = levelUnlocked(save, mapWorld, n), st = starsOf(save, mapWorld, n), boss = n === LEVELS_PER_WORLD;
     const b = document.createElement('button');
-    b.className = (open ? '' : 'lock') + (n === LEVELS_PER_WORLD ? ' boss' : '') + (cur.zi === mapWorld && cur.n === n && !st ? ' cur' : '');
-    b.innerHTML = (open ? (n === LEVELS_PER_WORLD ? '👑' : String(n)) : '🔒') + `<small>${st ? '★'.repeat(st) : open ? LEVEL_WAVES[n - 1] + (lang === 'en' ? ' w' : ' ol') : ''}</small>`;
-    b.addEventListener('click', () => { if (!open) { sfx.click(); return; } start(false, { zi: mapWorld, n }); });
+    const [c, r] = pos(n);
+    b.style.gridColumn = String(c + 1); b.style.gridRow = String(r + 1);
+    b.className = 'lvn' + (open ? '' : ' lock') + (boss ? ' boss' : '') + (st ? ' won' : '') + (cur.zi === mapWorld && cur.n === n ? ' cur' : '') + (n === mapSel ? ' sel' : '');
+    const face = boss && bossArt[z.id] ? `<img src="${bossArt[z.id]}" alt="">${open ? '' : `<em>${LOCK_SVG}</em>`}` : !open ? LOCK_SVG : `<b>${n}</b>`;
+    b.innerHTML = `<i>${face}</i><small>${[0, 1, 2].map(k => `<u class="${k < st ? 'f' : ''}">★</u>`).join('')}</small>`;
+    b.addEventListener('click', () => {
+      if (!open) { sfx.click(); toast('🔒 ' + L('Nivel ', 'Level ') + n, L('Supera el nivel anterior', 'Beat the previous level')); return; }
+      sfx.click();
+      if (mapSel === n) { start(false, { zi: mapWorld, n }); return; }
+      mapSel = n; buildMap();
+    });
     grid.appendChild(b);
   }
+  // Ficha del nivel elegido
+  const n = mapSel, st = starsOf(save, mapWorld, n), boss = n === LEVELS_PER_WORLD;
+  const det = $('lvdet');
+  det.className = boss ? 'boss' : '';
+  det.innerHTML = `<div><b>${boss ? L('Jefe · ', 'Boss · ') + z.boss : L('Nivel ', 'Level ') + n}</b>` +
+    `<span>${LEVEL_WAVES[n - 1]} ${L('oleadas', 'waves')}${st ? ' · ' + L('mejor', 'best') + ' <em>' + '★'.repeat(st) + '</em>' : ''}</span></div>`;
+  const go = document.createElement('button'); go.className = 'big'; go.textContent = st ? t('REPETIR') : t('JUGAR');
+  go.addEventListener('click', () => { sfx.click(); start(false, { zi: mapWorld, n }); });
+  det.appendChild(go);
 }
 
 /** Modo infinito: elegir mundo y jugar oleadas sin fin. */
