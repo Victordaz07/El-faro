@@ -116,7 +116,7 @@ export const BLESSINGS: Blessing[] = [
   { id: 'tormenta', name: 'Hijo de la tormenta', desc: 'Los relámpagos caen más seguido y golpean criaturas', icon: '🌩️', max: 2 },
   { id: 'cofre', name: 'Cofre hundido', desc: 'Recibes un montón de perlas ahora', icon: '🧰', max: 9 },
   { id: 'vampiro', name: 'Sangre de kraken', desc: '+1.5 de vida por cada baja', icon: '🩸', max: 3 },
-  { id: 'furia', name: 'Furia del farero', desc: '+20% de cadencia', icon: '🔥', max: 3 },
+  { id: 'furia', name: 'Furia del farero', desc: '+20% de cadencia', icon: '💢', max: 3 },
 ];
 
 /* ---------- Campaña: 10 niveles por mundo ---------- */

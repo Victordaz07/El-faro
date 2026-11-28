@@ -12,7 +12,7 @@ import '@fontsource/nunito/latin-800.css';
 import '@fontsource/nunito/latin-900.css';
 import { draw, camFocus, view, lastCam, setBeam, setSkin, skinnedFaro } from './render';
 import { ICONS, TAB_ICONS } from './icons';
-import { menuArt, bossArt, BUTTON_ART, gearIcon } from './art';
+import { menuArt, bossArt, BUTTON_ART, gearIcon, BLESS_ART } from './art';
 import { GEAR, gearDef, RARITY, relicSlots, TOOL_SLOTS, gearRewards, Drop, ToolId, GearKind } from './gear';
 import { initAudio, setMuted, sfx } from './audio';
 import { startMusic, setMusicEnabled, setMusicLevel } from './music';
@@ -585,6 +585,8 @@ $('tipok').addEventListener('click', () => {
 });
 
 /* ---------- Cartas ---------- */
+/** Color del aura de cada bendición: ataque cálido, defensa turquesa, economía perla, control frío. */
+const BLESS_COL: Record<string, string> = { fuego: '#ff7a3c', prisma: '#7fb8ff', doble: '#ffe9a8', voraz: '#ffd24a', gigante: '#8fd8ff', coral: '#ff8a7a', marea: '#3fd7c4', escudo: '#5fe0ff', avaricia: '#f3e2b8', verdugo: '#c084fc', torretas: '#ffb35c', hielo: '#a8e6ff', tormenta: '#9aa8ff', cofre: '#e8c98a', vampiro: '#ff4f6d', furia: '#ff5a3c' };
 function showCards() {
   if (!g) return;
   sfx.card();
@@ -592,8 +594,9 @@ function showCards() {
   for (const b of g.cardOpts) {
     const el = document.createElement('button');
     el.className = 'bcard';
-    const lv = g.bl[b.id];
-    el.innerHTML = `<div class="ic">${b.icon}</div><div><b>${esc(b.name)}</b><span>${esc(b.desc)}</span>${lv ? `<br><em>${L(`YA TIENES ${lv} · SE ACUMULA`, `YOU HAVE ${lv} · STACKS`)}</em>` : ''}</div>`;
+    const lv = g.bl[b.id], art = BLESS_ART[b.id];
+    el.style.setProperty('--bc', BLESS_COL[b.id] || '#b496ff');
+    el.innerHTML = `<div class="ic${art ? ' img' : ''}">${art ? `<img src="${art}" alt="">` : `<i>${b.icon}</i>`}</div><div><b>${esc(b.name)}</b><span>${esc(b.desc)}</span>${lv ? `<br><em>${L(`YA TIENES ${lv} · SE ACUMULA`, `YOU HAVE ${lv} · STACKS`)}</em>` : ''}</div>`;
     el.addEventListener('click', () => {
       if (!g) return;
       g.pickCard(b.id); sfx.buy();

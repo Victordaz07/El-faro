@@ -245,3 +245,9 @@ BUTTON_ART.barril = bBarril; BUTTON_ART.red = bRed;
 export const GEAR_ART: Record<string, string> = { 'ancla': gi_gear_ancla, 'andanada': gi_gear_andanada, 'barril': gi_gear_barril, 'brea': gi_gear_brea, 'brujula': gi_gear_brujula, 'buque': gi_gear_buque, 'caracola': gi_gear_caracola, 'cofre': gi_gear_cofre, 'escama-hielo': gi_gear_escama_hielo, 'farol': gi_gear_farol, 'lente': gi_gear_lente, 'llama': gi_gear_llama, 'nacar': gi_gear_nacar, 'nucleo-magma': gi_gear_nucleo_magma, 'ojo-kraken': gi_gear_ojo_kraken, 'p-ballesta': gi_gear_p_ballesta, 'p-canon': gi_gear_p_canon, 'p-luz': gi_gear_p_luz, 'p-mortero': gi_gear_p_mortero, 'perla': gi_gear_perla, 'perla-abismo': gi_gear_perla_abismo, 'pinza-rey': gi_gear_pinza_rey, 'red': gi_gear_red, 'sacos': gi_gear_sacos, 'timon': gi_gear_timon };
 /** Etiqueta <img> del ícono de una pieza, o su emoji si no hay imagen. */
 export const gearIcon = (id: string, emoji: string, size = 36) => GEAR_ART[id] ? `<img src="${GEAR_ART[id]}" alt="" width="${size}" height="${size}" style="width:${size}px;height:${size}px;object-fit:contain;vertical-align:middle">` : emoji;
+
+/* ---------- Bendiciones (ChatGPT, ver docs/bendiciones-arte.md) ---------- */
+// Se cargan las que existan en assets/art/bendiciones/bless-<id>.webp; las que falten usan el emoji.
+const blessFiles = import.meta.glob('../assets/art/bendiciones/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+export const BLESS_ART: Record<string, string> = {};
+for (const [k, v] of Object.entries(blessFiles)) BLESS_ART[k.split('/').pop()!.replace(/^bless-|\.webp$/g, '')] = v;
