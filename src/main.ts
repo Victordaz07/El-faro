@@ -1137,11 +1137,13 @@ function updateHud() {
     $('cnext').classList.toggle('on', !!pv && g.wave >= 1);
     if (pv) {
       const order: CostaKind[] = ['armor', 'fast', 'swarm'];
-      $('cnexttxt').innerHTML = '<b>' + L('PRÓXIMA OLEADA ', 'NEXT WAVE ') + pv.w + (pv.boss ? ' · ☠️' : '') + '</b><br>' +
-        order.filter(k => pv.c[k] > 0).map(k => {
-          const ki = KIND_INFO[k], w = WEAPONS.find(x => x.id === ki.best)!;
-          return `<em class="${pv.theme === k ? 'th' : ''}">${ki.icon} ${esc(ki.name)} ×${pv.c[k]} <small>→ ${w.icon}</small></em>`;
-        }).join('');
+      const cards = order.filter(k => pv.c[k] > 0).map(k => {
+        const ki = KIND_INFO[k], w = WEAPONS.find(x => x.id === ki.best)!;
+        const ic = weaponIcon(w.id);
+        const wi = ic ? `<img src="${ic.src}" alt="">` : `<span>${w.icon}</span>`;
+        return `<div class="ck${pv.theme === k ? ' th' : ''}" style="--kc:${ki.col}"><div class="kn">${ki.icon} ${esc(ki.name)}</div><div class="kc">×${pv.c[k]}</div><div class="kw">${wi}</div></div>`;
+      }).join('');
+      $('cnexttxt').innerHTML = '<div class="chd">' + L('PRÓXIMA OLEADA ', 'NEXT WAVE ') + '<b>' + pv.w + '</b>' + (pv.boss ? ' ☠️' : '') + '</div><div class="crow">' + cards + '</div>';
       $('earlyb').textContent = g.earlyBonus > 0 ? '+' + g.earlyBonus + ' ●' : '';
     }
   }
