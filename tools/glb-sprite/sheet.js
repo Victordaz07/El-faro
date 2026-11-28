@@ -38,6 +38,56 @@ const ANIM = {
     bob(o, 'Shell', 0.012 * Math.abs(s));
   },
   sardina(o, p) { rot(o, 'Tail', 'y', 0.6 * Math.sin(p * TAU)); rot(o, 'Body', 'y', 0.08 * Math.sin(p * TAU + 1)); },
+  // ---- Criaturas de los mundos (V2) ----
+  caballito(o, p) {
+    const s = Math.sin(p * TAU);
+    rot(o, 'Tail', 'z', 0.35 * s); rot(o, 'Fin', 'y', 0.45 * Math.sin(p * TAU * 2)); rot(o, 'Head', 'x', 0.06 * s);
+    bob(o, 'Body', 0.015 * s); bob(o, 'Crest', 0.015 * s);
+  },
+  estrella(o, p) {
+    const s = Math.sin(p * TAU);
+    ['Arm_1', 'Arm_2', 'Arm_3', 'Arm_4', 'Arm_5'].forEach((n, i) => rot(o, n, 'y', 0.12 * Math.sin(p * TAU + i * 1.26)));
+    scl(o, 'Body', 1 + 0.03 * s, 1, 1 + 0.03 * s);
+  },
+  langosta(o, p) {
+    const s = Math.sin(p * TAU);
+    rot(o, 'Legs_L', 'z', 0.16 * s); rot(o, 'Legs_R', 'z', -0.16 * s);
+    rot(o, 'Claw_L', 'y', 0.2 * Math.sin(p * TAU + 1)); rot(o, 'Claw_R', 'y', -0.2 * Math.sin(p * TAU + 1));
+    rot(o, 'Antennae', 'y', 0.12 * s); rot(o, 'Tail', 'x', 0.08 * s);
+  },
+  'pez-leon'(o, p) {
+    const s = Math.sin(p * TAU);
+    rot(o, 'Fin_L', 'y', 0.4 * s); rot(o, 'Fin_R', 'y', -0.4 * s); rot(o, 'Tail', 'y', 0.4 * s);
+    scl(o, 'Spines', 1, 1 + 0.04 * s, 1);
+  },
+  narval(o, p) {
+    const s = Math.sin(p * TAU);
+    rot(o, 'Flipper_L', 'y', 0.35 * s); rot(o, 'Flipper_R', 'y', -0.35 * s); rot(o, 'Tail', 'y', 0.35 * s);
+    rot(o, 'Body', 'y', 0.05 * Math.sin(p * TAU + 1));
+  },
+  foca(o, p) {
+    const s = Math.sin(p * TAU);
+    rot(o, 'Flipper_L', 'y', 0.4 * s); rot(o, 'Flipper_R', 'y', -0.4 * s); rot(o, 'Tail', 'y', 0.4 * s); rot(o, 'Head', 'y', 0.06 * s);
+  },
+  'pez-igneo'(o, p) {
+    const s = Math.sin(p * TAU);
+    rot(o, 'Tail', 'y', 0.45 * s); rot(o, 'Mouth', 'x', 0.08 * (1 + s)); scl(o, 'Dorsal', 1, 1 + 0.06 * s, 1);
+  },
+  'tortuga-volcanica'(o, p) {
+    const s = Math.sin(p * TAU);
+    rot(o, 'Flipper_FL', 'y', 0.4 * s); rot(o, 'Flipper_FR', 'y', -0.4 * s);
+    rot(o, 'Flipper_BL', 'y', -0.28 * s); rot(o, 'Flipper_BR', 'y', 0.28 * s); rot(o, 'Head', 'y', 0.05 * s);
+  },
+  rape(o, p) {
+    const s = Math.sin(p * TAU);
+    rot(o, 'Fin_L', 'y', 0.35 * s); rot(o, 'Fin_R', 'y', -0.35 * s); rot(o, 'Tail', 'y', 0.35 * s);
+    rot(o, 'Lure', 'x', 0.18 * Math.sin(p * TAU + 1)); rot(o, 'Jaw', 'x', 0.05 * (1 + s));
+  },
+  'medusa-fantasma'(o, p) {
+    const s = Math.sin(p * TAU);
+    scl(o, 'Bell', 1 + 0.08 * s, 1 - 0.1 * s, 1 + 0.08 * s);
+    rot(o, 'Tentacles_Front', 'x', 0.25 * s); rot(o, 'Tentacles_Back', 'x', -0.3 * s);
+  },
   // ---- Barcos y objetos de los modos nuevos ----
   'barco-jugador'(o, p) { const s = Math.sin(p * TAU); rot(o, 'Sail', 'y', 0.05 * s); rot(o, 'Flag', 'y', 0.35 * Math.sin(p * TAU + 1)); bob(o, 'Hull', 0.006 * s); },
   'barco-guerra'(o, p) { const s = Math.sin(p * TAU); rot(o, 'Sails', 'y', 0.05 * s); rot(o, 'Flag', 'y', 0.4 * Math.sin(p * TAU + 1)); bob(o, 'Hull', 0.006 * s); },

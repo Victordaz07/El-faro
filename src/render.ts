@@ -729,8 +729,10 @@ const BASE_R: Record<EType, number> = {
   volturtle: 14, lavacrab: 10, angler: 11, ghost: 9, pirate: 16, raider: 8, captain: 26,
 };
 /** Criaturas nuevas que, mientras llegan sus modelos, usan la hoja de otra con un tinte propio. */
+/** Criaturas con modelo propio: ya traen su paleta, no se les aplica el tinte de la zona. */
+const OWN_PALETTE = new Set<string>(['seahorse', 'star', 'starlet', 'lobster', 'lionfish', 'narwhal', 'seal', 'firefish', 'volturtle', 'angler', 'ghost']);
 const BORROW: Partial<Record<EType, [string, string, number, number]>> = {
-  lavacrab: ['crab', '255,110,40', 0.5, 2.8], ghost: ['jelly', '235,232,255', 0.6, 2.7], volturtle: ['turtle', '48,32,26', 0.72, 2.8],
+  lavacrab: ['crab', '255,110,40', 0.5, 2.8],
 };
 
 function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, time: number, zone: Zone, g: Game) {
@@ -1527,7 +1529,7 @@ function drawFromSheet(ctx: CanvasRenderingContext2D, e: Enemy, sh: Sheet, t: nu
   const a0 = ctx.globalAlpha;
   if (born < 1) { k *= 0.5 + 0.5 * born; ctx.globalAlpha = born * a0; }
   const sx = frame * sh.px, sy = dir * sh.px, w = sh.px * k;
-  ctx.drawImage(e.type === 'boss' || e.type === 'pirate' || e.type === 'captain' || e.type === 'raider' ? sh.img : borrow ? tintedWith(sh, borrow[1], borrow[2]) : tinted(sh, zone), sx, sy, sh.px, sh.px, -sh.ox * k, -sh.oy * k, w, w);
+  ctx.drawImage(e.type === 'boss' || e.type === 'pirate' || e.type === 'captain' || e.type === 'raider' || OWN_PALETTE.has(e.type) ? sh.img : borrow ? tintedWith(sh, borrow[1], borrow[2]) : tinted(sh, zone), sx, sy, sh.px, sh.px, -sh.ox * k, -sh.oy * k, w, w);
   ctx.globalAlpha = a0;
   if (e.hitT > 0) {
     ctx.globalCompositeOperation = 'lighter';

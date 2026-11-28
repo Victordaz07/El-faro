@@ -4,7 +4,8 @@ import asyncio, base64, json, os, shutil, sys
 from playwright.async_api import async_playwright
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 TOOL = os.path.join(ROOT, 'tools', 'glb-sprite')
-KINDS = ['cangrejo', 'medusa', 'anguila', 'pez-globo', 'tortuga', 'ermitano', 'sardina']
+KINDS = ['cangrejo', 'medusa', 'anguila', 'pez-globo', 'tortuga', 'ermitano', 'sardina',
+         'caballito', 'estrella', 'langosta', 'pez-leon', 'narval', 'foca', 'pez-igneo', 'tortuga-volcanica', 'rape', 'medusa-fantasma']
 PX = int(os.environ.get('PX', '96'))
 async def main():
     os.makedirs(os.path.join(TOOL, 'tmp'), exist_ok=True)

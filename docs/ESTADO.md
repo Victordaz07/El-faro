@@ -3,7 +3,7 @@
 **Léelo al empezar cualquier sesión.** Resume de qué se trata, cómo trabajamos, qué se hizo y qué sigue.
 El mapa técnico detallado está en [`CLAUDE.md`](../CLAUDE.md). Actualiza este archivo al terminar cada tanda de trabajo.
 
-_Última actualización: 28 nov 2026._
+_Última actualización: 28 nov 2026 (tarde)._
 
 ## De qué se trata
 - **Faro en la Tormenta**: juego de defensa por oleadas para celular, de Victor (Victordaz07). Eres el farero de una isla en un mar nocturno; el faro dispara solo y tú eliges mejoras, usas el Destello y tocas criaturas.
@@ -40,6 +40,7 @@ _Última actualización: 28 nov 2026._
   - **Ayuda**: botón «?» en cada pantalla que abre un pergamino (`src/help.ts`) con qué es, para qué sirve y cómo se consigue cada cosa, más una ficha para cada elemento.
   - README con capturas (`docs/capturas/`) y este archivo.
   - Pergamino de ayuda pintado en 3 piezas (el centro se repite) y botón «?» pintado.
+  - **Criaturas V2 (28 nov):** las 10 criaturas de los mundos con modelo 3D propio (`assets/models/enemigo-*.glb`, animaciones en `sheet.js`, `bake-enemies.py`); sin tinte de zona (`OWN_PALETTE`). El build subió a ~7 MB.
 
 ## Dónde quedamos / esperando de Victor
 - **Arte pedido y pendiente de recibir:**
@@ -50,8 +51,9 @@ _Última actualización: 28 nov 2026._
 ## Pendientes conocidos (ideas, en orden aproximado)
 1. **Balance:** con investigación 3, Escolta, Travesía y Asedio todavía se ganan siempre; la investigación pesa mucho. Revisar con `npm run sim:modes`.
 2. **Arsenal fase B:** mazo de cartas para Aguante; fragmentos y rarezas para el Infinito.
-3. **Faros de la colección:** hoy son el mismo sprite recoloreado; se ofrecieron prompts 3D para formas únicas.
-4. **Criaturas nuevas** dibujadas por código mientras llegan sus modelos 3D (`docs/criaturas-nuevas-3d.md`).
+3. **Faros de la colección:** hoy son el mismo sprite recoloreado; los prompts 3D para formas únicas están en `docs/faros-3d.md` (esperando los modelos).
+4. ~~Criaturas nuevas~~ (hecho 28 nov: las 10 ya tienen modelo 3D propio, hojas en `assets/art/enemigos/`; el dibujo por código queda de respaldo).
+   - **Faros únicos** de las Pruebas del faro (granito, mercante, arsenal, tormenta, abisal): prompts en `docs/faros-3d.md`, falta que Victor genere los `.glb`.
 5. **Peso del build:** `dist/index.html` ronda los 6 MB; conviene revisar el arte más pesado antes de Android.
 6. **Android / Play Store:** `npm run android:sync`, probar en un teléfono, ícono y pantalla de carga, firmar el AAB.
 7. Detalle menor: en inglés "ACHIEVEMENTS" no cabe completo en su ficha del menú.

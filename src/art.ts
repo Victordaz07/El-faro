@@ -35,6 +35,16 @@ import pezGloboUrl from '../assets/art/enemigos/pez-globo.webp';
 import tortugaUrl from '../assets/art/enemigos/tortuga.webp';
 import ermitanoUrl from '../assets/art/enemigos/ermitano.webp';
 import sardinaUrl from '../assets/art/enemigos/sardina.webp';
+import caballitoUrl from '../assets/art/enemigos/caballito.webp';
+import estrellaUrl from '../assets/art/enemigos/estrella.webp';
+import langostaUrl from '../assets/art/enemigos/langosta.webp';
+import pezLeonUrl from '../assets/art/enemigos/pez-leon.webp';
+import narvalUrl from '../assets/art/enemigos/narval.webp';
+import focaUrl from '../assets/art/enemigos/foca.webp';
+import pezIgneoUrl from '../assets/art/enemigos/pez-igneo.webp';
+import tortugaVolcUrl from '../assets/art/enemigos/tortuga-volcanica.webp';
+import rapeUrl from '../assets/art/enemigos/rape.webp';
+import ghostUrl from '../assets/art/enemigos/medusa-fantasma.webp';
 import sheetMeta from '../assets/art/enemigos/meta.json';
 
 export interface Sheet {
@@ -55,6 +65,18 @@ const SHEETS: Record<string, Sheet> = {
   turtle: mk(tortugaUrl, 'tortuga', 2.8, 4),
   hermit: mk(ermitanoUrl, 'ermitano', 2.9, 6),
   sardine: mk(sardinaUrl, 'sardina', 3.2, 12),
+  // Criaturas de los mundos (modelos V2)
+  seahorse: mk(caballitoUrl, 'caballito', 2.6, 8),
+  star: mk(estrellaUrl, 'estrella', 2.8, 4),
+  starlet: mk(estrellaUrl, 'estrella', 2.8, 5),
+  lobster: mk(langostaUrl, 'langosta', 3.0, 8),
+  lionfish: mk(pezLeonUrl, 'pez-leon', 3.0, 7),
+  narwhal: mk(narvalUrl, 'narval', 3.6, 6),
+  seal: mk(focaUrl, 'foca', 3.0, 6),
+  firefish: mk(pezIgneoUrl, 'pez-igneo', 2.8, 7),
+  volturtle: mk(tortugaVolcUrl, 'tortuga-volcanica', 2.9, 4),
+  angler: mk(rapeUrl, 'rape', 2.8, 6),
+  ghost: mk(ghostUrl, 'medusa-fantasma', 2.7, 5),
 };
 /** Hoja de sprites lista para un tipo de criatura, o null para usar el dibujo por código. */
 export function sheetFor(type: string): Sheet | null {
