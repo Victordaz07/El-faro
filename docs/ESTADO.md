@@ -73,3 +73,6 @@ _Última actualización: 28 nov 2026 (tarde, Bestiario y logo)._
 ## Costa pintada (nov 2026)
 - Integrados muralla, suelo y rompeolas pintados (`assets/art/costa/pintado-*.webp`). Muralla más alta en pantalla (−150 px), spawn sin cambios. Ver CLAUDE.md (entrada Costa).
 - También: cintas pintadas (6 colores), 27 íconos de mejoras y botón del bestiario.
+
+## Armas que se transforman (nov 2026)
+- Menú de ramas del nivel 4 rehecho como árbol gráfico. Formas evolucionadas: esperamos de Victor 8 modelos `arma-<arma>-<1|2>.glb` (prompts en `docs/armas-evolucion-3d.md`); mientras tanto la base se ve más grande con aura y emblema.

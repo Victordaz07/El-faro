@@ -875,6 +875,31 @@ html[lang=en] .up.new::after{content:'NEW'}
 .up.ready{border-color:rgba(63,215,196,.75);background:linear-gradient(180deg,rgba(40,100,104,.95),rgba(16,52,60,.97))}
 .up.ready .k{background:linear-gradient(180deg,#7af3e1,#3fd7c4);color:#04221e;box-shadow:0 2px 0 var(--lip)}
 .up.off{opacity:.5}
+
+/* Árbol de ramas de las armas (Costa, nivel 4) */
+.btree{width:100%;max-width:380px;display:flex;flex-direction:column;align-items:center}
+.btree .broot{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 14px 6px;border-radius:16px;background:linear-gradient(#1c2c46,#13203a);border:1.5px solid color-mix(in srgb,var(--bc) 70%,#fff 0%);box-shadow:0 0 18px color-mix(in srgb,var(--bc) 35%,transparent)}
+.btree canvas{position:static;inset:auto;pointer-events:none}
+.btree .broot canvas{width:72px;height:72px}
+.btree .broot b{font:400 15px 'Lilita One',sans-serif;color:#fff}
+.btree .bsteps{display:flex;gap:4px}
+.btree .bsteps i{font:800 10px Nunito,sans-serif;width:16px;height:16px;border-radius:50%;display:grid;place-items:center;background:#2c3f5e;color:#9fb4cf;font-style:normal}
+.btree .bsteps i.on{background:var(--bc);color:#0a1422}
+.btree .bsteps i.next{background:#ffe27a;color:#3a2a00;animation:bpulse 1.2s ease-in-out infinite}
+@keyframes bpulse{50%{transform:scale(1.25);box-shadow:0 0 10px #ffe27a}}
+.btree .blines{width:78%;height:34px;margin:-1px 0}
+.btree .blines path{stroke:#ffe27a;stroke-width:2.2;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:5 4;animation:bdash 1.4s linear infinite}
+@keyframes bdash{to{stroke-dashoffset:-18}}
+.btree .bkids{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+.btree .bkid{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 8px 10px;border-radius:16px;text-align:center;background:linear-gradient(#1b2b46,#101c32);border:1.5px solid color-mix(in srgb,var(--bc) 75%,transparent);box-shadow:0 0 16px color-mix(in srgb,var(--bc) 30%,transparent),inset 0 1px 0 rgba(255,255,255,.08)}
+.btree .bkid canvas{width:88px;height:88px;margin-bottom:-4px}
+.btree .bkid b{font:400 15px 'Lilita One',sans-serif;color:#fff}
+.btree .bkid span{font:600 11px/1.25 Nunito,sans-serif;color:#b8c8de;min-height:42px}
+.btree .bchips{display:flex;flex-wrap:wrap;gap:3px;justify-content:center}
+.btree .bchips em{font:800 9.5px Nunito,sans-serif;font-style:normal;padding:2px 6px;border-radius:9px;background:color-mix(in srgb,var(--bc) 24%,#0c1626);color:#fff}
+.btree .bkid button{margin-top:2px;min-width:78px;padding:9px 12px;border-radius:12px;border:0;font-family:var(--fd);font-size:14px;color:#04221e;background:linear-gradient(180deg,#7af3e1,#2fbfae);box-shadow:0 3px 0 var(--lip),inset 0 1px 0 rgba(255,255,255,.5)}
+.btree .bkid button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--lip)}
+.btree .bkid button:disabled{filter:grayscale(.6);box-shadow:none;opacity:.5}
 </style>
 </head>
 <body>

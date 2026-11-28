@@ -22,6 +22,11 @@ WEAPONS = {
     'arma-luz': (['Lamp', 'Roof'], ['Lamp', 'Roof'], 0.8, 0.45),
 }
 
+# Formas evolucionadas (nivel 4+): arma-<arma>-<1|2>.glb, mismos nodos que la forma base; solo se hornean las que existan en assets/models
+for _w, _cfg in list(WEAPONS.items()):
+    for _br in (1, 2):
+        WEAPONS[f'{_w}-{_br}'] = _cfg
+
 def decode(url): return Image.open(io.BytesIO(base64.b64decode(url.split(',')[1]))).convert('RGBA')
 def crop(img, pts, pad=2):
     x0, y0, x1, y1 = img.getbbox()
@@ -49,9 +54,11 @@ async def main():
             print(name, img.size, save(img, f'{name}.webp')); meta[name] = {'w': img.width, 'h': img.height, 'ppu': ppu, 'o': q['o']}
         # Armas: base fija + cabeza en 16 direcciones × 4 cuadros
         for name, (hide, only, half, look) in WEAPONS.items():
+            if not os.path.exists(os.path.join(MODELS, name + '.glb')): continue
+            kind = name.rsplit('-', 1)[0] if name[-2:] in ('-1', '-2') else name  # la animación (retroceso) es la del arma base
             r = await ev('bakeStatic', {'parts': [{'url': f'tmp/{name}.glb', 'rot': [0, 3.14159265, 0]}], 'hide': hide, 'ppu': PX / (2 * half), 'w': 2 * half, 'h': 2 * half, 'lookY': look, 'points': {'o': [0, 0, 0]}})
             img = decode(r['png']); print(name, 'base', save(img, f'{name}-base.webp'))
-            s = await ev('bakeSheet', {'url': f'tmp/{name}.glb', 'kind': name, 'px': PX, 'half': half, 'lookY': look, 'only': only})
+            s = await ev('bakeSheet', {'url': f'tmp/{name}.glb', 'kind': kind, 'px': PX, 'half': half, 'lookY': look, 'only': only})
             sh = decode(s['png']); print(name, 'cabeza', sh.size, save(sh, f'{name}.webp'))
             meta[name] = s['meta']
         await b.close()

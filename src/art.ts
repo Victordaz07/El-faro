@@ -231,9 +231,18 @@ const WEAPON_ART: Record<string, TurretArt> = {
   mortero: wep(wMorteroB, wMortero, 'arma-mortero', 32),
   luz: wep(wLuzB, wLuz, 'arma-luz', 36),
 };
-/** Arte de un arma del Modo Costa (base fija + cabeza en 16 direcciones × 4 cuadros), o null mientras no cargue. */
-export function weaponArt(id: string): TurretArt | null {
-  const t = WEAPON_ART[id];
+/** Formas evolucionadas (nivel 4+): `arma-<arma>-<rama>.webp` + `-base.webp` horneadas por bake-costa.py desde `arma-<arma>-<rama>.glb`. Si no existen, se usa la forma base. */
+const EVO_URL = import.meta.glob('../assets/art/costa/arma-*-[12]*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const EVO_ART: Record<string, TurretArt> = {};
+for (const w of ['canon', 'ballesta', 'mortero', 'luz']) for (const br of [1, 2]) {
+  const key = `arma-${w}-${br}`, head = EVO_URL[`../assets/art/costa/${key}.webp`], base = EVO_URL[`../assets/art/costa/${key}-base.webp`];
+  if (head && base && CM[key]) EVO_ART[`${w}-${br}`] = wep(base, head, key, ({ canon: 40, ballesta: 42, mortero: 36, luz: 40 } as Record<string, number>)[w]);
+}
+/** ¿Hay arte propio para la forma evolucionada de esta arma? (si no, se dibuja la base con un distintivo) */
+export const hasEvoArt = (id: string, br: number) => !!EVO_ART[`${id}-${br}`];
+/** Arte de un arma del Modo Costa (base fija + cabeza en 16 direcciones × 4 cuadros), o null mientras no cargue. Con `br` > 0 prefiere su forma evolucionada. */
+export function weaponArt(id: string, br = 0): TurretArt | null {
+  const t = (br && EVO_ART[`${id}-${br}`]) || WEAPON_ART[id];
   return t && ready(t.base) && ready(t.head) ? t : null;
 }
 

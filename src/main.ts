@@ -1,6 +1,6 @@
 // Controlador de interfaz: pantallas, panel de mejoras, HUD, tutorial y bucle principal.
 import { BEASTS, BeastInfo } from './bestiary';
-import { MODES, MODE_RULES, LEVELS_PER_WORLD, LEVEL_WAVES, levelClearCoral, starsFor, levelOf, runXp, levelCoral, SKINS, BEAMS, STREAK, CHEST_HOURS, CREATURES, DEFS, tabName, branchName, BLESSINGS, PERM, BRANCHES, TABS, ZONES, MPOOL, DAILY_BONUS, UNLOCK_WAVE, HINTS, ACHIEVEMENTS, permCost, Zone, FLEET, COSTA, WEAPONS, WeaponId, WBRANCHES, KIND_INFO, CostaKind } from './data';
+import { MODES, MODE_RULES, LEVELS_PER_WORLD, LEVEL_WAVES, levelClearCoral, starsFor, levelOf, runXp, levelCoral, SKINS, BEAMS, STREAK, CHEST_HOURS, CREATURES, DEFS, tabName, branchName, BLESSINGS, PERM, BRANCHES, TABS, ZONES, MPOOL, DAILY_BONUS, UNLOCK_WAVE, HINTS, ACHIEVEMENTS, permCost, Zone, FLEET, COSTA, WEAPONS, WeaponId, WBRANCHES, WBRANCH_COL, WBRANCH_CHIPS, KIND_INFO, CostaKind } from './data';
 import {
   load, persist, ensureDaily, track, zoneUnlocked, readyMissions, checkAchievements,
   researchTotal, zonesOpen, achCtx, challengeZone, challengeSeed, today, chestState,
@@ -13,7 +13,7 @@ import '@fontsource/nunito/latin-800.css';
 import '@fontsource/nunito/latin-900.css';
 import { draw, camFocus, view, lastCam, setBeam, setSkin, skinnedFaro } from './render';
 import { ICONS, TAB_ICONS, PERM_ICONS, BRANCH_ICONS } from './icons';
-import { menuArt, menuFaroArt, bossArt, BUTTON_ART, GEAR_ART, gearIcon, BLESS_ART, RES_ART, ACH_ART, BULB_ART, ELEM_ART, UI_ART, BEST_ART, UP_ART, sheetFor } from './art';
+import { weaponArt as weaponArtOf, hasEvoArt, menuArt, menuFaroArt, bossArt, BUTTON_ART, GEAR_ART, gearIcon, BLESS_ART, RES_ART, ACH_ART, BULB_ART, ELEM_ART, UI_ART, BEST_ART, UP_ART, sheetFor } from './art';
 import { TRIAL_NAMES, FAROS, BULBS, ELEMENTS, FaroDef, ElemId, MAX_LV, elemDef, faroDef, bulbDef, faroFx, bulbFx, fxLines, collBonus, canPay, recipeFor, craftBulb, trialSpec, nextTier, addElems, winTrial } from './collection';
 import { GEAR, gearDef, RARITY, relicSlots, TOOL_SLOTS, gearRewards, Drop, ToolId, GearKind } from './gear';
 import { initAudio, setMuted, sfx } from './audio';
@@ -901,7 +901,21 @@ function openPicker(i: number) {
   }
   $('wpick').classList.add('on');
 }
-/** Especialización del nivel 4: dos ramas por arma. */
+/** Dibuja en un canvas la imagen del arma (base + cabeza mirando al mar) para el árbol de ramas. */
+function weaponPreview(cv: HTMLCanvasElement, w: WeaponId, br: number, col: string) {
+  const c = cv.getContext('2d')!, S = cv.width;
+  c.clearRect(0, 0, S, S);
+  const gl = c.createRadialGradient(S / 2, S * 0.62, 2, S / 2, S * 0.62, S * 0.5); gl.addColorStop(0, col + '55'); gl.addColorStop(1, col + '00');
+  c.fillStyle = gl; c.fillRect(0, 0, S, S);
+  const art = weaponArtOf(w, br);
+  if (!art) return;
+  const own = br === 0 || hasEvoArt(w, br), sc = (S / art.px) * (own ? 1.55 : 1.75), ox = S / 2 - art.ox * sc, oy = S * 0.78 - art.oy * sc;
+  c.drawImage(art.base, 0, 0, art.px, art.px, ox, oy, art.px * sc, art.px * sc);
+  c.drawImage(art.head, 0, 12 * art.px, art.px, art.px, ox, oy, art.px * sc, art.px * sc);
+  // Mientras la forma evolucionada no tiene modelo propio, se distingue por su emblema
+  if (!own) { const wb = WBRANCHES.find(q => q.w === w && q.br === br); if (wb) { c.font = `${S * 0.28}px system-ui`; c.textAlign = 'right'; c.fillText(wb.icon, S - 4, S * 0.3); } }
+}
+/** Especialización del nivel 4: árbol gráfico. Arriba la forma actual y su camino (niveles 1-3), abajo dos formas nuevas unidas por ramas. */
 function openBranch(i: number) {
   if (!g || g.over) return;
   const s = g.slots[i]; if (!s.w) return;
@@ -909,16 +923,24 @@ function openBranch(i: number) {
   $('wpick').querySelector('h2')!.textContent = t('ELIGE SU ESPECIALIZACIÓN');
   $('wpick').querySelector('p')!.textContent = L('Nivel 4: esta elección es para toda la partida.', 'Level 4: this choice lasts the whole run.');
   const list = $('wlist'); list.innerHTML = '';
-  const c = g.upCost(i);
-  for (const b of WBRANCHES.filter(x => x.w === s.w)) {
-    const el = document.createElement('div');
-    el.className = 'card';
-    el.innerHTML = `<div><b>${b.icon} ${esc(b.name)}</b><span>${esc(b.desc)}</span></div><button${g.pearls < c ? ' disabled' : ''}>${c}</button>`;
+  const c = g.upCost(i), WI = WEAPONS.find(x => x.id === s.w)!, bs = WBRANCHES.filter(x => x.w === s.w);
+  const tree = document.createElement('div'); tree.className = 'btree';
+  tree.innerHTML = `<div class="broot" style="--bc:${WI.col}"><canvas width="96" height="96"></canvas><b>${esc(t(WI.name))}</b><span class="bsteps">${[1, 2, 3].map(n => `<i class="on">${n}</i>`).join('')}<i class="next">4</i></span></div>
+    <svg class="blines" viewBox="0 0 100 30" preserveAspectRatio="none"><path d="M50 0 V10 M50 10 H22 V30 M50 10 H78 V30" fill="none"/></svg>
+    <div class="bkids"></div>`;
+  weaponPreview(tree.querySelector('canvas')!, s.w!, 0, WI.col);
+  const kids = tree.querySelector('.bkids')!;
+  for (const b of bs) {
+    const col = WBRANCH_COL[b.w + '-' + b.br] || WI.col, chips = (WBRANCH_CHIPS[b.w + '-' + b.br] || []).map(([es, en]) => `<em>${esc(L(es, en))}</em>`).join('');
+    const el = document.createElement('div'); el.className = 'bkid'; el.style.setProperty('--bc', col);
+    el.innerHTML = `<canvas width="96" height="96"></canvas><b>${b.icon} ${esc(b.name)}</b><span>${esc(b.desc)}</span><div class="bchips">${chips}</div><button${g.pearls < c ? ' disabled' : ''}>${c}</button>`;
+    weaponPreview(el.querySelector('canvas')!, s.w!, b.br, col);
     el.querySelector('button')!.addEventListener('click', () => {
       if (g && g.upSlot(i, b.br)) { sfx.card(); closePicker(); updatePanel(); updateHud(); }
     });
-    list.appendChild(el);
+    kids.appendChild(el);
   }
+  list.appendChild(tree);
   $('wpick').classList.add('on');
 }
 function closePicker() { pickSlot = -1; $('wpick').classList.remove('on'); paused = false; }

@@ -220,6 +220,22 @@ export const WBRANCHES: WBranch[] = [
   { w: 'luz', br: 1, icon: '✨', name: 'Cegadora', desc: 'Cada poco deslumbra y aturde a todo lo que alumbra.' },
   { w: 'luz', br: 2, icon: '☀️', name: 'Lupa ardiente', desc: 'Haz más estrecho que quema el doble.' },
 ];
+/** Color de cada forma evolucionada (aura en la muralla y tarjeta del menú de ramas). */
+export const WBRANCH_COL: Record<string, string> = {
+  'canon-1': '#ff8a3d', 'canon-2': '#9fc4ff', 'ballesta-1': '#d9b37a', 'ballesta-2': '#7dffb0',
+  'mortero-1': '#ff5a2a', 'mortero-2': '#ffd45a', 'luz-1': '#fff3b0', 'luz-2': '#ffb347',
+};
+/** Cambios de cada rama frente a la forma base, para las fichas del menú (texto corto [es, en]). */
+export const WBRANCH_CHIPS: Record<string, [string, string][]> = {
+  'canon-1': [['Daño ×1.9', 'Damage ×1.9'], ['Cadencia ×0.7', 'Rate ×0.7'], ['Área', 'Area']],
+  'canon-2': [['Daño ×0.55', 'Damage ×0.55'], ['3 balas', '3 shots'], ['Objetivos distintos', 'Different targets']],
+  'ballesta-1': [['Daño ×2.3', 'Damage ×2.3'], ['Cadencia ×0.55', 'Rate ×0.55'], ['Sin penalización', 'No armor penalty']],
+  'ballesta-2': [['Cadencia ×1.6', 'Rate ×1.6'], ['Daño ×0.7', 'Damage ×0.7'], ['+1 virote', '+1 bolt']],
+  'mortero-1': [['Quema', 'Burns'], ['Daño en el tiempo', 'Damage over time']],
+  'mortero-2': [['4 explosiones extra', '4 extra blasts'], ['Mucha área', 'Wide area']],
+  'luz-1': [['Aturde', 'Stuns'], ['Más frenado', 'More slow']],
+  'luz-2': [['Daño ×2', 'Damage ×2'], ['Haz estrecho', 'Narrow beam']],
+};
 export interface WeaponInfo { id: WeaponId; icon: string; name: string; desc: string; cost: number; up: number; col: string; }
 export const WEAPONS: WeaponInfo[] = [
   { id: 'canon', icon: '💣', name: 'Cañón', desc: 'Bala pesada: mucho daño a un solo objetivo.', cost: 22, up: 30, col: '#c9d2e0' },
