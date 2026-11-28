@@ -428,6 +428,15 @@ html[lang=en] .up.new::after{content:'NEW'}
 .astats b{font-family:var(--fd);font-weight:400;font-size:17px;color:#e6f2fb}
 .astats small{font-size:9.5px;font-weight:800;color:var(--txt2);text-transform:uppercase;letter-spacing:.03em;line-height:1.1}
 #achs>*{flex:none}
+.card.dchest{border-color:rgba(255,179,92,.35);background:radial-gradient(ellipse at 15% 50%,rgba(255,179,92,.14),transparent 60%),linear-gradient(180deg,rgba(28,50,76,.95),rgba(12,24,40,.97))}
+.card.dchest>em{flex:none;width:58px;height:58px;display:grid;place-items:center;font-style:normal;font-size:38px;filter:grayscale(.5) brightness(.8)}
+.card.dchest>em img{width:62px;height:62px;object-fit:contain;filter:drop-shadow(0 3px 4px rgba(0,0,0,.55))}
+.card.dchest.ready{border-color:rgba(255,179,92,.75);animation:rglow 1.6s ease-in-out infinite}
+.card.dchest.ready>em,.card.dchest.open>em{filter:none}
+.card.dchest.ready>em{animation:bfloat 1.8s ease-in-out infinite}
+.dpips{display:flex;align-items:center;gap:4px;margin-top:6px}.dpips i{width:26px;height:7px;border-radius:4px;background:rgba(0,0,0,.35)}.dpips i.f{background:linear-gradient(90deg,#ff9a52,#ffb35c);box-shadow:0 0 6px rgba(255,179,92,.5)}
+.dpips small{margin-left:4px;font-size:11px;font-weight:800;color:#ffd7a8}
+#chest>em img{width:44px;height:44px;object-fit:contain;filter:drop-shadow(0 3px 4px rgba(0,0,0,.5))}
 .ach .axtra{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
 .ach .axtra i{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:99px;font-style:normal;font-size:10.5px;font-weight:800}
 .ach .axtra .xf{color:#8ff0c8;background:rgba(63,215,196,.12)}.ach .axtra .xe{color:#ffe9a8;background:rgba(255,233,168,.1)}

@@ -112,3 +112,24 @@ MODE EMBLEM, a little richer and more detailed than the menu icons. A lighthouse
 ```
 This one is NOT a 3D object icon: a wide horizontal RIBBON BANNER for screen titles, seen straight from the front, 1536x512 PNG with a fully transparent background. Deep teal-navy painted cloth (#1f5468 to #12384a) with a thin brass-dark trim along the top and bottom edges, the two ends folded back and cut in a V notch, soft fabric shading. The middle area must be a plain, flat, empty band with NO text, NO letters, NO symbols, NO decoration, because the game writes the title on top. Stylized premium mobile-game look, same style as the icons. File name: cinta.png
 ```
+
+---
+
+## Parte 2: cofres y nuevo ícono de Colección
+
+Usa el mismo **prompt maestro** de arriba (o pégalo de nuevo en un chat nuevo).
+
+**17. `cofre-dia.png` — Cofre del día** (premio por completar las 3 misiones diarias)
+```
+MISSION REWARD ICON, a little richer than the menu icons. A small sturdy sea chest made of dark weathered wood with brass-dark corner plates and a rope handle, the lid slightly open with warm light and a few white pearls and a small piece of orange-red coral peeking out, a tiny turquoise ribbon bow tied on top. File name: cofre-dia.png
+```
+
+**18. `cofre-faro.png` — Cofre del faro** (el cofre del menú que se llena solo mientras no juegas)
+```
+MENU ICON. A round-topped treasure chest shaped like a tiny lighthouse lantern room: dark wood and brass-dark bands, a small glowing lamp window on the front, a few orange-red coral pieces spilling from the lid, soft warm glow. Must read at 44 pixels wide. File name: cofre-faro.png
+```
+
+**19. `menu-coleccion.png` — Colección (rehecho)**
+```
+MENU ICON. ONE classic glass lighthouse bulb standing UPRIGHT (round glass on top, short dark-brass screw base at the bottom, clearly a bulb), with a warm amber filament glow inside, set on a small round turquoise velvet cushion with dark-brass trim. The bulb is centered and straight, not tilted upside down, and there is nothing inside the glass except the glowing filament. File name: menu-coleccion.png
+```

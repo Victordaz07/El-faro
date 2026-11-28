@@ -69,8 +69,10 @@ function decorateUi() {
   };
   document.querySelectorAll<HTMLElement>('.mi[data-ic]').forEach(el => {
     const k = el.dataset.ic!;
-    el.innerHTML = UI_ART['menu-' + k] ? `<img src="${UI_ART['menu-' + k]}" alt="">` : `<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${MENU_SVG[k] || ''}</svg>`;
+    const art = UI_ART['menu-' + k] || (k === 'coleccion' ? BULB_ART.calida : '');
+    el.innerHTML = art ? `<img src="${art}" alt="">` : `<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${MENU_SVG[k] || ''}</svg>`;
   });
+  if (UI_ART['cofre-faro']) $('chest').querySelector('em')!.innerHTML = `<img src="${UI_ART['cofre-faro']}" alt="">`;
   if (UI_ART.cinta) {
     document.documentElement.style.setProperty('--banner', `url("${UI_ART.cinta}")`);
     document.querySelectorAll('.ov h2').forEach(h => h.classList.add('img'));
@@ -1277,7 +1279,7 @@ function buildMissions() {
     const row = document.createElement('div'); row.className = 'card';
     row.innerHTML = `<div style="flex:1"><b>${def.text(ms.goal)}</b><span>${Math.min(ms.prog, ms.goal)} / ${ms.goal}</span><div class="prog"><div style="width:${Math.min(100, (ms.prog / ms.goal) * 100)}%"></div></div></div>`;
     const b = document.createElement('button');
-    b.textContent = ms.claimed ? '✓' : '◆ ' + ms.reward; b.disabled = ms.claimed || !done;
+    b.innerHTML = ms.claimed ? '✓' : `${RES_ART.coral ? `<img src="${RES_ART.coral}" alt="" style="width:18px;height:18px;vertical-align:-4px">` : '◆'} ${ms.reward}`; b.disabled = ms.claimed || !done;
     b.addEventListener('click', () => {
       if (ms.claimed || ms.prog < ms.goal) return;
       ms.claimed = true; save.coral += ms.reward; persist(save); sfx.coin(); buildMissions(); updateBadges();
@@ -1285,10 +1287,13 @@ function buildMissions() {
     row.appendChild(b); list.appendChild(row);
   }
   const all = save.daily.list.every(x => x.claimed);
-  const row = document.createElement('div'); row.className = 'card';
-  row.innerHTML = `<div><b>${t('🎁 Cofre del día')}</b><span>${t('Completa las 3 misiones')}</span></div>`;
+  const done = save.daily.list.filter(x => x.claimed).length;
+  const row = document.createElement('div'); row.className = 'card dchest' + (all && !save.daily.bonus ? ' ready' : '') + (save.daily.bonus ? ' open' : '');
+  const ico = UI_ART['cofre-dia'] ? `<img src="${UI_ART['cofre-dia']}" alt="">` : '🎁';
+  row.innerHTML = `<em>${ico}</em><div style="flex:1"><b>${t('Cofre del día')}</b><span>${t('Completa las 3 misiones')}</span>` +
+    `<div class="dpips">${[0, 1, 2].map(i => `<i class="${i < done ? 'f' : ''}"></i>`).join('')}<small>${done}/3</small></div></div>`;
   const b = document.createElement('button'); b.className = 'g';
-  b.textContent = save.daily.bonus ? '✓' : '◆ ' + DAILY_BONUS; b.disabled = save.daily.bonus || !all;
+  b.innerHTML = save.daily.bonus ? '✓' : `${RES_ART.coral ? `<img src="${RES_ART.coral}" alt="" style="width:18px;height:18px;vertical-align:-4px">` : '◆'} ${DAILY_BONUS}`; b.disabled = save.daily.bonus || !all;
   b.addEventListener('click', () => {
     if (save.daily.bonus || !all) return;
     save.daily.bonus = true; save.coral += DAILY_BONUS; persist(save); sfx.bossdown(); buildMissions(); updateBadges();
