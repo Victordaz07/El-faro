@@ -297,7 +297,7 @@ for (const [k, v] of Object.entries(bulbFiles)) BULB_ART[k.split('/').pop()!.rep
 for (const [k, v] of Object.entries(elemFiles)) ELEM_ART[k.split('/').pop()!.replace(/^el-|\.webp$/g, '')] = v;
 
 /* ---------- Interfaz (ChatGPT, ver docs/interfaz-arte.md) ---------- */
-// menu-<id>.webp (íconos del menú), modo-<id>.webp (emblemas de los modos) y cinta.webp (cinta de los títulos).
+// menu-<id>.webp (íconos del menú), modo-<id>.webp (emblemas de los modos) y rib-<color>-l/c/r.webp (cintas de los títulos).
 const uiFiles = import.meta.glob('../assets/art/ui/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 export const UI_ART: Record<string, string> = {};
 for (const [k, v] of Object.entries(uiFiles)) UI_ART[k.split('/').pop()!.replace(/\.webp$/, '')] = v;
@@ -318,3 +318,10 @@ for (const [k, v] of Object.entries(bestFiles)) {
   const id = BEST_FILE[k.split('/').pop()!.replace(/^enemigo-|\.webp$/g, '')];
   if (id) BEST_ART[id] = v;
 }
+
+/* ---------- Mejoras y pestañas de la barra inferior (ChatGPT, 128 px, assets/art/mejoras/) ----------
+   up-<id>.webp (una por mejora de DEFS), tab-0..3.webp (Luz, Muralla, Mareas, Isla); la perla es ui/perla.webp.
+   Si falta alguna se dibuja el ícono SVG de icons.ts. */
+const upFiles = import.meta.glob('../assets/art/mejoras/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+export const UP_ART: Record<string, string> = {};
+for (const [k, v] of Object.entries(upFiles)) UP_ART[k.split('/').pop()!.replace(/\.webp$/, '')] = v;

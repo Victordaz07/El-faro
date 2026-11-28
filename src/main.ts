@@ -13,7 +13,7 @@ import '@fontsource/nunito/latin-800.css';
 import '@fontsource/nunito/latin-900.css';
 import { draw, camFocus, view, lastCam, setBeam, setSkin, skinnedFaro } from './render';
 import { ICONS, TAB_ICONS, PERM_ICONS, BRANCH_ICONS } from './icons';
-import { menuArt, menuFaroArt, bossArt, BUTTON_ART, GEAR_ART, gearIcon, BLESS_ART, RES_ART, ACH_ART, BULB_ART, ELEM_ART, UI_ART, BEST_ART, sheetFor } from './art';
+import { menuArt, menuFaroArt, bossArt, BUTTON_ART, GEAR_ART, gearIcon, BLESS_ART, RES_ART, ACH_ART, BULB_ART, ELEM_ART, UI_ART, BEST_ART, UP_ART, sheetFor } from './art';
 import { TRIAL_NAMES, FAROS, BULBS, ELEMENTS, FaroDef, ElemId, MAX_LV, elemDef, faroDef, bulbDef, faroFx, bulbFx, fxLines, collBonus, canPay, recipeFor, craftBulb, trialSpec, nextTier, addElems, winTrial } from './collection';
 import { GEAR, gearDef, RARITY, relicSlots, TOOL_SLOTS, gearRewards, Drop, ToolId, GearKind } from './gear';
 import { initAudio, setMuted, sfx } from './audio';
@@ -90,9 +90,19 @@ function decorateUi() {
   }
   const chestArt = UI_ART['cofre-faro'] || UI_ART['cofre-dia'];
   if (chestArt) $('chest').querySelector('em')!.innerHTML = `<img src="${chestArt}" alt="">`;
-  if (UI_ART.cinta) {
-    document.documentElement.style.setProperty('--banner', `url("${UI_ART.cinta}")`);
-    document.querySelectorAll('.ov h2').forEach(h => h.classList.add('img'));
+  if (UI_ART.perla) document.documentElement.style.setProperty('--pearl', `url("${UI_ART.perla}")`);
+  // Cintas de los títulos: 3 piezas × 6 colores (rib-<color>-l/c/r.webp); el color sale de data-rc de cada <h2>
+  if (UI_ART['rib-teal-c']) {
+    const root = document.documentElement.style;
+    for (const c of ['teal', 'red', 'purple', 'green', 'blue', 'slate'])
+      for (const p of ['l', 'c', 'r']) root.setProperty(`--rib-${c}-${p}`, `url("${UI_ART[`rib-${c}-${p}`]}")`);
+    document.querySelectorAll('.ov h2').forEach(h => h.classList.add('rib'));
+    // El título de la pantalla final cambia de color según el resultado
+    const ot = $('overtitle');
+    new MutationObserver(() => {
+      const x = (ot.textContent || '').toUpperCase();
+      ot.dataset.rc = /SUPERAD|CUMPLIDA|CLEARED|ACCOMPLISHED|PASSED/.test(x) ? 'green' : /TERMINADO|OVER/.test(x) ? 'blue' : 'red';
+    }).observe(ot, { childList: true, characterData: true, subtree: true });
   }
 }
 function translateDom() {
@@ -944,7 +954,7 @@ function buildPanel() {
   for (const d of DEFS) {
     const el = document.createElement('button');
     el.className = 'up t' + d.tab;
-    el.innerHTML = '<div class="top"><div class="ic">' + (ICONS[d.id] || '') + '<em class="lv"></em></div><div class="n"></div></div><div class="v"></div><div class="k"></div>';
+    el.innerHTML = '<div class="top"><div class="ic' + (UP_ART['up-' + d.id] ? ' img' : '') + '">' + (UP_ART['up-' + d.id] ? `<img src="${UP_ART['up-' + d.id]}" alt="" draggable="false">` : (ICONS[d.id] || '')) + '<em class="lv"></em></div><div class="n"></div></div><div class="v"></div><div class="k"></div>';
     holdToBuy(el, () => {
       showHint('<b>' + d.name + ':</b> ' + (HINTS[d.id] || L('mejora de ', 'upgrade: ') + tabName(d.tab).toLowerCase()));
     }, () => {
@@ -960,7 +970,7 @@ function buildPanel() {
   }
   TABS.forEach((_, i) => {
     const b = document.createElement('button');
-    b.className = 'tab'; b.innerHTML = TAB_ICONS[i] + '<span>' + tabName(i) + '</span><span class="dot"></span>';
+    b.className = 'tab'; b.innerHTML = (UP_ART['tab-' + i] ? `<img src="${UP_ART['tab-' + i]}" alt="" draggable="false">` : TAB_ICONS[i]) + '<span>' + tabName(i) + '</span><span class="dot"></span>';
     b.addEventListener('click', () => {
       stopHold();
       sfx.click();

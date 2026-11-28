@@ -537,7 +537,20 @@ html[lang=en] .up.new::after{content:'NEW'}
 /* Títulos con cinta */
 .ov h2{position:relative;display:inline-block;padding:7px 34px 9px;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.45),0 0 18px rgba(63,215,196,.35);
   background:linear-gradient(180deg,#245a6e,#143a4c);clip-path:polygon(0 0,100% 0,calc(100% - 14px) 50%,100% 100%,0 100%,14px 50%);box-shadow:inset 0 2px 0 rgba(255,255,255,.18)}
-.ov h2.img{background:var(--banner) center/100% 100% no-repeat;clip-path:none;box-shadow:none;padding:13px 58px 19px;min-width:250px;font-size:24px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.45))}
+/* Cinta reutilizable en 3 piezas (extremo izquierdo, tramo central que se repite, extremo derecho) y 6 colores:
+   teal, red, purple, green, blue, slate (data-rc). Se ajusta sola al largo del texto. */
+.ov h2.rib{--h:min(50px,12.2vw);--lw:calc(var(--h)*1.739);--rw:calc(var(--h)*1.594);--l:var(--rib-teal-l);--c:var(--rib-teal-c);--r:var(--rib-teal-r);
+  position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:var(--h);margin:4px 0;padding:0 var(--rw) calc(var(--h)*.13) var(--lw);
+  font-size:min(calc(var(--h)*.42),5.4vw);line-height:1;white-space:nowrap;background:var(--c) left center/auto 100% repeat-x;background-origin:content-box;background-clip:content-box;
+  clip-path:none;box-shadow:none;filter:drop-shadow(0 4px 5px rgba(0,0,0,.45))}
+.ov h2.rib::before,.ov h2.rib::after{content:"";position:absolute;top:0;height:100%;z-index:-1}
+.ov h2.rib::before{left:0;width:var(--lw);background:var(--l) left center/100% 100% no-repeat}
+.ov h2.rib::after{right:0;width:var(--rw);background:var(--r) left center/100% 100% no-repeat}
+.ov h2.rib[data-rc=red]{--l:var(--rib-red-l);--c:var(--rib-red-c);--r:var(--rib-red-r)}
+.ov h2.rib[data-rc=purple]{--l:var(--rib-purple-l);--c:var(--rib-purple-c);--r:var(--rib-purple-r)}
+.ov h2.rib[data-rc=green]{--l:var(--rib-green-l);--c:var(--rib-green-c);--r:var(--rib-green-r)}
+.ov h2.rib[data-rc=blue]{--l:var(--rib-blue-l);--c:var(--rib-blue-c);--r:var(--rib-blue-r)}
+.ov h2.rib[data-rc=slate]{--l:var(--rib-slate-l);--c:var(--rib-slate-c);--r:var(--rib-slate-r)}
 /* Tarjetas: panel de vidrio con remaches */
 .card{border-radius:16px;border:1.5px solid rgba(160,205,235,.16);background:
   radial-gradient(circle at 9px 9px,rgba(220,235,250,.35) 1.4px,transparent 2px),radial-gradient(circle at calc(100% - 9px) 9px,rgba(220,235,250,.35) 1.4px,transparent 2px),
@@ -836,6 +849,32 @@ html[lang=en] .up.new::after{content:'NEW'}
 .bnav{display:flex;gap:8px;margin-top:10px}
 .bnav button{flex:1;padding:10px 6px;font-size:22px;line-height:1}.bnav button:nth-child(2){font-size:16px;flex:1.4}
 .beastcard .bhint{margin:6px 0 4px;text-align:center;font-size:13px;line-height:1.4;color:var(--txt2)}
+
+/* ================= Barra de mejoras (v2): más grande, más simple y fácil de tocar ================= */
+#bar{gap:7px;padding:6px;border-radius:18px}
+#tabs{grid-template-columns:42px 42px;grid-template-rows:42px 42px;gap:5px}
+.tab{border-radius:13px;background:linear-gradient(180deg,rgba(40,68,98,.8),rgba(16,34,54,.9));border:1.5px solid rgba(160,205,235,.18);box-shadow:0 3px 0 rgba(4,10,20,.7)}
+.tab svg{width:24px;height:24px}
+.tab img{width:30px;height:30px;object-fit:contain;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
+.tab.on{background:linear-gradient(180deg,color-mix(in srgb,var(--c) 38%,#16314c),color-mix(in srgb,var(--c) 16%,#0c1c30));border-color:color-mix(in srgb,var(--c) 75%,transparent);box-shadow:0 3px 0 rgba(4,10,20,.7),0 0 12px color-mix(in srgb,var(--c) 35%,transparent)}
+.tab:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(4,10,20,.7)}
+.tab .dot{top:3px;right:3px;width:9px;height:9px}
+#grid{gap:7px;height:89px}
+.up{width:120px;height:89px;padding:7px 8px 7px;border-radius:15px;gap:2px;justify-content:space-between;border:1.5px solid color-mix(in srgb,var(--c) 30%,rgba(160,205,235,.14));background:linear-gradient(180deg,rgba(36,62,92,.92),rgba(14,30,48,.95));box-shadow:0 3px 0 rgba(4,10,20,.75),inset 0 1px 0 rgba(255,255,255,.1)}
+.up:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(4,10,20,.75)}
+.up .top{gap:6px}
+.up .ic{width:30px;height:30px}
+.up .ic svg{width:24px;height:24px}
+.up .ic img{width:32px;height:32px;object-fit:contain;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
+.up .lv{right:-7px;bottom:-6px;min-width:16px;height:16px;border-radius:8px;font-size:10px;line-height:13px}
+.up .n{font-size:12.5px}
+.up .v{font-size:13.5px}
+.up .v i{font-size:11px}
+.up .k{align-self:flex-start;gap:5px;padding:3px 10px 3px 6px;border-radius:12px;background:rgba(0,0,0,.38);font-size:14px;color:#9fb4c8}
+.up .k::before{width:13px;height:13px;background:var(--pearl,radial-gradient(circle at 35% 30%,#fff,#cde9ff 45%,#7fb2d6)) center/contain no-repeat}
+.up.ready{border-color:rgba(63,215,196,.75);background:linear-gradient(180deg,rgba(40,100,104,.95),rgba(16,52,60,.97))}
+.up.ready .k{background:linear-gradient(180deg,#7af3e1,#3fd7c4);color:#04221e;box-shadow:0 2px 0 var(--lip)}
+.up.off{opacity:.5}
 </style>
 </head>
 <body>
@@ -905,7 +944,7 @@ html[lang=en] .up.new::after{content:'NEW'}
     </div>
   </div>
   <div class="ov" id="over">
-    <h2 id="overtitle">EL FARO SE APAGÓ</h2>
+    <h2 id="overtitle" data-rc="red">EL FARO SE APAGÓ</h2>
     <p id="overinfo"></p>
     <button class="big" id="next">SIGUIENTE NIVEL</button>
     <button class="big" id="again">OTRA VEZ</button>
@@ -917,7 +956,7 @@ html[lang=en] .up.new::after{content:'NEW'}
     </div>
   </div>
   <div class="ov" id="pauseov">
-    <h2>PAUSA</h2>
+    <h2 data-rc="slate">PAUSA</h2>
     <p id="pauseinfo"></p>
     <button class="big" id="resume">CONTINUAR</button>
     <div class="row2">
@@ -927,19 +966,19 @@ html[lang=en] .up.new::after{content:'NEW'}
     <button class="big sec" id="quit">TERMINAR PARTIDA</button>
   </div>
   <div class="ov" id="cards">
-    <h2>ELIGE UNA BENDICIÓN</h2>
+    <h2 data-rc="purple">ELIGE UNA BENDICIÓN</h2>
     <p>Dura toda la partida.</p>
     <div class="blist" id="cardlist"></div>
     <button class="big sec" id="reroll">RE-TIRAR</button>
   </div>
   <div class="ov" id="wpick" style="z-index:7">
-    <h2>ELIGE UN ARMA</h2>
+    <h2 data-rc="red">ELIGE UN ARMA</h2>
     <p>Para este hueco de la muralla.</p>
     <div class="blist" id="wlist"></div>
     <button class="big sec" id="wcancel">CANCELAR</button>
   </div>
   <div class="ov" id="arsenal">
-    <h2>ARSENAL</h2>
+    <h2 data-rc="red">ARSENAL</h2>
     <p id="arsinfo" class="tiny"></p>
     <div class="seg" id="atabs"></div>
     <div class="aslots" id="aslots"></div>
@@ -947,7 +986,7 @@ html[lang=en] .up.new::after{content:'NEW'}
     <button class="big sec back">VOLVER</button>
   </div>
   <div class="ov" id="shop">
-    <h2>INVESTIGACIÓN</h2>
+    <h2 data-rc="blue">INVESTIGACIÓN</h2>
     <div id="shopcoral"></div>
     <div class="seg rseg" id="rtabs"></div>
     <div class="rtree" id="shoplist"></div>
@@ -955,7 +994,7 @@ html[lang=en] .up.new::after{content:'NEW'}
     <button class="big sec back">VOLVER</button>
   </div>
   <div class="ov" id="map">
-    <h2>NIVELES</h2>
+    <h2 data-rc="teal">NIVELES</h2>
     <p id="mapinfo"></p>
     <div class="wtabs" id="wtabs"></div>
     <div class="whead" id="worlddesc"></div>
@@ -964,33 +1003,33 @@ html[lang=en] .up.new::after{content:'NEW'}
     <button class="big sec back">VOLVER</button>
   </div>
   <div class="ov" id="modes">
-    <h2>MODOS DE JUEGO</h2>
+    <h2 data-rc="green">MODOS DE JUEGO</h2>
     <p>Aventuras distintas que se abren a medida que avanzas en la campaña.</p>
     <div class="list" id="modelist"></div>
     <button class="big sec back">VOLVER</button>
   </div>
   <div class="ov" id="endless">
-    <h2>MODO INFINITO</h2>
+    <h2 data-rc="purple">MODO INFINITO</h2>
     <p>Oleadas sin fin, con todas las mejoras desde el principio. Llega lo más lejos que puedas.</p>
     <div class="list" id="maplist"></div>
     <button class="big sec" id="rankbtn">RANKING</button>
     <button class="big sec back">VOLVER</button>
   </div>
   <div class="ov" id="missions">
-    <h2>MISIONES DIARIAS</h2>
+    <h2 data-rc="green">MISIONES DIARIAS</h2>
     <p id="misinfo"></p>
     <div class="list" id="mislist"></div>
     <button class="big sec back">VOLVER</button>
   </div>
   <div class="ov" id="achs">
-    <h2>LOGROS</h2>
+    <h2 data-rc="purple">LOGROS</h2>
     <div id="achhead"></div>
     <div class="astats" id="statgrid"></div>
     <div class="list" id="achlist"></div>
     <button class="big sec back">VOLVER</button>
   </div>
   <div class="ov" id="bestiary">
-    <h2>BESTIARIO</h2>
+    <h2 data-rc="teal">BESTIARIO</h2>
     <div id="besthead"></div>
     <div class="list" id="bestlist"></div>
     <button class="big sec back">VOLVER</button>
@@ -998,7 +1037,7 @@ html[lang=en] .up.new::after{content:'NEW'}
   <div id="bmod"><div class="beastcard" id="beastcard"></div></div>
   <div id="helpov"><div class="scroll"><i class="top"></i><div class="mid"><button id="helpx" aria-label="Cerrar">✕</button><div id="helpbody"></div></div><i class="bot"></i></div></div>
   <div class="ov" id="settings">
-    <h2>AJUSTES</h2>
+    <h2 data-rc="slate">AJUSTES</h2>
     <div class="card setcard">
       <div class="setrow"><b>IDIOMA</b><div class="seg" id="langseg"><button data-l="es">ESPAÑOL</button><button data-l="en">ENGLISH</button></div></div>
       <div class="setrow"><b>MÚSICA</b><button class="sw" id="mus" aria-label="Música"><i></i></button></div>
@@ -1007,20 +1046,20 @@ html[lang=en] .up.new::after{content:'NEW'}
     <button class="big sec back">VOLVER</button>
   </div>
   <div class="ov" id="stars">
-    <h2>ESTRELLAS</h2>
+    <h2 data-rc="blue">ESTRELLAS</h2>
     <div id="starhead" class="card"></div>
     <div class="list" id="starlist"></div>
     <button class="big sec back">VOLVER</button>
   </div>
   <div class="ov" id="market">
-    <h2>MERCADO</h2>
+    <h2 data-rc="green">MERCADO</h2>
     <div class="mkbar"><span id="mkicon"></span><p>Cambia coral por elementos y provisiones, o vende lo que te sobra.</p><span id="mkcoral"></span></div>
     <div class="seg" id="mktabs"></div>
     <div id="mkbody"></div>
     <button class="big sec back">VOLVER</button>
   </div>
   <div class="ov" id="coll">
-    <h2>COLECCIÓN</h2>
+    <h2 data-rc="purple">COLECCIÓN</h2>
     <div class="seg rseg" id="ctabs"></div>
     <div id="cequip"></div>
     <div id="elinv"></div>
@@ -1029,19 +1068,19 @@ html[lang=en] .up.new::after{content:'NEW'}
     <button class="big sec back">VOLVER</button>
   </div>
   <div class="ov" id="trials">
-    <h2>PRUEBAS DEL FARO</h2>
+    <h2 data-rc="teal">PRUEBAS DEL FARO</h2>
     <p>Cada faro se gana en su prueba: cumple la meta y vence al jefe del final. Repítela en nivel 2 y 3 para mejorarlo.</p>
     <div id="trlist"></div>
     <button class="big sec back">VOLVER</button>
   </div>
   <div class="ov" id="dailyrw">
-    <h2>PREMIO DIARIO</h2>
+    <h2 data-rc="green">PREMIO DIARIO</h2>
     <p id="dailyrwinfo"></p>
     <div class="days" id="days"></div>
     <button class="big" id="dailyclaim">RECLAMAR</button>
   </div>
   <div class="ov" id="rank">
-    <h2>RANKING</h2>
+    <h2 data-rc="blue">RANKING</h2>
     <div class="seg" id="ranktabs"><button class="on" data-k="best">RÉCORD</button><button data-k="daily">DESAFÍO DE HOY</button></div>
     <p class="tiny" id="rankstatus">Cargando…</p>
     <div class="namebox" id="namebox"><input id="nameinput" maxlength="16" placeholder="Tu nombre de farero"><button id="namesave">GUARDAR</button></div>
