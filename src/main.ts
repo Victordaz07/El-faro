@@ -1141,9 +1141,9 @@ function updateHud() {
         const ki = KIND_INFO[k], w = WEAPONS.find(x => x.id === ki.best)!;
         const ic = weaponIcon(w.id);
         const wi = ic ? `<img src="${ic.src}" alt="">` : `<span>${w.icon}</span>`;
-        return `<div class="ck${pv.theme === k ? ' th' : ''}" style="--kc:${ki.col}"><div class="kn">${ki.icon} ${esc(ki.name)}</div><div class="kc">×${pv.c[k]}</div><div class="kw">${wi}</div></div>`;
+        return `<div class="ck${pv.theme === k ? ' th' : ''}" style="--kc:${ki.col}"><div class="kn">${ki.icon} ${esc(ki.name)}</div><div class="kc">×${pv.c[k]}</div><div class="kw">${wi}</div><div class="kb">${esc(w.name)}</div></div>`;
       }).join('');
-      $('cnexttxt').innerHTML = '<div class="chd">' + L('PRÓXIMA OLEADA ', 'NEXT WAVE ') + '<b>' + pv.w + '</b>' + (pv.boss ? ' ☠️' : '') + '</div><div class="crow">' + cards + '</div>';
+      $('cnexttxt').innerHTML = '<div class="chd">' + L('PRÓXIMA OLEADA ', 'NEXT WAVE ') + '<b>' + pv.w + '</b>' + (pv.boss ? ' ☠️' : '') + '</div><div class="crow">' + cards + '</div><div class="cft">' + L('Cada tarjeta: cuántos vienen y el arma que mejor los vence · ! = la clase que domina', 'Each card: how many come and the weapon that beats them best · ! = dominant class') + '</div>';
       $('earlyb').textContent = g.earlyBonus > 0 ? '+' + g.earlyBonus + ' ●' : '';
     }
   }
