@@ -59,7 +59,7 @@ _Última actualización: 28 nov 2026 (tarde, Bestiario y logo)._
    - **Faros únicos** de las Pruebas del faro (granito, mercante, arsenal, tormenta, abisal): prompts en `docs/faros-3d.md`, falta que Victor genere los `.glb`.
 5. **Peso del build:** `dist/index.html` ronda los 6 MB; conviene revisar el arte más pesado antes de Android.
 6. **Android / Play Store:** `npm run android:sync`, probar en un teléfono, ícono y pantalla de carga, firmar el AAB.
-7. Detalle menor: en inglés "ACHIEVEMENTS" no cabe completo en su ficha del menú.
+7. ~~Detalle menor: en inglés "ACHIEVEMENTS" no cabe~~ (hecho 28 nov: `fitTiles()` achica las etiquetas de más de 10 letras en `.mtile`). La pausa ahora muestra un resumen de la partida (`.pstats`: oleada, hundidas, perlas, coral y bendiciones) y los fondos de pantalla son más opacos (.975) para que no se transparente el HUD.
 
 ## Notas para la próxima sesión
 - El repo es `Victordaz07/El-faro` (GitHub). Si `git push` avisa "This repository moved", es solo el cambio de mayúsculas del nombre; los push llegan igual.

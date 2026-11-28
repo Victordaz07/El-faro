@@ -107,14 +107,16 @@ function decorateUi() {
     }).observe(ot, { childList: true, characterData: true, subtree: true });
   }
 }
+function fitTiles() { document.querySelectorAll<HTMLElement>('.mtile > span:first-of-type').forEach(sp => sp.classList.toggle('long', (sp.textContent || '').length > 10)); }
 function translateDom() {
-  if (lang === 'es') return;
+  if (lang === 'es') { fitTiles(); return; }
   document.title = t('Faro en la Tormenta');
   const walk = (n: Node) => {
     if (n.nodeType === 3) { const v = n.nodeValue!.trim(); if (v) { const tr = t(v); if (tr !== v) n.nodeValue = n.nodeValue!.replace(v, tr); } }
     else n.childNodes.forEach(walk);
   };
   walk(document.body);
+  fitTiles();
   document.querySelectorAll<HTMLInputElement>('[placeholder]').forEach(el => { el.placeholder = t(el.placeholder); });
   // El título del menú lo arma decorateUi() (logo pintado o texto), también en inglés
 }
@@ -1898,7 +1900,10 @@ function setPaused(p: boolean) {
   $('pmute').textContent = L(save.muted ? 'SONIDO: NO' : 'SONIDO: SÍ', save.muted ? 'SOUND: OFF' : 'SOUND: ON');
   $('pmus').textContent = L(save.music ? 'MÚSICA: SÍ' : 'MÚSICA: NO', save.music ? 'MUSIC: ON' : 'MUSIC: OFF');
   const bl = Object.entries(g.bl).filter(([, v]) => v > 0);
-  $('pauseinfo').textContent = bl.length ? t('Bendiciones') + ': ' + bl.map(([k, v]) => (BLESSINGS.find(b => b.id === k)?.name || k) + (v > 1 ? ' ×' + v : '')).join(', ') : '';
+  const tile = (ic: string, v: string | number, k: string) => `<div><em>${ic}</em><b>${v}</b><span>${k}</span></div>`;
+  const wv = g.level ? g.shownWave + '/' + g.level.waves : g.mode === 'costa' ? Math.max(1, g.wave) + '/' + MODE_RULES.costa.waves : Math.max(1, g.wave);
+  $('pauseinfo').innerHTML = `<div class="pstats">${tile('🌊', wv, t('OLEADA'))}${tile('⚔️', g.kills, L('Hundidas', 'Sunk'))}${tile('⚪', Math.floor(g.pearls), L('Perlas', 'Pearls'))}${tile('🪸', Math.floor(g.coral), L('Coral', 'Coral'))}</div>` +
+    (bl.length ? '<div class="pbl">' + bl.map(([k, v]) => `<i>${esc(BLESSINGS.find(b => b.id === k)?.name || k)}${v > 1 ? ' ×' + v : ''}</i>`).join('') + '</div>' : '');
   $('pauseov').classList.toggle('on', p);
 }
 
