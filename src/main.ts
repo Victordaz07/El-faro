@@ -1325,6 +1325,13 @@ function elemTopic(id: string): HelpTopic {
   return { id, ico: 'el-' + id, title: [e.name, e.name], what: e.rare ? ['Elemento raro.', 'Rare element.'] : ['Elemento común.', 'Common element.'],
     use: uses.length ? [`Sirve para fabricar: ${uses.join(', ')}.`, `Used to craft: ${uses.join(', ')}.`] : undefined, get };
 }
+/** Ficha de una provisión concreta: qué hace y cuándo se gasta. */
+function provTopic(id: string): HelpTopic {
+  const d = gearDef(id)!;
+  return { id, ico: 'gear-' + id, title: [d.name, d.name], what: [d.desc, d.desc],
+    use: ['Elígela en el Arsenal y se gasta al empezar la siguiente partida (un solo uso).', 'Pick it in the Arsenal and it is spent when your next run starts (single use).'],
+    get: ['En el modo Escolta y en el Mercado (una oferta al día).', 'In Escort mode and at the Market (one offer a day).'] };
+}
 function showHelp(topics: HelpTopic[]) {
   const box = $('helpbody'); box.innerHTML = '';
   for (const h of topics) {
@@ -1343,6 +1350,8 @@ document.addEventListener('click', ev => {
   if (t0.closest('button')) return;
   const el = t0.closest<HTMLElement>('[data-el]');
   if (el) showHelp([elemTopic(el.dataset.el!)]);
+  const pv = t0.closest<HTMLElement>('[data-prov]');
+  if (pv) showHelp([provTopic(pv.dataset.prov!)]);
 });
 if (UI_ART['pergamino-arriba'] && UI_ART['pergamino-centro'] && UI_ART['pergamino-abajo']) {
   const hv = $('helpov'); hv.classList.add('art');
@@ -1422,9 +1431,9 @@ function buildMarket() {
     for (const o of dailyOffers(today(), worldsReached())) {
       const sold = m.bought.includes(o.id), rare = o.kind === 'el' && elemDef(o.item)!.rare;
       const card = document.createElement('div');
-      if (o.kind === 'el') card.dataset.el = o.item;
+      if (o.kind === 'el') card.dataset.el = o.item; else card.dataset.prov = o.item;
       card.className = 'mkoff' + (sold ? ' sold' : '') + (rare ? ' rare' : '') + (o.kind === 'prov' ? ' prov' : '');
-      const sub = o.kind === 'prov' ? L('Provisión para una partida', 'Supplies for one run') : rare ? L('Elemento raro', 'Rare element') : L('Elemento', 'Element');
+      const sub = o.kind === 'prov' ? gearDef(o.item)!.desc : rare ? L('Elemento raro', 'Rare element') : L('Elemento', 'Element');
       card.innerHTML = `<i>${offerIcon(o, 52)}${o.n > 1 ? `<em>×${o.n}</em>` : ''}</i><b>${esc(offerName(o))}</b><small>${sub}</small>`;
       const b = document.createElement('button');
       b.innerHTML = sold ? '✓ ' + L('Comprado', 'Bought') : `${coralIco(16)} ${o.price}`;
