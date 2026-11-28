@@ -4,7 +4,7 @@ import type { Zone, SkinDef } from './data';
 import { MODE_RULES, COSTA, WEAPONS, WBRANCHES, WBRANCH_COL } from './data';
 import { L } from './i18n';
 import { Water } from './water';
-import { ready, sheetFor, Sheet, islaArt, faroArt, redArt, arponArt, turretArt, bossSheet, boatSheet, decoSheet, costaPiece, costaPaint, weaponArt, hasEvoArt, Still } from './art';
+import { ready, sheetFor, Sheet, islaArt, faroArt, redArt, arponArt, turretArt, bossSheet, boatSheet, decoSheet, costaPiece, costaPaint, weaponArt, hasEvoArt, hasMaxArt, Still } from './art';
 
 let water: Water | null | undefined;
 
@@ -1880,9 +1880,10 @@ function drawSlot(ctx: CanvasRenderingContext2D, g: Game, i: number, t: number, 
 }
 
 function drawWeapon(ctx: CanvasRenderingContext2D, s: Game['slots'][number], x: number, y: number, t: number) {
-  const W = WEAPONS.find(w => w.id === s.w)!, k = s.br > 0 && hasEvoArt(s.w!, s.br) ? 1 : 1 + 0.07 * (s.lv - 1), rec = s.fire > 0 ? s.fire / 0.22 : 0;
+  const W = WEAPONS.find(w => w.id === s.w)!, k = s.br > 0 && hasEvoArt(s.w!, s.br) ? (s.lv >= COSTA.maxLv && hasMaxArt(s.w!, s.br) ? 1.12 : 1) : 1 + 0.07 * (s.lv - 1), rec = s.fire > 0 ? s.fire / 0.22 : 0;
   const dy = paintedCosta() ? 9 : 0; // el arte pintado tiene el centro de la plataforma más abajo que el arte 3D antiguo
-  const art = weaponArt(s.w!, s.br), evo = s.br > 0, own = evo && hasEvoArt(s.w!, s.br);
+  const fin = s.br > 0 && s.lv >= COSTA.maxLv && hasMaxArt(s.w!, s.br);
+  const art = weaponArt(s.w!, s.br, fin), evo = s.br > 0, own = evo && hasEvoArt(s.w!, s.br);
   if (art) {
     // Forma evolucionada: aura del color de su rama y, mientras no haya modelo propio, la base más grande con su emblema
     if (evo) {

@@ -66,7 +66,23 @@
   "oy": 63.26486573081559,
   "ppu": 60
  },
+ "arma-canon-1-max": {
+  "px": 96,
+  "dirs": 16,
+  "frames": 4,
+  "ox": 48,
+  "oy": 63.26486573081559,
+  "ppu": 60
+ },
  "arma-canon-2": {
+  "px": 96,
+  "dirs": 16,
+  "frames": 4,
+  "ox": 48,
+  "oy": 63.26486573081559,
+  "ppu": 60
+ },
+ "arma-canon-2-max": {
   "px": 96,
   "dirs": 16,
   "frames": 4,
@@ -82,7 +98,23 @@
   "oy": 63.26486573081559,
   "ppu": 60
  },
+ "arma-ballesta-1-max": {
+  "px": 96,
+  "dirs": 16,
+  "frames": 4,
+  "ox": 48,
+  "oy": 63.26486573081559,
+  "ppu": 60
+ },
  "arma-ballesta-2": {
+  "px": 96,
+  "dirs": 16,
+  "frames": 4,
+  "ox": 48,
+  "oy": 63.26486573081559,
+  "ppu": 60
+ },
+ "arma-ballesta-2-max": {
   "px": 96,
   "dirs": 16,
   "frames": 4,
@@ -98,7 +130,23 @@
   "oy": 68.35315430775412,
   "ppu": 60
  },
+ "arma-mortero-1-max": {
+  "px": 96,
+  "dirs": 16,
+  "frames": 4,
+  "ox": 48,
+  "oy": 68.35315430775412,
+  "ppu": 60
+ },
  "arma-mortero-2": {
+  "px": 96,
+  "dirs": 16,
+  "frames": 4,
+  "ox": 48,
+  "oy": 68.35315430775412,
+  "ppu": 60
+ },
+ "arma-mortero-2-max": {
   "px": 96,
   "dirs": 16,
   "frames": 4,
@@ -114,7 +162,23 @@
   "oy": 70.89729859622334,
   "ppu": 60
  },
+ "arma-luz-1-max": {
+  "px": 96,
+  "dirs": 16,
+  "frames": 4,
+  "ox": 48,
+  "oy": 70.89729859622334,
+  "ppu": 60
+ },
  "arma-luz-2": {
+  "px": 96,
+  "dirs": 16,
+  "frames": 4,
+  "ox": 48,
+  "oy": 70.89729859622334,
+  "ppu": 60
+ },
+ "arma-luz-2-max": {
   "px": 96,
   "dirs": 16,
   "frames": 4,

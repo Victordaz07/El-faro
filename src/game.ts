@@ -63,6 +63,8 @@ export interface Bolt {
   kind: 'light' | 'harpoon' | 'cball' | 'quarrel'; speed: number; gone?: boolean;
   /** Modo Costa: arma y rama que lo disparó (debilidades y especializaciones). */
   w?: WeaponId; br?: number;
+  /** Forma final (nivel 6) de su rama. */
+  fin?: boolean;
   /** Modo Costa: dirección fija (las balas y virotes vuelan en línea recta) y distancia que les queda. */
   vx?: number; vy?: number; left?: number;
   /** Vuela en línea recta aunque no sea de la Costa (balas del buque de guerra). */
@@ -71,7 +73,7 @@ export interface Bolt {
 /** Hueco de la muralla (Modo Costa): arma, nivel y estado para dibujarla. */
 export interface Slot { x: number; open: boolean; w: WeaponId | null; lv: number; cd: number; aim: number; fire: number; on: boolean; tx: number; ty: number; /** Rama elegida en el nivel 4 (0 = ninguna). */ br: number; pulse: number; /** Para no llenar de textos: último aviso de eficaz/resiste. */ say: number; }
 /** Bomba de mortero en el aire: cae en (tx, ty) y explota en área. */
-export interface Shell { sx: number; sy: number; tx: number; ty: number; t: number; max: number; R: number; d: number; gone?: boolean; /** mortar = mortero, volley = Andanada, bomblet = racimo. */ kind?: 'mortar' | 'volley' | 'bomblet' | 'barrel'; burn?: boolean; cluster?: boolean; }
+export interface Shell { sx: number; sy: number; tx: number; ty: number; t: number; max: number; R: number; d: number; gone?: boolean; /** mortar = mortero, volley = Andanada, bomblet = racimo. */ kind?: 'mortar' | 'volley' | 'bomblet' | 'barrel'; burn?: boolean; cluster?: boolean; /** Forma final (nivel 6). */ fin?: boolean; }
 export interface EShot { x: number; y: number; d: number; c: string; gone?: boolean; }
 export interface Fx {
   kind: 'p' | 'ring' | 'nova' | 'wake' | 'splash' | 'boom' | 'net' | 'slam' | 'warn' | 'strike' | 'sink'
@@ -550,6 +552,14 @@ export class Game {
     if (w === 'ballesta' && br === 1) { o.dmg *= 2.3; o.rate *= 0.55; }
     if (w === 'ballesta' && br === 2) { o.dmg *= 0.7; o.rate *= 1.6; o.n += 1; }
     if (w === 'luz' && br === 2) { o.dmg *= 2; o.R *= 0.8; }
+    // Forma final (nivel 6, máximo): cada rama gana un efecto extra
+    if (br && lv >= COSTA.maxLv) {
+      if (w === 'canon' && br === 1) o.R = 36;
+      if (w === 'canon' && br === 2) o.n = 5;
+      if (w === 'ballesta' && br === 2) o.n += 1;
+      if (w === 'mortero' && br === 1) o.R *= 1.2;
+      if (w === 'luz' && br === 2) o.n += 1;
+    }
     return o;
   }
   /** Multiplicador de un arma contra una criatura (la Escorpión no sufre contra blindados). */
@@ -1515,8 +1525,22 @@ export class Game {
         this.fx.push({ kind: 'boom', x: e.x, y: e.y, vx: 0, vy: 0, t: 0.3, max: 0.3, c: '#ffcf8a', r: br === 1 ? 26 : 14 });
         this.fx.push({ kind: 'splash', x: e.x, y: e.y + 4, vx: 0, vy: 0, t: 0.45, max: 0.45, c: '#bfe8ff', r: 10 });
         this.fx.push({ kind: 'spout', x: e.x, y: e.y + 2, vx: 0, vy: 0, t: 0.6, max: 0.6, c: '', r: 6 });
-        if (br === 1) for (const o of this.enemies) if (o !== e && !o.dead && (o.x - e.x) ** 2 + (o.y - e.y) ** 2 < (26 + o.r) ** 2) this.hitW(o, b.d * 0.5, 'canon', 1, false, false);
-      } else this.burst(e.x, e.y, '#e6c58f', 3, 60);
+        if (br === 1) {
+          const rr = b.fin ? 36 : 26;
+          for (const o of this.enemies) if (o !== e && !o.dead && (o.x - e.x) ** 2 + (o.y - e.y) ** 2 < (rr + o.r) ** 2) {
+            this.hitW(o, b.d * 0.5, 'canon', 1, false, false);
+            if (b.fin && !o.dead) { o.burn = Math.max(o.burn, b.d * 0.12); o.burnT = Math.max(o.burnT, 3); }
+          }
+          if (b.fin && !e.dead) { e.burn = Math.max(e.burn, b.d * 0.12); e.burnT = Math.max(e.burnT, 3); }
+        }
+      } else {
+        this.burst(e.x, e.y, '#e6c58f', 3, 60);
+        // Gran Escorpión: el virote atraviesa y alcanza a otra criatura cercana
+        if (b.fin && b.w === 'ballesta' && br === 1) {
+          const o = this.nearestTo(e.x, e.y, 90, e);
+          if (o) { this.hitW(o, b.d * 0.6, 'ballesta', 1, false, false); this.fx.push({ kind: 'ring', x: o.x, y: o.y, vx: 0, vy: 0, t: 0.25, max: 0.25, c: '#ffd27a' }); }
+        }
+      }
       return;
     }
     // Si no golpea nada, cae al mar al final de su recorrido
@@ -1537,6 +1561,7 @@ export class Game {
       s.cd -= dt;
       s.on = false;
       const W = this.weaponStat(s.w, s.lv, s.br);
+      const fin = s.br > 0 && s.lv >= COSTA.maxLv; // forma final
       const tg = this.pickFor(s.x, gy, W.range, s.w === 'mortero' ? 60 : 0, s.w === 'mortero' ? W.R : 0);
       if (!tg) continue;
       const want = Math.atan2(tg.y - gy, tg.x - s.x);
@@ -1546,14 +1571,14 @@ export class Game {
         s.on = true; s.tx = tg.x; s.ty = tg.y;
         s.pulse -= dt;
         const flash = s.br === 1 && s.pulse <= 0;
-        if (flash) { s.pulse = 2.2; this.fx.push({ kind: 'ring', x: tg.x, y: tg.y, vx: 0, vy: 0, t: 0.35, max: 0.35, c: '#fff6c8' }); this.emit('blind'); }
+        if (flash) { s.pulse = fin ? 1.4 : 2.2; this.fx.push({ kind: 'ring', x: tg.x, y: tg.y, vx: 0, vy: 0, t: 0.35, max: 0.35, c: '#fff6c8' }); this.emit('blind'); }
         let n = 0;
         for (const e of this.enemies) {
           if (e.dead || n >= W.n || (e.x - tg.x) ** 2 + (e.y - tg.y) ** 2 > (W.R + e.r) ** 2) continue;
           n++;
           this.hitW(e, W.dmg * dt, 'luz', s.br, false, false);
           e.slowT = Math.max(e.slowT, s.br === 1 ? 0.6 : 0.3);
-          if (flash && e.type !== 'boss') e.stun = Math.max(e.stun, 0.6);
+          if (flash && e.type !== 'boss') e.stun = Math.max(e.stun, fin ? 1.1 : 0.6);
         }
         continue;
       }
@@ -1566,7 +1591,7 @@ export class Game {
       if (s.w === 'canon') {
         const tgs = [tg];
         for (let i = 1; i < W.n; i++) { const o = this.nearestTo(tg.x, tg.y, 140, ...tgs); if (o) tgs.push(o); }
-        for (const t2 of tgs) this.bolts.push({ x: s.x, y: gy, px: s.x, py: gy, t: t2, d: W.dmg * fcrit, crit, bounce: true, kind: 'cball', speed: s.br === 1 ? 300 : 340, w: 'canon', br: s.br });
+        for (const t2 of tgs) this.bolts.push({ x: s.x, y: gy, px: s.x, py: gy, t: t2, d: W.dmg * fcrit, crit, bounce: true, kind: 'cball', speed: s.br === 1 ? 300 : 340, w: 'canon', br: s.br, fin });
         this.fx.push({ kind: 'cannon', x: s.x, y: gy, vx: 0, vy: 0, t: 0.35, max: 0.35, c: '', r: 14, h: s.aim });
         this.fx.push({ kind: 'smoke', x: mx, y: my, vx: Math.cos(s.aim) * 14, vy: Math.sin(s.aim) * 14 - 6, t: 0.9, max: 0.9, c: '', r: s.br === 1 ? 9 : 6 });
         this.shake = Math.max(this.shake, s.br === 1 ? 0.06 : 0.03);
@@ -1574,12 +1599,12 @@ export class Game {
       } else if (s.w === 'ballesta') {
         for (let i = 0; i < W.n; i++) {
           const t2 = i === 0 ? tg : this.nearestTo(tg.x, tg.y, 120, tg) || tg;
-          this.bolts.push({ x: s.x + (i ? 5 * i : -(W.n - 1) * 2.5), y: gy, px: s.x, py: gy, t: t2, d: W.dmg * fcrit, crit, bounce: true, kind: 'quarrel', speed: s.br === 1 ? 640 : 560, w: 'ballesta', br: s.br });
+          this.bolts.push({ x: s.x + (i ? 5 * i : -(W.n - 1) * 2.5), y: gy, px: s.x, py: gy, t: t2, d: W.dmg * fcrit, crit, bounce: true, kind: 'quarrel', speed: s.br === 1 ? 640 : 560, w: 'ballesta', br: s.br, fin });
         }
         this.emit('harpoon');
       } else {
         const fly = Math.max(0.6, Math.min(1.2, Math.hypot(tg.x - s.x, tg.y - gy) / 260));
-        this.shells.push({ sx: s.x, sy: gy, tx: tg.x, ty: tg.y, t: 0, max: fly, R: W.R, d: W.dmg * fcrit, kind: 'mortar', burn: s.br === 1, cluster: s.br === 2 });
+        this.shells.push({ sx: s.x, sy: gy, tx: tg.x, ty: tg.y, t: 0, max: fly, R: W.R, d: W.dmg * fcrit, kind: 'mortar', burn: s.br === 1, cluster: s.br === 2, fin });
         this.fx.push({ kind: 'smoke', x: s.x, y: gy - 10, vx: 0, vy: -18, t: 1.0, max: 1.0, c: '', r: 7 });
         this.emit('slam');
       }
@@ -1791,11 +1816,11 @@ export class Game {
         }
         else {
           this.hitW(e, sh.d, 'mortero', sh.burn ? 1 : sh.cluster ? 2 : 0, false, sh.kind !== 'bomblet');
-          if (sh.burn && !e.dead) { e.burn = Math.max(e.burn, sh.d * 0.3); e.burnT = 3; }
+          if (sh.burn && !e.dead) { e.burn = Math.max(e.burn, sh.d * (sh.fin ? 0.45 : 0.3)); e.burnT = sh.fin ? 6 : 3; }
         }
       }
-      if (sh.cluster) for (let i = 0; i < 4; i++) {
-        const a = i * Math.PI / 2 + 0.4, r = sh.R * 0.9;
+      if (sh.cluster) for (let i = 0, nb = sh.fin ? 6 : 4; i < nb; i++) {
+        const a = i * Math.PI * 2 / nb + 0.4, r = sh.R * 0.9;
         this.shells.push({ sx: sh.tx, sy: sh.ty, tx: sh.tx + Math.cos(a) * r, ty: sh.ty + Math.sin(a) * r * 0.7, t: 0, max: 0.3, R: sh.R * 0.5, d: sh.d * 0.4, kind: 'bomblet' });
       }
       this.emit('boom');

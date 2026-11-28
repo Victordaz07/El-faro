@@ -13,7 +13,7 @@ import '@fontsource/nunito/latin-800.css';
 import '@fontsource/nunito/latin-900.css';
 import { draw, camFocus, view, lastCam, setBeam, setSkin, skinnedFaro } from './render';
 import { ICONS, TAB_ICONS, PERM_ICONS, BRANCH_ICONS } from './icons';
-import { weaponArt as weaponArtOf, hasEvoArt, weaponIcon, hasWeaponIcon, menuArt, menuFaroArt, bossArt, BUTTON_ART, GEAR_ART, gearIcon, BLESS_ART, RES_ART, ACH_ART, BULB_ART, ELEM_ART, UI_ART, BEST_ART, UP_ART, sheetFor } from './art';
+import { weaponArt as weaponArtOf, hasEvoArt, hasMaxArt, weaponIcon, hasWeaponIcon, menuArt, menuFaroArt, bossArt, BUTTON_ART, GEAR_ART, gearIcon, BLESS_ART, RES_ART, ACH_ART, BULB_ART, ELEM_ART, UI_ART, BEST_ART, UP_ART, sheetFor } from './art';
 import { TRIAL_NAMES, FAROS, BULBS, ELEMENTS, FaroDef, ElemId, MAX_LV, elemDef, faroDef, bulbDef, faroFx, bulbFx, fxLines, collBonus, canPay, recipeFor, craftBulb, trialSpec, nextTier, addElems, winTrial } from './collection';
 import { GEAR, gearDef, RARITY, relicSlots, TOOL_SLOTS, gearRewards, Drop, ToolId, GearKind } from './gear';
 import { initAudio, setMuted, sfx } from './audio';
@@ -912,15 +912,26 @@ function openPicker(i: number) {
   }
   $('wpick').classList.add('on');
 }
+/** Forma final (nivel 6) de cada rama: nombre y efecto extra [es, en]. */
+const WMAX: Record<string, { n: [string, string]; d: [string, string] }> = {
+  'canon-1': { n: ['Coloso', 'Colossus'], d: ['Más área y la bala deja a todos ardiendo.', 'Wider area; the shell leaves everything burning.'] },
+  'canon-2': { n: ['Tormenta de plomo', 'Lead Storm'], d: ['Dispara cinco balas a la vez.', 'Fires five shots at once.'] },
+  'ballesta-1': { n: ['Gran Escorpión', 'Great Scorpion'], d: ['El virote atraviesa y alcanza a otra criatura.', 'The bolt pierces and hits another creature.'] },
+  'ballesta-2': { n: ['Ráfaga', 'Burst'], d: ['Un virote más por disparo.', 'One more bolt per shot.'] },
+  'mortero-1': { n: ['Volcán', 'Volcano'], d: ['Más área y las criaturas arden el doble de tiempo.', 'Wider area; creatures burn twice as long.'] },
+  'mortero-2': { n: ['Colmena', 'Hive'], d: ['La bomba se parte en seis explosiones.', 'The bomb splits into six blasts.'] },
+  'luz-1': { n: ['Faro solar', 'Solar Beacon'], d: ['Destella más seguido y ciega más tiempo.', 'Flashes more often and blinds for longer.'] },
+  'luz-2': { n: ['Rayo del sol', 'Sunray'], d: ['Alcanza a una criatura extra con su haz.', 'Its beam hits one extra creature.'] },
+};
 /** Dibuja en un canvas la imagen del arma (base + cabeza mirando al mar) para el árbol de ramas. */
-function weaponPreview(cv: HTMLCanvasElement, w: WeaponId, br: number, col: string): boolean {
+function weaponPreview(cv: HTMLCanvasElement, w: WeaponId, br: number, col: string, fin = false): boolean {
   const c = cv.getContext('2d')!, S = cv.width;
   c.clearRect(0, 0, S, S);
-  const wid = br ? `${w}-${br}` : w;
+  const wid = br ? `${w}-${br}` + (fin && hasWeaponIcon(`${w}-${br}-max`) ? '-max' : '') : w;
   if (hasWeaponIcon(wid)) { const ic = weaponIcon(wid); if (!ic) return false; c.drawImage(ic, 0, 0, S, S); return true; }
   const gl = c.createRadialGradient(S / 2, S * 0.62, 2, S / 2, S * 0.62, S * 0.5); gl.addColorStop(0, col + '55'); gl.addColorStop(1, col + '00');
   c.fillStyle = gl; c.fillRect(0, 0, S, S);
-  const art = weaponArtOf(w, br);
+  const art = weaponArtOf(w, br, fin && hasMaxArt(w, br));
   if (!art) return false;
   const own = br === 0 || hasEvoArt(w, br), sc = (S / art.px) * (own ? 1.55 : 1.75), ox = S / 2 - art.ox * sc, oy = S * 0.78 - art.oy * sc;
   c.drawImage(art.base, 0, 0, art.px, art.px, ox, oy, art.px * sc, art.px * sc);
@@ -961,14 +972,14 @@ function closePicker() { pickSlot = -1; $('wpick').classList.remove('on'); pause
 $('wcancel').addEventListener('click', () => { sfx.click(); closePicker(); });
 
 /** Ícono de un hueco: el arma 3D (con la forma de su rama) sobre un fondo de su color, el «+» si hay un hueco por abrir o el candado si no. */
-function slotIcon(b: (typeof slotBtns)[number], state: 'weapon' | 'free' | 'locked', w?: WeaponId, br = 0) {
-  const key = state + (w || '') + br;
+function slotIcon(b: (typeof slotBtns)[number], state: 'weapon' | 'free' | 'locked', w?: WeaponId, br = 0, fin = false) {
+  const key = state + (w || '') + br + (fin ? 'M' : '');
   if (b.key === key) return;
   if (state !== 'weapon') b.key = key;
   const c = b.cv.getContext('2d')!, S = b.cv.width;
   c.clearRect(0, 0, S, S);
   if (state === 'weapon' && w) {
-    if (weaponPreview(b.cv, w, br, br ? (WBRANCH_COL[w + '-' + br] || '#fff') : (WEAPONS.find(x => x.id === w)?.col || '#fff'))) b.key = key; // si el arte aún no cargó, se reintenta en la próxima actualización
+    if (weaponPreview(b.cv, w, br, br ? (WBRANCH_COL[w + '-' + br] || '#fff') : (WEAPONS.find(x => x.id === w)?.col || '#fff'), fin)) b.key = key; // si el arte aún no cargó, se reintenta en la próxima actualización
     return;
   }
   const sid = state === 'free' ? 'libre' : 'bloq';
@@ -1001,7 +1012,11 @@ function buildSlotCards() {
       if (!s.open) { if (g.slotAvail(i)) openPicker(i); return false; }
       if (g.needsBranch(i)) { if (g.pearls >= g.upCost(i)) openBranch(i); else showHint(L('Junta perlas para elegir su especialización', 'Save pearls to pick its specialization')); return false; }
       const ok = g.upSlot(i);
-      if (ok) { sfx.buy(); updatePanel(); updateHud(); }
+      if (ok) {
+        sfx.buy(); updatePanel(); updateHud();
+        const sl = g.slots[i], fm = sl.br && sl.lv >= COSTA.maxLv ? WMAX[sl.w + '-' + sl.br] : undefined;
+        if (fm) { toast('★ ' + L(fm.n[0], fm.n[1]), L(fm.d[0], fm.d[1])); sfx.ach(); }
+      }
       return ok;
     });
     el.style.display = 'none';
@@ -1064,8 +1079,9 @@ function updatePanel() {
     if (s.open && s.w) {
       const W = WEAPONS.find(w => w.id === s.w)!, c = g!.upCost(i), max = !isFinite(c);
       const B = WBRANCHES.find(x => x.w === s.w && x.br === s.br);
-      b.n.textContent = (B ? B.name : W.name); b.lv.textContent = String(s.lv);
-      slotIcon(b, 'weapon', s.w!, s.br);
+      const fin = !!B && s.lv >= COSTA.maxLv, FM = fin ? WMAX[s.w + '-' + s.br] : undefined;
+      b.n.textContent = FM ? L(FM.n[0], FM.n[1]) : (B ? B.name : W.name); b.lv.textContent = String(s.lv);
+      slotIcon(b, 'weapon', s.w!, s.br, fin);
       b.pips.innerHTML = Array.from({ length: COSTA.maxLv }, (_, n) => `<i${n < s.lv ? ' class="on"' : ''}></i>`).join('');
       b.el.style.setProperty('--wc', (B ? WBRANCH_COL[s.w + '-' + s.br] : W.col) || W.col);
       b.v.innerHTML = max ? L('NIVEL MÁX', 'MAX LEVEL') : g!.needsBranch(i) ? '<span style="color:#ffe27a">' + L('¡Elige rama!', 'Pick a branch!') + '</span>' : L('Nivel ', 'Level ') + s.lv + ' <i>→ ' + (s.lv + 1) + '</i>';

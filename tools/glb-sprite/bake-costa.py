@@ -26,6 +26,8 @@ WEAPONS = {
 for _w, _cfg in list(WEAPONS.items()):
     for _br in (1, 2):
         WEAPONS[f'{_w}-{_br}'] = _cfg
+        # Forma final (nivel 6): arma-<arma>-<rama>-max.glb. Las lámparas traen Head > Lamp > Roof, así que se oculta/gira Head entero.
+        WEAPONS[f'{_w}-{_br}-max'] = (['Head'], ['Head'], _cfg[2], _cfg[3]) if _w == 'arma-luz' else _cfg
 
 def decode(url): return Image.open(io.BytesIO(base64.b64decode(url.split(',')[1]))).convert('RGBA')
 def crop(img, pts, pad=2):
@@ -55,7 +57,7 @@ async def main():
         # Armas: base fija + cabeza en 16 direcciones × 4 cuadros
         for name, (hide, only, half, look) in WEAPONS.items():
             if not os.path.exists(os.path.join(MODELS, name + '.glb')): continue
-            kind = name.rsplit('-', 1)[0] if name[-2:] in ('-1', '-2') else name  # la animación (retroceso) es la del arma base
+            kind = name.split('-')[0] + '-' + name.split('-')[1]  # la animación (retroceso) es la del arma base (arma-<arma>)
             r = await ev('bakeStatic', {'parts': [{'url': f'tmp/{name}.glb', 'rot': [0, 3.14159265, 0]}], 'hide': hide, 'ppu': PX / (2 * half), 'w': 2 * half, 'h': 2 * half, 'lookY': look, 'points': {'o': [0, 0, 0]}})
             img = decode(r['png']); print(name, 'base', save(img, f'{name}-base.webp'))
             s = await ev('bakeSheet', {'url': f'tmp/{name}.glb', 'kind': kind, 'px': PX, 'half': half, 'lookY': look, 'only': only})

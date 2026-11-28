@@ -238,13 +238,19 @@ const EVO_URL = import.meta.glob('../assets/art/costa/arma-*-[12]*.webp', { eage
 const EVO_ART: Record<string, TurretArt> = {};
 for (const w of ['canon', 'ballesta', 'mortero', 'luz']) for (const br of [1, 2]) {
   const key = `arma-${w}-${br}`, head = EVO_URL[`../assets/art/costa/${key}.webp`], base = EVO_URL[`../assets/art/costa/${key}-base.webp`];
-  if (head && base && CM[key]) EVO_ART[`${w}-${br}`] = wep(base, head, key, ({ canon: 27, ballesta: 29, mortero: 26, luz: 28 } as Record<string, number>)[w]);
+  const K = ({ canon: 27, ballesta: 29, mortero: 26, luz: 28 } as Record<string, number>)[w];
+  if (head && base && CM[key]) EVO_ART[`${w}-${br}`] = wep(base, head, key, K);
+  // Forma final (nivel 6): arma-<arma>-<rama>-max
+  const mk = `${key}-max`, mh = EVO_URL[`../assets/art/costa/${mk}.webp`], mb = EVO_URL[`../assets/art/costa/${mk}-base.webp`];
+  if (mh && mb && CM[mk]) EVO_ART[`${w}-${br}-max`] = wep(mb, mh, mk, K);
 }
 /** ¿Hay arte propio para la forma evolucionada de esta arma? (si no, se dibuja la base con un distintivo) */
 export const hasEvoArt = (id: string, br: number) => !!EVO_ART[`${id}-${br}`];
+/** ¿Hay forma final (nivel 6) pintada/modelada para esta rama? */
+export const hasMaxArt = (id: string, br: number) => !!EVO_ART[`${id}-${br}-max`];
 /** Arte de un arma del Modo Costa (base fija + cabeza en 16 direcciones × 4 cuadros), o null mientras no cargue. Con `br` > 0 prefiere su forma evolucionada. */
-export function weaponArt(id: string, br = 0): TurretArt | null {
-  const t = (br && EVO_ART[`${id}-${br}`]) || WEAPON_ART[id];
+export function weaponArt(id: string, br = 0, max = false): TurretArt | null {
+  const t = (br && max && EVO_ART[`${id}-${br}-max`]) || (br && EVO_ART[`${id}-${br}`]) || WEAPON_ART[id];
   return t && ready(t.base) && ready(t.head) ? t : null;
 }
 
