@@ -332,6 +332,60 @@ html[lang=en] .up.new::after{content:'NEW'}
 .drops{margin:10px auto 0;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:330px}
 .drops span{padding:5px 9px;border-radius:10px;background:rgba(255,255,255,.07);border:1px solid var(--rc,var(--line));font-size:12px;font-weight:800}
 .drops span i{font-style:normal;color:#ffe27a;margin-left:4px}
+
+/* ---------- Investigación: árbol ---------- */
+#shopcoral{display:flex;align-items:center;gap:8px;justify-content:center}
+#shopcoral small{font-size:12px;color:var(--txt2)}
+.cchip{display:inline-flex;align-items:center;gap:6px;padding:5px 14px 5px 8px;border-radius:99px;font-family:var(--fd);font-size:20px;color:#ffd7a8;background:linear-gradient(180deg,rgba(255,140,90,.22),rgba(255,120,80,.08));border:1px solid rgba(255,160,110,.45);box-shadow:0 0 18px rgba(255,140,90,.18)}
+.cchip i{font-style:normal;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;font-size:13px;color:#fff;background:radial-gradient(circle at 35% 30%,#ffb38a,#e8563c);box-shadow:0 0 10px rgba(255,120,80,.6)}
+.rseg button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 0 6px;position:relative}
+.rseg button svg{opacity:.7}.rseg button.on svg{opacity:1;color:var(--acc)}
+.rseg button small{font-family:Nunito,sans-serif;font-size:10px;font-weight:800;color:var(--txt2);letter-spacing:0}
+.rseg button.on{background:linear-gradient(180deg,rgba(63,215,196,.22),rgba(63,215,196,.06));box-shadow:inset 0 0 0 1px rgba(63,215,196,.45)}
+.rseg button.can::after{content:'';position:absolute;top:6px;right:10px;width:7px;height:7px;border-radius:50%;background:var(--acc);box-shadow:0 0 8px var(--acc)}
+.rtree{position:relative;width:100%;max-width:350px;flex:none;margin:4px 0;border-radius:18px;background:radial-gradient(ellipse at 50% 0%,rgba(63,215,196,.08),transparent 70%)}
+.rlines{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.rlines path{fill:none;stroke:rgba(255,255,255,.14);stroke-width:2.5;stroke-dasharray:4 6;stroke-linecap:round}
+.rlines path.on{stroke:rgba(63,215,196,.75);stroke-dasharray:none;filter:drop-shadow(0 0 4px rgba(63,215,196,.6))}
+.rnode{position:absolute;transform:translate(-50%,-38px);width:104px;display:flex;flex-direction:column;align-items:center;gap:7px;padding:0;border:0;background:none;color:var(--txt)}
+.rnode .ring{--c:var(--acc);position:relative;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--p)*360deg),rgba(255,255,255,.1) 0);transition:transform .15s}
+.rnode .core{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font-size:20px;color:#cfe9f5;background:radial-gradient(circle at 50% 35%,#1d3550,#0b1626 75%);box-shadow:inset 0 2px 0 rgba(255,255,255,.08),inset 0 -4px 10px rgba(0,0,0,.5)}
+.rnode em{position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);padding:1px 7px;border-radius:99px;font-style:normal;font-family:var(--fd);font-size:11px;white-space:nowrap;color:#04221e;background:#a9c3d6;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.rnode b{font-family:var(--fd);font-weight:400;font-size:12.5px;line-height:1.1;margin-top:3px;text-shadow:0 2px 6px rgba(0,0,0,.8)}
+.rnode.key .ring{--c:#ffb35c;width:74px;height:74px;border-radius:22px;background:conic-gradient(var(--c) calc(var(--p)*360deg),rgba(255,179,92,.14) 0)}
+.rnode.key .core{width:62px;height:62px;border-radius:17px;color:#ffd9a8;background:radial-gradient(circle at 50% 35%,#3a2b1e,#160f0a 75%)}
+.rnode.key{transform:translate(-50%,-43px)}
+.rnode.can .ring{animation:rglow 1.6s ease-in-out infinite}
+.rnode.can em{background:var(--acc)}
+.rnode.max .ring{background:var(--c);box-shadow:0 0 16px color-mix(in srgb,var(--c) 60%,transparent)}
+.rnode.max .core{color:var(--c)}
+.rnode.max em{background:var(--c)}
+.rnode.lock{opacity:.45}.rnode.lock .core{font-size:18px;filter:grayscale(1)}
+.rnode.sel .ring{transform:scale(1.1);outline:2px solid #fff;outline-offset:3px}
+.rnode.just .ring{animation:rpop .5s ease-out}
+.rnode:active .ring{transform:scale(.94)}
+@keyframes rglow{0%,100%{box-shadow:0 0 0 rgba(63,215,196,0)}50%{box-shadow:0 0 18px rgba(63,215,196,.7)}}
+@keyframes rpop{0%{transform:scale(1.1)}35%{transform:scale(1.32);box-shadow:0 0 30px var(--c)}100%{transform:scale(1.1)}}
+#rdet{width:100%;max-width:350px;display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:18px;text-align:left;background:linear-gradient(180deg,rgba(24,44,66,.92),rgba(10,20,34,.96));border:1px solid rgba(63,215,196,.35);box-shadow:0 10px 30px rgba(0,0,0,.45);animation:pop .25s both}
+#rdet.key{border-color:rgba(255,179,92,.5)}
+#rdet .dh{display:flex;gap:12px;align-items:center}
+#rdet .dic{flex:none;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;color:var(--acc);background:rgba(63,215,196,.12);border:1px solid rgba(63,215,196,.35)}
+#rdet.key .dic{color:#ffb35c;background:rgba(255,179,92,.12);border-color:rgba(255,179,92,.4)}
+#rdet .dh b{display:block;font-family:var(--fd);font-weight:400;font-size:19px}
+#rdet .dh small{font-size:12px;color:var(--txt2);font-weight:800}
+#rdet .dh small.tag{color:#ffb35c;letter-spacing:.06em}
+#rdet .pips{display:flex;gap:3px}
+#rdet .pips i{flex:1;height:7px;border-radius:3px;background:rgba(255,255,255,.1)}
+#rdet .pips i.f{background:linear-gradient(90deg,#2fbfae,var(--acc));box-shadow:0 0 6px rgba(63,215,196,.5)}
+#rdet .fx{display:flex;flex-direction:column;gap:3px;font-size:14px}
+#rdet .fx b{color:var(--txt)}#rdet .fx b.nx{color:var(--acc)}#rdet .fx i{font-style:normal;color:var(--txt2)}
+#rdet .fx small{font-size:12px;color:var(--txt2)}#rdet .fx .lk{color:#ffcf8a}
+.rbuy{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 10px;padding:13px;border:0;border-radius:14px;font-family:var(--fd);font-size:17px;letter-spacing:.03em;color:#04221e;background:linear-gradient(180deg,#5ff0dc,#2fbfae);box-shadow:0 4px 0 #1a7f74,0 8px 18px rgba(63,215,196,.3)}
+.rbuy span{padding:2px 10px;border-radius:99px;background:rgba(4,34,30,.18)}
+.rbuy small{flex-basis:100%;font-size:11px;font-family:inherit;font-weight:800;color:#ffcf8a}
+.rbuy:active{transform:translateY(3px);box-shadow:0 1px 0 #1a7f74}
+.rbuy:disabled{color:var(--txt2);background:rgba(255,255,255,.07);box-shadow:none}
+#rdet.max .rbuy{color:#04221e;background:rgba(63,215,196,.5)}
 </style>
 </head>
 <body>
@@ -442,9 +496,10 @@ html[lang=en] .up.new::after{content:'NEW'}
   </div>
   <div class="ov" id="shop">
     <h2>INVESTIGACIÓN</h2>
-    <p id="shopcoral"></p>
-    <div class="seg" id="rtabs"></div>
-    <div class="list" id="shoplist"></div>
+    <div id="shopcoral"></div>
+    <div class="seg rseg" id="rtabs"></div>
+    <div class="rtree" id="shoplist"></div>
+    <div id="rdet"></div>
     <button class="big sec back">VOLVER</button>
   </div>
   <div class="ov" id="map">

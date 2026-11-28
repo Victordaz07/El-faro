@@ -37,3 +37,25 @@ export const TAB_ICONS = [
   S('<path d="M2 12c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 17c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 7c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/>'),
   S('<path d="M3 20c3-3 15-3 18 0"/><path d="M12 18V8M12 8c-2-3-6-3-7-1 3 0 5 .5 7 1zM12 8c2-3 6-3 7-1-3 0-5 .5-7 1zM12 8c-1-3 1-5 3-5"/>'),
 ];
+
+/** Íconos de la investigación (árbol del menú). Reusa los de mejoras cuando encajan. */
+const B = (body: string) => S(body).replace('width="18" height="18"', 'width="26" height="26"');
+export const PERM_ICONS: Record<string, string> = {
+  dmg: B('<path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12z" fill="currentColor" stroke="none"/>'),
+  spd: B('<circle cx="12" cy="13" r="8"/><path d="M12 13l3.5-3.5M9.5 2h5M12 2v3"/>'),
+  pcrit: B('<path d="M12 2 20 9l-8 13L4 9z"/><path d="M4 9h16M12 2 9 9l3 13 3-13z" stroke-width="1.4"/>'),
+  twin: B('<path d="M7 21 9 3M17 21 15 3"/><circle cx="9" cy="3" r="1.4" fill="currentColor"/><circle cx="15" cy="3" r="1.4" fill="currentColor"/><path d="M4 21h16"/>'),
+  turret: B('<path d="M3 21h18M6 21v-5h12v5M9 16l7-10M14 4l4 1-1 4"/>'),
+  hull: B('<path d="M3 21V9h4V6h4v3h2V6h4v3h4v12z"/><path d="M3 15h18M9 9v6M15 15v6"/>'),
+  prep: B('<path d="M14 6l4 4M4 20l9-9M12 4a4 4 0 0 1 8 0c0 2-2 4-4 4"/><path d="M4 20l2-5 3 3z"/>'),
+  pbar: B('<path d="M12 2 4 5v6c0 5 3.5 9 8 11 4.5-2 8-6 8-11V5z"/><path d="M9 12l2 2 4-4"/>'),
+  flash: B('<circle cx="12" cy="12" r="9"/><path d="M13 6 8.5 13H12l-1 5 4.5-7H12z" fill="currentColor" stroke="none"/>'),
+  revive: B('<path d="M12 22c-4 0-7-3-7-7 0-4 3-6 4-10 2 2 3 4 3 6 1-1 2-2 2-4 3 2 5 5 5 8 0 4-3 7-7 7z"/><path d="M12 22c-2 0-3-1.5-3-3.5S11 15 12 13c1 2 3 3.5 3 5.5S14 22 12 22z"/>'),
+  pearl: B('<path d="M3 14c0 4 4 7 9 7s9-3 9-7z"/><path d="M7 14.5v3M12 14.5v4.5M17 14.5v3" stroke-width="1.3"/><circle cx="12" cy="9" r="4"/><circle cx="10.6" cy="7.8" r="1" fill="currentColor" stroke="none"/>'),
+  coral: B('<path d="M12 22V12M12 12 8 7M8 7V3M8 7 5 6M12 12l4-4M16 8V4M16 8l3-1M12 16l-4-2M12 15l4-2"/><path d="M6 22h12"/>'),
+  start: B('<path d="M5 8h14l-1.5 12h-11z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><circle cx="12" cy="14" r="2"/>'),
+  interest: B('<path d="M4 20 10 14l3 3 7-8"/><path d="M15 9h5v5"/>'),
+  cards: B('<rect x="3" y="6" width="9" height="13" rx="1.5" transform="rotate(-10 7.5 12.5)"/><rect x="11" y="5" width="9" height="13" rx="1.5" transform="rotate(10 15.5 11.5)"/>'),
+  reroll: B('<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5 13 13l-4.5 2.5L11 11z" fill="currentColor"/>'),
+};
+export const BRANCH_ICONS = TAB_ICONS.slice(0, 3).map(s => s.replace('width="18" height="18"', 'width="16" height="16"'));
