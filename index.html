@@ -608,6 +608,60 @@ html[lang=en] .up.new::after{content:'NEW'}
 #lvdet>div{flex:1}#lvdet b{display:block;font-family:var(--fd);font-size:18px}#lvdet span{font-size:12.5px;color:var(--txt2)}#lvdet em{font-style:normal;color:#ffd166}
 #lvdet .big{width:auto;flex:none;margin:0;padding:12px 22px;font-size:17px}
 #lvdet.boss{border-color:rgba(255,122,168,.5);background:linear-gradient(90deg,rgba(255,122,168,.14),var(--glass2) 60%)}
+
+/* Menú principal: fondo animado, orden y respuesta al toque */
+#menu{justify-content:flex-start;padding-top:calc(10px + env(safe-area-inset-top))}
+#menu::before{display:none}
+#menu::after{background:linear-gradient(180deg,rgba(4,10,18,.55) 0%,rgba(4,10,18,0) 14%,rgba(4,10,18,0) 44%,rgba(4,10,18,.7) 62%,rgba(4,10,18,.94) 100%)}
+#menufx{position:absolute;inset:0;width:100%;height:100%;z-index:-2;display:block}
+#menu .mtop{position:static;width:100%;max-width:420px;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 4px}
+#menu #lvl,#menu .mbtns button{position:static;margin:0}
+#menu .mbtns{display:flex;gap:6px}
+#menu .mbtns button{width:40px;height:40px;padding:0;font-size:16px;border-radius:12px}
+#menu #langbtn{font-family:var(--fd);font-size:13px}
+#menu h1{margin:4px 0 0;animation:titlein .9s cubic-bezier(.2,.9,.3,1.2) both;transition:text-shadow .15s}
+#menu h1{font-size:clamp(30px,10vw,42px)}#menu h1 em{font-size:clamp(36px,12.5vw,50px);animation:tshine 5s ease-in-out infinite}
+#menu.flash h1{text-shadow:0 0 24px rgba(200,230,255,.9),0 3px 18px rgba(0,0,0,.7)}
+@keyframes titlein{from{opacity:0;transform:translateY(-14px) scale(.94)}}
+@keyframes tshine{0%,100%{text-shadow:0 3px 18px rgba(0,0,0,.7),0 0 0 rgba(127,240,224,0)}50%{text-shadow:0 3px 18px rgba(0,0,0,.7),0 0 22px rgba(127,240,224,.45)}}
+#menu .mrow{display:flex;align-items:center;gap:6px;justify-content:center}#menu .mrow>*{margin:0}#lvl b{flex:none}#chest{position:relative;flex:none;width:auto;max-width:none;flex-direction:row;gap:4px;height:34px;padding:0 10px 0 4px;border-radius:20px!important;border-radius:16px;background:linear-gradient(180deg,rgba(29,55,83,.85),rgba(15,34,56,.85));border:1.5px solid var(--rim);box-shadow:0 4px 0 rgba(6,16,28,.8);margin:0;z-index:2}
+#chest em{font-size:24px;line-height:1}
+#chest>em img{width:38px;height:38px;margin-top:-8px}
+#chest b{font-size:11px;font-family:var(--fd);color:#ffd9a0;letter-spacing:.02em}
+#chest small{display:none}
+#chest .prog{position:absolute;left:8px;right:8px;bottom:4px;height:3px;margin:0}
+#chest.ready{animation:chestj 2.4s ease-in-out infinite}
+#chest.ready>em{filter:drop-shadow(0 0 8px rgba(255,200,110,.8))}
+@keyframes chestj{0%,70%,100%{transform:none}75%{transform:rotate(-7deg) scale(1.08)}82%{transform:rotate(6deg) scale(1.08)}89%{transform:rotate(-3deg)}}
+#menu .mbottom{margin-top:auto;width:100%;display:flex;flex-direction:column;align-items:center;gap:10px}
+#menu .mbottom>*{margin:0}
+#menuinfo{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+#menuinfo .chip{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:20px;background:rgba(6,16,28,.6);border:1px solid rgba(160,205,235,.18);font-size:12.5px;font-weight:800;color:var(--txt2);backdrop-filter:blur(4px)}
+#menuinfo .chip b{color:var(--txt);font-family:var(--fd);font-weight:400;font-size:14px}
+#menuinfo .chip img{width:16px;height:16px}
+#play{display:flex;flex-direction:column;align-items:center;gap:1px;overflow:hidden;animation:playglow 2.4s ease-in-out infinite}
+#play #playtxt{font-size:24px;line-height:1}
+#play small{font-family:var(--ff);font-size:12px;font-weight:900;color:#0b4a43;letter-spacing:.02em}
+#play::after{content:'';position:absolute;top:0;bottom:0;left:-40%;width:30%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-18deg);animation:sweep 4.5s ease-in-out infinite;pointer-events:none}
+@keyframes sweep{0%,70%{left:-40%}100%{left:130%}}
+@keyframes playglow{0%,100%{box-shadow:0 5px 0 var(--lip),0 10px 22px rgba(0,0,0,.45),0 0 0 rgba(63,215,196,0),inset 0 2px 0 rgba(255,255,255,.55)}50%{box-shadow:0 5px 0 var(--lip),0 10px 22px rgba(0,0,0,.45),0 0 26px rgba(63,215,196,.55),inset 0 2px 0 rgba(255,255,255,.55)}}
+#daily{padding:9px 10px;font-size:15px}
+#menu .mgrid{padding:8px;border-radius:20px;background:rgba(6,16,28,.45);border:1px solid rgba(160,205,235,.1);backdrop-filter:blur(6px)}
+.mtile{transition:transform .12s cubic-bezier(.3,1.6,.5,1),box-shadow .12s;overflow:hidden}
+.mtile .mi img{animation:ibob 3.2s ease-in-out infinite;animation-delay:calc(var(--i,0) * -.4s)}
+@keyframes ibob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+#menu.on .mtile{animation:tilein .45s cubic-bezier(.2,.9,.3,1.3) both;animation-delay:calc(.15s + var(--i,0) * .04s)}
+#menu.on #play,#menu.on #daily,#menu.on #menuinfo{animation-name:tilein,playglow;animation-duration:.45s,2.4s;animation-iteration-count:1,infinite;animation-fill-mode:both,none;animation-timing-function:cubic-bezier(.2,.9,.3,1.3),ease-in-out}
+#menu.on #daily,#menu.on #menuinfo{animation:tilein .45s cubic-bezier(.2,.9,.3,1.3) both}
+#menu.on #menuinfo{animation-delay:.05s}#menu.on #daily{animation-delay:.12s}
+@keyframes tilein{from{opacity:0;transform:translateY(18px) scale(.92)}}
+.press{transform:translateY(3px) scale(.94)!important}
+.mtile.press{box-shadow:0 1px 0 #06101c,0 0 16px rgba(63,215,196,.35)!important}
+.pop .mi img,.pop>em{animation:ipop .38s cubic-bezier(.3,1.8,.5,1)!important}
+@keyframes ipop{0%{transform:scale(.8)}60%{transform:scale(1.18) rotate(-4deg)}100%{transform:none}}
+.rip{position:absolute;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(160,255,240,.45),rgba(160,255,240,0) 70%);transform:translate(-50%,-50%) scale(0);animation:rip .5s ease-out forwards}
+@keyframes rip{to{transform:translate(-50%,-50%) scale(1);opacity:0}}
+@media (prefers-reduced-motion:reduce){#menu *{animation:none!important}}
 </style>
 </head>
 <body>
@@ -654,24 +708,26 @@ html[lang=en] .up.new::after{content:'NEW'}
   </div>
 
   <div class="ov on" id="menu">
-    <button class="big sec" id="mus">♪</button>
-    <button class="big sec" id="mute">🔊</button>
-    <div id="lvl"><b id="lvlnum">1</b><div><span id="lvltxt">FARERO</span><div class="xb"><i id="lvlbar"></i></div></div></div>
-    <button class="big sec" id="langbtn" aria-label="Idioma / Language">ES</button>
+    <canvas id="menufx"></canvas>
+    <div class="mtop">
+      <div id="lvl"><b id="lvlnum">1</b><div><span id="lvltxt">FARERO</span><div class="xb"><i id="lvlbar"></i></div></div></div>
+      <div class="mbtns"><button class="big sec" id="langbtn" aria-label="Idioma / Language">ES</button><button class="big sec" id="mus">♪</button><button class="big sec" id="mute">🔊</button></div>
+    </div>
     <h1>FARO EN LA<br><em>TORMENTA</em></h1>
-    <p id="menuinfo"></p>
-    <button id="chest"><em>🎁</em><div style="flex:1"><b id="chesttxt"></b><small id="chestsub"></small><div class="prog"><div id="chestbar"></div></div></div></button>
-    <button class="big" id="play">JUGAR</button>
-    <button class="big gold" id="daily">DESAFÍO DIARIO<small id="dailyinfo"></small></button>
-    <div class="mgrid">
-      <button class="mtile" id="mapbtn"><i class="mi" data-ic="niveles"></i><span>NIVELES</span></button>
-      <button class="mtile" id="endbtn"><i class="mi" data-ic="modos"></i><span>MODOS</span></button>
-      <button class="mtile" id="trialbtn"><i class="mi" data-ic="pruebas"></i><span>PRUEBAS</span></button>
-      <button class="mtile" id="arsbtn"><i class="mi" data-ic="arsenal"></i><span>ARSENAL</span><span class="badge" id="arsbadge"></span></button>
-      <button class="mtile" id="shopbtn"><i class="mi" data-ic="investigar"></i><span>INVESTIGAR</span></button>
-      <button class="mtile" id="collbtn"><i class="mi" data-ic="coleccion"></i><span>COLECCIÓN</span><span class="badge" id="collbadge"></span></button>
-      <button class="mtile" id="achbtn"><i class="mi" data-ic="logros"></i><span>LOGROS</span></button>
-      <button class="mtile" id="misbtn"><i class="mi" data-ic="misiones"></i><span>MISIONES</span><span class="badge" id="misbadge"></span></button>
+    <div class="mbottom">
+      <div class="mrow"><p id="menuinfo"></p><button id="chest"><em>🎁</em><b id="chesttxt"></b><small id="chestsub"></small><div class="prog"><div id="chestbar"></div></div></button></div>
+      <button class="big" id="play"><span id="playtxt">JUGAR</span><small id="playsub"></small></button>
+      <button class="big gold" id="daily">DESAFÍO DIARIO<small id="dailyinfo"></small></button>
+      <div class="mgrid">
+        <button class="mtile" id="mapbtn"><i class="mi" data-ic="niveles"></i><span>NIVELES</span></button>
+        <button class="mtile" id="endbtn"><i class="mi" data-ic="modos"></i><span>MODOS</span></button>
+        <button class="mtile" id="trialbtn"><i class="mi" data-ic="pruebas"></i><span>PRUEBAS</span></button>
+        <button class="mtile" id="arsbtn"><i class="mi" data-ic="arsenal"></i><span>ARSENAL</span><span class="badge" id="arsbadge"></span></button>
+        <button class="mtile" id="shopbtn"><i class="mi" data-ic="investigar"></i><span>INVESTIGAR</span></button>
+        <button class="mtile" id="collbtn"><i class="mi" data-ic="coleccion"></i><span>COLECCIÓN</span><span class="badge" id="collbadge"></span></button>
+        <button class="mtile" id="achbtn"><i class="mi" data-ic="logros"></i><span>LOGROS</span></button>
+        <button class="mtile" id="misbtn"><i class="mi" data-ic="misiones"></i><span>MISIONES</span><span class="badge" id="misbadge"></span></button>
+      </div>
     </div>
   </div>
   <div class="ov" id="over">

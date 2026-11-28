@@ -16,6 +16,7 @@ import { menuArt, bossArt, BUTTON_ART, gearIcon, BLESS_ART, RES_ART, ACH_ART, BU
 import { TRIAL_NAMES, FAROS, BULBS, ELEMENTS, FaroDef, ElemId, MAX_LV, elemDef, faroDef, bulbDef, faroFx, bulbFx, fxLines, collBonus, canPay, recipeFor, craftBulb, trialSpec, nextTier, addElems, winTrial } from './collection';
 import { GEAR, gearDef, RARITY, relicSlots, TOOL_SLOTS, gearRewards, Drop, ToolId, GearKind } from './gear';
 import { initAudio, setMuted, sfx } from './audio';
+import { startMenuFx } from './menufx';
 import { startMusic, setMusicEnabled, setMusicLevel } from './music';
 import { getBoard, Row } from './leaderboard';
 import { setLang, detectLang, lang, t, L, num } from './i18n';
@@ -72,7 +73,8 @@ function decorateUi() {
     const art = UI_ART['menu-' + k] || (k === 'coleccion' ? BULB_ART.calida : '');
     el.innerHTML = art ? `<img src="${art}" alt="">` : `<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${MENU_SVG[k] || ''}</svg>`;
   });
-  if (UI_ART['cofre-faro']) $('chest').querySelector('em')!.innerHTML = `<img src="${UI_ART['cofre-faro']}" alt="">`;
+  const chestArt = UI_ART['cofre-faro'] || UI_ART['cofre-dia'];
+  if (chestArt) $('chest').querySelector('em')!.innerHTML = `<img src="${chestArt}" alt="">`;
   if (UI_ART.cinta) {
     document.documentElement.style.setProperty('--banner', `url("${UI_ART.cinta}")`);
     document.querySelectorAll('.ov h2').forEach(h => h.classList.add('img'));
@@ -447,7 +449,8 @@ function levelUI() {
 function chestUI() {
   const c = chestState(save), btn = $('chest');
   btn.classList.toggle('ready', c.coral >= 5);
-  $('chesttxt').textContent = L('Cofre del faro: ', 'Lighthouse chest: ') + c.coral + ' / ' + c.max + ' ◆';
+  $('chesttxt').textContent = c.coral + '/' + c.max;
+  btn.title = t('Cofre del faro');
   const h = Math.floor(c.left), m = Math.floor((c.left - h) * 60);
   $('chestsub').textContent = c.full ? L('¡Lleno! Tócalo para abrirlo', 'Full! Tap to open it')
     : c.coral >= 5 ? L(`Tócalo para abrirlo · se llena en ${h}h ${m}m`, `Tap to open it · full in ${h}h ${m}m`)
@@ -1111,8 +1114,10 @@ function showMenu() {
   const z = zone();
   void z;
   const nl = nextLevel(save);
-  $('menuinfo').innerHTML = `${ZONES[nl.zi].name} · <b>${t('NIVEL')} ${lvName(nl.zi, nl.n)}</b> · <span style="color:#ffd166">★ ${totalStars(save)}</span> · Coral: <b style="color:#ffb35c">${Math.floor(save.coral)} ◆</b>`;
-  $('play').textContent = t('JUGAR') + ' · ' + t('NIVEL') + ' ' + lvName(nl.zi, nl.n);
+  const coralIco = RES_ART.coral ? `<img src="${RES_ART.coral}" alt="">` : '<span style="color:#ffb35c">◆</span>';
+  $('menuinfo').innerHTML = `<span class="chip"><span style="color:#ffd166">★</span><b>${totalStars(save)}</b></span><span class="chip">${coralIco}<b>${Math.floor(save.coral)}</b></span>`;
+  $('playtxt').textContent = t('JUGAR');
+  $('playsub').textContent = t('NIVEL') + ' ' + lvName(nl.zi, nl.n) + ' · ' + ZONES[nl.zi].name;
   const anyMode = modeOpen('aguante');
   $('endbtn').classList.toggle('lock', !anyMode);
   $('endbtn').querySelector('span')!.textContent = t('MODOS');
@@ -1735,6 +1740,28 @@ function loop(nowMs: number) {
 (window as unknown as { __zone: (id: string) => void }).__zone = (id: string) => { runZone = ZONES.find(z => z.id === id)!; if (g) g.zone = runZone; };
 
 $('menu').style.setProperty('--art', `url(${menuArt})`);
+startMenuFx($<HTMLCanvasElement>('menufx'), menuArt, () => $('menu').classList.contains('on'), () => {
+  const mn = $('menu'); mn.classList.add('flash'); setTimeout(() => mn.classList.remove('flash'), 180);
+});
+// Respuesta al toque en el menú: se hunde, onda de luz, el ícono rebota y vibra un poco
+document.querySelectorAll<HTMLElement>('#menu .mtile').forEach((el, i) => el.style.setProperty('--i', String(i)));
+$('menu').addEventListener('pointerdown', ev => {
+  const b = (ev.target as HTMLElement).closest('button');
+  if (!b || (b as HTMLButtonElement).disabled) return;
+  b.classList.add('press');
+  const r = b.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2.2;
+  const rp = document.createElement('i'); rp.className = 'rip';
+  rp.style.cssText = `left:${ev.clientX - r.left}px;top:${ev.clientY - r.top}px;width:${d}px;height:${d}px`;
+  if (getComputedStyle(b).position === 'static') b.style.position = 'relative';
+  b.appendChild(rp); setTimeout(() => rp.remove(), 520);
+  vibrate(8);
+  const up = () => {
+    b.classList.remove('press'); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+    setTimeout(() => b.classList.remove('pop'), 400);
+    removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+  };
+  addEventListener('pointerup', up); addEventListener('pointercancel', up);
+});
 buildPanel();
 showMenu();
 resize();
