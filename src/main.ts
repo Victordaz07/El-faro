@@ -881,7 +881,7 @@ function showHint(html: string) {
 }
 
 /** Modo Costa: una tarjeta por hueco de la muralla (pestaña FUERTE). */
-const slotBtns: { el: HTMLElement; n: HTMLElement; lv: HTMLElement; v: HTMLElement; k: HTMLElement }[] = [];
+const slotBtns: { el: HTMLElement; n: HTMLElement; lv: HTMLElement; v: HTMLElement; k: HTMLElement; cv: HTMLCanvasElement; pips: HTMLElement; key: string }[] = [];
 let pickSlot = -1;
 function openPicker(i: number) {
   if (!g || g.over) return;
@@ -902,18 +902,19 @@ function openPicker(i: number) {
   $('wpick').classList.add('on');
 }
 /** Dibuja en un canvas la imagen del arma (base + cabeza mirando al mar) para el árbol de ramas. */
-function weaponPreview(cv: HTMLCanvasElement, w: WeaponId, br: number, col: string) {
+function weaponPreview(cv: HTMLCanvasElement, w: WeaponId, br: number, col: string): boolean {
   const c = cv.getContext('2d')!, S = cv.width;
   c.clearRect(0, 0, S, S);
   const gl = c.createRadialGradient(S / 2, S * 0.62, 2, S / 2, S * 0.62, S * 0.5); gl.addColorStop(0, col + '55'); gl.addColorStop(1, col + '00');
   c.fillStyle = gl; c.fillRect(0, 0, S, S);
   const art = weaponArtOf(w, br);
-  if (!art) return;
+  if (!art) return false;
   const own = br === 0 || hasEvoArt(w, br), sc = (S / art.px) * (own ? 1.55 : 1.75), ox = S / 2 - art.ox * sc, oy = S * 0.78 - art.oy * sc;
   c.drawImage(art.base, 0, 0, art.px, art.px, ox, oy, art.px * sc, art.px * sc);
   c.drawImage(art.head, 0, 12 * art.px, art.px, art.px, ox, oy, art.px * sc, art.px * sc);
   // Mientras la forma evolucionada no tiene modelo propio, se distingue por su emblema
   if (!own) { const wb = WBRANCHES.find(q => q.w === w && q.br === br); if (wb) { c.font = `${S * 0.28}px system-ui`; c.textAlign = 'right'; c.fillText(wb.icon, S - 4, S * 0.3); } }
+  return true;
 }
 /** Especialización del nivel 4: árbol gráfico. Arriba la forma actual y su camino (niveles 1-3), abajo dos formas nuevas unidas por ramas. */
 function openBranch(i: number) {
@@ -946,12 +947,35 @@ function openBranch(i: number) {
 function closePicker() { pickSlot = -1; $('wpick').classList.remove('on'); paused = false; }
 $('wcancel').addEventListener('click', () => { sfx.click(); closePicker(); });
 
+/** Ícono de un hueco: el arma 3D (con la forma de su rama) sobre un fondo de su color, el «+» si hay un hueco por abrir o el candado si no. */
+function slotIcon(b: (typeof slotBtns)[number], state: 'weapon' | 'free' | 'locked', w?: WeaponId, br = 0) {
+  const key = state + (w || '') + br;
+  if (b.key === key) return;
+  if (state !== 'weapon') b.key = key;
+  const c = b.cv.getContext('2d')!, S = b.cv.width;
+  c.clearRect(0, 0, S, S);
+  if (state === 'weapon' && w) {
+    if (weaponPreview(b.cv, w, br, br ? (WBRANCH_COL[w + '-' + br] || '#fff') : (WEAPONS.find(x => x.id === w)?.col || '#fff'))) b.key = key; // si el arte aún no cargó, se reintenta en la próxima actualización
+    return;
+  }
+  const col = state === 'free' ? '#7af3e1' : '#8497b0', g1 = c.createRadialGradient(S / 2, S / 2, 4, S / 2, S / 2, S * 0.5);
+  g1.addColorStop(0, col + '55'); g1.addColorStop(1, col + '00'); c.fillStyle = g1; c.fillRect(0, 0, S, S);
+  c.lineCap = 'round'; c.strokeStyle = col; c.fillStyle = col;
+  if (state === 'free') {
+    c.lineWidth = 6; c.beginPath(); c.ellipse(S / 2, S * 0.56, S * 0.34, S * 0.17, 0, 0, Math.PI * 2); c.stroke();
+    c.lineWidth = 9; c.beginPath(); c.moveTo(S / 2, S * 0.28); c.lineTo(S / 2, S * 0.7); c.moveTo(S * 0.3, S * 0.49); c.lineTo(S * 0.7, S * 0.49); c.stroke();
+  } else {
+    c.lineWidth = 7; c.beginPath(); c.arc(S / 2, S * 0.4, S * 0.15, Math.PI, 0); c.stroke();
+    c.beginPath(); c.roundRect(S * 0.3, S * 0.4, S * 0.4, S * 0.3, 6); c.fill();
+    c.fillStyle = '#0c1626'; c.beginPath(); c.arc(S / 2, S * 0.53, 5, 0, Math.PI * 2); c.fill(); c.fillRect(S / 2 - 2.2, S * 0.53, 4.4, 10);
+  }
+}
 function buildSlotCards() {
   const grid = $('grid');
   for (let i = 0; i < COSTA.slotX.length; i++) {
     const el = document.createElement('button');
-    el.className = 'up t3';
-    el.innerHTML = '<div class="top"><div class="ic"><em class="lv"></em></div><div class="n"></div></div><div class="v"></div><div class="k"></div>';
+    el.className = 'up t3 slot';
+    el.innerHTML = '<div class="wic"><canvas width="112" height="112"></canvas><em class="lv"></em></div><div class="wtx"><div class="n"></div><div class="v"></div><div class="pips"></div><div class="k"></div></div>';
     holdToBuy(el, () => {
       if (!g || g.mode !== 'costa') return;
       const s = g.slots[i];
@@ -968,7 +992,7 @@ function buildSlotCards() {
     el.style.display = 'none';
     grid.appendChild(el);
     const q = (sel: string) => el.querySelector(sel) as HTMLElement;
-    slotBtns.push({ el, n: q('.n'), lv: q('.lv'), v: q('.v'), k: q('.k') });
+    slotBtns.push({ el, n: q('.n'), lv: q('.lv'), v: q('.v'), k: q('.k'), cv: q('canvas') as HTMLCanvasElement, pips: q('.pips'), key: '' });
   }
 }
 
@@ -1025,17 +1049,20 @@ function updatePanel() {
     if (s.open && s.w) {
       const W = WEAPONS.find(w => w.id === s.w)!, c = g!.upCost(i), max = !isFinite(c);
       const B = WBRANCHES.find(x => x.w === s.w && x.br === s.br);
-      b.n.textContent = (B ? B.icon + ' ' + B.name : W.icon + ' ' + W.name); b.lv.textContent = String(s.lv);
+      b.n.textContent = (B ? B.name : W.name); b.lv.textContent = String(s.lv);
+      slotIcon(b, 'weapon', s.w!, s.br);
+      b.pips.innerHTML = Array.from({ length: COSTA.maxLv }, (_, n) => `<i${n < s.lv ? ' class="on"' : ''}></i>`).join('');
+      b.el.style.setProperty('--wc', (B ? WBRANCH_COL[s.w + '-' + s.br] : W.col) || W.col);
       b.v.innerHTML = max ? L('NIVEL MÁX', 'MAX LEVEL') : g!.needsBranch(i) ? '<span style="color:#ffe27a">' + L('¡Elige rama!', 'Pick a branch!') + '</span>' : L('Nivel ', 'Level ') + s.lv + ' <i>→ ' + (s.lv + 1) + '</i>';
       b.k.textContent = max ? '★' : String(c);
       b.el.classList.toggle('off', max || g!.pearls < c); b.el.classList.toggle('ready', !max && g!.pearls >= c);
     } else if (avail) {
       const c = Math.min(...WEAPONS.map(w => g!.openCost(i, w.id)));
-      b.n.textContent = '➕ ' + L('Hueco ', 'Slot ') + (i + 1); b.lv.textContent = '';
+      b.n.textContent = L('Hueco ', 'Slot ') + (i + 1); b.lv.textContent = ''; slotIcon(b, 'free'); b.pips.innerHTML = ''; b.el.style.setProperty('--wc', '#7af3e1');
       b.v.textContent = L('Elige un arma', 'Pick a weapon'); b.k.textContent = String(c);
       b.el.classList.toggle('off', g!.pearls < c); b.el.classList.toggle('ready', g!.pearls >= c);
     } else {
-      b.n.textContent = '🔒 ' + L('Hueco ', 'Slot ') + (i + 1); b.lv.textContent = '';
+      b.n.textContent = L('Hueco ', 'Slot ') + (i + 1); b.lv.textContent = ''; slotIcon(b, 'locked'); b.pips.innerHTML = ''; b.el.style.setProperty('--wc', '#8497b0');
       b.v.textContent = L('Ola ', 'Wave ') + COSTA.slotWave[i]; b.k.textContent = '';
       b.el.classList.add('off'); b.el.classList.remove('ready');
     }

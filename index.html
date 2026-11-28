@@ -900,6 +900,19 @@ html[lang=en] .up.new::after{content:'NEW'}
 .btree .bkid button{margin-top:2px;min-width:78px;padding:9px 12px;border-radius:12px;border:0;font-family:var(--fd);font-size:14px;color:#04221e;background:linear-gradient(180deg,#7af3e1,#2fbfae);box-shadow:0 3px 0 var(--lip),inset 0 1px 0 rgba(255,255,255,.5)}
 .btree .bkid button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--lip)}
 .btree .bkid button:disabled{filter:grayscale(.6);box-shadow:none;opacity:.5}
+
+/* Tarjetas de los huecos de la Costa: arma 3D grande + nombre, nivel con pips y precio */
+.up.slot{width:178px;flex-direction:row;align-items:center;justify-content:flex-start;gap:9px;padding:7px 9px;--wc:#fff;border-color:color-mix(in srgb,var(--wc) 45%,rgba(160,205,235,.14))}
+.up.slot .wic{position:relative;flex:none;width:68px;height:68px;border-radius:14px;background:radial-gradient(circle at 50% 70%,color-mix(in srgb,var(--wc) 42%,#12233a),#0d1a2c 78%);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--wc) 40%,transparent),inset 0 -6px 10px rgba(0,0,0,.35)}
+.up.slot .wic canvas{position:static;inset:auto;width:100%;height:100%;pointer-events:none;filter:brightness(1.45) saturate(1.15) drop-shadow(0 2px 2px rgba(0,0,0,.5))}
+.up.slot .wic .lv{right:-6px;bottom:-6px}
+.up.slot .wtx{display:flex;flex-direction:column;justify-content:center;gap:3px;min-width:0;flex:1}
+.up.slot .n{font-size:14px;color:#fff}
+.up.slot .v{font-size:12px}
+.up.slot .pips{display:flex;gap:3px;min-height:7px}
+.up.slot .pips i{width:11px;height:6px;border-radius:3px;background:rgba(255,255,255,.14)}
+.up.slot .pips i.on{background:var(--wc);box-shadow:0 0 6px color-mix(in srgb,var(--wc) 60%,transparent)}
+.up.slot .k{align-self:flex-start;margin-top:1px}
 </style>
 </head>
 <body>
