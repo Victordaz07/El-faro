@@ -330,7 +330,7 @@ const BEST_FILE: Record<string, string> = {
   'pez-igneo': 'firefish', 'tortuga-volcanica': 'volturtle', rape: 'angler', 'medusa-fantasma': 'ghost',
   // Básicas y barcos pirata (retratos pendientes, ver docs/bestiario-retratos.md)
   cangrejo: 'crab', medusa: 'jelly', sardina: 'sardine', anguila: 'eel', 'pez-globo': 'puffer', tortuga: 'turtle', ermitano: 'hermit',
-  pirata: 'pirate', abordador: 'raider',
+  pirata: 'pirate', abordador: 'raider', megabarco: 'mega',
 };
 export const BEST_ART: Record<string, string> = {};
 for (const [k, v] of Object.entries(bestFiles)) {
