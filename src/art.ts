@@ -271,3 +271,9 @@ export const BULB_ART: Record<string, string> = {};
 export const ELEM_ART: Record<string, string> = {};
 for (const [k, v] of Object.entries(bulbFiles)) BULB_ART[k.split('/').pop()!.replace(/^bulb-|\.webp$/g, '')] = v;
 for (const [k, v] of Object.entries(elemFiles)) ELEM_ART[k.split('/').pop()!.replace(/^el-|\.webp$/g, '')] = v;
+
+/* ---------- Interfaz (ChatGPT, ver docs/interfaz-arte.md) ---------- */
+// menu-<id>.webp (íconos del menú), modo-<id>.webp (emblemas de los modos) y cinta.webp (cinta de los títulos).
+const uiFiles = import.meta.glob('../assets/art/ui/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+export const UI_ART: Record<string, string> = {};
+for (const [k, v] of Object.entries(uiFiles)) UI_ART[k.split('/').pop()!.replace(/\.webp$/, '')] = v;

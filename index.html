@@ -522,6 +522,52 @@ html[lang=en] .up.new::after{content:'NEW'}
 .tgo small{font-size:10px;font-family:var(--ff);font-weight:900}
 #trialhud{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 122px);transform:translateX(-50%);display:none;padding:5px 12px;border-radius:99px;font-size:12.5px;font-weight:800;color:#ffe9c8;background:rgba(10,20,34,.8);border:1px solid rgba(255,179,92,.45);z-index:3;white-space:nowrap}
 #trialhud.on{display:block}#trialhud.ok{border-color:rgba(63,215,196,.7);color:#bff7ec}
+
+/* ================= Estilo de interfaz: madera de barco, latón oscuro y vidrio marino ================= */
+:root{--lip:#0a6d62;--navy1:#1d3753;--navy2:#0f2238;--rim:rgba(160,205,235,.26);--brass:#8a6f4a}
+.big{border-radius:16px;background:linear-gradient(180deg,#7af3e1 0%,#3fd7c4 45%,#26b6a5 100%);box-shadow:0 5px 0 var(--lip),0 10px 22px rgba(0,0,0,.45),inset 0 2px 0 rgba(255,255,255,.55),inset 0 -2px 0 rgba(0,0,0,.12);text-shadow:0 1px 0 rgba(255,255,255,.35);transition:transform .08s,box-shadow .08s}
+.big:active{transform:translateY(4px);box-shadow:0 1px 0 var(--lip),0 4px 10px rgba(0,0,0,.4),inset 0 2px 0 rgba(255,255,255,.4)}
+.big.sec{color:#e6f2fb;text-shadow:0 1px 2px rgba(0,0,0,.6);background:linear-gradient(180deg,var(--navy1),var(--navy2));border:1.5px solid var(--rim);box-shadow:0 4px 0 #06101c,0 8px 18px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.12)}
+.big.sec:active{box-shadow:0 1px 0 #06101c,inset 0 1px 0 rgba(255,255,255,.1)}
+.big.gold{background:linear-gradient(180deg,#2b4d72,#183552);border:1.5px solid rgba(255,200,120,.45);box-shadow:0 4px 0 #0b1a2b,0 8px 18px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,230,190,.2);text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.big.gold small{color:#ffd9a0}
+.big:disabled{filter:saturate(.4) brightness(.75)}
+#play{font-size:21px;padding:17px 10px}
+/* Títulos con cinta */
+.ov h2{position:relative;display:inline-block;padding:7px 34px 9px;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.45),0 0 18px rgba(63,215,196,.35);
+  background:linear-gradient(180deg,#245a6e,#143a4c);clip-path:polygon(0 0,100% 0,calc(100% - 14px) 50%,100% 100%,0 100%,14px 50%);box-shadow:inset 0 2px 0 rgba(255,255,255,.18)}
+.ov h2.img{background:var(--banner) center/100% 100% no-repeat;clip-path:none;padding:10px 46px 14px}
+/* Tarjetas: panel de vidrio con remaches */
+.card{border-radius:16px;border:1.5px solid rgba(160,205,235,.16);background:
+  radial-gradient(circle at 9px 9px,rgba(220,235,250,.35) 1.4px,transparent 2px),radial-gradient(circle at calc(100% - 9px) 9px,rgba(220,235,250,.35) 1.4px,transparent 2px),
+  radial-gradient(circle at 9px calc(100% - 9px),rgba(220,235,250,.25) 1.4px,transparent 2px),radial-gradient(circle at calc(100% - 9px) calc(100% - 9px),rgba(220,235,250,.25) 1.4px,transparent 2px),
+  linear-gradient(180deg,rgba(28,50,76,.95),rgba(12,24,40,.97));box-shadow:0 6px 16px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08)}
+.card.sel{border-color:rgba(63,215,196,.6)}
+.card button{border-radius:12px;background:linear-gradient(180deg,#7af3e1,#2fbfae);box-shadow:0 3px 0 var(--lip),inset 0 1px 0 rgba(255,255,255,.5)}
+.card button.g{background:linear-gradient(180deg,#b5e6ff,#6cc3f0);color:#06203a;box-shadow:0 3px 0 #2f6f97,inset 0 1px 0 rgba(255,255,255,.55)}
+.card button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--lip)}
+.card button:disabled{filter:grayscale(.6);box-shadow:none}
+.prog{height:8px;border-radius:5px;background:rgba(0,0,0,.35);box-shadow:inset 0 1px 2px rgba(0,0,0,.5)}
+.prog div{border-radius:5px;background:linear-gradient(180deg,#7af3e1,#2fbfae);box-shadow:0 0 6px rgba(63,215,196,.45)}
+.seg{background:rgba(0,0,0,.3);box-shadow:inset 0 1px 3px rgba(0,0,0,.5);border-radius:14px}
+.seg button.on{background:linear-gradient(180deg,#2c5a74,#1a3a52);box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 2px 0 #08131f}
+/* Menú: cuadrícula de íconos */
+.mgrid{width:100%;max-width:340px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.mtile{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px 7px;border-radius:16px;color:#e6f2fb;font-family:var(--fd);font-size:10.5px;letter-spacing:.03em;
+  background:linear-gradient(180deg,var(--navy1),var(--navy2));border:1.5px solid var(--rim);box-shadow:0 4px 0 #06101c,0 8px 16px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.12);text-shadow:0 1px 2px rgba(0,0,0,.7)}
+.mtile:active{transform:translateY(3px);box-shadow:0 1px 0 #06101c}
+.mtile.lock{opacity:.5}
+.mtile .mi{display:grid;place-items:center;width:44px;height:40px;font-style:normal;color:#7ff0e0}
+.mtile .mi img{width:46px;height:46px;object-fit:contain;margin-top:-4px;filter:drop-shadow(0 3px 3px rgba(0,0,0,.55))}
+.mtile .badge{top:-6px;right:-5px}
+/* Modos con emblema */
+.card.mode>em{width:56px;height:56px;display:grid;place-items:center;font-size:30px;border-radius:14px;background:radial-gradient(circle at 50% 40%,rgba(63,215,196,.18),rgba(0,0,0,.25) 75%);box-shadow:inset 0 0 0 1px rgba(160,205,235,.15)}
+.card.mode>em img{width:60px;height:60px;object-fit:contain;filter:drop-shadow(0 3px 4px rgba(0,0,0,.55))}
+.card.mode.lock>em img{filter:grayscale(1) brightness(.6)}
+/* Pantalla final */
+#over .stars{filter:drop-shadow(0 3px 0 rgba(0,0,0,.4))}
+#over .xpbox{border-radius:16px;background:linear-gradient(180deg,rgba(28,50,76,.95),rgba(12,24,40,.97));border:1.5px solid rgba(160,205,235,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+#menu #lvl{background:linear-gradient(180deg,rgba(29,55,83,.92),rgba(15,34,56,.92));border:1.5px solid var(--rim);box-shadow:0 4px 0 rgba(6,16,28,.8)}
 </style>
 </head>
 <body>
@@ -577,16 +623,15 @@ html[lang=en] .up.new::after{content:'NEW'}
     <button id="chest"><em>🎁</em><div style="flex:1"><b id="chesttxt"></b><small id="chestsub"></small><div class="prog"><div id="chestbar"></div></div></div></button>
     <button class="big" id="play">JUGAR</button>
     <button class="big gold" id="daily">DESAFÍO DIARIO<small id="dailyinfo"></small></button>
-    <div class="row2"><button class="big sec" id="arsbtn">⚔️ ARSENAL<span class="badge" id="arsbadge"></span></button><button class="big sec" id="trialbtn">🗼 PRUEBAS</button></div>
-    <div class="row3">
-      <button class="big sec" id="mapbtn">NIVELES</button>
-      <button class="big sec" id="shopbtn">INVESTIGAR</button>
-      <button class="big sec" id="misbtn">MISIONES<span class="badge" id="misbadge"></span></button>
-    </div>
-    <div class="row3">
-      <button class="big sec" id="endbtn">MODOS</button>
-      <button class="big sec" id="achbtn">LOGROS</button>
-      <button class="big sec" id="collbtn">COLECCIÓN<span class="badge" id="collbadge"></span></button>
+    <div class="mgrid">
+      <button class="mtile" id="mapbtn"><i class="mi" data-ic="niveles"></i><span>NIVELES</span></button>
+      <button class="mtile" id="endbtn"><i class="mi" data-ic="modos"></i><span>MODOS</span></button>
+      <button class="mtile" id="trialbtn"><i class="mi" data-ic="pruebas"></i><span>PRUEBAS</span></button>
+      <button class="mtile" id="arsbtn"><i class="mi" data-ic="arsenal"></i><span>ARSENAL</span><span class="badge" id="arsbadge"></span></button>
+      <button class="mtile" id="shopbtn"><i class="mi" data-ic="investigar"></i><span>INVESTIGAR</span></button>
+      <button class="mtile" id="collbtn"><i class="mi" data-ic="coleccion"></i><span>COLECCIÓN</span><span class="badge" id="collbadge"></span></button>
+      <button class="mtile" id="achbtn"><i class="mi" data-ic="logros"></i><span>LOGROS</span></button>
+      <button class="mtile" id="misbtn"><i class="mi" data-ic="misiones"></i><span>MISIONES</span><span class="badge" id="misbadge"></span></button>
     </div>
   </div>
   <div class="ov" id="over">

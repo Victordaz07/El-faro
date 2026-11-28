@@ -289,6 +289,6 @@ const EN: Record<string, string> = {
   'Linterna del guardián': "Warden's lantern", '+5% daño, +5% vida y +5% cadencia por nivel': '+5% damage, +5% health and +5% fire rate per level',
   'Corona de las mareas': 'Crown of the tides', '+8% daño y +6% armadura por nivel': '+8% damage and +6% armor per level',
   '¡PRUEBA SUPERADA!': 'TRIAL CLEARED!', 'SIGUIENTE PRUEBA': 'NEXT TRIAL', 'NO CUMPLISTE LA META': 'GOAL NOT MET',
-  '🗼 PRUEBAS': '🗼 TRIALS', 'PRUEBAS DEL FARO': 'LIGHTHOUSE TRIALS',
+  '🗼 PRUEBAS': '🗼 TRIALS', PRUEBAS: 'TRIALS', 'PRUEBAS DEL FARO': 'LIGHTHOUSE TRIALS',
   'Cada faro se gana en su prueba: cumple la meta y vence al jefe del final. Repítela en nivel 2 y 3 para mejorarlo.': 'Each lighthouse is earned in its trial: meet the goal and beat the final boss. Replay it at level 2 and 3 to upgrade it.',
 };

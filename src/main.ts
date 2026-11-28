@@ -12,7 +12,7 @@ import '@fontsource/nunito/latin-800.css';
 import '@fontsource/nunito/latin-900.css';
 import { draw, camFocus, view, lastCam, setBeam, setSkin, skinnedFaro } from './render';
 import { ICONS, TAB_ICONS, PERM_ICONS, BRANCH_ICONS } from './icons';
-import { menuArt, bossArt, BUTTON_ART, gearIcon, BLESS_ART, RES_ART, ACH_ART, BULB_ART, ELEM_ART } from './art';
+import { menuArt, bossArt, BUTTON_ART, gearIcon, BLESS_ART, RES_ART, ACH_ART, BULB_ART, ELEM_ART, UI_ART } from './art';
 import { TRIAL_NAMES, FAROS, BULBS, ELEMENTS, FaroDef, ElemId, MAX_LV, elemDef, faroDef, bulbDef, faroFx, bulbFx, fxLines, collBonus, canPay, recipeFor, craftBulb, trialSpec, nextTier, addElems, winTrial } from './collection';
 import { GEAR, gearDef, RARITY, relicSlots, TOOL_SLOTS, gearRewards, Drop, ToolId, GearKind } from './gear';
 import { initAudio, setMuted, sfx } from './audio';
@@ -28,6 +28,7 @@ const save = load();
 setLang(detectLang(/lang=(es|en)/.exec(location.hash)?.[1] || save.lang));
 document.documentElement.lang = lang;
 translateDom();
+decorateUi();
 applyCosmetics();
 setMuted(save.muted);
 setMusicEnabled(save.music);
@@ -54,6 +55,27 @@ function resize() {
 const spawnR = () => runMode === 'costa' ? Math.max(260, (view.costaY || vh * 0.7) / (Math.min(vw, vh) / 400) + 40) : Math.hypot(vw, vh) / 2 / (Math.min(vw, vh) / 400) + 16;
 
 /** Traduce los textos fijos de index.html (escritos en español). */
+/** Íconos del menú (pintados si existen; si no, dibujo simple) y cinta de los títulos. */
+function decorateUi() {
+  const MENU_SVG: Record<string, string> = {
+    niveles: '<path d="M4 20l4-12 4 6 3-4 5 10z"/><circle cx="17" cy="6" r="2"/>',
+    modos: '<rect x="3" y="7" width="18" height="12" rx="3"/><path d="M8 11v4M6 13h4M15 12h.01M17 14h.01"/>',
+    pruebas: '<path d="M9 21V10l3-6 3 6v11zM7 21h10M12 4V2M10 13h4"/>',
+    arsenal: '<path d="M5 19 19 5M15 5h4v4M19 19 5 5M5 9V5h4"/>',
+    investigar: '<path d="M9 3h6M10 3v6L5 19a1.5 1.5 0 0 0 1.3 2h11.4a1.5 1.5 0 0 0 1.3-2l-5-10V3"/><path d="M7.5 15h9"/>',
+    coleccion: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/>',
+    logros: '<circle cx="12" cy="14" r="6"/><path d="M8.5 3h7l-1.5 5.5h-4zM12 11.5l.9 1.8 2 .3-1.4 1.4.3 2-1.8-.9-1.8.9.3-2-1.4-1.4 2-.3z"/>',
+    misiones: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/>',
+  };
+  document.querySelectorAll<HTMLElement>('.mi[data-ic]').forEach(el => {
+    const k = el.dataset.ic!;
+    el.innerHTML = UI_ART['menu-' + k] ? `<img src="${UI_ART['menu-' + k]}" alt="">` : `<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${MENU_SVG[k] || ''}</svg>`;
+  });
+  if (UI_ART.cinta) {
+    document.documentElement.style.setProperty('--banner', `url("${UI_ART.cinta}")`);
+    document.querySelectorAll('.ov h2').forEach(h => h.classList.add('img'));
+  }
+}
 function translateDom() {
   if (lang === 'es') return;
   document.title = t('Faro en la Tormenta');
@@ -1091,7 +1113,7 @@ function showMenu() {
   $('play').textContent = t('JUGAR') + ' · ' + t('NIVEL') + ' ' + lvName(nl.zi, nl.n);
   const anyMode = modeOpen('aguante');
   $('endbtn').classList.toggle('lock', !anyMode);
-  $('endbtn').textContent = (anyMode ? '' : '🔒 ') + t('MODOS');
+  $('endbtn').querySelector('span')!.textContent = t('MODOS');
   $('mute').textContent = save.muted ? '🔇' : '🔊';
     $('mus').style.opacity = save.music ? '1' : '.5';
   const cz = challengeZone(), done = save.challenge?.date === today();
@@ -1464,7 +1486,7 @@ function buildModes() {
     row.className = 'card mode' + (open ? '' : ' lock');
     const recTxt = m.id === 'endless' ? '' : rec ? (rec.stars ? ' · ' + '★'.repeat(rec.stars) : '') + (m.id === 'aguante' ? L(' · Récord ', ' · Best ') + rec.best : '') : '';
     const rw = MODE_GEAR[m.id];
-    row.innerHTML = `<em>${m.icon}</em><div><b>${open ? '' : '🔒 '}${esc(m.name)}<small style="color:#ffd166">${recTxt}</small></b><span>${rw ? `<i style="font-style:normal;color:#7ff0e0;font-weight:800">${L('Fabrica: ', 'Makes: ')}${rw}</i><br>` : ''}${open ? esc(m.desc) : L('Supera el nivel ', 'Beat level ') + MODE_RULES[m.id].unlock.split('-').map((v, i) => (i ? v : String(+v + 1))).join('-') + L(' para abrirlo', ' to unlock it')}</span></div>`;
+    row.innerHTML = `<em>${UI_ART['modo-' + m.id] ? `<img src="${UI_ART['modo-' + m.id]}" alt="">` : m.icon}</em><div><b>${open ? '' : '🔒 '}${esc(m.name)}<small style="color:#ffd166">${recTxt}</small></b><span>${rw ? `<i style="font-style:normal;color:#7ff0e0;font-weight:800">${L('Fabrica: ', 'Makes: ')}${rw}</i><br>` : ''}${open ? esc(m.desc) : L('Supera el nivel ', 'Beat level ') + MODE_RULES[m.id].unlock.split('-').map((v, i) => (i ? v : String(+v + 1))).join('-') + L(' para abrirlo', ' to unlock it')}</span></div>`;
     const b = document.createElement('button'); b.className = 'g';
     b.textContent = t('JUGAR'); b.disabled = !open;
     b.addEventListener('click', () => { if (m.id === 'endless') { buildEndless(); open2('endless'); } else start(false, null, m.id); });
