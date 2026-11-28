@@ -17,6 +17,7 @@ import { TRIAL_NAMES, FAROS, BULBS, ELEMENTS, FaroDef, ElemId, MAX_LV, elemDef, 
 import { GEAR, gearDef, RARITY, relicSlots, TOOL_SLOTS, gearRewards, Drop, ToolId, GearKind } from './gear';
 import { initAudio, setMuted, sfx } from './audio';
 import { startMenuFx } from './menufx';
+import { dailyOffers, buyOffer, sellElem, sellPrice, trade, TRADE, type Offer } from './market';
 import { startMusic, setMusicEnabled, setMusicLevel } from './music';
 import { getBoard, Row } from './leaderboard';
 import { setLang, detectLang, lang, t, L, num } from './i18n';
@@ -1100,7 +1101,7 @@ function updateHud() {
 }
 
 /* ---------- Pantallas ---------- */
-const OVS = ['trials', 'arsenal', 'menu', 'over', 'shop', 'map', 'missions', 'pauseov', 'cards', 'achs', 'rank', 'coll', 'dailyrw', 'endless', 'modes'];
+const OVS = ['stars', 'market', 'trials', 'arsenal', 'menu', 'over', 'shop', 'map', 'missions', 'pauseov', 'cards', 'achs', 'rank', 'coll', 'dailyrw', 'endless', 'modes'];
 let backTo = 'menu';
 function hideAll() { OVS.forEach(i => $(i).classList.remove('on')); }
 function open(id: string, from = 'menu') { audio(); sfx.click(); hideAll(); backTo = from; $(id).classList.add('on'); }
@@ -1114,8 +1115,9 @@ function showMenu() {
   const z = zone();
   void z;
   const nl = nextLevel(save);
-  const coralIco = RES_ART.coral ? `<img src="${RES_ART.coral}" alt="">` : '<span style="color:#ffb35c">◆</span>';
-  $('menuinfo').innerHTML = `<span class="chip"><span style="color:#ffd166">★</span><b>${totalStars(save)}</b></span><span class="chip">${coralIco}<b>${Math.floor(save.coral)}</b></span>`;
+  $('menuinfo').innerHTML = `<button class="chip" id="starchip">${starIco(18)}<b>${totalStars(save)}</b></button><button class="chip" id="coralchip">${coralIco(18)}<b>${Math.floor(save.coral)}</b><i class="plus">+</i></button>`;
+  $('starchip').addEventListener('click', () => { buildStars(); open('stars'); });
+  $('coralchip').addEventListener('click', () => { mtab = 0; buildMarket(); open('market'); });
   $('playtxt').textContent = t('JUGAR');
   $('playsub').textContent = t('NIVEL') + ' ' + lvName(nl.zi, nl.n) + ' · ' + ZONES[nl.zi].name;
   const anyMode = modeOpen('aguante');
@@ -1290,6 +1292,125 @@ function buildMap() {
   const go = document.createElement('button'); go.className = 'big'; go.textContent = st ? t('REPETIR') : t('JUGAR');
   go.addEventListener('click', () => { sfx.click(); start(false, { zi: mapWorld, n }); });
   det.appendChild(go);
+}
+
+
+/* ---------- Estrellas: de dónde salen y cuáles faltan ---------- */
+const starIco = (size = 18) => UI_ART.estrella ? `<img src="${UI_ART.estrella}" alt="" style="width:${size}px;height:${size}px;object-fit:contain;vertical-align:middle">` : `<span style="color:#ffd166">★</span>`;
+const coralIco = (size = 18) => { const u = UI_ART.coral || RES_ART.coral; return u ? `<img src="${u}" alt="" style="width:${size}px;height:${size}px;object-fit:contain;vertical-align:middle">` : '<span style="color:#ffb35c">◆</span>'; };
+function buildStars() {
+  const tot = totalStars(save), max = ZONES.length * LEVELS_PER_WORLD * 3;
+  let missOpen = 0;
+  const list = $('starlist'); list.innerHTML = '';
+  ZONES.forEach((z, zi) => {
+    const wopen = levelUnlocked(save, zi, 1);
+    let ws = 0; for (let n = 1; n <= LEVELS_PER_WORLD; n++) ws += starsOf(save, zi, n);
+    const row = document.createElement('div');
+    row.className = 'card swrow' + (wopen ? '' : ' lock');
+    row.style.setProperty('--zr', z.ring);
+    const art = bossArt[z.id];
+    row.innerHTML = `<div class="swh"><i>${art ? `<img src="${art}" alt="">` : ''}</i><div><b>${wopen ? z.name : '🔒 ' + z.name}</b><div class="prog"><div style="width:${(ws / 30) * 100}%"></div></div></div><span>${starIco(16)} ${ws}/30</span></div><div class="slv"></div>`;
+    const lv = row.querySelector('.slv')!;
+    for (let n = 1; n <= LEVELS_PER_WORLD; n++) {
+      const st = starsOf(save, zi, n), lo = levelUnlocked(save, zi, n);
+      if (lo && st < 3) missOpen += 3 - st;
+      const b = document.createElement('button');
+      b.className = (lo ? '' : 'lk') + (lo && st < 3 ? ' miss' : '') + (st === 3 ? ' full' : '');
+      b.innerHTML = `<b>${n === LEVELS_PER_WORLD ? '👑' : n}</b><small>${[0, 1, 2].map(k => `<u class="${k < st ? 'f' : ''}">★</u>`).join('')}</small>`;
+      b.addEventListener('click', () => {
+        sfx.click();
+        if (!lo) { toast('🔒 ' + L('Nivel ', 'Level ') + (zi + 1) + '-' + n, L('Supera el nivel anterior', 'Beat the previous level')); return; }
+        mapWorld = zi; mapSel = n; buildMap(); open('map', 'stars');
+      });
+      lv.appendChild(b);
+    }
+    list.appendChild(row);
+  });
+  $('starhead').innerHTML = `<div class="sbig">${starIco(46)}<b>${tot}</b><small>/ ${max}</small></div><div class="prog"><div style="width:${(tot / max) * 100}%"></div></div>` +
+    `<p>${L('Cada nivel da hasta 3 estrellas según la vida que le quede al faro al ganar:', 'Each level gives up to 3 stars depending on the lighthouse health left when you win:')}</p>` +
+    `<div class="srule"><span><em>★</em> ${L('ganar', 'win')}</span><span><em>★★</em> ${L('35% de vida', '35% health')}</span><span><em>★★★</em> ${L('70% de vida', '70% health')}</span></div>` +
+    (missOpen ? `<p class="smiss">${L(`Te faltan <b>${missOpen}</b> estrellas en niveles que ya abriste. Toca uno marcado para repetirlo.`, `You're missing <b>${missOpen}</b> stars in levels you've opened. Tap a marked one to replay it.`)}</p>` : `<p class="smiss">${L('¡Tienes todas las estrellas de los niveles abiertos!', 'You have every star in the open levels!')}</p>`);
+}
+
+/* ---------- Mercado del puerto: usar el coral de otras formas ---------- */
+let mtab = 0;
+const worldsReached = () => ZONES.filter((_, zi) => levelUnlocked(save, zi, 1)).length;
+function marketState() {
+  if (!save.market || save.market.date !== today()) save.market = { date: today(), bought: [] };
+  return save.market;
+}
+function offerName(o: Offer) { return o.kind === 'el' ? elemDef(o.item)!.name : gearDef(o.item)!.name; }
+function offerIcon(o: Offer, size = 48) { return o.kind === 'el' ? elIcon(o.item, size) : gearIcon(o.item, gearDef(o.item)!.icon, size); }
+function buildMarket() {
+  const m = marketState(), c = save.coll!, gs = save.gear!;
+  $('mkicon').innerHTML = UI_ART.mercado ? `<img src="${UI_ART.mercado}" alt="">` : '';
+  $('mkcoral').innerHTML = `${coralIco(22)} <b>${Math.floor(save.coral)}</b>`;
+  const tabs = $('mktabs'); tabs.innerHTML = '';
+  [L('OFERTAS', 'OFFERS'), L('VENDER', 'SELL'), L('TRUEQUE', 'TRADE')].forEach((n, i) => {
+    const b = document.createElement('button'); b.textContent = n; b.className = i === mtab ? 'on' : '';
+    b.addEventListener('click', () => { sfx.click(); mtab = i; buildMarket(); });
+    tabs.appendChild(b);
+  });
+  const body = $('mkbody'); body.innerHTML = '';
+  const done = (coral: number, msg: string) => { save.coral += coral; persist(save); buildMarket(); toast(msg, ''); };
+  if (mtab === 0) {
+    const now = new Date(), end = new Date(now); end.setHours(24, 0, 0, 0);
+    const h = Math.floor((+end - +now) / 3600000), mi = Math.floor(((+end - +now) % 3600000) / 60000);
+    body.innerHTML = `<p class="tiny">${L(`Nuevas ofertas en ${h}h ${mi}m · cada una se compra una vez al día`, `New offers in ${h}h ${mi}m · each one can be bought once a day`)}</p>`;
+    const grid = document.createElement('div'); grid.className = 'mkgrid';
+    for (const o of dailyOffers(today(), worldsReached())) {
+      const sold = m.bought.includes(o.id), rare = o.kind === 'el' && elemDef(o.item)!.rare;
+      const card = document.createElement('div');
+      card.className = 'mkoff' + (sold ? ' sold' : '') + (rare ? ' rare' : '') + (o.kind === 'prov' ? ' prov' : '');
+      const sub = o.kind === 'prov' ? L('Provisión para una partida', 'Supplies for one run') : rare ? L('Elemento raro', 'Rare element') : L('Elemento', 'Element');
+      card.innerHTML = `<i>${offerIcon(o, 52)}${o.n > 1 ? `<em>×${o.n}</em>` : ''}</i><b>${esc(offerName(o))}</b><small>${sub}</small>`;
+      const b = document.createElement('button');
+      b.innerHTML = sold ? '✓ ' + L('Comprado', 'Bought') : `${coralIco(16)} ${o.price}`;
+      b.disabled = sold || save.coral < o.price;
+      b.addEventListener('click', () => {
+        const paid = buyOffer(m, o, save.coral, c, gs);
+        if (!paid) { sfx.click(); return; }
+        sfx.coin(); vibrate(20);
+        done(-paid, `+${o.n} ${offerName(o)}`);
+      });
+      card.appendChild(b); grid.appendChild(card);
+    }
+    body.appendChild(grid);
+  } else if (mtab === 1) {
+    body.innerHTML = `<p class="tiny">${L('Vende lo que te sobra. Ojo: fabricar bombillas siempre rinde más.', 'Sell what you don\'t need. Note: crafting bulbs is always worth more.')}</p>`;
+    const grid = document.createElement('div'); grid.className = 'mksell';
+    for (const e of ELEMENTS) {
+      const n = c.el[e.id] || 0;
+      const row = document.createElement('div'); row.className = 'mkrow' + (n ? '' : ' z');
+      row.innerHTML = `${elIcon(e.id, 34)}<div><b>${esc(e.name)}</b><small>${L('Tienes', 'You have')} ${n}</small></div>`;
+      const b = document.createElement('button');
+      b.innerHTML = `+${coralIco(14)} ${sellPrice(e.id)}`; b.disabled = !n;
+      b.addEventListener('click', () => { const got = sellElem(c, e.id); if (!got) return; sfx.coin(); done(got, `+${got} coral`); });
+      row.appendChild(b); grid.appendChild(row);
+    }
+    body.appendChild(grid);
+  } else {
+    body.innerHTML = `<p class="tiny">${L(`Cambia ${TRADE.give} comunes por ${TRADE.get} de otro mundo, o ${TRADE.toRare} comunes por el raro de su mismo mundo.`, `Swap ${TRADE.give} commons for ${TRADE.get} from another world, or ${TRADE.toRare} commons for the rare one of the same world.`)}</p>`;
+    const w = worldsReached();
+    const commons = ELEMENTS.filter(e => !e.rare && e.zi < w);
+    for (const a of commons) {
+      const have = c.el[a.id] || 0;
+      const row = document.createElement('div'); row.className = 'card mktrade' + (have >= TRADE.give ? '' : ' z');
+      row.innerHTML = `<div class="mkfrom">${elIcon(a.id, 34)}<em>${have}</em></div><span class="arr">➜</span><div class="mkto"></div>`;
+      const to = row.querySelector('.mkto')!;
+      const targets = [...commons.filter(x => x.id !== a.id), ...ELEMENTS.filter(x => x.rare && x.zi === a.zi)];
+      for (const b of targets) {
+        const need = b.rare ? TRADE.toRare : TRADE.give, get = b.rare ? 1 : TRADE.get;
+        const btn = document.createElement('button');
+        btn.className = b.rare ? 'r' : '';
+        btn.innerHTML = `${elIcon(b.id, 26)}<small>${need}→${get}</small>`;
+        btn.title = b.name; btn.disabled = have < need;
+        btn.addEventListener('click', () => { if (!trade(c, a.id, b.id)) return; sfx.coin(); done(0, `+${get} ${b.name}`); });
+        to.appendChild(btn);
+      }
+      body.appendChild(row);
+    }
+  }
 }
 
 /** Modo infinito: elegir mundo y jugar oleadas sin fin. */

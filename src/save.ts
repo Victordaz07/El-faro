@@ -1,4 +1,5 @@
 // Guardado local, misiones diarias y desbloqueo de zonas.
+import type { MarketSave } from './market';
 import { GearSave, freshGear, grant } from './gear';
 import { CollSave, migrateColl, FAROS, BULBS, ElemId } from './collection';
 import { MPOOL, MKind, ZONES, UNLOCK_WAVE, ACHIEVEMENTS, PERM, LifeStats, LEVELS_PER_WORLD, AchCtx, levelOf } from './data';
@@ -45,6 +46,8 @@ export interface Save {
   gear?: GearSave;
   /** Colección: faros, bombillas, elementos y títulos (ver collection.ts). */
   coll?: CollSave;
+  /** Mercado del puerto: día y ofertas compradas (ver market.ts). */
+  market?: MarketSave;
 }
 
 const KEY = 'faro_tormenta_v2';

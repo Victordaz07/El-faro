@@ -662,6 +662,75 @@ html[lang=en] .up.new::after{content:'NEW'}
 .rip{position:absolute;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(160,255,240,.45),rgba(160,255,240,0) 70%);transform:translate(-50%,-50%) scale(0);animation:rip .5s ease-out forwards}
 @keyframes rip{to{transform:translate(-50%,-50%) scale(1);opacity:0}}
 @media (prefers-reduced-motion:reduce){#menu *{animation:none!important}}
+
+/* Chips del menú como botones */
+#menuinfo button.chip{cursor:pointer;font-family:var(--ff)}
+#menuinfo .chip .plus{font-style:normal;display:grid;place-items:center;width:16px;height:16px;margin-left:2px;border-radius:50%;background:var(--acc);color:#04221e;font-family:var(--fd);font-size:13px;line-height:1}
+/* Estrellas */
+#stars>*,#market>*{flex:none}
+#starhead{width:100%;max-width:350px;flex-direction:column;align-items:stretch;gap:6px;text-align:center}
+#starhead .sbig{display:flex;align-items:center;justify-content:center;gap:8px}
+#starhead .sbig b{font-family:var(--fd);font-size:40px;color:#ffd166;text-shadow:0 2px 0 rgba(0,0,0,.4)}#starhead .sbig small{font-family:var(--fd);font-size:20px;color:var(--txt2)}
+#starhead .sbig span{font-size:40px}
+#starhead p{margin:4px 0 0;font-size:12.5px;color:var(--txt2)}
+#starhead .srule{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+#starhead .srule span{padding:3px 9px;border-radius:12px;background:rgba(0,0,0,.3);font-size:11.5px;font-weight:800;color:var(--txt2)}#starhead .srule em{font-style:normal;color:#ffd166}
+#starhead .smiss b{color:#ffd166}
+.swrow{flex-direction:column;align-items:stretch;gap:8px;border-color:rgba(var(--zr),.35)}
+.swrow.lock{opacity:.5}
+.swh{display:flex;align-items:center;gap:10px}
+.swh i{flex:none;width:40px;height:40px;border-radius:50%;overflow:hidden;border:2px solid rgb(var(--zr));display:block}.swh i img{width:100%;height:100%;object-fit:cover}
+.swrow.lock .swh i img{filter:grayscale(1) brightness(.4)}
+.swh>div{flex:1;text-align:left}.swh b{font-family:var(--fd);font-size:15px}.swh .prog{margin-top:4px}
+.swh>span{flex:none;font-family:var(--fd);color:#ffd166;font-size:14px}
+.slv{display:grid;grid-template-columns:repeat(10,1fr);gap:3px}
+.slv button{padding:4px 0 3px;border-radius:8px;border:1px solid rgba(255,255,255,.1);background:rgba(0,0,0,.25);color:var(--txt);display:flex;flex-direction:column;align-items:center;gap:1px}
+.slv button b{font-family:var(--fd);font-size:12px;font-weight:400}
+.slv button small{display:flex;font-size:6.5px;line-height:1}.slv u{text-decoration:none;color:rgba(255,255,255,.18)}.slv u.f{color:#ffd166}
+.slv button.miss{border-color:rgba(255,209,102,.6);box-shadow:0 0 8px rgba(255,209,102,.25) inset}
+.slv button.full{background:rgba(63,215,196,.14);border-color:rgba(63,215,196,.4)}
+.slv button.lk{opacity:.35}
+/* Mercado */
+.mkbar{width:100%;max-width:350px;display:flex;align-items:center;gap:10px;text-align:left}
+.mkbar p{flex:1;margin:0;font-size:12.5px;color:var(--txt2)}
+#mkicon:empty{display:none}#mkicon img{width:54px;height:54px;object-fit:contain;filter:drop-shadow(0 3px 4px rgba(0,0,0,.5))}
+#mkcoral{flex:none;display:flex;align-items:center;gap:5px;padding:5px 11px;border-radius:20px;background:rgba(0,0,0,.35);border:1px solid rgba(255,179,92,.35)}#mkcoral b{font-family:var(--fd);font-size:17px;color:#ffd9a0}
+#mkbody{width:100%;max-width:350px;display:flex;flex-direction:column;gap:8px}
+#mkbody .tiny{margin:0;text-align:center}
+.mkgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.mkoff{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:12px 8px 9px;border-radius:16px;background:linear-gradient(180deg,rgba(28,50,76,.95),rgba(12,24,40,.97));border:1.5px solid rgba(160,205,235,.16);box-shadow:0 4px 0 #06101c}
+.mkoff i{position:relative;display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:radial-gradient(circle,rgba(127,240,224,.18),transparent 70%);font-style:normal}
+.mkoff i em{position:absolute;right:-4px;bottom:0;font-style:normal;font-family:var(--fd);font-size:14px;color:#fff;text-shadow:0 2px 2px #000}
+.mkoff b{font-family:var(--fd);font-size:13.5px;font-weight:400;text-align:center;line-height:1.1}
+.mkoff small{font-size:10.5px;font-weight:800;color:var(--txt2)}
+.mkoff button{margin-top:4px;width:100%;padding:8px 0;font-family:var(--fd);font-size:15px;display:flex;align-items:center;justify-content:center;gap:5px}
+.mkoff.rare{border-color:rgba(160,123,255,.55)}.mkoff.rare i{background:radial-gradient(circle,rgba(160,123,255,.35),transparent 70%)}
+.mkoff.prov{border-color:rgba(255,179,92,.45)}.mkoff.prov i{background:radial-gradient(circle,rgba(255,179,92,.3),transparent 70%)}
+.mkoff.sold{opacity:.55}.mkoff.sold i{filter:grayscale(.7)}
+.mksell{display:flex;flex-direction:column;gap:6px}
+.mkrow{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:13px;background:rgba(10,22,36,.75);border:1px solid rgba(160,205,235,.12);text-align:left}
+.mkrow>div{flex:1}.mkrow b{display:block;font-size:13px}.mkrow small{font-size:11px;color:var(--txt2)}
+.mkrow.z{opacity:.45}
+.mkrow button{flex:none;padding:7px 11px;font-family:var(--fd);font-size:14px;display:flex;align-items:center;gap:3px}
+.mktrade{gap:8px;padding:9px 10px}
+.mktrade.z{opacity:.55}
+.mkfrom{position:relative;flex:none}.mkfrom em{position:absolute;right:-6px;bottom:-4px;font-style:normal;font-family:var(--fd);font-size:13px;text-shadow:0 2px 2px #000}
+.mktrade .arr{color:var(--acc);font-size:16px}
+.mkto{flex:1;display:flex;flex-wrap:wrap;gap:5px}
+.mkto button{display:flex;flex-direction:column;align-items:center;padding:4px 5px 3px;min-width:44px}
+.mkto button small{font-size:10px;font-weight:900}
+.mkto button.r{border-color:rgba(160,123,255,.6)}
+
+.mkoff button,.mkrow button{border:0;border-radius:12px;color:#04221e;background:linear-gradient(180deg,#7af3e1,#2fbfae);box-shadow:0 3px 0 var(--lip),inset 0 1px 0 rgba(255,255,255,.5)}
+.mkoff button:disabled,.mkrow button:disabled{filter:grayscale(.7);opacity:.5;box-shadow:none}
+.mkoff button:active,.mkrow button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--lip)}
+.mkoff.sold button{background:rgba(255,255,255,.1);color:var(--txt2);filter:none}
+.swrow .slv button{min-width:0;width:auto;padding:4px 0 3px;border-radius:8px;border:1px solid rgba(255,255,255,.1);background:rgba(0,0,0,.25);box-shadow:none;color:var(--txt);white-space:normal}
+.swrow .slv button.miss{border-color:rgba(255,209,102,.6);box-shadow:0 0 8px rgba(255,209,102,.25) inset;background:rgba(255,209,102,.06)}
+.swrow .slv button.full{background:rgba(63,215,196,.16);border-color:rgba(63,215,196,.4)}
+.swrow .slv button.lk{opacity:.35;filter:none}
+.swrow .slv button b{font-size:12px;display:block}
+#starhead .smiss b{display:inline;font-size:inherit}
 </style>
 </head>
 <body>
@@ -813,6 +882,19 @@ html[lang=en] .up.new::after{content:'NEW'}
     <div id="achhead"></div>
     <div class="astats" id="statgrid"></div>
     <div class="list" id="achlist"></div>
+    <button class="big sec back">VOLVER</button>
+  </div>
+  <div class="ov" id="stars">
+    <h2>ESTRELLAS</h2>
+    <div id="starhead" class="card"></div>
+    <div class="list" id="starlist"></div>
+    <button class="big sec back">VOLVER</button>
+  </div>
+  <div class="ov" id="market">
+    <h2>MERCADO</h2>
+    <div class="mkbar"><span id="mkicon"></span><p>Cambia coral por elementos y provisiones, o vende lo que te sobra.</p><span id="mkcoral"></span></div>
+    <div class="seg" id="mktabs"></div>
+    <div id="mkbody"></div>
     <button class="big sec back">VOLVER</button>
   </div>
   <div class="ov" id="coll">

@@ -279,3 +279,5 @@ for (const [k, v] of Object.entries(elemFiles)) ELEM_ART[k.split('/').pop()!.rep
 const uiFiles = import.meta.glob('../assets/art/ui/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 export const UI_ART: Record<string, string> = {};
 for (const [k, v] of Object.entries(uiFiles)) UI_ART[k.split('/').pop()!.replace(/\.webp$/, '')] = v;
+// La moneda de coral nueva (ui/coral.webp), si existe, reemplaza a la de investigación en todo el juego.
+if (UI_ART.coral) RES_ART.coral = UI_ART.coral;
