@@ -12,7 +12,7 @@ import '@fontsource/nunito/latin-800.css';
 import '@fontsource/nunito/latin-900.css';
 import { draw, camFocus, view, lastCam, setBeam, setSkin, skinnedFaro } from './render';
 import { ICONS, TAB_ICONS, PERM_ICONS, BRANCH_ICONS } from './icons';
-import { menuArt, bossArt, BUTTON_ART, gearIcon, BLESS_ART } from './art';
+import { menuArt, bossArt, BUTTON_ART, gearIcon, BLESS_ART, RES_ART } from './art';
 import { GEAR, gearDef, RARITY, relicSlots, TOOL_SLOTS, gearRewards, Drop, ToolId, GearKind } from './gear';
 import { initAudio, setMuted, sfx } from './audio';
 import { startMusic, setMusicEnabled, setMusicLevel } from './music';
@@ -979,12 +979,17 @@ const TREE_POS: Record<string, [number, number]> = {
   pearl: [0, 0], coral: [1, 0], start: [2, 0], interest: [0, 1], cards: [2, 1], reroll: [2, 2],
 };
 let rsel: string | null = null, rjust = '';
+/** Color de cada rama: luz cálida, muralla de piedra azulada, mareas turquesa. */
+const BRANCH_COL = ['#ffcf6a', '#8fd0ff', '#3fd7c4'];
+const LOCK_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+const permIc = (id: string) => RES_ART['perm-' + id] ? `<img src="${RES_ART['perm-' + id]}" alt="">` : PERM_ICONS[id] || '';
+const coralIc = () => RES_ART.coral ? `<img src="${RES_ART.coral}" alt="">` : '◆';
 /** Texto del efecto acumulado: multiplica el primer número de la descripción por el nivel. */
 function permTotal(desc: string, lv: number) {
   return desc.replace(/([+−-]?)(\d+(?:\.\d+)?)/, (_, s, n) => s + (Math.round(parseFloat(n) * lv * 10) / 10));
 }
 function buildShop() {
-  $('shopcoral').innerHTML = `<span class="cchip"><i>◆</i>${Math.floor(save.coral)}</span><small>${L('coral para investigar', 'coral to research')}</small>`;
+  $('shopcoral').innerHTML = `<span class="cchip"><i class="${RES_ART.coral ? 'img' : ''}">${coralIc()}</i>${Math.floor(save.coral)}</span><small>${L('coral para investigar', 'coral to research')}</small>`;
   const all = PERM.filter(x => x.branch === rtab);
   const tabs = $('rtabs'); tabs.innerHTML = '';
   BRANCHES.forEach((_, i) => {
@@ -993,7 +998,7 @@ function buildShop() {
     const can = ps.some(x => { const lv = save.perm[x.id] || 0; return lv < x.max && (!x.req || save.perm[x.req] > 0) && save.coral >= permCost(x, lv); });
     const el = document.createElement('button');
     el.className = (i === rtab ? 'on' : '') + (can ? ' can' : '');
-    el.innerHTML = `${BRANCH_ICONS[i]}<span>${branchName(i)}</span><small>${have}/${tot}</small>`;
+    el.innerHTML = `${RES_ART['rama-' + i] ? `<img src="${RES_ART['rama-' + i]}" alt="">` : BRANCH_ICONS[i]}<span>${branchName(i)}</span><small>${have}/${tot}</small>`;
     el.addEventListener('click', () => { if (rtab !== i) { rtab = i; rsel = null; sfx.click(); buildShop(); } });
     tabs.appendChild(el);
   });
@@ -1008,6 +1013,7 @@ function buildShop() {
   const rows = Math.max(...all.map(p => TREE_POS[p.id][1])) + 1;
   const W = 330, RH = 118, H = rows * RH, cx = (col: number) => W / 6 + col * W / 3, cy = (row: number) => 44 + row * RH;
   list.style.height = H + 'px';
+  $('shop').style.setProperty('--bcol', BRANCH_COL[rtab]);
   let lines = '';
   for (const p of all) {
     if (!p.req) continue;
@@ -1022,7 +1028,7 @@ function buildShop() {
     n.className = 'rnode' + (p.big ? ' key' : '') + (s.maxed ? ' max' : '') + (s.locked ? ' lock' : '') + (s.can ? ' can' : '') + (p.id === rsel ? ' sel' : '') + (p.id === rjust ? ' just' : '');
     n.style.left = (cx(col) / W * 100) + '%'; n.style.top = cy(row) + 'px';
     n.style.setProperty('--p', String(s.lv / p.max));
-    n.innerHTML = `<span class="ring"><span class="core">${s.locked ? '🔒' : PERM_ICONS[p.id] || ''}</span><em>${s.maxed ? L('MÁX', 'MAX') : s.lv + '/' + p.max}</em></span><b>${esc(p.name)}</b>`;
+    n.innerHTML = `<span class="ring"><span class="core${RES_ART['perm-' + p.id] ? ' img' : ''}">${permIc(p.id)}${s.locked ? '<i class="lk">' + LOCK_SVG + '</i>' : ''}</span><em>${s.maxed ? L('MÁX', 'MAX') : s.lv + '/' + p.max}</em></span><b>${esc(p.name)}</b>`;
     n.addEventListener('click', () => { rsel = p.id; rjust = ''; sfx.click(); buildShop(); });
     list.appendChild(n);
   }
@@ -1032,12 +1038,12 @@ function buildShop() {
   const pips = p.max > 1 ? `<div class="pips">${Array.from({ length: p.max }, (_, i) => `<i class="${i < s.lv ? 'f' : ''}"></i>`).join('')}</div>` : '';
   const per = p.max > 1 ? L(' por nivel', ' per level') : '';
   let now = '';
-  if (s.locked) now = `<span class="lk">🔒 ${L('Requiere', 'Requires')} <b>${esc(req!.name)}</b></span>`;
+  if (s.locked) now = `<span class="lk">${L('Requiere', 'Requires')} <b>${esc(req!.name)}</b></span>`;
   else if (p.max === 1) now = `<span>${esc(p.desc)}</span>`;
   else now = `<span>${L('Ahora', 'Now')}: <b>${s.lv ? esc(permTotal(p.desc, s.lv)) : '—'}</b>${s.maxed ? '' : ` <i>→</i> <b class="nx">${esc(permTotal(p.desc, s.lv + 1))}</b>`}</span><small>${esc(p.desc)}${per}</small>`;
   const det = $('rdet');
   det.className = (p.big ? 'key' : '') + (s.maxed ? ' max' : '');
-  det.innerHTML = `<div class="dh"><span class="dic">${PERM_ICONS[p.id] || ''}</span><div><b>${esc(p.name)}</b>${p.big ? `<small class="tag">${L('MEJORA CLAVE', 'KEY UPGRADE')}</small>` : `<small>${L('Nivel', 'Level')} ${s.lv} / ${p.max}</small>`}</div></div>${pips}<div class="fx">${now}</div>`;
+  det.innerHTML = `<div class="dh"><span class="dic${RES_ART['perm-' + p.id] ? ' img' : ''}">${permIc(p.id)}</span><div><b>${esc(p.name)}</b>${p.big ? `<small class="tag">${L('MEJORA CLAVE', 'KEY UPGRADE')}</small>` : `<small>${L('Nivel', 'Level')} ${s.lv} / ${p.max}</small>`}</div></div>${pips}<div class="fx">${now}</div>`;
   const b = document.createElement('button');
   b.className = 'rbuy';
   b.innerHTML = s.maxed ? L('COMPLETO', 'MAXED') : s.locked ? L('BLOQUEADO', 'LOCKED') : `${s.lv ? L('MEJORAR', 'UPGRADE') : L('INVESTIGAR', 'RESEARCH')} <span>◆ ${s.c}</span>`;

@@ -251,3 +251,9 @@ export const gearIcon = (id: string, emoji: string, size = 36) => GEAR_ART[id] ?
 const blessFiles = import.meta.glob('../assets/art/bendiciones/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 export const BLESS_ART: Record<string, string> = {};
 for (const [k, v] of Object.entries(blessFiles)) BLESS_ART[k.split('/').pop()!.replace(/^bless-|\.webp$/g, '')] = v;
+
+/* ---------- Investigación (ChatGPT, ver docs/investigacion-arte.md) ---------- */
+// perm-<id>.webp para cada nodo, rama-<0|1|2>.webp para las pestañas y coral.webp para la moneda; lo que falte usa el SVG.
+const resFiles = import.meta.glob('../assets/art/investigacion/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+export const RES_ART: Record<string, string> = {};
+for (const [k, v] of Object.entries(resFiles)) RES_ART[k.split('/').pop()!.replace(/\.webp$/, '')] = v;
