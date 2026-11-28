@@ -80,7 +80,7 @@ function decorateUi() {
   const h1 = document.querySelector<HTMLElement>('#menu h1');
   if (h1) {
     if (UI_ART.logo) h1.innerHTML = `<img class="logoimg" src="${UI_ART.logo}" alt="Faro en la Tormenta" draggable="false">`;
-    else { const em = h1.querySelector('em'); if (em) (em as HTMLElement).dataset.t = em.textContent || ''; }
+    else h1.querySelectorAll<HTMLElement>('.t1,em').forEach(el => { el.dataset.t = el.textContent || ''; });
   }
   const chestArt = UI_ART['cofre-faro'] || UI_ART['cofre-dia'];
   if (chestArt) $('chest').querySelector('em')!.innerHTML = `<img src="${chestArt}" alt="">`;
