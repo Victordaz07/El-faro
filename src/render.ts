@@ -1801,7 +1801,7 @@ function drawSlot(ctx: CanvasRenderingContext2D, g: Game, i: number, t: number, 
 }
 
 function drawWeapon(ctx: CanvasRenderingContext2D, s: Game['slots'][number], x: number, y: number, t: number) {
-  const W = WEAPONS.find(w => w.id === s.w)!, k = 1 + 0.07 * (s.lv - 1), rec = s.fire > 0 ? s.fire / 0.22 : 0;
+  const W = WEAPONS.find(w => w.id === s.w)!, k = s.br > 0 && hasEvoArt(s.w!, s.br) ? 1 + 0.025 * (s.lv - 4) : 1 + 0.07 * (s.lv - 1), rec = s.fire > 0 ? s.fire / 0.22 : 0;
   const art = weaponArt(s.w!, s.br), evo = s.br > 0, own = evo && hasEvoArt(s.w!, s.br);
   if (art) {
     // Forma evolucionada: aura del color de su rama y, mientras no haya modelo propio, la base más grande con su emblema
