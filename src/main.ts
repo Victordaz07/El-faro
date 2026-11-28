@@ -1817,6 +1817,8 @@ document.querySelectorAll<HTMLElement>('#langseg button').forEach(b => b.addEven
 {
   const gb = $('gearbtn');
   if (UI_ART['boton-ajustes']) { gb.classList.add('img'); gb.style.backgroundImage = `url(${UI_ART['boton-ajustes']})`; }
+  const bb = $('bestbtn');
+  if (UI_ART['boton-bestiario']) { bb.classList.add('img'); bb.style.backgroundImage = `url(${UI_ART['boton-bestiario']})`; }
   gb.addEventListener('click', () => { gb.classList.remove('spin'); void gb.offsetWidth; gb.classList.add('spin'); syncSettings(); open('settings'); });
 }
 $('daily').addEventListener('click', () => start(true));
