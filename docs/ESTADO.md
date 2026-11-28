@@ -41,7 +41,7 @@ _Última actualización: 28 nov 2026 (tarde, Bestiario y logo)._
   - README con capturas (`docs/capturas/`) y este archivo.
   - Pergamino de ayuda pintado en 3 piezas (el centro se repite) y botón «?» pintado.
   - **Bestiario (28 nov):** pantalla nueva (botón de libro en el menú) con 19 criaturas: qué es, poder, qué le afecta y debilidad, con retratos pintados (`assets/art/catalogo/`). Las criaturas de los mundos quedan en silueta hasta verlas. Los 19 retratos ya están pintados (los 9 últimos llegaron de ChatGPT; se recortaron de una lámina y no son 1024 nativos).
-  - **Barra de mejoras y cintas (28 nov):** barra rediseñada más grande y simple; cintas de títulos reutilizables en 6 colores. Esperamos de Victor los 27 íconos de `docs/iconos-mejoras-arte.md`.
+  - **Barra de mejoras y cintas (28 nov):** barra rediseñada más grande y simple; cintas de títulos reutilizables en 6 colores. Los 27 íconos ya llegaron e integrados (sin los 27 pendientes) de `docs/iconos-mejoras-arte.md`.
   - **Logo del menú (28 nov):** ya es el logo pintado solo con letras que hizo Victor (`assets/art/ui/logo.webp`); el texto por código queda de respaldo. Arreglado también que los grupos angostos del Bestiario se encogían.
   - **Criaturas V2 (28 nov):** las 10 criaturas de los mundos con modelo 3D propio (`assets/models/enemigo-*.glb`, animaciones en `sheet.js`, `bake-enemies.py`); sin tinte de zona (`OWN_PALETTE`). El build subió a ~7 MB.
 
@@ -66,3 +66,4 @@ _Última actualización: 28 nov 2026 (tarde, Bestiario y logo)._
 - El guardado del juego está en `localStorage` con la clave `faro_tormenta_v2`; para capturas se puede preparar un guardado con progreso desde Playwright.
 - Al agregar algo nuevo al juego: textos con `t()`/`L()` y su inglés, su tema en `src/help.ts`, y una línea en `CLAUDE.md` y en este archivo.
 - Cintas: Victor no está contento con el recoloreado; prompts nuevos (cinta turquesa + recolores, pensada para cortar en 3) en `docs/cintas-arte.md`. Esperamos `cinta-<color>.png` ×6.
+- 28 nov: íconos pintados de la barra de mejoras integrados (`assets/art/mejoras/*.webp` 128 px + `ui/perla.webp`; originales 512 px en `originales/mejoras/`). Falta probarlos en un celular real.
