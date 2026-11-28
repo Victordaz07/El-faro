@@ -443,8 +443,9 @@ function levelUI() {
   const L0 = levelOf(save.xp || 0);
   $('lvlnum').textContent = String(L0.lv);
   const ti = save.coll?.title ? ACHIEVEMENTS.find(a => a.id === save.coll!.title)?.title : '';
-  $('lvltxt').textContent = (ti ? ti.toUpperCase() : L('FARERO', 'KEEPER')) + L(' · NIVEL ', ' · LEVEL ') + L0.lv;
-  $('lvlbar').style.width = (L0.rest / L0.need) * 100 + '%';
+  $('lvltxt').textContent = ti ? ti.toUpperCase() : L('FARERO', 'KEEPER');
+  $('lvlsub').textContent = L('NIVEL', 'LEVEL') + ' ' + L0.lv;
+  document.querySelector<HTMLElement>('#lvl .ring')!.style.setProperty('--p', Math.round((L0.rest / L0.need) * 100) + '%');
   const b = $('collbadge'), n = craftable();
   b.textContent = n > 0 ? String(n) : ''; b.classList.toggle('on', n > 0);
 }
@@ -1102,7 +1103,7 @@ function updateHud() {
 }
 
 /* ---------- Pantallas ---------- */
-const OVS = ['stars', 'market', 'trials', 'arsenal', 'menu', 'over', 'shop', 'map', 'missions', 'pauseov', 'cards', 'achs', 'rank', 'coll', 'dailyrw', 'endless', 'modes'];
+const OVS = ['settings', 'stars', 'market', 'trials', 'arsenal', 'menu', 'over', 'shop', 'map', 'missions', 'pauseov', 'cards', 'achs', 'rank', 'coll', 'dailyrw', 'endless', 'modes'];
 let backTo = 'menu';
 function hideAll() { OVS.forEach(i => $(i).classList.remove('on')); }
 function open(id: string, from = 'menu') { audio(); sfx.click(); hideAll(); backTo = from; $(id).classList.add('on'); }
@@ -1124,8 +1125,7 @@ function showMenu() {
   const anyMode = modeOpen('aguante');
   $('endbtn').classList.toggle('lock', !anyMode);
   $('endbtn').querySelector('span')!.textContent = t('MODOS');
-  $('mute').textContent = save.muted ? '🔇' : '🔊';
-    $('mus').style.opacity = save.music ? '1' : '.5';
+  syncSettings();
   const cz = challengeZone(), done = save.challenge?.date === today();
   const dbtn = $<HTMLButtonElement>('daily');
   dbtn.disabled = done || !endlessUnlocked(save);
@@ -1669,13 +1669,13 @@ $('namesave').addEventListener('click', () => {
 function toggleMute() {
   audio();
   save.muted = !save.muted; setMuted(save.muted); persist(save);
-  $('mute').textContent = save.muted ? '🔇' : '🔊';
+  syncSettings();
   $('pmute').textContent = L(save.muted ? 'SONIDO: NO' : 'SONIDO: SÍ', save.muted ? 'SOUND: OFF' : 'SOUND: ON');
 }
 function toggleMusic() {
   audio();
   save.music = !save.music; setMusicEnabled(save.music); persist(save);
-  $('mus').style.opacity = save.music ? '1' : '.5';
+  syncSettings();
   $('pmus').textContent = L(save.music ? 'MÚSICA: SÍ' : 'MÚSICA: NO', save.music ? 'MUSIC: ON' : 'MUSIC: OFF');
 }
 
@@ -1694,13 +1694,24 @@ function setPaused(p: boolean) {
 /* ---------- Eventos ---------- */
 $('play').addEventListener('click', () => start(false, nextLevel(save)));
 // Idioma: se guarda y se recarga para que todo el texto quede en el idioma nuevo
-$('langbtn').textContent = lang.toUpperCase();
-$('langbtn').addEventListener('click', () => {
-  save.lang = lang === 'es' ? 'en' : 'es';
+/** Interruptores y selector de idioma de la pantalla de ajustes. */
+function syncSettings() {
+  $('mus').classList.toggle('on', !!save.music);
+  $('mute').classList.toggle('on', !save.muted);
+  document.querySelectorAll<HTMLElement>('#langseg button').forEach(b => b.classList.toggle('on', b.dataset.l === lang));
+}
+document.querySelectorAll<HTMLElement>('#langseg button').forEach(b => b.addEventListener('click', () => {
+  if (b.dataset.l === lang) { sfx.click(); return; }
+  save.lang = b.dataset.l as typeof lang;
   persist(save);
   location.hash = 'lang=' + save.lang;
   location.reload();
-});
+}));
+{
+  const gb = $('gearbtn');
+  if (UI_ART['boton-ajustes']) { gb.classList.add('img'); gb.style.backgroundImage = `url(${UI_ART['boton-ajustes']})`; }
+  gb.addEventListener('click', () => { gb.classList.remove('spin'); void gb.offsetWidth; gb.classList.add('spin'); syncSettings(); open('settings'); });
+}
 $('daily').addEventListener('click', () => start(true));
 $('again').addEventListener('click', () => start(false, runLevel, runMode));
 $('next').addEventListener('click', () => start(false, nextLevel(save)));
