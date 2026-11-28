@@ -1156,7 +1156,11 @@ function updateHud() {
         const faces = Object.entries(pv.types[k]).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([ty]) => BEST_ART[ty] ? `<img src="${BEST_ART[ty]}" alt="">` : ty === 'mega' ? '<span class="mg">☠️</span>' : '').join('');
         return `<div class="ck${pv.theme === k ? ' th' : ''}" style="--kc:${ki.col}"><div class="kn">${ki.icon} ${esc(ki.name)}</div><div class="kf">${faces}</div><div class="kc">×${pv.c[k]}</div><div class="kb">${L('Vence: ', 'Beat: ')}<span class="kt">${tw}</span></div></div>`;
       }).join('');
-      $('cnexttxt').innerHTML = '<div class="chd">' + L('PRÓXIMA OLEADA ', 'NEXT WAVE ') + '<b>' + pv.w + '</b>' + (pv.boss ? ' ☠️' : '') + '</div><div class="crow">' + cards + '</div><div class="cft">' + L('Enemigos que vienen · «Vence» = tu arma más eficaz contra ellos · ! = clase que domina', 'Incoming enemies · “Beat” = your most effective weapon against them · ! = dominant class') + '</div>';
+      const mega = Object.values(pv.types).some(o => o && o['mega']);
+      const info = mega
+        ? '<div class="crow"><div class="ck th" style="--kc:#ffb35c"><div class="kn">☠️ ' + t('MEGA BARCO PIRATA') + '</div><div class="kf">' + (BEST_ART.mega ? `<img src="${BEST_ART.mega}" alt="">` : '') + '</div><div class="kb">' + L('Rompe sus armas (mira naranja) y luego hunde el casco', 'Break its weapons (orange reticle), then sink the hull') + '</div></div></div>'
+        : '<div class="crow">' + cards + '</div><div class="cft">' + L('«Vence» = tu arma más eficaz contra ellos', '«Beat» = your most effective weapon against them') + '</div>';
+      $('cnexttxt').innerHTML = '<div class="chd">' + L('PRÓXIMA OLEADA ', 'NEXT WAVE ') + '<b>' + pv.w + '</b>' + (pv.boss ? ' ☠️' : '') + '</div>' + info;
       $('earlyb').textContent = g.earlyBonus > 0 ? '+' + g.earlyBonus + ' ●' : '';
     }
   }
