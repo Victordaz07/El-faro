@@ -130,6 +130,8 @@ const PEARL_CURVE = [0, 0, 16, 37, 62, 106, 160, 253, 383, 566, 743, 960, 1177, 
 /** Perlas iniciales de un nivel: una parte de lo que habrías juntado hasta ahí, para no empezar de cero. */
 /** Ajuste fino por nivel (medido con `npm run sim:camp`): los primeros niveles son más generosos para enseñar y el 9 menos para que no sea un paseo. */
 export const LEVEL_PEARL_MULT = [1, 1.55, 2.2, 1.75, 1.3, 1.15, 1, 1, 0.5, 0.9];
+/** Perlas iniciales para empezar en una oleada de dificultad cualquiera (las Pruebas del faro). */
+export const pearlsAt = (w: number) => Math.round(0.9 * (PEARL_CURVE[Math.min(w, PEARL_CURVE.length - 1)] || 0));
 export const levelPearls = (n: number) => Math.round(LEVEL_PEARL_MULT[n - 1] * (PEARL_CURVE[LEVEL_START[n - 1]] || 0));
 /** Coral por superar un nivel por primera vez (índice global 1-50). */
 export const levelClearCoral = (g: number) => 8 + 4 * g;
@@ -250,16 +252,27 @@ export const SKINS: SkinDef[] = [
   { id: 'coral', name: 'Faro coral', lv: 9, hue: 340, sat: 0.85, lum: 1.25 },
   { id: 'aurora', name: 'Faro aurora', lv: 12, hue: 275, sat: 0.95, lum: 1.05 },
   { id: 'solar', name: 'Faro solar', lv: 16, hue: 38, sat: 1, lum: 1.2 },
+  // Faros nuevos: solo se ganan en las Pruebas del faro (lv 99 = nunca por nivel de farero)
+  { id: 'granito', name: 'Faro de granito', lv: 99, hue: 210, sat: 0.08, lum: 0.78 },
+  { id: 'mercante', name: 'Faro mercante', lv: 99, hue: 44, sat: 0.55, lum: 1.05 },
+  { id: 'arsenal', name: 'Faro arsenal', lv: 99, hue: 18, sat: 0.65, lum: 0.62 },
+  { id: 'tormenta', name: 'Faro de la tormenta', lv: 99, hue: 200, sat: 0.45, lum: 0.88 },
+  { id: 'abisal', name: 'Faro abisal', lv: 99, hue: 252, sat: 0.75, lum: 0.48 },
 ];
 /** Color de la luz del faro (haz, rayos y reflejo en el agua). */
 export interface BeamDef { id: string; name: string; lv: number; rgb: string; }
 export const BEAMS: BeamDef[] = [
-  { id: 'calida', name: 'Luz cálida', lv: 1, rgb: '255,236,160' },
-  { id: 'turquesa', name: 'Luz turquesa', lv: 3, rgb: '140,250,230' },
-  { id: 'rosa', name: 'Luz de coral', lv: 5, rgb: '255,170,200' },
-  { id: 'verde', name: 'Luz de bengala', lv: 7, rgb: '170,255,150' },
-  { id: 'violeta', name: 'Luz violeta', lv: 10, rgb: '205,170,255' },
-  { id: 'helada', name: 'Luz helada', lv: 14, rgb: '215,240,255' },
+  { id: 'calida', name: 'Bombilla de aceite', lv: 1, rgb: '255,236,160' },
+  { id: 'turquesa', name: 'Bombilla de espuma', lv: 3, rgb: '140,250,230' },
+  { id: 'rosa', name: 'Bombilla de nácar', lv: 5, rgb: '255,170,200' },
+  { id: 'verde', name: 'Bombilla de bengala', lv: 7, rgb: '170,255,150' },
+  { id: 'violeta', name: 'Bombilla abisal', lv: 10, rgb: '205,170,255' },
+  { id: 'helada', name: 'Bombilla de escarcha', lv: 14, rgb: '215,240,255' },
+  // Bombillas nuevas: solo se fabrican con elementos
+  { id: 'relampago', name: 'Bombilla relámpago', lv: 99, rgb: '170,255,190' },
+  { id: 'prisma', name: 'Bombilla prisma', lv: 99, rgb: '235,215,255' },
+  { id: 'magma', name: 'Bombilla de magma', lv: 99, rgb: '255,150,90' },
+  { id: 'perla', name: 'Bombilla de perla negra', lv: 99, rgb: '200,205,255' },
 ];
 /** Premio diario: 7 días que se repiten; perder un día no reinicia la racha. */
 export const STREAK = [10, 15, 20, 30, 40, 55, 100];
@@ -362,19 +375,27 @@ export interface LifeStats {
   kills: number; bosses: number; elites: number; puffers: number; crits: number;
   runs: number; cards: number; time: number; bestWave: number; flashes: number;
   dailyDone: number; noScratch10: boolean; allTurrets: boolean;
+  /** Bajas por tipo de criatura. */
+  by?: Record<string, number>;
 }
-export interface AchDef { id: string; name: string; desc: string; reward: number; prog: (s: LifeStats, x: { research: number; zones: number }) => [number, number]; }
+/** Contexto de los logros: investigación, mundos, colección y campaña. */
+export interface AchCtx { research: number; zones: number; faros: number; bulbs: number; bulbMax: number; rares: number; pearl: number; trials: number; trials3: number; worldBosses: number; stars: number; }
+/** Premios de un logro además del coral: elementos, bono permanente, pieza del Arsenal o título. */
+export interface AchDef {
+  id: string; name: string; desc: string; reward: number; prog: (s: LifeStats, x: AchCtx) => [number, number];
+  el?: Record<string, number>; fx?: import('./collection').CBonus; fxText?: string; gear?: string; title?: string;
+}
 const n = (v: number, goal: number): [number, number] => [Math.min(v, goal), goal];
 const b = (v: boolean): [number, number] => [v ? 1 : 0, 1];
 export const ACHIEVEMENTS: AchDef[] = [
   { id: 'w5', name: 'Primera noche', desc: 'Llega a la oleada 5', reward: 5, prog: s => n(s.bestWave, 5) },
   { id: 'w20', name: 'Guardián', desc: 'Llega a la oleada 20', reward: 20, prog: s => n(s.bestWave, 20) },
   { id: 'w30', name: 'Leyenda del faro', desc: 'Llega a la oleada 30', reward: 40, prog: s => n(s.bestWave, 30) },
-  { id: 'w40', name: 'Inmortal', desc: 'Llega a la oleada 40', reward: 80, prog: s => n(s.bestWave, 40) },
+  { id: 'w40', name: 'Inmortal', desc: 'Llega a la oleada 40', reward: 80, prog: s => n(s.bestWave, 40), title: 'Inmortal' },
   { id: 'k500', name: 'Cazador', desc: 'Hunde 500 criaturas', reward: 15, prog: s => n(s.kills, 500) },
   { id: 'k5000', name: 'Exterminador', desc: 'Hunde 5000 criaturas', reward: 50, prog: s => n(s.kills, 5000) },
   { id: 'b1', name: 'Matakraken', desc: 'Derrota a tu primer jefe', reward: 10, prog: s => n(s.bosses, 1) },
-  { id: 'b10', name: 'Domador de bestias', desc: 'Derrota 10 jefes', reward: 40, prog: s => n(s.bosses, 10) },
+  { id: 'b10', name: 'Domador de bestias', desc: 'Derrota 10 jefes', reward: 40, prog: s => n(s.bosses, 10), title: 'Domador' },
   { id: 'el10', name: 'Oro falso', desc: 'Hunde 10 élites', reward: 15, prog: s => n(s.elites, 10) },
   { id: 'puf', name: 'Desactivador', desc: 'Hunde 100 peces globo', reward: 15, prog: s => n(s.puffers, 100) },
   { id: 'crit', name: 'Ojo de halcón', desc: 'Asesta 1000 críticos', reward: 20, prog: s => n(s.crits, 1000) },
@@ -385,7 +406,22 @@ export const ACHIEVEMENTS: AchDef[] = [
   { id: 'daily', name: 'Puntual', desc: 'Completa 3 desafíos diarios', reward: 20, prog: s => n(s.dailyDone, 3) },
   { id: 'res', name: 'Investigador', desc: 'Suma 25 niveles de investigación', reward: 20, prog: (_s, x) => n(x.research, 25) },
   { id: 'z3', name: 'Explorador', desc: 'Desbloquea el Mar Helado', reward: 20, prog: (_s, x) => n(x.zones, 3) },
-  { id: 'z5', name: 'Hasta el fondo', desc: 'Desbloquea El Abismo', reward: 60, prog: (_s, x) => n(x.zones, 5) },
+  { id: 'z5', name: 'Hasta el fondo', desc: 'Desbloquea El Abismo', reward: 60, prog: (_s, x) => n(x.zones, 5), title: 'Abisal' },
+  // Logros con premios para jugar
+  { id: 'trial1', name: 'Primera prueba', desc: 'Supera una Prueba del faro', reward: 10, prog: (_s, x) => n(x.trials, 1), el: { espuma: 4 } },
+  { id: 'faros5', name: 'Guardián de faros', desc: 'Consigue 5 faros', reward: 20, prog: (_s, x) => n(x.faros, 5), fx: { hp: 0.03 }, fxText: '+3% vida para siempre' },
+  { id: 'faros12', name: 'Señor de los faros', desc: 'Consigue los 12 faros', reward: 60, prog: (_s, x) => n(x.faros, 12), gear: 'linterna', title: 'Señor de los faros' },
+  { id: 'trials9', name: 'Probado en la tormenta', desc: 'Supera 9 pruebas en nivel 3', reward: 50, prog: (_s, x) => n(x.trials3, 9), fx: { dmg: 0.03 }, fxText: '+3% daño para siempre' },
+  { id: 'bulb1', name: 'Inventor', desc: 'Fabrica tu primera bombilla', reward: 10, prog: (_s, x) => n(x.bulbs, 2), title: 'Inventor' },
+  { id: 'bulb3', name: 'Maestro vidriero', desc: 'Sube una bombilla a nivel 3', reward: 30, prog: (_s, x) => n(x.bulbMax, 3), fx: { spd: 0.03 }, fxText: '+3% cadencia para siempre' },
+  { id: 'bulbs6', name: 'Taller completo', desc: 'Fabrica 6 bombillas', reward: 30, prog: (_s, x) => n(x.bulbs, 7), el: { perlanegra: 1 } },
+  { id: 'rare10', name: 'Buscatesoros', desc: 'Junta 10 elementos raros', reward: 20, prog: (_s, x) => n(x.rares, 10), el: { perlanegra: 1 } },
+  { id: 'pearl1', name: 'Perla negra', desc: 'Encuentra una perla negra', reward: 15, prog: (_s, x) => n(x.pearl, 1), title: 'Cazatesoros' },
+  { id: 'bosses5', name: 'Rompemundos', desc: 'Derrota al jefe de los 5 mundos', reward: 80, prog: (_s, x) => n(x.worldBosses, 5), gear: 'corona', title: 'Rompemundos' },
+  { id: 'stars60', name: 'Noche estrellada', desc: 'Junta 60 estrellas en la campaña', reward: 30, prog: (_s, x) => n(x.stars, 60), fx: { pk: 0.04 }, fxText: '+4% perlas para siempre' },
+  { id: 'eel300', name: 'Electricista', desc: 'Hunde 300 anguilas', reward: 20, prog: s => n(s.by?.eel || 0, 300), el: { chispa: 2 } },
+  { id: 'crab1k', name: 'Pesadilla de cangrejos', desc: 'Hunde 1000 cangrejos', reward: 20, prog: s => n(s.by?.crab || 0, 1000), fx: { arm: 0.02 }, fxText: '+2% armadura para siempre' },
+  { id: 'jelly500', name: 'Sin picaduras', desc: 'Hunde 500 medusas', reward: 20, prog: s => n(s.by?.jelly || 0, 500), fx: { rep: 0.2 }, fxText: '+0.2 reparación/s para siempre' },
 ];
 
 /* ---------- Traducción: los textos de estas listas se leen en el idioma activo ---------- */
@@ -394,7 +430,7 @@ localize(MODS, ['name', 'desc']);
 localize(PERM, ['name', 'desc']);
 localize(BLESSINGS, ['name', 'desc']);
 localize(ZONES, ['name', 'desc', 'boss', 'bossTitle']);
-localize(ACHIEVEMENTS, ['name', 'desc']);
+localize(ACHIEVEMENTS, ['name', 'desc', 'fxText', 'title']);
 localize(CREATURES, ['name', 'desc']);
 localize(SKINS, ['name']);
 localize(BEAMS, ['name']);

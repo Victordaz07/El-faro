@@ -1,6 +1,7 @@
 // Lógica pura de una partida (sin DOM): se puede simular en Node.
 import { Loadout, loadoutOf, gearBonus, emptyLoadout, TOOLS, ToolId, toolCd, toolPow } from './gear';
-import { DEFS, MODS, ModDef, Zone, BLESSINGS, Blessing, ZONES, CREATURES, LEVEL_WAVES, LEVEL_START, levelPearls, levelOf, MODE_RULES, COSTA, WEAPONS, WeaponId, costaKind, WEAK, KIND_POOL, CostaKind, DIFFICULTY, FLEET } from './data';
+import { collBonus, emptyCB, rollDrop, faroDef, trialSpec, ElemId, CBKey } from './collection';
+import { DEFS, MODS, ModDef, Zone, BLESSINGS, Blessing, ZONES, CREATURES, LEVEL_WAVES, LEVEL_START, levelPearls, pearlsAt, levelOf, MODE_RULES, COSTA, WEAPONS, WeaponId, costaKind, WEAK, KIND_POOL, CostaKind, DIFFICULTY, FLEET } from './data';
 import { localize, t, L } from './i18n';
 import type { Save } from './save';
 
@@ -28,6 +29,8 @@ export interface Enemy {
   dead: boolean; wob: number; stun: number; hitT: number; elite: boolean;
   age: number; summonT: number; enraged: boolean; wakeT: number;
   slowT: number; burn: number; burnT: number;
+  /** Mini jefe de una Prueba del faro. */
+  mini?: boolean;
   /** Carga de la descarga (anguila) y embestida al atacar (resto). */
   chargeT: number; lungeT: number;
   /** Caparazón de la langosta (se rompe antes de dañar la vida). */
@@ -44,7 +47,7 @@ export interface Enemy {
 /** Bola de fuego del pez ígneo: vuela en arco hacia el faro y se puede apagar tocándola. */
 export interface Fireball { sx: number; sy: number; tx: number; ty: number; t: number; max: number; d: number; ball?: boolean; toShip?: boolean; gone?: boolean; }
 /** Modos de juego. */
-export type Mode = 'campaign' | 'endless' | 'aguante' | 'escolta' | 'travesia' | 'asedio' | 'costa';
+export type Mode = 'campaign' | 'endless' | 'aguante' | 'escolta' | 'travesia' | 'asedio' | 'costa' | 'prueba';
 /** Barco de suministros (Escolta) o barco propio (Travesía). */
 export interface Ship { x: number; y: number; hp: number; max: number; phase: 'gap' | 'in' | 'dock' | 'out'; t: number; ang: number; n: number; hitT: number; }
 /** Objetos a la deriva en la Travesía. */
@@ -75,7 +78,7 @@ export interface Fx {
 }
 export interface Txt { x: number; y: number; s: string; c: string; t: number; max: number; big: boolean; }
 export interface Hazard { x: number; y: number; t: number; r: number; }
-export type GEvent = 'shot' | 'crit' | 'kill' | 'hurt' | 'wave' | 'boss' | 'bossdown' | 'over' | 'flash' | 'buy'
+export type GEvent = 'shot' | 'elem' | 'crit' | 'kill' | 'hurt' | 'wave' | 'boss' | 'bossdown' | 'over' | 'flash' | 'buy'
   | 'thunder' | 'boom' | 'enrage' | 'elite' | 'cards' | 'revive' | 'frostwarn' | 'frost' | 'erupt' | 'harpoon' | 'net' | 'slam'
   | 'zap' | 'charge' | 'bite' | 'combo' | 'reveal' | 'win' | 'delivery' | 'sunk' | 'pickup' | 'cannon' | 'tap' | 'tapmiss' | 'heal' | 'crack' | 'fire' | 'poison' | 'newtype' | 'early' | 'volley' | 'blind' | 'fleet';
 
@@ -148,7 +151,8 @@ export function mulberry(seed: number) {
 }
 
 /** Nivel de la campaña: mundo (0-4) y número (1-10). Sin nivel = modo infinito. */
-export interface GameOpts { seed?: number; daily?: boolean; level?: { zi: number; n: number }; mode?: Mode; /** Equipo del Arsenal; si falta se toma del guardado. */ gear?: Loadout; }
+export interface GameOpts { seed?: number; daily?: boolean; level?: { zi: number; n: number }; mode?: Mode; /** Equipo del Arsenal; si falta se toma del guardado. */ gear?: Loadout;
+  /** Prueba del faro: qué faro y en qué nivel (1-3). */ trial?: { id: string; tier: number }; }
 /** La investigación pesa un 28% menos desde que existe el Arsenal: el equipo llena ese hueco. */
 export const RESEARCH_W = 0.72;
 export interface LevelInfo { zi: number; n: number; start: number; waves: number; boss: boolean; g: number; }
@@ -282,6 +286,13 @@ export class Game {
     return true;
   }
   shells: Shell[] = [];
+  /** Colección: bono del faro, la bombilla y los logros; bajas por tipo y elementos encontrados. */
+  cb: Record<CBKey, number> = emptyCB();
+  killsBy: Record<string, number> = {};
+  drops: ElemId[] = [];
+  /** Prueba del faro en curso: meta y progreso. */
+  trial: null | { id: string; tier: number; type: EType; n: number; hpMin: number; boss: 'mini' | 'boss'; kills: number; failed?: boolean } = null;
+  private miniPending = 0;
   pickT = 3;
   /** Mejoras conseguidas en la Travesía (para la pantalla final) y cofres recogidos (dan reliquias). */
   found = 0;
@@ -302,6 +313,7 @@ export class Game {
     // Arsenal: el desafío diario se juega sin equipo para que sea igual para todos
     this.gear = this.daily ? emptyLoadout() : opts.gear || loadoutOf(save.gear, levelOf(save.xp || 0).lv);
     this.gb = gearBonus(this.gear);
+    if (!this.daily) this.cb = collBonus(save.coll, save.skin, save.beam, save.ach);
     for (const id of Object.keys(this.gear.tools)) this.toolCds[id] = TOOLS[id as ToolId]?.first ?? 10;
     if (this.gear.tools.buque) this.fleetCd = TOOLS.buque.first;
     this.spareLife = this.gear.prov === 'llama';
@@ -312,7 +324,7 @@ export class Game {
     this.st = this.stats();
     this.hp = this.st.hp;
     this.pearls = 20 + Math.round(25 * (this.perm.start || 0) * RESEARCH_W);
-    this.mode = opts.level ? 'campaign' : opts.mode || 'endless';
+    this.mode = opts.trial ? 'prueba' : opts.level ? 'campaign' : opts.mode || 'endless';
     const R0 = MODE_RULES[this.mode as keyof typeof MODE_RULES];
     if (this.mode === 'aguante') {
       // Juegas con lo que ya tienes: mejoras según tu nivel de farero, sin comprar
@@ -334,38 +346,46 @@ export class Game {
       this.pearls += levelPearls(n);
       this.pauseT = this.pearls > 60 ? 6 : 1.2; // tiempo para comprar antes de la primera oleada
     }
+    if (opts.trial && faroDef(opts.trial.id)?.trial) {
+      const sp = trialSpec(faroDef(opts.trial.id)!, opts.trial.tier);
+      this.trial = { id: opts.trial.id, tier: opts.trial.tier, type: sp.type, n: sp.n, hpMin: sp.hpMin, boss: sp.boss, kills: 0 };
+      this.level = { zi: sp.zi, n: 4 + opts.trial.tier, start: sp.start, waves: sp.waves, boss: true, g: 50 };
+      this.wave = sp.start - 1;
+      this.pearls += Math.round(0.8 * pearlsAt(sp.start));
+      this.pauseT = 6;
+    }
     if (this.gear.prov === 'cofre') this.pearls = opts.level ? Math.round(this.pearls * 1.3) : this.pearls + 60;
     this.pearlsStart = this.pearls;
   }
 
   stats(lv: Record<string, number> = this.lv): Stats {
-    const Q = (k: string) => (this.perm[k] || 0) * RESEARCH_W, B = this.bl, G = this.gb || gearBonus(emptyLoadout());
+    const Q = (k: string) => (this.perm[k] || 0) * RESEARCH_W, B = this.bl, G = this.gb || gearBonus(emptyLoadout()), C = this.cb || emptyCB();
     const a = lv.arm * 0.04;
-    const dmg = (12 + 3.5 * lv.dmg) * (1 + 0.1 * Q('dmg')) * (1 + G.dmg);
-    const tm = (1 + 0.4 * B.torretas) * (1 + G.tur);
+    const dmg = (12 + 3.5 * lv.dmg) * (1 + 0.1 * Q('dmg')) * (1 + G.dmg) * (1 + C.dmg);
+    const tm = (1 + 0.4 * B.torretas) * (1 + G.tur) * (1 + C.tur);
     const turret = (l: number, k: number) => (l > 0 ? dmg * k * (1 + 0.35 * (l - 1)) * tm : 0);
     return {
       dmg,
-      spd: (1.2 + 0.1 * lv.spd) * (1 + 0.05 * Q('spd')) * (1 + 0.2 * B.furia) * (1 + G.spd),
-      cc: Math.min(0.75, 0.02 + 0.02 * lv.cc + 0.02 * Q('pcrit') + G.cc),
-      cf: 1.5 + 0.12 * lv.cf,
-      rng: Math.min(340, 200 + 12 * lv.rng) * (1 + 0.2 * B.gigante) * (1 + G.rng),
-      chain: Math.min(0.8, 0.07 * lv.chain + 0.2 * B.prisma),
+      spd: (1.2 + 0.1 * lv.spd) * (1 + 0.05 * Q('spd')) * (1 + 0.2 * B.furia) * (1 + G.spd) * (1 + C.spd),
+      cc: Math.min(0.75, 0.02 + 0.02 * lv.cc + 0.02 * Q('pcrit') + G.cc + C.cc),
+      cf: 1.5 + 0.12 * lv.cf + C.cf,
+      rng: Math.min(340, 200 + 12 * lv.rng) * (1 + 0.2 * B.gigante) * (1 + G.rng) * (1 + C.rng),
+      chain: Math.min(0.8, 0.07 * lv.chain + 0.2 * B.prisma + C.chain),
       twin: Math.min(0.7, 0.05 * Q('twin') + 0.2 * B.doble),
-      hp: (120 + 16 * lv.hp) * (1 + 0.1 * Q('hull')) * Math.max(0.5, 1 - 0.15 * B.avaricia) * (1 + G.hp),
-      rep: 0.3 * lv.rep + 0.3 * Q('prep') + G.rep,
-      arm: Math.min(0.75, a / (1 + a) + 0.12 * B.coral + G.arm),
+      hp: (120 + 16 * lv.hp) * (1 + 0.1 * Q('hull')) * Math.max(0.5, 1 - 0.15 * B.avaricia) * (1 + G.hp) * (1 + C.hp),
+      rep: 0.3 * lv.rep + 0.3 * Q('prep') + G.rep + C.rep,
+      arm: Math.min(0.75, a / (1 + a) + 0.12 * B.coral + G.arm + C.arm),
       bar: 10 * lv.bar + 15 * Q('pbar') + 30 * B.escudo + (this.gear?.prov === 'sacos' ? 40 : 0),
       thorn: 0.4 * lv.thorn,
       vamp: 0.5 * lv.vamp + 1.5 * B.vampiro,
-      pk: (1 + 0.12 * lv.pk) * (1 + 0.1 * Q('pearl')) * (1 + 0.35 * B.avaricia) * (1 + G.pk),
+      pk: (1 + 0.12 * lv.pk) * (1 + 0.1 * Q('pearl')) * (1 + 0.35 * B.avaricia) * (1 + G.pk) * (1 + C.pk),
       pw: 3 * lv.pw * (1 + 0.1 * Q('pearl')),
       int: Math.min(0.25, 0.02 * lv.int + 0.01 * Q('interest')),
-      ck: (1 + 0.15 * lv.ck) * (1 + 0.1 * Q('coral')),
+      ck: (1 + 0.15 * lv.ck) * (1 + 0.1 * Q('coral')) * (1 + C.ck),
       cw: 0.3 * lv.cw * (1 + 0.1 * Q('coral')),
-      fcd: 25 * Math.pow(0.92, Q('flash')) * Math.max(0.5, 1 - 0.06 * lv.fcd) * Math.max(0.5, 1 - G.fcd),
+      fcd: 25 * Math.pow(0.92, Q('flash')) * Math.max(0.5, 1 - 0.06 * lv.fcd) * Math.max(0.5, 1 - G.fcd) * Math.max(0.5, 1 - C.fcd),
       tA: turret(lv.tA, 1.1), tR: turret(lv.tR, 0.35), tN: turret(lv.tN, 0.7),
-      tap: dmg * (0.8 + 0.25 * (lv.tap || 0)) * (1 + G.tap),
+      tap: dmg * (0.8 + 0.25 * (lv.tap || 0)) * (1 + G.tap) * (1 + C.tap),
       tapCd: Math.max(0.35, 0.75 - 0.04 * (lv.tap || 0)),
     };
   }
@@ -705,6 +725,12 @@ export class Game {
     if (boss) { q.push(this.mode === 'asedio' ? 'captain' : 'boss'); for (let i = 0; i < Math.floor(n / 3); i++) q.push(this.pick()); }
     else for (let i = 0; i < n; i++) q.push(this.pick());
     if (this.mode === 'costa' && w === 8) q.push('captain');
+    if (this.trial) {
+      // Prueba del faro: la criatura de la meta aparece mucho; la última oleada trae al mini jefe o al jefe
+      const T = this.trial;
+      for (let i = 0; i < q.length; i++) if (q[i] !== 'boss' && R() < 0.38) q[i] = T.type;
+      if (boss && T.boss === 'mini') { const bi = q.indexOf('boss'); if (bi >= 0) q[bi] = T.type; this.miniPending = 1; }
+    }
     this.current = R() * Math.PI * 2;
     if (this.mode === 'costa') {
       // La Costa usa la oleada ya planeada (la misma que mostró el aviso)
@@ -784,6 +810,12 @@ export class Game {
     };
     if (type === 'lobster') e.shell = e.shellMax = e.max * 0.7;
     if (type === 'captain') { e.hp = e.max = p.hp * Math.pow(1.15, w) * this.zone.hp; }
+    if (this.miniPending > 0 && this.trial && type === this.trial.type) {
+      // Mini jefe de la prueba: la misma criatura, enorme y mucho más dura
+      this.miniPending--;
+      e.mini = true; e.elite = true; e.hp = e.max = e.max * 9; e.r *= 1.6; e.dmg *= 2; e.rew *= 4; e.spd *= 0.8;
+      if (type === 'lobster') e.shell = e.shellMax = e.max * 0.7;
+    }
     this.enemies.push(e);
     this.fx.push({ kind: 'splash', x, y, vx: 0, vy: 0, t: 0.45, max: 0.45, c: '#bfe8ff', r: e.r * 0.8 });
     return e;
@@ -869,6 +901,13 @@ export class Game {
     }
     if (e.elite) this.elites++;
     if (e.type === 'puffer') this.puffers++;
+    this.killsBy[e.type] = (this.killsBy[e.type] || 0) + 1;
+    if (this.trial && e.type === this.trial.type) this.trial.kills++;
+    if (e.mini) { this.bosses++; this.shake = 0.5; this.emit('bossdown'); }
+    if (!this.daily && (this.mode === 'campaign' || this.mode === 'endless' || this.mode === 'prueba')) {
+      const got = rollDrop(e.type, this.zoneIndex, e.elite, Math.random, this.trial ? 0.4 : 1);
+      for (const id of got) { this.drops.push(id); this.emit('elem'); this.text(e.x, e.y - 18, '✦', '#ffe9a8', true, 1.1); }
+    }
     let pr = Math.max(1, Math.round(e.rew * this.st.pk * (1 + 0.06 * (this.wave - 1))));
     if (this.mod?.id === 'tregua') pr = Math.round(pr * 1.6);
     this.gain(pr);
@@ -980,6 +1019,9 @@ export class Game {
     this.earned = Math.floor(this.coral + this.wave * 1.5 * this.zone.reward);
     this.emit('over');
   }
+
+  /** La meta de la prueba: hundir las criaturas pedidas y, si hace falta, terminar con vida suficiente. */
+  get trialMet() { const T = this.trial; return !T || (T.kills >= T.n && (!T.hpMin || this.hp / this.st.hp >= T.hpMin)); }
 
   /** Gana la misión (también lo usan Escolta y Travesía). */
   winLevel() {
@@ -1454,7 +1496,7 @@ export class Game {
         this.text(0, -95, '+' + pw + L(' perlas', ' pearls') + (it > 0 ? ' (+' + it + L(' interés)', ' interest)') : ''), '#8fe9ff', true, 1.4);
         this.coral += st.cw * this.zone.reward;
         if (this.bl.marea) this.hp = Math.min(st.hp, this.hp + st.hp * 0.2 * this.bl.marea);
-        if ((this.level || this.mode === 'asedio' || this.mode === 'costa') && this.wave >= this.lastWave) { this.winLevel(); return; }
+        if ((this.level || this.mode === 'asedio' || this.mode === 'costa') && this.wave >= this.lastWave) { if (this.trial && !this.trialMet) { this.trial.failed = true; this.gameOver(); return; } this.winLevel(); return; }
         if (this.mode === 'aguante' || this.mode === 'travesia') this.pauseT = 0.5;
         if (this.mode === 'costa') this.pauseT = COSTA.pause;
         if ((this.level ? this.shownWave : this.wave) % 5 === 0) {
@@ -1504,6 +1546,14 @@ export class Game {
         this.burst(e.x, e.y, b.crit ? '#ffe27a' : '#fff6c8', b.crit ? 6 : 2, 60);
         if (e.armor && dealt < b.d * 0.5) this.text(e.x, e.y - 12, t('coraza'), '#e8c39e', false, 0.5);
         if (this.bl.fuego && !e.dead) { e.burn = Math.max(e.burn, (dealt * 0.4 * this.bl.fuego) / 2); e.burnT = 2; }
+        // Bombillas: quemadura, frenado y daño en área
+        const C = this.cb;
+        if (C.burn > 0 && !e.dead) { e.burn = Math.max(e.burn, (dealt * C.burn) / 2); e.burnT = Math.max(e.burnT, 2); }
+        if (C.slow > 0 && !e.dead && Math.random() < C.slow) e.slowT = Math.max(e.slowT, 0.8);
+        if (C.splash > 0 && !b.bounce) {
+          for (const o of this.enemies) if (o !== e && !o.dead && Math.hypot(o.x - e.x, o.y - e.y) < 38 + o.r) this.damage(o, b.d * C.splash, false, 'area');
+          this.fx.push({ kind: 'splash', x: e.x, y: e.y, vx: 0, vy: 0, t: 0.35, max: 0.35, c: '#fff1c8', r: 30 });
+        }
         if (b.crit) {
           this.crits++;
           if (this.bl.hielo) e.slowT = Math.max(e.slowT, 1.5);

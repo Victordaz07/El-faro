@@ -2,7 +2,7 @@
 import { MODES, MODE_RULES, LEVELS_PER_WORLD, LEVEL_WAVES, levelClearCoral, starsFor, levelOf, runXp, levelCoral, SKINS, BEAMS, STREAK, CHEST_HOURS, CREATURES, DEFS, tabName, branchName, BLESSINGS, PERM, BRANCHES, TABS, ZONES, MPOOL, DAILY_BONUS, UNLOCK_WAVE, HINTS, ACHIEVEMENTS, permCost, Zone, FLEET, COSTA, WEAPONS, WeaponId, WBRANCHES, KIND_INFO, CostaKind } from './data';
 import {
   load, persist, ensureDaily, track, zoneUnlocked, readyMissions, checkAchievements,
-  researchTotal, zonesOpen, challengeZone, challengeSeed, today, chestState,
+  researchTotal, zonesOpen, achCtx, challengeZone, challengeSeed, today, chestState,
   starsOf, levelUnlocked, nextLevel, endlessUnlocked, totalStars,
 } from './save';
 import { Game, GEvent, AIMS, TAP_MAX, Mode } from './game';
@@ -12,7 +12,8 @@ import '@fontsource/nunito/latin-800.css';
 import '@fontsource/nunito/latin-900.css';
 import { draw, camFocus, view, lastCam, setBeam, setSkin, skinnedFaro } from './render';
 import { ICONS, TAB_ICONS, PERM_ICONS, BRANCH_ICONS } from './icons';
-import { menuArt, bossArt, BUTTON_ART, gearIcon, BLESS_ART, RES_ART, ACH_ART } from './art';
+import { menuArt, bossArt, BUTTON_ART, gearIcon, BLESS_ART, RES_ART, ACH_ART, BULB_ART, ELEM_ART } from './art';
+import { TRIAL_NAMES, FAROS, BULBS, ELEMENTS, FaroDef, ElemId, MAX_LV, elemDef, faroDef, bulbDef, faroFx, bulbFx, fxLines, collBonus, canPay, recipeFor, craftBulb, trialSpec, nextTier, addElems, winTrial } from './collection';
 import { GEAR, gearDef, RARITY, relicSlots, TOOL_SLOTS, gearRewards, Drop, ToolId, GearKind } from './gear';
 import { initAudio, setMuted, sfx } from './audio';
 import { startMusic, setMusicEnabled, setMusicLevel } from './music';
@@ -88,7 +89,7 @@ function toast(title: string, sub: string) {
 }
 
 function achievements() {
-  for (const a of checkAchievements(save)) { toast('🏆 ' + a.name, a.desc + ' · +' + a.reward + ' ◆'); sfx.ach(); }
+  for (const a of checkAchievements(save)) { toast('🏆 ' + a.name, a.desc + ' · +' + a.reward + ' ◆' + (a.fxText ? ' · ' + a.fxText : '') + (a.title ? ' · 🎖 ' + a.title : '')); sfx.ach(); }
   persist(save);
 }
 
@@ -159,6 +160,7 @@ function onEvent(e: GEvent, d?: number) {
 /** Nivel de la campaña que se juega (null = infinito o desafío) y modo de juego. */
 let runLevel: { zi: number; n: number } | null = null;
 let runMode: Mode = 'campaign';
+let runTrial: { id: string; tier: number } | null = null;
 const bossName = () => (g?.boss?.type === 'captain' ? t('CAPITÁN PIRATA') : runZone.boss);
 /** Un modo está abierto si se superó su nivel de campaña. */
 const modeOpen = (id: keyof typeof MODE_RULES) => { const [zi, n] = MODE_RULES[id].unlock.split('-').map(Number); return starsOf(save, zi, n) > 0; };
@@ -192,6 +194,13 @@ function start(daily = false, level: { zi: number; n: number } | null = null, mo
       banner(t('NIVEL') + ' ' + lvName(level.zi, level.n) + '\n' + (level.n === LEVELS_PER_WORLD ? t('¡JEFE!') : L(`${g?.level?.waves} oleadas`, `${g?.level?.waves} waves`)));
       if (ups.length) { toast('🆕 ' + (ups.length > 1 ? t('NUEVAS MEJORAS') : t('NUEVA MEJORA')), ups.map(x => x.name).join(' · ')); sfx.card(); }
     }, 300);
+  } else if (mode === 'prueba' && runTrial) {
+    recordFrom = 0;
+    const f = faroDef(runTrial.id)!, sp = trialSpec(f, runTrial.tier);
+    runZone = ZONES[sp.zi];
+    g = new Game(save, runZone, onEvent, spawnR, { trial: runTrial });
+    const nm = SKINS.find(s => s.id === runTrial!.id)!.name;
+    setTimeout(() => banner('🗼 ' + L('PRUEBA', 'TRIAL') + ' · ' + nm.toUpperCase() + '\n' + L(`Hunde ${sp.n} ${tName(sp.type)}`, `Sink ${sp.n} ${tName(sp.type)}`), 2.6), 300);
   } else if (mode !== 'endless' && mode !== 'campaign') {
     recordFrom = 0;
     runZone = ZONES[0];
@@ -239,7 +248,7 @@ function endRun() {
   if (endless) save.zoneBest[z.id] = Math.max(prevBest, g.wave);
   // Campaña: estrellas y coral por superar el nivel
   let lvBonus = 0, stars = 0, prevStars = 0, firstClear = false;
-  if (g.level) {
+  if (g.level && !g.trial) {
     const key = g.level.zi + '-' + g.level.n;
     prevStars = save.camp![key] || 0;
     if (g.won) {
@@ -263,6 +272,12 @@ function endRun() {
     save.challenge.score = g.score; save.challenge.wave = g.wave;
     S.dailyDone++;
   }
+  // Colección: bajas por tipo, elementos encontrados y la prueba del faro
+  S.by = S.by || {};
+  for (const [k, v] of Object.entries(g.killsBy)) S.by[k] = (S.by[k] || 0) + v;
+  if (g.drops.length) addElems(save.coll!, g.drops);
+  let trialWon = false, trialNew = false;
+  if (g.trial && g.won) { trialWon = true; trialNew = winTrial(save.coll!, g.trial.id, g.trial.tier); }
   // Arsenal: cada modo fabrica su tipo de equipo; el jefe de cada mundo suelta su reliquia legendaria
   let drops: Drop[] = [];
   if (!g.daily && save.gear) drops = gearRewards(save.gear, {
@@ -275,12 +290,26 @@ function endRun() {
   $('flash').style.display = 'none';
   $('aim').style.display = 'none';
   $('taps').style.display = 'none';
-  $('volley').classList.remove('on'); hideTools(); $('cnext').classList.remove('on');
+  $('volley').classList.remove('on'); hideTools(); $('cnext').classList.remove('on'); $('trialhud').classList.remove('on');
   $('frostw').style.display = 'none';
   let html: string;
   $('next').style.display = 'none';
   $('again').textContent = t('OTRA VEZ');
-  if (g.mode !== 'campaign' && g.mode !== 'endless') {
+  if (g.trial) {
+    const T = g.trial, nm = SKINS.find(s => s.id === T.id)!.name, cr = tName(T.type);
+    if (g.won) {
+      $('overtitle').textContent = t('¡PRUEBA SUPERADA!');
+      html = `🗼 ${esc(nm)} · ${L('nivel', 'level')} ${T.tier}` + (trialNew ? L(`<br><b style="color:#ffe27a">${T.tier === 1 ? '¡Conseguiste este faro!' : '¡Tu faro subió al nivel ' + T.tier + '!'}</b>`, `<br><b style="color:#ffe27a">${T.tier === 1 ? 'You earned this lighthouse!' : 'Your lighthouse reached level ' + T.tier + '!'}</b>`) : '') +
+        L('<br><small>Equípalo en COLECCIÓN</small>', '<br><small>Equip it in COLLECTION</small>');
+      $('again').textContent = T.tier < 3 ? t('SIGUIENTE PRUEBA') : t('REPETIR');
+      if (T.tier < 3) runTrial = { id: T.id, tier: T.tier + 1 };
+    } else {
+      $('overtitle').textContent = T.failed ? t('NO CUMPLISTE LA META') : t('EL FARO SE APAGÓ');
+      html = `🗼 ${esc(nm)} · ${L('nivel', 'level')} ${T.tier}<br>` + L(`${esc(cr)}: <b>${T.kills}/${T.n}</b>`, `${esc(cr)}: <b>${T.kills}/${T.n}</b>`) +
+        (T.hpMin ? L(` · vida mínima ${Math.round(T.hpMin * 100)}%`, ` · min health ${Math.round(T.hpMin * 100)}%`) : '');
+      $('again').textContent = t('REINTENTAR');
+    }
+  } else if (g.mode !== 'campaign' && g.mode !== 'endless') {
     const m = g.mode, info = MODES.find(x => x.id === m)!;
     save.modes = save.modes || {};
     const rec = save.modes[m] || { best: 0, stars: 0 };
@@ -300,7 +329,7 @@ function endRun() {
       (better && !g.won && rec.best ? L(' <b style="color:#35e0b0">¡nuevo récord!</b>', ' <b style="color:#35e0b0">new best!</b>') : '') +
       (lvBonus ? L(`<br>Premio de la misión: <b style="color:#ffb35c">+${lvBonus} ◆</b>`, `<br>Mission reward: <b style="color:#ffb35c">+${lvBonus} ◆</b>`) : '');
     $('again').textContent = g.won ? t('REPETIR') : t('REINTENTAR');
-  } else if (g.level) {
+  } else if (g.level && !g.trial) {
     const nm = t('NIVEL') + ' ' + lvName(g.level.zi, g.level.n);
     if (g.won) {
       $('overtitle').textContent = t('¡NIVEL SUPERADO!');
@@ -340,7 +369,6 @@ function endRun() {
   const unlocked: string[] = [];
   for (let lv = before.lv + 1; lv <= after.lv; lv++) {
     lvCoral += levelCoral(lv);
-    for (const k of [...SKINS, ...BEAMS]) if (k.lv === lv) unlocked.push(k.name);
   }
   save.coral += lvCoral;
   persist(save);
@@ -359,6 +387,12 @@ function endRun() {
       return `<span style="--rc:${rc}">${gearIcon(D.id, D.icon, 22)} ${esc(D.name)}${D.kind === 'prov' ? ' ×' + (d.n || 1) : d.isNew ? `<i>${t('¡NUEVO!')}</i>` : ` <i>${L('Nv ', 'Lv ')}${d.lv}</i>`}</span>`;
     }).join('') + `</div><small>${L('Equípalo en ARSENAL', 'Equip it in ARSENAL')}</small>`;
   } else if (!g.daily && g.mode === 'campaign' && !g.won) html += L('<br><small>¿Atascado? Los modos de juego te dan equipo para el ARSENAL</small>', '<br><small>Stuck? Game modes give you gear for the ARSENAL</small>');
+  if (g.drops.length) {
+    const cnt: Record<string, number> = {};
+    for (const d of g.drops) cnt[d] = (cnt[d] || 0) + 1;
+    html += `<div style="margin-top:10px"><b style="color:#ffe9a8">${L('✦ Elementos encontrados', '✦ Elements found')}</b></div><div class="drops">` +
+      Object.entries(cnt).map(([id, n]) => { const d = elemDef(id)!; return `<span style="--rc:${d.col}">${elIcon(id, 20)} ${esc(d.name)} ×${n}</span>`; }).join('') + `</div><small>${L('Fabrica bombillas en COLECCIÓN', 'Craft bulbs in COLLECTION')}</small>`;
+  }
   $('overinfo').innerHTML = html;
   setTimeout(() => {
     const oc = document.getElementById('overcoral'); if (oc) countUp(oc, g ? g.earned : 0);
@@ -373,17 +407,17 @@ function endRun() {
 
 /* ---------- Progresión: nivel de farero, colección, premio diario y cofre ---------- */
 function applyCosmetics() {
-  setSkin(SKINS.find(k => k.id === save.skin) || SKINS[0]);
-  setBeam((BEAMS.find(b => b.id === save.beam) || BEAMS[0]).rgb);
+  const c = save.coll;
+  setSkin(SKINS.find(k => k.id === save.skin && c?.faros[k.id]) || SKINS[0]);
+  setBeam((BEAMS.find(b => b.id === save.beam && c?.bulbs[b.id]) || BEAMS[0]).rgb);
 }
-const unlockedCount = (lv: number) => SKINS.filter(k => k.lv <= lv).length + BEAMS.filter(b => b.lv <= lv).length;
 function levelUI() {
   const L0 = levelOf(save.xp || 0);
   $('lvlnum').textContent = String(L0.lv);
-  $('lvltxt').textContent = L('FARERO · NIVEL ', 'KEEPER · LEVEL ') + L0.lv;
+  const ti = save.coll?.title ? ACHIEVEMENTS.find(a => a.id === save.coll!.title)?.title : '';
+  $('lvltxt').textContent = (ti ? ti.toUpperCase() : L('FARERO', 'KEEPER')) + L(' · NIVEL ', ' · LEVEL ') + L0.lv;
   $('lvlbar').style.width = (L0.rest / L0.need) * 100 + '%';
-  const seenC = (save.seen || []).filter(x => x.startsWith('c:')).length;
-  const b = $('collbadge'), n = unlockedCount(L0.lv) - Math.max(2, seenC);
+  const b = $('collbadge'), n = craftable();
   b.textContent = n > 0 ? String(n) : ''; b.classList.toggle('on', n > 0);
 }
 function chestUI() {
@@ -435,45 +469,146 @@ $('dailyclaim').addEventListener('click', () => {
   showMenu();
 });
 
-/** Colección: faros y colores de luz que se desbloquean por nivel. */
+/* ---------- Colección: faros (Pruebas del faro) y bombillas (elementos) ---------- */
+let ctab = 0, csel: string | null = null;
+function C() { return save.coll!; }
+/** Dibuja el faro con su color en un canvas pequeño. */
+function faroCanvas(id: string, w = 104, h = 128) {
+  const k = SKINS.find(s => s.id === id) || SKINS[0];
+  const cv2 = document.createElement('canvas'); cv2.width = w; cv2.height = h;
+  const draw2 = () => {
+    const x = cv2.getContext('2d')!, img = skinnedFaro(k) as HTMLImageElement | HTMLCanvasElement;
+    const iw = (img as HTMLImageElement).naturalWidth || (img as HTMLCanvasElement).width, ih = (img as HTMLImageElement).naturalHeight || (img as HTMLCanvasElement).height;
+    if (!iw) return;
+    const sc = Math.min((w - 4) / iw, (h - 4) / ih);
+    x.clearRect(0, 0, w, h); x.drawImage(img, (w - iw * sc) / 2, h - ih * sc, iw * sc, ih * sc);
+  };
+  draw2(); setTimeout(draw2, 300);
+  return cv2;
+}
+const bulbArt = (id: string) => {
+  const k = BEAMS.find(b => b.id === id) || BEAMS[0];
+  return BULB_ART[id] ? `<img class="bimg" src="${BULB_ART[id]}" alt="">` : `<i class="sw" style="background:radial-gradient(circle,rgb(${k.rgb}) 0%,rgba(${k.rgb},.55) 35%,rgba(${k.rgb},0) 70%)"></i>`;
+};
+const elIcon = (id: string, size = 22) => { const d = elemDef(id)!; return ELEM_ART[id] ? `<img src="${ELEM_ART[id]}" alt="" width="${size}" height="${size}" style="width:${size}px;height:${size}px;object-fit:contain">` : `<span style="font-size:${size * 0.8}px">${d.icon}</span>`; };
+const pips = (lv: number) => `<span class="cpips">${[1, 2, 3].map(i => `<i class="${i <= lv ? 'f' : ''}"></i>`).join('')}</span>`;
+const fxHtml = (fx: ReturnType<typeof faroFx>) => { const ls = fxLines(fx, lang === 'en'); return ls.length ? ls.map(l => `<span class="${l.good ? 'gd' : 'bd'}">${esc(l.txt)}</span>`).join('') : `<span class="nt">${L('Sin efectos: equilibrado', 'No effects: balanced')}</span>`; };
+/** Una prueba se abre al llegar al nivel 3 de su mundo. */
+const trialOpen = (zi: number) => levelUnlocked(save, zi, 3);
+function craftable() { return save.coll ? BULBS.filter(b => b.recipe && (C().bulbs[b.id] || 0) < MAX_LV && canPay(C(), recipeFor(b, (C().bulbs[b.id] || 0) + 1))).length : 0; }
+function trialText(f: FaroDef, tier: number) {
+  const sp = trialSpec(f, tier), cr = { name: tName(sp.type) };
+  return L(`Hunde <b>${sp.n} ${esc(cr?.name || sp.type)}</b> en ${esc(ZONES[sp.zi].name)} · ${sp.waves} oleadas · ${sp.boss === 'boss' ? 'jefe del mundo' : 'mini jefe'} al final`,
+    `Sink <b>${sp.n} ${esc(cr?.name || sp.type)}</b> in ${esc(ZONES[sp.zi].name)} · ${sp.waves} waves · ${sp.boss === 'boss' ? 'world boss' : 'mini boss'} at the end`) +
+    (sp.hpMin ? L(` · termina con ${Math.round(sp.hpMin * 100)}% de vida`, ` · finish with ${Math.round(sp.hpMin * 100)}% health`) : '');
+}
+const tName = (ty: string) => (TRIAL_NAMES as Record<string, [string, string]>)[ty]?.[lang === 'en' ? 1 : 0] || ty;
+function startTrial(id: string) {
+  const f = faroDef(id)!; if (!f.trial || !trialOpen(f.trial.zi)) return;
+  const tier = nextTier(C(), id);
+  runTrial = { id, tier };
+  start(false, null, 'prueba');
+}
 function buildColl() {
-  const lv = levelOf(save.xp || 0).lv;
-  $('collinfo').innerHTML = L(`Sube de nivel jugando para desbloquear más. Nivel actual: <b>${lv}</b>`, `Level up by playing to unlock more. Current level: <b>${lv}</b>`);
-  save.seen = save.seen || [];
-  const mark = (id: string) => { if (!save.seen!.includes('c:' + id)) save.seen!.push('c:' + id); };
-  const sg = $('skingrid'); sg.innerHTML = '';
-  for (const k of SKINS) {
-    const open = k.lv <= lv, on = (save.skin || 'clasico') === k.id;
-    if (open) mark(k.id);
+  const c = C();
+  const tabs = $('ctabs'); tabs.innerHTML = '';
+  [L('FAROS', 'LIGHTHOUSES'), L('BOMBILLAS', 'BULBS')].forEach((nm, i) => {
     const b = document.createElement('button');
-    b.className = (on ? 'on' : '') + (open ? '' : ' lock');
-    const cv2 = document.createElement('canvas'); cv2.width = 104; cv2.height = 128;
-    b.appendChild(cv2);
-    const draw2 = () => {
-      const x = cv2.getContext('2d')!, img = skinnedFaro(k) as HTMLImageElement | HTMLCanvasElement;
-      const w = (img as HTMLImageElement).naturalWidth || (img as HTMLCanvasElement).width, h = (img as HTMLImageElement).naturalHeight || (img as HTMLCanvasElement).height;
-      if (!w) return;
-      const sc = Math.min(100 / w, 124 / h);
-      x.clearRect(0, 0, 104, 128); x.drawImage(img, (104 - w * sc) / 2, 128 - h * sc, w * sc, h * sc);
-    };
-    draw2(); setTimeout(draw2, 300);
-    b.insertAdjacentHTML('beforeend', `${esc(k.name)}<small>${open ? (on ? L('En uso', 'In use') : L('Elegir', 'Choose')) : '🔒 ' + L('Nivel ', 'Level ') + k.lv}</small>`);
-    b.addEventListener('click', () => { if (!open) { sfx.click(); return; } save.skin = k.id; persist(save); applyCosmetics(); sfx.card(); buildColl(); });
-    sg.appendChild(b);
-  }
-  const bg = $('beamgrid'); bg.innerHTML = '';
-  for (const k of BEAMS) {
-    const open = k.lv <= lv, on = (save.beam || 'calida') === k.id;
-    if (open) mark(k.id);
+    const have = i ? BULBS.filter(x => c.bulbs[x.id]).length : FAROS.filter(x => c.faros[x.id]).length, tot = i ? BULBS.length : FAROS.length;
+    b.className = (i === ctab ? 'on' : '') + (i === 1 && craftable() ? ' can' : '');
+    b.innerHTML = `<span>${nm}</span><small>${have}/${tot}</small>`;
+    b.addEventListener('click', () => { if (ctab !== i) { ctab = i; csel = null; sfx.click(); buildColl(); } });
+    tabs.appendChild(b);
+  });
+  // Lo que llevas puesto y su efecto total
+  const fo = c.faros[save.skin || ''] ? save.skin! : 'clasico', bo = c.bulbs[save.beam || ''] ? save.beam! : 'calida';
+  const tot = collBonus(c, fo, bo, []);
+  $('cequip').innerHTML = `<div class="ceq"><span class="cv"></span><div><small>${L('Tu faro', 'Your lighthouse')}</small><b>${esc(SKINS.find(s => s.id === fo)!.name)}</b></div></div>
+    <div class="ceq"><span class="bv">${bulbArt(bo)}</span><div><small>${L('Tu bombilla', 'Your bulb')}</small><b>${esc(BEAMS.find(s => s.id === bo)!.name)}</b></div></div>
+    <div class="cfx">${fxHtml(tot)}</div>`;
+  $('cequip').querySelector('.cv')!.appendChild(faroCanvas(fo, 40, 50));
+  // Inventario de elementos (pestaña de bombillas)
+  const inv = $('elinv');
+  inv.style.display = ctab === 1 ? '' : 'none';
+  if (ctab === 1) inv.innerHTML = `<b>${L('Elementos', 'Elements')}</b><div>` + ELEMENTS.map(e => `<span class="el${c.el[e.id] ? '' : ' z'}${e.rare ? ' r' : ''}" title="${esc(e.name)}">${elIcon(e.id)}<em>${c.el[e.id] || 0}</em></span>`).join('') + `</div><small>${L('Caen al hundir criaturas en la campaña, el infinito y las pruebas. Los raros los sueltan criaturas concretas y los jefes.', 'They drop from creatures in the campaign, endless mode and trials. Rare ones come from specific creatures and bosses.')}</small>`;
+  // Cuadrícula
+  const list = ctab === 0 ? FAROS.map(f => f.id) : BULBS.map(b => b.id);
+  if (!csel || !list.includes(csel)) csel = ctab === 0 ? fo : bo;
+  const grid = $('cgrid'); grid.innerHTML = '';
+  for (const id of list) {
+    const lv = ctab === 0 ? c.faros[id] || 0 : c.bulbs[id] || 0, on = ctab === 0 ? fo === id : bo === id;
     const b = document.createElement('button');
-    b.className = (on ? 'on' : '') + (open ? '' : ' lock');
-    b.innerHTML = `<i class="sw" style="background:radial-gradient(circle,rgb(${k.rgb}) 0%,rgba(${k.rgb},.55) 35%,rgba(${k.rgb},0) 70%)"></i>${esc(k.name)}<small>${open ? (on ? L('En uso', 'In use') : L('Elegir', 'Choose')) : '🔒 ' + L('Nivel ', 'Level ') + k.lv}</small>`;
-    b.addEventListener('click', () => { if (!open) { sfx.click(); return; } save.beam = k.id; persist(save); applyCosmetics(); sfx.card(); buildColl(); });
-    bg.appendChild(b);
+    const ready = ctab === 1 && lv < MAX_LV && !!bulbDef(id)!.recipe && canPay(c, recipeFor(bulbDef(id)!, lv + 1));
+    b.className = (on ? 'on' : '') + (lv ? '' : ' lock') + (id === csel ? ' sel' : '') + (ready ? ' ready' : '');
+    if (ctab === 0) b.appendChild(faroCanvas(id, 80, 96)); else b.insertAdjacentHTML('beforeend', bulbArt(id));
+    const nm = ctab === 0 ? SKINS.find(s => s.id === id)!.name : BEAMS.find(s => s.id === id)!.name;
+    b.insertAdjacentHTML('beforeend', `<span class="nm">${esc(nm)}</span>${lv ? pips(lv) : `<small>${ready ? L('¡Fabrícala!', 'Craft it!') : '🔒'}</small>`}${on ? '<i class="eqd">✓</i>' : ''}`);
+    b.addEventListener('click', () => { csel = id; sfx.click(); buildColl(); });
+    grid.appendChild(b);
   }
+  // Detalle
+  const det = $('cdet'), id = csel!, lv = ctab === 0 ? c.faros[id] || 0 : c.bulbs[id] || 0;
+  const nm = ctab === 0 ? SKINS.find(s => s.id === id)!.name : BEAMS.find(s => s.id === id)!.name;
+  const fxNow = ctab === 0 ? faroFx(id, Math.max(1, lv)) : bulbFx(id, Math.max(1, lv));
+  const fxNext = lv && lv < MAX_LV && id !== 'clasico' && id !== 'calida' ? (ctab === 0 ? faroFx(id, lv + 1) : bulbFx(id, lv + 1)) : null;
+  let html = `<div class="dh"><span class="dpv"></span><div><b>${esc(nm)}</b><small>${lv ? L('Nivel ', 'Level ') + lv + ' / 3' : L('Sin conseguir', 'Not owned')}</small>${lv ? pips(lv) : ''}</div></div>
+    <div class="dfx">${fxHtml(fxNow)}</div>`;
+  if (fxNext) html += `<div class="dnx"><small>${L('En el nivel ', 'At level ')}${lv + 1}:</small>${fxHtml(fxNext)}</div>`;
+  const acts: string[] = [];
+  if (ctab === 0) {
+    const f = faroDef(id)!;
+    if (f.trial) {
+      const tr = c.trials[id] || 0, op = trialOpen(f.trial.zi);
+      if (tr < MAX_LV) html += `<div class="dtr"><small>${L('Prueba del faro', 'Lighthouse trial')} · ${L('nivel ', 'level ')}${tr + 1}</small><span>${op ? trialText(f, tr + 1) : L(`Se abre al llegar al nivel ${f.trial.zi + 1}-3`, `Opens when you reach level ${f.trial.zi + 1}-3`)}</span></div>`;
+      if (tr < MAX_LV && op) acts.push(`<button class="cact go" data-a="trial">${lv ? L('MEJORAR EN PRUEBA', 'UPGRADE IN TRIAL') : L('JUGAR PRUEBA', 'PLAY TRIAL')} ${tr + 1}</button>`);
+    }
+  } else {
+    const B = bulbDef(id)!;
+    if (B.recipe && lv < MAX_LV) {
+      const r = recipeFor(B, lv + 1), ok = canPay(c, r);
+      html += `<div class="dtr"><small>${lv ? L('Receta para subir al nivel ', 'Recipe for level ') + (lv + 1) : L('Receta para fabricarla', 'Recipe to craft it')}</small><div class="rec">` +
+        Object.entries(r).map(([e, n]) => `<span class="${(c.el[e as ElemId] || 0) >= (n || 0) ? 'ok' : ''}">${elIcon(e)}<em>${c.el[e as ElemId] || 0}/${n}</em></span>`).join('') + '</div></div>';
+      acts.push(`<button class="cact go" data-a="craft"${ok ? '' : ' disabled'}>${lv ? L('MEJORAR', 'UPGRADE') : L('FABRICAR', 'CRAFT')}</button>`);
+    }
+  }
+  const on = ctab === 0 ? fo === id : bo === id;
+  if (lv) acts.unshift(`<button class="cact" data-a="equip"${on ? ' disabled' : ''}>${on ? L('EN USO', 'IN USE') : L('EQUIPAR', 'EQUIP')}</button>`);
+  det.innerHTML = html + (acts.length ? `<div class="acts">${acts.join('')}</div>` : '');
+  const pv = det.querySelector('.dpv')!;
+  if (ctab === 0) pv.appendChild(faroCanvas(id, 56, 70)); else pv.innerHTML = bulbArt(id);
+  det.querySelectorAll<HTMLButtonElement>('.cact').forEach(btn => btn.addEventListener('click', () => {
+    const a = btn.dataset.a;
+    if (a === 'equip') { if (ctab === 0) save.skin = id; else save.beam = id; persist(save); applyCosmetics(); sfx.card(); }
+    else if (a === 'craft') { if (craftBulb(c, id)) { persist(save); sfx.buy(); vibrate(40); toast('💡 ' + nm, L('¡Bombilla lista! Nivel ', 'Bulb ready! Level ') + c.bulbs[id]); achievements(); } }
+    else if (a === 'trial') { startTrial(id); return; }
+    buildColl();
+  }));
   persist(save);
   levelUI();
 }
+/** Pantalla de las Pruebas del faro: una por faro, agrupadas por mundo. */
+function buildTrials() {
+  const c = C(), list = $('trlist'); list.innerHTML = '';
+  ZONES.forEach((z, zi) => {
+    const fs = FAROS.filter(f => f.trial?.zi === zi);
+    if (!fs.length) return;
+    const op = trialOpen(zi);
+    list.insertAdjacentHTML('beforeend', `<div class="trz">${esc(z.name)}${op ? '' : ` · 🔒 ${L('nivel', 'level')} ${zi + 1}-3`}</div>`);
+    for (const f of fs) {
+      const tr = c.trials[f.id] || 0, row = document.createElement('div');
+      row.className = 'trc' + (op ? '' : ' lock') + (tr >= MAX_LV ? ' done' : '');
+      row.innerHTML = `<span class="tv"></span><div class="tb"><b>${esc(SKINS.find(s => s.id === f.id)!.name)}</b>${pips(tr)}<span>${tr >= MAX_LV ? L('Las 3 pruebas superadas', 'All 3 trials cleared') : trialText(f, tr + 1)}</span><div class="dfx">${fxHtml(faroFx(f.id, Math.max(1, tr)))}</div></div>`;
+      row.querySelector('.tv')!.appendChild(faroCanvas(f.id, 52, 66));
+      if (op && tr < MAX_LV) {
+        const b = document.createElement('button'); b.className = 'tgo'; b.innerHTML = `${L('JUGAR', 'PLAY')}<small>${L('Nv ', 'Lv ')}${tr + 1}</small>`;
+        b.addEventListener('click', () => startTrial(f.id));
+        row.appendChild(b);
+      }
+      list.appendChild(row);
+    }
+  });
+}
+$('trialbtn').addEventListener('click', () => { buildTrials(); open('trials'); });
 $('collbtn').addEventListener('click', () => { buildColl(); open('coll'); });
 
 /** Cuenta un número hacia arriba en un elemento (pantalla final). */
@@ -870,6 +1005,13 @@ function updateHud() {
       : g.mode === 'costa' ? L('Defiende la muralla', 'Defend the wall')
       : L('Defiende la bahía', 'Defend the bay'));
     if (g.mode === 'travesia' || g.mode === 'escolta') $('wprog').style.width = g.missionProgress * 100 + '%';
+  } else if (g.trial) {
+    const T = g.trial, cr = tName(T.type);
+    $('wave').firstChild!.nodeValue = t('OLEADA') + ' ' + g.shownWave + '/' + g.level!.waves;
+    $('best').textContent = '🗼 ' + L('Prueba', 'Trial') + ' · ' + SKINS.find(s => s.id === T.id)!.name + ' ' + T.tier;
+    const th = $('trialhud'), met = T.kills >= T.n;
+    th.classList.add('on'); th.classList.toggle('ok', met);
+    th.textContent = (met ? '✓ ' : '🎯 ') + `${cr} ${Math.min(T.kills, T.n)}/${T.n}` + (T.hpMin ? L(` · vida ≥ ${Math.round(T.hpMin * 100)}%`, ` · health ≥ ${Math.round(T.hpMin * 100)}%`) : '');
   } else if (g.level) {
     $('wave').firstChild!.nodeValue = t('OLEADA') + ' ' + g.shownWave + '/' + g.level.waves;
     $('best').textContent = runZone.name + ' · ' + t('NIVEL') + ' ' + lvName(g.level.zi, g.level.n);
@@ -931,7 +1073,7 @@ function updateHud() {
 }
 
 /* ---------- Pantallas ---------- */
-const OVS = ['arsenal', 'menu', 'over', 'shop', 'map', 'missions', 'pauseov', 'cards', 'achs', 'rank', 'coll', 'dailyrw', 'endless', 'modes'];
+const OVS = ['trials', 'arsenal', 'menu', 'over', 'shop', 'map', 'missions', 'pauseov', 'cards', 'achs', 'rank', 'coll', 'dailyrw', 'endless', 'modes'];
 let backTo = 'menu';
 function hideAll() { OVS.forEach(i => $(i).classList.remove('on')); }
 function open(id: string, from = 'menu') { audio(); sfx.click(); hideAll(); backTo = from; $(id).classList.add('on'); }
@@ -1154,6 +1296,15 @@ function achMedal(id: string, tier: number) {
 }
 const coralChip = (n: number) => `<span class="rew">${RES_ART.coral ? `<img src="${RES_ART.coral}" alt="">` : '◆'}${n}</span>`;
 let achShowDone = false;
+/** Premios del logro además del coral: bono permanente, elementos, reliquia o título. */
+function achExtra(a: typeof ACHIEVEMENTS[number]) {
+  const p: string[] = [];
+  if (a.fxText) p.push(`<i class="xf">⬆ ${esc(a.fxText)}</i>`);
+  if (a.el) for (const [k, n] of Object.entries(a.el)) p.push(`<i class="xe">${elIcon(k, 14)} ${esc(elemDef(k)!.name)} ×${n}</i>`);
+  if (a.gear) { const d = gearDef(a.gear); if (d) p.push(`<i class="xg">${gearIcon(d.id, d.icon, 14)} ${esc(d.name)}</i>`); }
+  if (a.title) p.push(`<i class="xt">🎖 ${L('Título', 'Title')}: ${esc(a.title)}</i>`);
+  return p.length ? `<div class="axtra">${p.join('')}</div>` : '';
+}
 function buildAchs() {
   const S = save.stats;
   const hrs = Math.floor(S.time / 3600), mins = Math.floor((S.time % 3600) / 60);
@@ -1164,12 +1315,19 @@ function buildAchs() {
     [t('Bendiciones'), String(S.cards)], [t('Tiempo jugado'), hrs ? `${hrs}h ${mins}m` : `${mins}m`],
   ];
   $('statgrid').innerHTML = cells.map(([k, v]) => `<div><b>${v}</b><small>${k}</small></div>`).join('');
-  const x = { research: researchTotal(save), zones: zonesOpen(save) };
+  const x = achCtx(save);
   const rows = ACHIEVEMENTS.map(a => { const [v, goal] = a.prog(S, x); return { a, v, goal, done: save.ach.includes(a.id), r: Math.min(1, v / goal) }; });
   const done = rows.filter(r => r.done), todo = rows.filter(r => !r.done).sort((p, q) => q.r - p.r);
   const earned = done.reduce((s, r) => s + r.a.reward, 0), total = rows.reduce((s, r) => s + r.a.reward, 0);
   $('achhead').innerHTML = `<div class="ahring" style="--p:${done.length / rows.length}"><span><b>${done.length}</b>/${rows.length}</span></div>
-    <div><b>${L('Logros del farero', 'Keeper achievements')}</b><small>${L('Coral ganado', 'Coral earned')}: ${earned} / ${total}</small><div class="prog"><div style="width:${(earned / total) * 100}%"></div></div></div>`;
+    <div><b>${L('Logros del farero', 'Keeper achievements')}</b><small>${L('Coral ganado', 'Coral earned')}: ${earned} / ${total}</small><div class="prog"><div style="width:${(earned / total) * 100}%"></div></div>
+    ${save.coll!.titles.length ? `<button id="titlebtn">🎖 ${esc(save.coll!.title ? ACHIEVEMENTS.find(a => a.id === save.coll!.title)!.title! : L('Sin título', 'No title'))} <i>▾</i></button>` : ''}</div>`;
+  const tb = document.getElementById('titlebtn');
+  if (tb) tb.addEventListener('click', () => {
+    const ts = save.coll!.titles, i = save.coll!.title ? ts.indexOf(save.coll!.title) : -1;
+    save.coll!.title = i + 1 < ts.length ? ts[i + 1] : undefined;
+    persist(save); sfx.click(); levelUI(); buildAchs();
+  });
   const list = $('achlist'); list.innerHTML = '';
   const card = (o: typeof rows[number], i: number) => {
     const tier = achTier(o.a.reward), el = document.createElement('div');
@@ -1177,7 +1335,7 @@ function buildAchs() {
     el.style.setProperty('--tc', TIER_COL[tier]); el.style.animationDelay = Math.min(i, 10) * 0.03 + 's';
     const prog = o.goal > 1 && !o.done ? `<div class="abar"><div style="width:${o.r * 100}%"></div></div><em>${num(Math.min(o.v, o.goal))} / ${num(o.goal)}</em>` : '';
     el.innerHTML = `<div class="med${ACH_ART[o.a.id] ? ' img' : ''}">${achMedal(o.a.id, tier)}${o.done ? '<i class="ok">✓</i>' : ''}</div>
-      <div class="abody"><b>${esc(o.a.name)}</b><span>${esc(o.a.desc)}</span>${prog}</div>${o.done ? `<span class="got">${L('LOGRADO', 'DONE')}</span>` : coralChip(o.a.reward)}`;
+      <div class="abody"><b>${esc(o.a.name)}</b><span>${esc(o.a.desc)}</span>${prog}${achExtra(o.a)}</div>${o.done ? `<span class="got">${L('LOGRADO', 'DONE')}</span>` : coralChip(o.a.reward)}`;
     return el;
   };
   todo.forEach((o, i) => list.appendChild(card(o, i)));

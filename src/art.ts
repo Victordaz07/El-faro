@@ -263,3 +263,11 @@ for (const [k, v] of Object.entries(resFiles)) RES_ART[k.split('/').pop()!.repla
 const achFiles = import.meta.glob('../assets/art/logros/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 export const ACH_ART: Record<string, string> = {};
 for (const [k, v] of Object.entries(achFiles)) ACH_ART[k.split('/').pop()!.replace(/^ach-|\.webp$/g, '')] = v;
+
+/* ---------- Colección: bombillas y elementos (ChatGPT, ver docs/coleccion-arte.md) ---------- */
+const bulbFiles = import.meta.glob('../assets/art/coleccion/bulb-*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const elemFiles = import.meta.glob('../assets/art/coleccion/el-*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+export const BULB_ART: Record<string, string> = {};
+export const ELEM_ART: Record<string, string> = {};
+for (const [k, v] of Object.entries(bulbFiles)) BULB_ART[k.split('/').pop()!.replace(/^bulb-|\.webp$/g, '')] = v;
+for (const [k, v] of Object.entries(elemFiles)) ELEM_ART[k.split('/').pop()!.replace(/^el-|\.webp$/g, '')] = v;

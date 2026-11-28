@@ -1,6 +1,7 @@
 // Guardado local, misiones diarias y desbloqueo de zonas.
-import { GearSave, freshGear } from './gear';
-import { MPOOL, MKind, ZONES, UNLOCK_WAVE, ACHIEVEMENTS, PERM, LifeStats, LEVELS_PER_WORLD } from './data';
+import { GearSave, freshGear, grant } from './gear';
+import { CollSave, migrateColl, FAROS, BULBS, ElemId } from './collection';
+import { MPOOL, MKind, ZONES, UNLOCK_WAVE, ACHIEVEMENTS, PERM, LifeStats, LEVELS_PER_WORLD, AchCtx, levelOf } from './data';
 
 export interface Mission {
   kind: MKind;
@@ -42,6 +43,8 @@ export interface Save {
   modes?: Record<string, { best: number; stars: number }>;
   /** Arsenal: equipo conseguido y puesto (ver gear.ts). */
   gear?: GearSave;
+  /** Colección: faros, bombillas, elementos y títulos (ver collection.ts). */
+  coll?: CollSave;
 }
 
 const KEY = 'faro_tormenta_v2';
@@ -107,6 +110,8 @@ export function load(): Save {
   ensureDaily(s);
   if (!s.chestFrom) s.chestFrom = Date.now();
   s.gear = Object.assign(freshGear(), s.gear || {});
+  s.coll = migrateColl(s.coll, levelOf(s.xp || 0).lv);
+  s.stats.by = s.stats.by || {};
   if (!s.camp) {
     // Jugadores que ya tenían récords: los mundos donde llegaron a la oleada 15 cuentan como superados
     s.camp = {};
@@ -158,20 +163,38 @@ export const endlessUnlocked = (s: Save) => starsOf(s, 0, LEVELS_PER_WORLD) > 0;
 export const totalStars = (s: Save) => Object.values(s.camp || {}).reduce((a, b) => a + b, 0);
 
 export function freshStats(): LifeStats {
-  return { kills: 0, bosses: 0, elites: 0, puffers: 0, crits: 0, runs: 0, cards: 0, time: 0, bestWave: 0, flashes: 0, dailyDone: 0, noScratch10: false, allTurrets: false };
+  return { kills: 0, bosses: 0, elites: 0, puffers: 0, crits: 0, runs: 0, cards: 0, time: 0, bestWave: 0, flashes: 0, dailyDone: 0, noScratch10: false, allTurrets: false, by: {} };
 }
 
 export const researchTotal = (s: Save) => PERM.reduce((a, p) => a + (s.perm[p.id] || 0), 0);
 export const zonesOpen = (s: Save) => ZONES.filter((_, i) => zoneUnlocked(s, i)).length;
 
 /** Revisa logros nuevos, da su coral y devuelve los que se acaban de lograr. */
+export function achCtx(s: Save): AchCtx {
+  const c = s.coll!;
+  const tr = Object.values(c.trials);
+  return {
+    research: researchTotal(s), zones: zonesOpen(s),
+    faros: FAROS.filter(f => c.faros[f.id]).length, bulbs: BULBS.filter(b => c.bulbs[b.id]).length,
+    bulbMax: Math.max(0, ...BULBS.filter(b => b.id !== 'calida').map(b => c.bulbs[b.id] || 0)),
+    rares: c.rares, pearl: c.pf || 0,
+    trials: tr.filter(v => v > 0).length, trials3: tr.filter(v => v >= 3).length,
+    worldBosses: ZONES.filter((_, i) => (s.camp?.[i + '-' + LEVELS_PER_WORLD] || 0) > 0).length,
+    stars: totalStars(s),
+  };
+}
+/** Revisa logros nuevos, da su coral (y elementos, reliquias o títulos) y devuelve los que se acaban de lograr. */
 export function checkAchievements(s: Save) {
-  const x = { research: researchTotal(s), zones: zonesOpen(s) };
+  const x = achCtx(s);
   const got = [];
   for (const a of ACHIEVEMENTS) {
     if (s.ach.includes(a.id)) continue;
     const [v, g] = a.prog(s.stats, x);
-    if (v >= g) { s.ach.push(a.id); s.coral += a.reward; got.push(a); }
+    if (v < g) continue;
+    s.ach.push(a.id); s.coral += a.reward; got.push(a);
+    if (a.el) for (const [k, n] of Object.entries(a.el)) s.coll!.el[k as ElemId] = (s.coll!.el[k as ElemId] || 0) + n;
+    if (a.gear && s.gear) grant(s.gear, a.gear);
+    if (a.title && !s.coll!.titles.includes(a.id)) s.coll!.titles.push(a.id);
   }
   return got;
 }
