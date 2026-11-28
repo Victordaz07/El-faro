@@ -41,7 +41,7 @@ _Última actualización: 28 nov 2026 (tarde, Bestiario y logo)._
   - README con capturas (`docs/capturas/`) y este archivo.
   - Pergamino de ayuda pintado en 3 piezas (el centro se repite) y botón «?» pintado.
   - **Bestiario (28 nov):** pantalla nueva (botón de libro en el menú) con 19 criaturas: qué es, poder, qué le afecta y debilidad, con retratos pintados (`assets/art/catalogo/`). Las criaturas de los mundos quedan en silueta hasta verlas. Los 19 retratos ya están pintados (los 9 últimos llegaron de ChatGPT; se recortaron de una lámina y no son 1024 nativos).
-  - **Logo del menú (28 nov):** solo letras, por código (borde oscuro, aro turquesa, relleno en bandas, ola de espuma y relámpago). Victor descartó el logo pintado con faro porque el menú ya tiene faro; queda guardado en `assets/art/originales/ui/variantes/`. Arreglado también que los grupos angostos del Bestiario se encogían.
+  - **Logo del menú (28 nov):** ya es el logo pintado solo con letras que hizo Victor (`assets/art/ui/logo.webp`); el texto por código queda de respaldo. Arreglado también que los grupos angostos del Bestiario se encogían.
   - **Criaturas V2 (28 nov):** las 10 criaturas de los mundos con modelo 3D propio (`assets/models/enemigo-*.glb`, animaciones en `sheet.js`, `bake-enemies.py`); sin tinte de zona (`OWN_PALETTE`). El build subió a ~7 MB.
 
 ## Dónde quedamos / esperando de Victor
