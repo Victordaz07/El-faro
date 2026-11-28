@@ -17,3 +17,7 @@ Repite añadiendo: «Remove every ornament; keep only the two lines of letters.�
 
 ## Al recibirlo
 Recortar el halo de alfa bajo (< 48), exportar WebP de ~1200 px de ancho y copiarlo a `assets/art/ui/logo.webp`. Dime y lo ajusto de tamaño en el menú.
+
+## Versión en inglés (`assets/art/ui/logo-en.webp`)
+Con el juego en inglés el menú usa `logo-en.webp` si existe; si no, dibuja el texto por código (nunca muestra el logo pintado en español). Mismas reglas de tamaño y alfa que arriba. Pega esto **en el mismo chat donde salió el logo en español**, para que conserve el estilo:
+> Make the same logo in English, same style, colors, outline, bevel and transparent background. Top line, small, cream letters: "LIGHTHOUSE IN THE". Bottom line, huge, glossy turquoise letters: "STORM". Nothing else: no lighthouse, no waves, no ornaments, no background. Correct English spelling. 1536x768, PNG with alpha.

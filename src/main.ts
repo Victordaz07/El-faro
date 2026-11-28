@@ -76,11 +76,16 @@ function decorateUi() {
     const art = UI_ART['menu-' + k] || (k === 'coleccion' ? BULB_ART.calida : '');
     el.innerHTML = art ? `<img src="${art}" alt="">` : `<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${MENU_SVG[k] || ''}</svg>`;
   });
-  // Logo: la pintura `logo.webp` si existe; si no, el texto con relieve (el relleno degradado sale de data-t)
+  // Logo: la pintura (`logo.webp` en español, `logo-en.webp` en inglés) si existe; si no, el texto con relieve
+  // (el relleno degradado sale de data-t). El logo pintado en español nunca se muestra con el juego en inglés.
   const h1 = document.querySelector<HTMLElement>('#menu h1');
   if (h1) {
-    if (UI_ART.logo) h1.innerHTML = `<img class="logoimg" src="${UI_ART.logo}" alt="Faro en la Tormenta" draggable="false">`;
-    else h1.querySelectorAll<HTMLElement>('.t1,em').forEach(el => { el.dataset.t = el.textContent || ''; });
+    const en = lang === 'en', art = en ? UI_ART['logo-en'] : UI_ART.logo;
+    if (art) h1.innerHTML = `<img class="logoimg" src="${art}" alt="${en ? 'Lighthouse in the Storm' : 'Faro en la Tormenta'}" draggable="false">`;
+    else {
+      if (en) { h1.classList.add('en'); h1.querySelector('.t1')!.textContent = 'LIGHTHOUSE IN THE'; h1.querySelector('em')!.textContent = 'STORM'; }
+      h1.querySelectorAll<HTMLElement>('.t1,em').forEach(el => { el.dataset.t = el.textContent || ''; });
+    }
   }
   const chestArt = UI_ART['cofre-faro'] || UI_ART['cofre-dia'];
   if (chestArt) $('chest').querySelector('em')!.innerHTML = `<img src="${chestArt}" alt="">`;
@@ -98,8 +103,7 @@ function translateDom() {
   };
   walk(document.body);
   document.querySelectorAll<HTMLInputElement>('[placeholder]').forEach(el => { el.placeholder = t(el.placeholder); });
-  const h1 = document.querySelector('#menu h1');
-  if (h1) h1.innerHTML = 'LIGHTHOUSE IN<br><em>THE STORM</em>';
+  // El título del menú lo arma decorateUi() (logo pintado o texto), también en inglés
 }
 
 function vibrate(ms: number) { try { navigator.vibrate?.(ms); } catch { /* sin vibración */ } }
