@@ -744,7 +744,7 @@ html[lang=en] .up.new::after{content:'NEW'}
 @keyframes hopen{from{transform:scaleY(.15);opacity:0}}
 #helpov .top,#helpov .bot{flex:none;display:block;height:30px;margin:0 -10px;border-radius:15px;background:linear-gradient(180deg,#e9cf9c,#b88a52 55%,#8a5f30);box-shadow:inset 0 2px 0 rgba(255,255,255,.35),inset 0 -3px 4px rgba(0,0,0,.3)}
 #helpov .top{margin-bottom:-6px;z-index:1;position:relative}#helpov .bot{margin-top:-6px;z-index:1;position:relative}
-#helpov .mid{position:relative;flex:1;min-height:0;overflow:hidden;background:linear-gradient(90deg,#d9bd8a,#f3e2bd 12%,#f6e8c8 50%,#f3e2bd 88%,#d9bd8a);box-shadow:inset 0 10px 12px -8px rgba(80,50,20,.5),inset 0 -10px 12px -8px rgba(80,50,20,.5)}
+#helpov .mid{position:relative;flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;background:linear-gradient(90deg,#d9bd8a,#f3e2bd 12%,#f6e8c8 50%,#f3e2bd 88%,#d9bd8a);box-shadow:inset 0 10px 12px -8px rgba(80,50,20,.5),inset 0 -10px 12px -8px rgba(80,50,20,.5)}
 #helpov.art .top{background:var(--ptop) center/100% 100% no-repeat;box-shadow:none;border-radius:0;height:auto;aspect-ratio:4/1}
 #helpov.art .bot{background:var(--pbot) center/100% 100% no-repeat;box-shadow:none;border-radius:0;height:auto;aspect-ratio:4/1}
 #helpov.art .mid{background:var(--pmid) center top/100% auto repeat-y;box-shadow:none}
@@ -753,7 +753,7 @@ html[lang=en] .up.new::after{content:'NEW'}
 #helpov.art #helpbody{padding:6px 11% 10px}
 #helpov.art #helpx{top:0;right:9%}
 #helpov.art .scroll{max-width:400px}
-#helpbody{max-height:calc(86vh - 70px);overflow-y:auto;padding:20px 26px 22px;color:#3d2713;text-align:left;-webkit-overflow-scrolling:touch}
+#helpbody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:20px 26px 22px;color:#3d2713;text-align:left;-webkit-overflow-scrolling:touch}
 #helpbody section+section{margin-top:14px;padding-top:12px;border-top:1.5px dashed rgba(110,70,30,.35)}
 #helpbody header{display:flex;align-items:center;gap:10px;margin-bottom:6px}
 #helpbody header i{flex:none;width:48px;height:48px;display:grid;place-items:center;font-style:normal;font-size:30px;filter:drop-shadow(0 2px 2px rgba(60,30,10,.35))}
