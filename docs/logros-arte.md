@@ -128,3 +128,66 @@ Tier: polished silver-blue steel (#c9d6e6). Emblem: a ship compass sitting on a 
 Tier: glowing violet abyss crystal on dark brass (#c084fc). Emblem: a diving helmet sinking into dark water with glowing anglerfish light below it. File name: ach-z5.png
 ```
 
+
+---
+
+## Parte 2: las 14 medallas que faltan (logros de Colección y criaturas)
+
+Mismo prompt maestro de arriba. Rango por premio: bronce ≤15, plata ≤25, turquesa ≤50, violeta >50.
+
+**20. `ach-trial1.png` — Primera prueba** (bronce)
+```
+Tier: weathered bronze with warm copper highlights (#d6905e). Emblem: a small lighthouse with a laurel branch curved around its base. File name: ach-trial1.png
+```
+**21. `ach-faros5.png` — Guardián de faros** (plata)
+```
+Tier: brushed silver with cool blue-white highlights (#c8d4e0). Emblem: five tiny lighthouses in a row, the middle one taller and glowing. File name: ach-faros5.png
+```
+**22. `ach-faros12.png` — Señor de los faros** (violeta épico)
+```
+Tier: epic violet metal with glowing purple crystal inlays (#a07bff). Emblem: a tall majestic lighthouse with a small crown floating above its lamp, rays of light around it. File name: ach-faros12.png
+```
+**23. `ach-trials9.png` — Probado en la tormenta** (turquesa)
+```
+Tier: polished turquoise metal with bright teal highlights (#3fd7c4). Emblem: a lighthouse braving a storm cloud with a lightning bolt beside it, a small shield behind. File name: ach-trials9.png
+```
+**24. `ach-bulb1.png` — Inventor** (bronce)
+```
+Tier: weathered bronze with warm copper highlights (#d6905e). Emblem: one upright glass lamp bulb with a glowing filament, a small gear beside it. File name: ach-bulb1.png
+```
+**25. `ach-bulb3.png` — Maestro vidriero** (turquesa)
+```
+Tier: polished turquoise metal with bright teal highlights (#3fd7c4). Emblem: an upright glass bulb with three small stars above it and a glass-blowing pipe beside it. File name: ach-bulb3.png
+```
+**26. `ach-bulbs6.png` — Taller completo** (turquesa)
+```
+Tier: polished turquoise metal with bright teal highlights (#3fd7c4). Emblem: a small shelf holding six little glass bulbs in a row, each a different soft color. File name: ach-bulbs6.png
+```
+**27. `ach-rare10.png` — Buscatesoros** (plata)
+```
+Tier: brushed silver with cool blue-white highlights (#c8d4e0). Emblem: a magnifying glass over a sparkling crystal element. File name: ach-rare10.png
+```
+**28. `ach-pearl1.png` — Perla negra** (bronce)
+```
+Tier: weathered bronze with warm copper highlights (#d6905e). Emblem: one glossy black pearl with a small white highlight, resting in an open shell. File name: ach-pearl1.png
+```
+**29. `ach-bosses5.png` — Rompemundos** (violeta épico)
+```
+Tier: epic violet metal with glowing purple crystal inlays (#a07bff). Emblem: a broken sea-monster tentacle crossed with a broken ship anchor under a small crown. File name: ach-bosses5.png
+```
+**30. `ach-stars60.png` — Noche estrellada** (turquesa)
+```
+Tier: polished turquoise metal with bright teal highlights (#3fd7c4). Emblem: a crescent moon cradling a cluster of five stars over small waves. File name: ach-stars60.png
+```
+**31. `ach-eel300.png` — Electricista** (plata)
+```
+Tier: brushed silver with cool blue-white highlights (#c8d4e0). Emblem: a coiled eel with a bright yellow lightning bolt crossing it. File name: ach-eel300.png
+```
+**32. `ach-crab1k.png` — Pesadilla de cangrejos** (plata)
+```
+Tier: brushed silver with cool blue-white highlights (#c8d4e0). Emblem: a crab shell cracked in two with a small hammer in front. File name: ach-crab1k.png
+```
+**33. `ach-jelly500.png` — Sin picaduras** (plata)
+```
+Tier: brushed silver with cool blue-white highlights (#c8d4e0). Emblem: a jellyfish with a small shield crossing its tentacles. File name: ach-jelly500.png
+```
