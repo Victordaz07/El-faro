@@ -1046,7 +1046,7 @@ function buildShop() {
   det.innerHTML = `<div class="dh"><span class="dic${RES_ART['perm-' + p.id] ? ' img' : ''}">${permIc(p.id)}</span><div><b>${esc(p.name)}</b>${p.big ? `<small class="tag">${L('MEJORA CLAVE', 'KEY UPGRADE')}</small>` : `<small>${L('Nivel', 'Level')} ${s.lv} / ${p.max}</small>`}</div></div>${pips}<div class="fx">${now}</div>`;
   const b = document.createElement('button');
   b.className = 'rbuy';
-  b.innerHTML = s.maxed ? L('COMPLETO', 'MAXED') : s.locked ? L('BLOQUEADO', 'LOCKED') : `${s.lv ? L('MEJORAR', 'UPGRADE') : L('INVESTIGAR', 'RESEARCH')} <span>◆ ${s.c}</span>`;
+  b.innerHTML = s.maxed ? L('COMPLETO', 'MAXED') : s.locked ? L('BLOQUEADO', 'LOCKED') : `${s.lv ? L('MEJORAR', 'UPGRADE') : L('INVESTIGAR', 'RESEARCH')} <span>${coralIc()} ${s.c}</span>`;
   b.disabled = !s.can;
   if (!s.maxed && !s.locked && !s.can) b.innerHTML += `<small>${L(`Te faltan ${s.c - Math.floor(save.coral)} ◆`, `${s.c - Math.floor(save.coral)} ◆ short`)}</small>`;
   b.addEventListener('click', () => {
