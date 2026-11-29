@@ -1,0 +1,41 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+val natives: Configuration by configurations.creating
+android {
+    namespace = "com.victordiaz.faro"
+    compileSdk = 36
+    defaultConfig {
+        applicationId = "com.victordiaz.farotormenta.nativo"
+        minSdk = 24
+        targetSdk = 36
+        versionCode = 1
+        versionName = "0.1"
+    }
+    sourceSets["main"].jniLibs.srcDir("libs")
+    compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+    kotlinOptions { jvmTarget = "17" }
+    packaging { jniLibs.useLegacyPackaging = true }
+    buildTypes { release { isMinifyEnabled = false } }
+}
+dependencies {
+    implementation(project(":core"))
+    implementation("com.badlogicgames.gdx:gdx-backend-android:1.14.2")
+    natives("com.badlogicgames.gdx:gdx-platform:1.14.2:natives-armeabi-v7a")
+    natives("com.badlogicgames.gdx:gdx-platform:1.14.2:natives-arm64-v8a")
+    natives("com.badlogicgames.gdx:gdx-platform:1.14.2:natives-x86")
+    natives("com.badlogicgames.gdx:gdx-platform:1.14.2:natives-x86_64")
+    for (abi in listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")) natives("com.badlogicgames.gdx:gdx-freetype-platform:1.14.2:natives-$abi")
+}
+// Copia las librerías nativas de libGDX a libs/<abi>/ antes de compilar
+tasks.register("copyAndroidNatives") {
+    doFirst {
+        natives.files.forEach { jar ->
+            val outputDir = file("libs/" + jar.nameWithoutExtension.substringAfterLast("natives-"))
+            outputDir.mkdirs()
+            copy { from(zipTree(jar)); into(outputDir); include("*.so") }
+        }
+    }
+}
+tasks.matching { it.name.contains("merge") && it.name.contains("JniLibFolders") }.configureEach { dependsOn("copyAndroidNatives") }

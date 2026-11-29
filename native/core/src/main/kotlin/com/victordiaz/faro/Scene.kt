@@ -1,0 +1,540 @@
+package com.victordiaz.faro
+
+import com.badlogic.gdx.Gdx
+import com.badlogic.gdx.graphics.Color
+import com.badlogic.gdx.graphics.GL20
+import com.badlogic.gdx.graphics.OrthographicCamera
+import com.badlogic.gdx.graphics.Texture
+import com.badlogic.gdx.graphics.g2d.SpriteBatch
+import com.badlogic.gdx.graphics.glutils.FrameBuffer
+import com.badlogic.gdx.graphics.glutils.ShaderProgram
+import com.badlogic.gdx.utils.Disposable
+import kotlin.math.*
+
+/** Cámara actual: pantalla = (cx + x·s, cy + y·s). Sirve para convertir toques en coordenadas del mar. */
+class Cam { var cx = 0f; var cy = 0f; var s = 1f }
+
+/** Dibuja la partida: mar (shader), isla, faro, criaturas, luces y efectos. Todo en píxeles de pantalla con el eje y hacia abajo. */
+class Scene(val a: Assets) : Disposable {
+    val cam = Cam()
+    val camera = OrthographicCamera()
+    val batch: SpriteBatch
+    private val tintShader: ShaderProgram
+    private val water = WaterRenderer()
+    private var waterFb: FrameBuffer? = null
+    private var lightFb: FrameBuffer? = null
+    private var vw = 0; private var vh = 0
+    /** Resolución del mar (0.3-1): baja sola si el teléfono va justo. */
+    var waterRes = 0.5f
+    /** Aspecto del faro puesto (colección); vacío = el de siempre. */
+    var skin = ""
+    private var slow = 0f
+
+    private val tmp = Color()
+    private val AMBIENT = mapOf(Mech.NONE to Color(112 / 255f, 126 / 255f, 162 / 255f, 1f), Mech.ICE to Color(140 / 255f, 156 / 255f, 186 / 255f, 1f),
+        Mech.LAVA to Color(140 / 255f, 104 / 255f, 96 / 255f, 1f), Mech.DARK to Color(24 / 255f, 22 / 255f, 44 / 255f, 1f))
+    private val TINTS = mapOf(Mech.ICE to floatArrayOf(200f, 235f, 255f, 0.28f), Mech.LAVA to floatArrayOf(255f, 120f, 50f, 0.2f), Mech.DARK to floatArrayOf(130f, 100f, 220f, 0.18f))
+    private val OWN = setOf(EType.SEAHORSE, EType.STAR, EType.STARLET, EType.LOBSTER, EType.LIONFISH, EType.NARWHAL, EType.SEAL, EType.FIREFISH, EType.VOLTURTLE, EType.ANGLER, EType.GHOST, EType.BOSS, EType.PIRATE, EType.CAPTAIN, EType.RAIDER)
+
+    init {
+        val vs = """
+            attribute vec4 a_position; attribute vec4 a_color; attribute vec2 a_texCoord0;
+            uniform mat4 u_projTrans; varying vec4 v_color; varying vec2 v_texCoords;
+            void main(){ v_color = a_color; v_color.a = v_color.a * (255.0/254.0); v_texCoords = a_texCoord0; gl_Position = u_projTrans * a_position; }
+        """.trimIndent()
+        val fs = """
+            #ifdef GL_ES
+            precision mediump float;
+            #endif
+            varying vec4 v_color; varying vec2 v_texCoords; uniform sampler2D u_texture; uniform vec4 u_tint;
+            void main(){ vec4 c = texture2D(u_texture, v_texCoords); c.rgb = mix(c.rgb, u_tint.rgb, u_tint.a); gl_FragColor = v_color * c; }
+        """.trimIndent()
+        tintShader = ShaderProgram(vs, fs)
+        if (!tintShader.isCompiled) throw RuntimeException("Shader de sprites: " + tintShader.log)
+        batch = SpriteBatch(2000, tintShader)
+        batch.shader.bind(); tintShader.setUniformf("u_tint", 0f, 0f, 0f, 0f)
+    }
+
+    private fun setTint(r: Float, g: Float, b: Float, k: Float) { batch.flush(); tintShader.setUniformf("u_tint", r, g, b, k) }
+    private fun noTint() { batch.flush(); tintShader.setUniformf("u_tint", 0f, 0f, 0f, 0f) }
+
+    fun resize(w: Int, h: Int) {
+        vw = w; vh = h
+        camera.setToOrtho(true, w.toFloat(), h.toFloat())
+        waterFb?.dispose(); waterFb = null
+        lightFb?.dispose(); lightFb = null
+    }
+
+    /* ---------- Utilidades de dibujo en pantalla ---------- */
+    private fun wx(x: Double) = cam.cx + x.toFloat() * cam.s
+    private fun wy(y: Double) = cam.cy + y.toFloat() * cam.s
+    private fun col(c: Color, alpha: Float) { batch.setColor(c.r, c.g, c.b, alpha) }
+    private fun col(r: Float, g: Float, b: Float, alpha: Float) { batch.setColor(r, g, b, alpha) }
+
+    private fun discS(x: Float, y: Float, rx: Float, ry: Float) { batch.draw(a.disc, x - rx, y - ry, rx * 2, ry * 2) }
+    private fun glowS(x: Float, y: Float, r: Float) { batch.draw(a.glow, x - r, y - r, r * 2, r * 2) }
+    /** Disco en coordenadas del mundo. */
+    private fun disc(x: Double, y: Double, rx: Double, ry: Double) = discS(wx(x), wy(y), (rx * cam.s).toFloat(), (ry * cam.s).toFloat())
+    private fun glow(x: Double, y: Double, r: Double) = glowS(wx(x), wy(y), (r * cam.s).toFloat())
+
+    /** Segmento de línea con grosor en unidades del mundo. */
+    private fun line(x1: Double, y1: Double, x2: Double, y2: Double, th: Double) {
+        val sx = wx(x1); val sy = wy(y1); val ex = wx(x2); val ey = wy(y2)
+        val len = hypot(ex - sx, ey - sy); val t = max(1f, (th * cam.s).toFloat())
+        val ang = Math.toDegrees(atan2((ey - sy).toDouble(), (ex - sx).toDouble())).toFloat()
+        batch.draw(a.white, sx, sy - t / 2, 0f, t / 2, len + 0.5f, t, 1f, 1f, ang, 0, 0, 2, 2, false, false)
+    }
+
+    /** Contorno de una elipse (mundo) como segmentos; dash > 0 hace punteado. */
+    private fun ellipseLine(x: Double, y: Double, rx: Double, ry: Double, th: Double, seg: Int = 28, dash: Boolean = false, rot: Double = 0.0) {
+        var px = x + cos(rot) * rx; var py = y + sin(rot) * rx
+        for (i in 1..seg) {
+            val ang = i * 2 * PI / seg
+            val ex = rx * cos(ang); val ey = ry * sin(ang)
+            val nx = x + ex * cos(rot) - ey * sin(rot); val ny = y + ex * sin(rot) + ey * cos(rot)
+            if (!dash || i % 2 == 0) line(px, py, nx, ny, th)
+            px = nx; py = ny
+        }
+    }
+
+    private fun rect(x: Double, y: Double, w: Double, h: Double) { batch.draw(a.white, wx(x), wy(y), (w * cam.s).toFloat(), (h * cam.s).toFloat()) }
+
+    /** Recorte de una hoja de sprites o imagen con ancla (ox, oy en píxeles de la imagen) y escala k (unidades del mundo por píxel). */
+    private fun spr(t: Texture, sx: Int, sy: Int, sw: Int, sh: Int, x: Double, y: Double, ox: Float, oy: Float, k: Float, rot: Float = 0f) {
+        val dw = sw * k * cam.s; val dh = sh * k * cam.s
+        val px = wx(x); val py = wy(y)
+        batch.draw(t, px - ox * k * cam.s, py - oy * k * cam.s, ox * k * cam.s, oy * k * cam.s, dw, dh, 1f, 1f, rot, sx, sy, sw, sh, false, true)
+    }
+
+    /* ---------- Escena ---------- */
+    fun draw(g: Game, zone: Zone, w: Int, h: Int, now: Float, offY: Float, paused: Boolean = false) {
+        if (w != vw || h != vh) resize(w, h)
+        val sc = min(w, h) / 400f
+        var sx = 0f; var sy = 0f
+        if (g.shake > 0) { val k = (g.shake * 22).toFloat(); sx = (Math.random().toFloat() - 0.5f) * k; sy = (Math.random().toFloat() - 0.5f) * k }
+        cam.s = sc; cam.cx = w / 2f + sx; cam.cy = offY + sy
+        val t = g.t.toFloat()
+
+        // Mar en un framebuffer de menor resolución
+        val res = waterRes
+        val ww = max(1, (w * res).toInt()); val wh = max(1, (h * res).toInt())
+        if (waterFb == null || waterFb!!.width != ww || waterFb!!.height != wh) { waterFb?.dispose(); waterFb = FrameBuffer(com.badlogic.gdx.graphics.Pixmap.Format.RGB565, ww, wh, false).also { it.colorBufferTexture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear) } }
+        waterFb!!.begin()
+        Gdx.gl.glViewport(0, 0, ww, wh)
+        water.render(ww, wh, res, zone, now, cam.cx, cam.cy, cam.s, g.lamp.toFloat(), 1f, min(0.4f, (g.lightning * 0.5).toFloat()))
+        waterFb!!.end()
+        Gdx.gl.glViewport(0, 0, Gdx.graphics.backBufferWidth, Gdx.graphics.backBufferHeight)
+
+        batch.projectionMatrix = camera.combined
+        batch.begin()
+        batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
+        batch.setColor(1f, 1f, 1f, 1f)
+        batch.disableBlending()
+        batch.draw(waterFb!!.colorBufferTexture, 0f, 0f, w.toFloat(), h.toFloat())
+        batch.enableBlending()
+
+        drawUnder(g, zone, t, now)
+
+        // Isla
+        col(0f, 0.04f, 0.1f, 0.3f); disc(3.0, 6.0, 42.0, 25.0)
+        batch.setColor(1f, 1f, 1f, 1f)
+        val isl = a.isla
+        spr(isl.tex, 0, 0, isl.w, isl.h, 0.0, 0.0, isl.ox, isl.oy, isl.k)
+
+        // Profundidad: lo que está detrás del faro se dibuja antes
+        class L(val y: Double, val draw: () -> Unit)
+        val layers = ArrayList<L>()
+        layers.add(L(2.0) { drawTower(g, zone, t) })
+        for (e in g.enemies) layers.add(L(e.y) { drawEnemy(e, g, zone, t) })
+        for (k in listOf("tA", "tR", "tN")) if ((g.lv[k] ?: 0) > 0) layers.add(L((TURRET_POS[k]!!.second) + 0.5) { drawTurret(g, k) })
+        layers.sortBy { it.y }
+        for (l in layers) l.draw()
+
+        if (g.frozen > 0) {
+            col(0.75f, 0.92f, 1f, min(0.32, g.frozen * 0.2).toFloat()); disc(0.0, -24.0, 20.0, 36.0)
+        }
+        // Arpones con su cuerda
+        for (b in g.bolts) {
+            if (b.kind != "harpoon") continue
+            val tp = TURRET_POS["tA"]!!
+            col(0.79f, 0.64f, 0.42f, 0.75f); line(tp.first, tp.second - 8, b.x, b.y, 1.0)
+            val ang = atan2(b.y - b.py, b.x - b.px)
+            val ar = a.arpon
+            batch.setColor(1f, 1f, 1f, 1f)
+            if (ar != null) {
+                val k = ar.k * 22f / ar.k // 22 unidades de largo
+                val kk = 22f / ar.w
+                spr(ar.tex, 0, 0, ar.w, ar.h, b.x, b.y, ar.ox + 6f / kk, ar.oy, kk, Math.toDegrees(ang).toFloat())
+                @Suppress("UNUSED_VARIABLE") val u = k
+            } else { col(0.85f, 0.82f, 0.76f, 1f); line(b.x - 14 * cos(ang), b.y - 14 * sin(ang), b.x, b.y, 2.0) }
+        }
+        batch.setColor(1f, 1f, 1f, 1f)
+        batch.end()
+
+        drawLighting(g, zone, now)
+
+        batch.begin()
+        batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE)
+        drawGlows(g, zone, t, now)
+        batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
+        drawTexts(g)
+        drawScreenFx(g, zone, w, h, now)
+        batch.end()
+
+        // Adapta la resolución del mar según lo que tarda cada cuadro
+        if (!paused) {
+            val dt = Gdx.graphics.deltaTime
+            slow = slow * 0.95f + dt * 0.05f
+            if (slow > 1f / 40f && waterRes > 0.32f) { waterRes = max(0.3f, waterRes - 0.02f) }
+            else if (slow < 1f / 55f && waterRes < 0.7f) waterRes = min(0.7f, waterRes + 0.004f)
+        }
+    }
+
+    /** Debajo de todo: alcance, estelas, salpicaduras, redes, hundimientos y grietas de lava. */
+    private fun drawUnder(g: Game, zone: Zone, t: Float, now: Float) {
+        // Alcance (punteado)
+        val ring = when (zone.id) { "bahia" -> Color(120 / 255f, 200 / 255f, 1f, 1f); "arrecife" -> Color(1f, 160 / 255f, 140 / 255f, 1f); "helado" -> Color(200 / 255f, 235 / 255f, 1f, 1f); "volcan" -> Color(1f, 170 / 255f, 90 / 255f, 1f); else -> Color(170 / 255f, 140 / 255f, 1f, 1f) }
+        col(ring, 0.16f); ellipseLine(0.0, 0.0, g.range, g.range, 1.0, 72, true)
+        for (f in g.fx) {
+            val k = (f.t / f.max).toFloat()
+            when (f.kind) {
+                "wake" -> { col(210 / 255f, 235 / 255f, 1f, k * 0.22f); val r = (if (f.r > 0) f.r else 8.0) * (1.1 + (1 - k) * 1.3); ellipseLine(f.x, f.y, r, r * 0.55, 1.2, 14) }
+                "splash" -> { col(220 / 255f, 240 / 255f, 1f, k * 0.7f); val r = (if (f.r > 0) f.r else 8.0) * (1 + (1 - k) * 2.2); ellipseLine(f.x, f.y, r, r * 0.6, 1.6, 18) }
+                "slam" -> {
+                    val r = (if (f.r > 0) f.r else 80.0) * (0.3 + (1 - k) * 0.7)
+                    col(201 / 255f, 164 / 255f, 106 / 255f, k); ellipseLine(f.x, f.y, r, r * 0.85, 6.0 * k + 1.0, 32)
+                    col(230 / 255f, 245 / 255f, 1f, k * 0.6f); ellipseLine(f.x, f.y, r * 0.8, r * 0.68, 2.0, 28)
+                }
+                "net" -> { batch.setColor(1f, 1f, 1f, min(1f, k * 2.5f)); drawNet(f.x, f.y, if (f.r > 0) f.r else 40.0, 0f) }
+                "netfly" -> {
+                    val p = 1 - k
+                    val nx = f.x + (f.tx - f.x) * p; val ny = f.y + (f.ty - f.y) * p - sin(p * PI) * 45
+                    col(201 / 255f, 164 / 255f, 106 / 255f, 0.6f); line(f.x, f.y, nx, ny, 1.0)
+                    col(0f, 0.04f, 0.1f, 0.25f * p); disc(f.x + (f.tx - f.x) * p, f.y + (f.ty - f.y) * p, (if (f.r > 0) f.r else 40.0) * (0.2 + 0.7 * p), (if (f.r > 0) f.r else 40.0) * (0.15 + 0.5 * p))
+                    batch.setColor(1f, 1f, 1f, 1f); drawNet(nx, ny, (if (f.r > 0) f.r else 40.0) * (0.2 + 0.8 * p), ((1 - p) * 2.5).toFloat())
+                }
+            }
+        }
+        // Criaturas hundiéndose
+        for (f in g.fx) {
+            if (f.kind != "sink") continue
+            val et = f.et ?: continue
+            val sh = a.sheets[et] ?: continue
+            val k = (f.t / f.max).toFloat()
+            val kk = (f.r * sh.len * 1.18 / sh.ppu * (0.55 + 0.45 * k)).toFloat()
+            val dir = ((((f.h % (2 * PI)) + 2 * PI) % (2 * PI)) / (2 * PI / sh.dirs)).roundToInt() % sh.dirs
+            batch.setColor(1f, 1f, 1f, k * k)
+            spr(sh.tex, 0, dir * sh.px, sh.px, sh.px, f.x, f.y + (1 - k) * 5, sh.ox, sh.oy, kk, ((1 - k) * 0.9f * 57.2958f))
+            col(210 / 255f, 240 / 255f, 1f, k * 0.6f)
+            for (i in 0 until 4) { val an = i * 1.7 + f.x; disc(f.x + cos(an) * f.r * (1.4 - k), f.y + sin(an) * f.r * 0.6 * (1.4 - k), 1.2 + (1 - k) * 1.5, 1.2 + (1 - k) * 1.5) }
+        }
+        // Lava: zonas de erupción
+        for (h in g.hazards) {
+            val k = (1 - h.t / 1.3).toFloat(); val pulse = 0.5f + 0.5f * sin(now * 20)
+            col(1f, 90 / 255f, 30 / 255f, 0.12f + 0.2f * k); disc(h.x, h.y, h.r, h.r * 0.7)
+            col(1f, 140 / 255f, 60 / 255f, 0.5f + 0.5f * pulse); ellipseLine(h.x, h.y, h.r, h.r * 0.7, 2.0, 24, true)
+            col(1f, 200 / 255f, 120 / 255f, k); disc(h.x, h.y, h.r * k, h.r * 0.7 * k)
+        }
+        batch.setColor(1f, 1f, 1f, 1f)
+    }
+
+    private fun drawNet(x: Double, y: Double, r: Double, spin: Float) {
+        // Red simple dibujada con líneas (el modelo pintado llega con el pulido)
+        val c = batch.color; val al = c.a
+        col(0.9f, 0.85f, 0.69f, al * 0.9f)
+        val n = 8
+        for (i in 0 until n) { val an = i * PI / n + spin; line(x + cos(an) * r, y + sin(an) * r * 0.75, x - cos(an) * r, y - sin(an) * r * 0.75, 0.9) }
+        for (k in listOf(0.35, 0.7, 1.0)) ellipseLine(x, y, r * k, r * k * 0.75, 0.9, 16)
+        batch.setColor(1f, 1f, 1f, 1f)
+    }
+
+    private fun drawTower(g: Game, zone: Zone, t: Float) {
+        col(0f, 0f, 0f, 0.25f); disc(9.0, -3.0, 17.0, 6.0)
+        batch.setColor(1f, 1f, 1f, 1f)
+        val own = a.faroOwn[skin]
+        val f = own ?: a.faro
+        spr(f.tex, 0, 0, f.w, f.h, 0.0, 0.0, f.ox, f.oy, f.k)
+        // barrera
+        if (g.shield > 0) {
+            val k = (g.shield / max(1.0, g.st.bar)).toFloat()
+            col(125 / 255f, 211 / 255f, 252 / 255f, 0.06f * k); disc(0.0, -20.0, 44.0, 46.0)
+            col(125 / 255f, 211 / 255f, 252 / 255f, 0.25f + 0.55f * k); ellipseLine(0.0, -20.0, 44.0, 46.0, 2.5, 36, true, t * 0.4)
+        }
+        batch.setColor(1f, 1f, 1f, 1f)
+    }
+
+    private fun drawTurret(g: Game, key: String) {
+        val art = a.turrets[key] ?: return
+        val p = TURRET_POS[key]!!
+        val aim: Double; val fire: Double
+        if (key == "tN") {
+            var best: Enemy? = null; var bd = 1e9
+            for (e in g.enemies) { val d = hypot(e.x - p.first, e.y - p.second); if (!e.dead && d < bd) { bd = d; best = e } }
+            aim = if (best != null) atan2(best.y - p.second, best.x - p.first) else PI / 2
+            fire = if (g.slamT > 0) 1 - g.slamT / 0.5 else -1.0
+        } else {
+            val idx = if (key == "tA") 0 else 1
+            aim = g.tAim[idx]
+            fire = if (g.tFire[idx] > 0) 1 - g.tFire[idx] / (if (key == "tA") 0.3 else 0.36) else -1.0
+        }
+        val dir = ((((aim % (2 * PI)) + 2 * PI) % (2 * PI)) / (2 * PI / art.dirs)).roundToInt() % art.dirs
+        val frame = if (fire < 0) 0 else min(art.frames - 1, 1 + floor(fire * (art.frames - 1)).toInt())
+        col(0f, 0.04f, 0.1f, 0.3f); disc(p.first + 2, p.second + 2, 8.0, 3.5)
+        batch.setColor(1f, 1f, 1f, 1f)
+        spr(art.base, 0, 0, art.px, art.px, p.first, p.second, art.ox, art.oy, art.k)
+        spr(art.head, frame * art.px, dir * art.px, art.px, art.px, p.first, p.second, art.ox, art.oy, art.k)
+        col(127 / 255f, 240 / 255f, 224 / 255f, 1f)
+        val n = min(g.lv[key] ?: 0, 5)
+        for (i in 0 until n) disc(p.first - (n - 1) * 1.5 + i * 3, p.second + 6, 0.9, 0.9)
+        batch.setColor(1f, 1f, 1f, 1f)
+    }
+
+    private fun drawEnemy(e: Enemy, g: Game, zone: Zone, t0: Float) {
+        val t = t0 + e.wob.toFloat()
+        val lunge = if (e.lungeT > 0) sin((1 - e.lungeT / 0.24) * PI) * e.r * 0.75 else 0.0
+        val x = e.x + cos(e.hd) * lunge; val y = e.y + sin(e.hd) * lunge
+        col(0f, 0.04f, 0.1f, 0.35f); disc(x + 2, y + 4, e.r * 1.05, e.r * 0.7)
+        if (e.type != EType.BOSS) {
+            val bob = sin(t * 3 + e.wob).toFloat()
+            col(225 / 255f, 242 / 255f, 1f, 0.28f + 0.12f * bob)
+            ellipseLine(x, y + 2, e.r * (1.15 + 0.08 * bob), e.r * (0.62 + 0.05 * bob), 1.2, 14)
+        }
+        if (e.type == EType.BOSS && e.enraged) { col(1f, 60 / 255f, 90 / 255f, 0.25f + 0.2f * sin(t * 10)); disc(x, y, e.r + 22, e.r + 22) }
+        if (e.type == EType.SEAL && e.under) {
+            col(0f, 15 / 255f, 30 / 255f, 0.45f); disc(x, y + 2, e.r * 1.2, e.r * 0.6)
+            col(210 / 255f, 240 / 255f, 1f, 0.7f)
+            for (i in 0 until 3) { val p = (t * 1.5 + i / 3.0) % 1; disc(x + sin(i * 2.1 + t) * 4, y - p * 12, 1 + p, 1 + p) }
+            batch.setColor(1f, 1f, 1f, 1f); return
+        }
+        val sh = if (e.type == EType.BOSS) a.bossSheet(zone.id) else a.sheets[e.type]
+        if (sh != null) {
+            val dir = ((((e.hd % (2 * PI)) + 2 * PI) % (2 * PI)) / (2 * PI / sh.dirs)).roundToInt() % sh.dirs
+            val moving = e.stun <= 0
+            val frame = if (moving) floor(t * sh.fps * (if (e.slowT > 0) 0.5 else 1.0)).toInt().mod(sh.frames) else 0
+            var k = (e.r * sh.len * 1.18 / sh.ppu).toFloat()
+            val dist = hypot(e.x, e.y)
+            if (e.type == EType.PUFFER && dist < 95) k *= (1 + ((95 - dist) / 95) * 0.45 + 0.04 * sin(t * 20)).toFloat()
+            val born = min(1.0, e.age / 0.35).toFloat()
+            var alpha = 1f
+            if (born < 1) { k *= 0.5f + 0.5f * born; alpha = born }
+            if (g.phased(e)) alpha *= 0.28f
+            // Tinte por zona (las criaturas de paleta propia, jefes y piratas no lo llevan)
+            if (e.type == EType.LAVACRAB) setTint(1f, 110 / 255f, 40 / 255f, 0.5f)
+            else if (e.type !in OWN) TINTS[zone.mech]?.let { setTint(it[0] / 255f, it[1] / 255f, it[2] / 255f, it[3]) }
+            batch.setColor(1f, 1f, 1f, alpha)
+            spr(sh.tex, frame * sh.px, dir * sh.px, sh.px, sh.px, x, y, sh.ox, sh.oy, k)
+            noTint()
+            if (e.hitT > 0) {
+                batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE)
+                batch.setColor(1f, 1f, 1f, min(1.0, e.hitT * 6).toFloat())
+                spr(sh.tex, frame * sh.px, dir * sh.px, sh.px, sh.px, x, y, sh.ox, sh.oy, k)
+                batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
+            }
+            batch.setColor(1f, 1f, 1f, 1f)
+        } else { col(Col.parse(COLORS[e.type] ?: "#fff"), 1f); disc(x, y, e.r, e.r); batch.setColor(1f, 1f, 1f, 1f) }
+        if (e.elite) {
+            batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE)
+            col(1f, 210 / 255f, 122 / 255f, 0.45f); glow(x, y, e.r * 2)
+            batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
+        }
+        if (e.hp < e.max && e.type != EType.BOSS) {
+            val w = max(14.0, e.r * 2)
+            col(0f, 0f, 0f, 0.6f); rect(x - w / 2 - 1, y - e.r - 9, w + 2, 4.0)
+            if (e.elite) col(1f, 210 / 255f, 122 / 255f, 1f) else if (e.armor > 0) col(232 / 255f, 195 / 255f, 158 / 255f, 1f) else col(1f, 107 / 255f, 107 / 255f, 1f)
+            rect(x - w / 2, y - e.r - 8, w * max(0.0, e.hp / e.max), 2.0)
+        }
+        batch.setColor(1f, 1f, 1f, 1f)
+    }
+
+    /* ---------- Iluminación: la escena queda en penumbra salvo donde hay luz ---------- */
+    private fun drawLighting(g: Game, zone: Zone, now: Float) {
+        val lw = max(1, (vw * 0.4f).toInt()); val lh = max(1, (vh * 0.4f).toInt())
+        if (lightFb == null || lightFb!!.width != lw || lightFb!!.height != lh) { lightFb?.dispose(); lightFb = FrameBuffer(com.badlogic.gdx.graphics.Pixmap.Format.RGB565, lw, lh, false).also { it.colorBufferTexture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear) } }
+        val fb = lightFb!!
+        fb.begin()
+        Gdx.gl.glViewport(0, 0, lw, lh)
+        val amb = AMBIENT[zone.mech]!!
+        Gdx.gl.glClearColor(amb.r, amb.g, amb.b, 1f)
+        Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
+        val cam2 = OrthographicCamera(); cam2.setToOrtho(true, vw.toFloat(), vh.toFloat())
+        // La lightmap se dibuja con la misma cámara de pantalla, pero en un viewport más pequeño
+        batch.projectionMatrix = cam2.combined
+        batch.begin()
+        batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE)
+        val pulse = 0.85f + 0.15f * sin(now * 6)
+        fun light(x: Double, y: Double, r: Double, rr: Int, gg: Int, bb: Int, al: Double) {
+            if (al <= 0.01) return
+            batch.setColor(rr / 255f, gg / 255f, bb / 255f, min(1.0, al).toFloat()); glow(x, y, r)
+        }
+        light(0.0, LAMP_Y, 150.0, 255, 214, 150, 0.75 * pulse)
+        light(0.0, 0.0, 95.0, 255, 200, 150, 0.35)
+        if (zone.mech == Mech.DARK) light(0.0, 0.0, g.range * 0.95, 90, 80, 140, 0.35)
+        // cono del haz
+        batch.setColor(1f, 232 / 255f, 170 / 255f, 0.85f)
+        val lx = wx(0.0); val ly = wy(LAMP_Y)
+        batch.draw(a.cone, lx, ly - 78f * cam.s, 0f, 78f * cam.s, 330f * cam.s, 156f * cam.s, 1f, 1f, Math.toDegrees(g.lamp).toFloat(), 0, 0, 256, 128, false, true)
+        for (b in g.bolts) if (b.kind == "light") { if (b.crit) light(b.x, b.y, 46.0, 255, 210, 90, 0.55) else light(b.x, b.y, 30.0, 255, 236, 160, 0.55) }
+        for (f in g.fireballs) { if (f.ball || f.t < 0) continue; val (px, py, hh) = g.fireballPos(f); light(px, py - hh, 40.0, 255, 140, 50, 0.6) }
+        for (e in g.enemies) {
+            when (e.type) {
+                EType.ANGLER -> { val an = atan2(-e.y, -e.x); light(e.x + cos(an) * 16, e.y + sin(an) * 16 - 8, 34.0, 94, 231, 255, 0.55) }
+                EType.FIREFISH, EType.LAVACRAB, EType.VOLTURTLE -> light(e.x, e.y, if (e.type == EType.VOLTURTLE) 34.0 else 26.0, 255, 120, 40, 0.4)
+                EType.SEAHORSE -> light(e.x, e.y, 22.0, 126, 240, 192, 0.3)
+                EType.JELLY, EType.MINI -> light(e.x, e.y, e.r * 3, 200, 120, 255, 0.28)
+                EType.EEL -> if (e.chargeT > 0) light(e.x, e.y, 50.0, 100, 255, 180, 0.8 * (1 - e.chargeT / 0.5))
+                else -> {}
+            }
+            if (e.burnT > 0) light(e.x, e.y, e.r * 3, 255, 130, 40, 0.45)
+            if (e.elite) light(e.x, e.y, e.r * 3, 255, 210, 120, 0.3)
+        }
+        for (h in g.hazards) light(h.x, h.y, h.r * 2.2, 255, 110, 40, 0.35 + 0.35 * (1 - h.t / 1.3))
+        for (f in g.fx) {
+            val k = f.t / f.max
+            when (f.kind) {
+                "boom" -> light(f.x, f.y, (if (f.r > 0) f.r else 40.0) * 2.4, 255, 150, 60, k)
+                "nova" -> light(0.0, LAMP_Y * 0.5, 260.0, 255, 240, 180, k * 0.9)
+                "strike" -> light(f.x, f.y, 90.0, 200, 220, 255, k)
+                "ring" -> light(f.x, f.y, 120.0, 255, 200, 140, k * 0.4)
+                "slam" -> light(f.x, f.y, if (f.r > 0) f.r else 80.0, 255, 220, 170, k * 0.25)
+                "zap" -> for (p in listOf(0.0, 0.5, 1.0)) light(f.x + (f.tx - f.x) * p, f.y + (f.ty - f.y) * p, 55.0, 120, 255, 190, k * 0.8)
+                "sting" -> light(f.x, f.y, 40.0, 210, 140, 255, k * 0.6)
+            }
+        }
+        if (g.lightning > 0) { batch.setColor(200 / 255f, 215 / 255f, 1f, min(0.9, g.lightning * 2.4).toFloat()); batch.draw(a.white, 0f, 0f, vw.toFloat(), vh.toFloat()) }
+        batch.end()
+        fb.end()
+        Gdx.gl.glViewport(0, 0, Gdx.graphics.backBufferWidth, Gdx.graphics.backBufferHeight)
+        batch.projectionMatrix = camera.combined
+        // Multiplica la escena por la lightmap
+        batch.begin()
+        batch.setBlendFunction(GL20.GL_DST_COLOR, GL20.GL_ZERO)
+        batch.setColor(1f, 1f, 1f, 1f)
+        batch.disableBlending()
+        batch.enableBlending()
+        batch.draw(fb.colorBufferTexture, 0f, 0f, vw.toFloat(), vh.toFloat())
+        batch.end()
+    }
+
+    /** Brillos aditivos encima de la penumbra: resplandor de la linterna, haz, rayos, efectos de luz. */
+    private fun drawGlows(g: Game, zone: Zone, t: Float, now: Float) {
+        val pulse = 0.75f + 0.25f * sin(t * 6)
+        col(1f, 236 / 255f, 160 / 255f, 0.85f * pulse); glow(0.0, LAMP_Y, 30.0)
+        // Haz del faro
+        val lx = wx(0.0); val ly = wy(LAMP_Y); val ang = Math.toDegrees(g.lamp).toFloat()
+        for ((len, wd, al) in listOf(Triple(300f, 50f, 0.13f), Triple(280f, 24f, 0.22f))) {
+            batch.setColor(1f, 236 / 255f, 160 / 255f, al)
+            batch.draw(a.cone, lx, ly - wd * cam.s, 0f, wd * cam.s, len * cam.s, wd * 2 * cam.s, 1f, 1f, ang, 0, 0, 256, 128, false, true)
+        }
+        for (f in g.fx) {
+            val k = (f.t / f.max).toFloat()
+            val c = Col.parse(f.c)
+            when (f.kind) {
+                "ring" -> { col(c, k); ellipseLine(f.x, f.y, 30 + (1 - k) * 120.0, 30 + (1 - k) * 120.0, 4.0, 36) }
+                "nova" -> { val r = 30 + (1 - k) * 240.0; col(1f, 236 / 255f, 160 / 255f, k * 0.5f); glow(0.0, LAMP_Y * 0.5, r) }
+                "zap" -> {
+                    val segs = 9; val nx = -(f.ty - f.y); val ny = f.tx - f.x; val nl = hypot(nx, ny).let { if (it == 0.0) 1.0 else it }
+                    var px = f.x; var py = f.y
+                    for (i in 1..segs) {
+                        val p = i.toDouble() / segs; val j = if (i == segs) 0.0 else (Math.random() - 0.5) * 16
+                        val qx = f.x + (f.tx - f.x) * p + nx / nl * j; val qy = f.y + (f.ty - f.y) * p + ny / nl * j
+                        col(80 / 255f, 240 / 255f, 160 / 255f, 0.35f * k); line(px, py, qx, qy, 7.0)
+                        col(230 / 255f, 1f, 245 / 255f, k); line(px, py, qx, qy, 2.2)
+                        px = qx; py = qy
+                    }
+                }
+                "bite" -> {
+                    val r = (if (f.r > 0) f.r else 8.0) * 0.9; val cc = 1 - k
+                    col(1f, 240 / 255f, 230 / 255f, k)
+                    for (sgn in listOf(-1, 1)) { val an = f.h + PI + sgn * (0.9 - cc * 0.8); ellipseLine(f.x, f.y, r, r, 2.0, 8, false, an - 0.5) }
+                }
+                "sting" -> {
+                    col(230 / 255f, 170 / 255f, 1f, k)
+                    for (i in 0 until 5) { val aa = Math.random() * 2 * PI; val rr = 6 + (1 - k) * 14; line(f.x, f.y, f.x + cos(aa) * rr, f.y + sin(aa) * rr, 1.4) }
+                }
+                "bash" -> { col(220 / 255f, 240 / 255f, 1f, k * 0.9f); val r = 6 + (1 - k) * 20.0; ellipseLine(f.x, f.y, r, r * 0.7, 3 * k + 0.5) }
+                "tap" -> { col(c, k); val rr = (if (f.r > 0) f.r else 6.0) * (0.8 + (1 - k) * 1.4); ellipseLine(f.x, f.y, rr, rr, 2.2 * k + 0.5, 20) }
+                "heal" -> {
+                    val rr = (if (f.r > 0) f.r else 80.0) * (0.3 + (1 - k) * 0.7)
+                    col(126 / 255f, 240 / 255f, 192 / 255f, k * 0.7f); ellipseLine(f.x, f.y, rr, rr * 0.8, 2.0, 26)
+                    col(180 / 255f, 1f, 220 / 255f, k)
+                    for (i in 0 until 6) { val aa = i * 1.05 + f.x; val px2 = f.x + cos(aa) * rr * 0.6; val py2 = f.y + sin(aa) * rr * 0.5 - (1 - k) * 12; rect(px2 - 2.5, py2 - 0.6, 5.0, 1.2); rect(px2 - 0.6, py2 - 2.5, 1.2, 5.0) }
+                }
+                "crack" -> {
+                    col(1f, 210 / 255f, 190 / 255f, k)
+                    for (i in 0 until 7) { val aa = i / 7.0 * 2 * PI + f.x; val r0 = (if (f.r > 0) f.r else 10.0) * 0.6; val r1 = r0 + (1 - k) * 22; line(f.x + cos(aa) * r0, f.y + sin(aa) * r0, f.x + cos(aa) * r1, f.y + sin(aa) * r1, 1.6) }
+                }
+                "spray" -> { col(c, min(1f, k * 1.6f)); disc(f.x, f.y, 1.3 + k, 1.3 + k) }
+                "strike" -> {
+                    col(240 / 255f, 245 / 255f, 1f, k); glow(f.x, f.y, (if (f.r > 0) f.r else 30.0) * 1.5)
+                    col(230 / 255f, 240 / 255f, 1f, 0.9f * k); line(f.x + 6, f.y - 120, f.x - 4, f.y - 60, 2.0); line(f.x - 4, f.y - 60, f.x + 5, f.y - 40, 2.0); line(f.x + 5, f.y - 40, f.x, f.y, 2.0)
+                }
+                "boom" -> { val r = (if (f.r > 0) f.r else 40.0) * (0.4 + (1 - k) * 0.9); col(1f, 160 / 255f, 60 / 255f, k * 0.8f); glow(f.x, f.y, r); col(1f, 240 / 255f, 180 / 255f, k); glow(f.x, f.y, r * 0.45) }
+                "p" -> { col(c, k); val s = 1.2 + k * 2.4; rect(f.x - s / 2, f.y - s / 2, s, s) }
+            }
+        }
+        // Rayos del faro
+        for (b in g.bolts) {
+            if (b.kind != "light") continue
+            val tx = b.px - (b.x - b.px) * 2; val ty = b.py - (b.y - b.py) * 2
+            val (r, gg, bb) = if (b.crit) Triple(1f, 214 / 255f, 90 / 255f) else if (b.bounce) Triple(140 / 255f, 220 / 255f, 1f) else Triple(1f, 236 / 255f, 160 / 255f)
+            col(r, gg, bb, 0.25f); line(tx, ty, b.x, b.y, if (b.crit) 10.0 else 7.0)
+            col(r, gg, bb, 1f); line(tx, ty, b.x, b.y, if (b.crit) 3.5 else 2.2)
+        }
+        // Bolas de fuego
+        for (f in g.fireballs) {
+            if (f.t < 0) continue
+            val (px, py, hh) = g.fireballPos(f)
+            if (f.ball) continue
+            col(1f, 160 / 255f, 60 / 255f, 0.95f); glow(px, py - hh, 14.0)
+            col(1f, 250 / 255f, 220 / 255f, 1f); glow(px, py - hh, 6.0)
+        }
+        // Relámpago
+        if (g.lightning > 0.15 && g.bolt.isNotEmpty()) {
+            for ((w, al) in listOf(9.0 to 0.25f, 2.5 to 1f)) {
+                col(220 / 255f, 230 / 255f, 1f, al)
+                for (i in 1 until g.bolt.size) line(g.bolt[i - 1].first, g.bolt[i - 1].second, g.bolt[i].first, g.bolt[i].second, w)
+            }
+        }
+        batch.setColor(1f, 1f, 1f, 1f)
+    }
+
+    private fun drawTexts(g: Game) {
+        for (x in g.texts) {
+            val age = x.max - x.t; val pop = if (age < 0.12) 1 + (0.12 - age) * 4 else 1.0
+            val px = ((if (x.big) 15 else 11) * pop * cam.s).roundToInt().coerceIn(8, 80)
+            val f = a.font("bold", (px / 2) * 2)
+            val al = min(1.0, x.t * 2.5).toFloat()
+            val layout = com.badlogic.gdx.graphics.g2d.GlyphLayout(f, x.s)
+            val sxp = wx(x.x) - layout.width / 2; val syp = wy(x.y) - layout.height / 2
+            f.setColor(0f, 10 / 255f, 20 / 255f, 0.75f * al)
+            for ((dx, dy) in listOf(-1.5f to 0f, 1.5f to 0f, 0f to -1.5f, 0f to 1.5f)) f.draw(batch, x.s, sxp + dx, syp + dy)
+            val c = Col.parse(x.c)
+            f.setColor(c.r, c.g, c.b, al)
+            f.draw(batch, x.s, sxp, syp)
+        }
+        batch.setColor(1f, 1f, 1f, 1f)
+    }
+
+    private fun drawScreenFx(g: Game, zone: Zone, w: Int, h: Int, now: Float) {
+        if (g.hurtT > 0) { col(1f, 30 / 255f, 40 / 255f, min(0.35, g.hurtT * 0.7).toFloat()); batch.draw(a.white, 0f, 0f, w.toFloat(), h.toFloat()) }
+        if (g.frozen > 0) { col(200 / 255f, 240 / 255f, 1f, min(0.22, g.frozen * 0.1).toFloat()); batch.draw(a.white, 0f, 0f, w.toFloat(), h.toFloat()) }
+        if (g.lightning > 0) { col(215 / 255f, 228 / 255f, 1f, (min(0.5, g.lightning * 1.4) * (if (Math.random() < 0.3) 0.4 else 1.0)).toFloat()); batch.draw(a.white, 0f, 0f, w.toFloat(), h.toFloat()) }
+        // Clima simple: lluvia / nieve / ceniza
+        val wk = when (zone.id) { "helado" -> 1; "volcan" -> 2; else -> 0 }
+        val n = 70
+        for (i in 0 until n) {
+            val sp = 0.45f + (i * 37 % 100) / 180f
+            val px = ((i * 53 % 100) / 100f + (if (wk == 0) -now * 0.03f else sin(now * 0.4f + i) * 0.02f)).mod(1f) * w
+            val py = (((i * 29 % 100) / 100f) + now * sp * (if (wk == 0) 1.1f else 0.18f)).mod(1f) * h
+            if (wk == 0) { col(180 / 255f, 205 / 255f, 235 / 255f, 0.22f); batch.draw(a.white, px, py, 0f, 0f, 1.2f * cam.s * 0.6f, 14f * cam.s * 0.6f, 1f, 1f, 8f, 0, 0, 2, 2, false, false) }
+            else if (wk == 1) { col(1f, 1f, 1f, 0.7f); discS(px, py, 1.6f * cam.s * 0.7f, 1.6f * cam.s * 0.7f) }
+            else { col(255 / 255f, 150 / 255f, 90 / 255f, 0.55f); discS(px, py, 1.2f * cam.s * 0.7f, 1.2f * cam.s * 0.7f) }
+        }
+        batch.setColor(1f, 1f, 1f, 1f)
+    }
+
+    /** Convierte un toque de pantalla en coordenadas del mar. */
+    fun toWorld(px: Float, py: Float) = ((px - cam.cx) / cam.s).toDouble() to ((py - cam.cy) / cam.s).toDouble()
+
+    override fun dispose() { batch.dispose(); tintShader.dispose(); water.dispose(); waterFb?.dispose(); lightFb?.dispose() }
+}

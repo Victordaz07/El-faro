@@ -1,0 +1,203 @@
+package com.victordiaz.faro
+
+import com.badlogic.gdx.Gdx
+import com.badlogic.gdx.graphics.Color
+import com.badlogic.gdx.graphics.Pixmap
+import com.badlogic.gdx.graphics.Texture
+import com.badlogic.gdx.graphics.g2d.BitmapFont
+import com.badlogic.gdx.graphics.g2d.NinePatch
+import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator
+import com.badlogic.gdx.utils.Disposable
+import com.badlogic.gdx.utils.JsonReader
+import com.badlogic.gdx.utils.JsonValue
+import kotlin.math.*
+
+/** Hoja de sprites: filas = direcciones, columnas = cuadros de animación. */
+class Sheet(val tex: Texture, val px: Int, val dirs: Int, val frames: Int, val ox: Float, val oy: Float, val ppu: Float, val len: Float, val fps: Float)
+/** Imagen fija con ancla (isla, faro...). `k` = unidades del mundo por píxel. */
+class Still(val tex: Texture, val w: Int, val h: Int, val ox: Float, val oy: Float, val k: Float, val lampY: Float = 0f)
+class TurretArt(val base: Texture, val head: Texture, val px: Int, val dirs: Int, val frames: Int, val ox: Float, val oy: Float, val k: Float)
+
+/** Todo el arte del juego: PNG convertidos desde los WebP (ver tools/prepare_assets.py) y texturas generadas por código. */
+class Assets : Disposable {
+    private val all = ArrayList<Texture>()
+    private fun tex(path: String, mip: Boolean = false): Texture {
+        val t = Texture(Gdx.files.internal(path), mip)
+        t.setFilter(if (mip) Texture.TextureFilter.MipMapLinearLinear else Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
+        all.add(t); return t
+    }
+    private fun optTex(path: String): Texture? = if (Gdx.files.internal(path).exists()) tex(path) else null
+    private fun gen(pm: Pixmap): Texture { val t = Texture(pm); t.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear); pm.dispose(); all.add(t); return t }
+
+    // Texturas generadas
+    lateinit var white: Texture
+    lateinit var disc: Texture      // círculo suave (borde de 1 px)
+    lateinit var glow: Texture      // gradiente radial blanco → transparente
+    lateinit var ring: Texture      // anillo fino
+    lateinit var cone: Texture      // haz: se ensancha a lo largo de x
+    lateinit var panel: NinePatch   // rectángulo redondeado blanco (se tiñe)
+
+    val sheets = HashMap<EType, Sheet>()
+    private val bossSheets = HashMap<String, Sheet>()
+    lateinit var isla: Still
+    lateinit var faro: Still
+    val faroOwn = HashMap<String, Still>()
+    val turrets = HashMap<String, TurretArt>()
+    val upIcons = HashMap<String, Texture>()
+    val tabIcons = ArrayList<Texture?>()
+    var perla: Texture? = null
+    var coralIcon: Texture? = null
+    var arpon: Still? = null
+    private lateinit var f2: JsonValue
+    private lateinit var enemyMeta: JsonValue
+
+    private val gens = HashMap<String, FreeTypeFontGenerator>()
+    private val fonts = HashMap<String, BitmapFont>()
+
+    fun load() {
+        makeGenerated()
+        val js = JsonReader()
+        f2 = js.parse(Gdx.files.internal("art/fase2/meta.json"))
+        enemyMeta = js.parse(Gdx.files.internal("art/enemigos/meta.json"))
+        val ppu = f2.getFloat("ppu")
+        fun still(file: String, m: JsonValue, k: Float = 1f / ppu): Still {
+            val o = m.get("o")
+            return Still(tex("art/fase2/$file.png"), m.getInt("w"), m.getInt("h"), o.getFloat(0), o.getFloat(1), k, m.get("lamp")?.getFloat(1) ?: 0f)
+        }
+        isla = still("isla", f2.get("isla"))
+        faro = still("faro", f2.get("faro"))
+        for (id in listOf("granito", "mercante", "arsenal", "tormenta", "abisal")) {
+            val m = f2.get("faro-$id") ?: continue
+            if (Gdx.files.internal("art/fase2/faro-$id.png").exists()) faroOwn[id] = still("faro-$id", m)
+        }
+        for ((key, file) in listOf("tA" to "arponero", "tR" to "lanzarredes", "tN" to "ancla")) {
+            val m = f2.get(key)
+            turrets[key] = TurretArt(tex("art/fase2/torreta-$file-base.png"), tex("art/fase2/torreta-$file.png"), m.getInt("px"), m.getInt("dirs"), m.getInt("frames"),
+                m.getFloat("ox"), m.getFloat("oy"), 40f * m.getFloat("scale") / m.getFloat("ppu"))
+        }
+        arpon = f2.get("arpon")?.let { still("arpon", it) }
+        // Criaturas: tipo -> (archivo, largo relativo, cuadros por segundo)
+        data class S(val file: String, val len: Float, val fps: Float)
+        val map = mapOf(
+            EType.CRAB to S("cangrejo", 2.8f, 9f), EType.JELLY to S("medusa", 2.7f, 5f), EType.MINI to S("medusa", 2.9f, 7f),
+            EType.EEL to S("anguila", 5.2f, 8f), EType.PUFFER to S("pez-globo", 2.5f, 6f), EType.TURTLE to S("tortuga", 2.8f, 4f),
+            EType.HERMIT to S("ermitano", 2.9f, 6f), EType.SARDINE to S("sardina", 3.2f, 12f),
+            EType.SEAHORSE to S("caballito", 2.6f, 8f), EType.STAR to S("estrella", 2.8f, 4f), EType.STARLET to S("estrella", 2.8f, 5f),
+            EType.LOBSTER to S("langosta", 3.0f, 8f), EType.LIONFISH to S("pez-leon", 3.0f, 7f), EType.NARWHAL to S("narval", 3.6f, 6f),
+            EType.SEAL to S("foca", 3.0f, 6f), EType.FIREFISH to S("pez-igneo", 2.8f, 7f), EType.VOLTURTLE to S("tortuga-volcanica", 2.9f, 4f),
+            EType.ANGLER to S("rape", 2.8f, 6f), EType.GHOST to S("medusa-fantasma", 2.7f, 5f),
+            EType.LAVACRAB to S("cangrejo", 2.8f, 9f),
+        )
+        val loaded = HashMap<String, Texture>()
+        for ((type, s) in map) {
+            val m = enemyMeta.get(s.file) ?: continue
+            val t = loaded.getOrPut(s.file) { tex("art/enemigos/${s.file}.png") }
+            sheets[type] = Sheet(t, m.getInt("px"), m.getInt("dirs"), m.getInt("frames"), m.getFloat("ox"), m.getFloat("oy"), m.getFloat("ppu"), s.len, s.fps)
+        }
+        for (i in 0 until 26) { /* iconos de mejoras: se cargan abajo */ }
+        for (d in DEFS) optTex("art/mejoras/up-${d.id}.png")?.let { upIcons[d.id] = it }
+        for (i in 0..3) tabIcons.add(optTex("art/mejoras/tab-$i.png"))
+        perla = optTex("art/ui/perla.png")
+        coralIcon = optTex("art/ui/coral.png")
+    }
+
+    /** Hoja del jefe de una zona (se carga solo cuando hace falta). */
+    fun bossSheet(zoneId: String): Sheet? {
+        bossSheets[zoneId]?.let { return it }
+        val m = f2.get("jefes")?.get(zoneId) ?: return null
+        val s = Sheet(tex("art/fase2/${m.getString("file")}.png"), m.getInt("px"), m.getInt("dirs"), m.getInt("frames"), m.getFloat("ox"), m.getFloat("oy"), m.getFloat("ppu"), 2.7f, 5f)
+        bossSheets[zoneId] = s
+        return s
+    }
+
+    private fun makeGenerated() {
+        var pm = Pixmap(2, 2, Pixmap.Format.RGBA8888); pm.setColor(Color.WHITE); pm.fill(); white = gen(pm)
+        val D = 128
+        // disco suave
+        pm = Pixmap(D, D, Pixmap.Format.RGBA8888); pm.blending = Pixmap.Blending.None
+        for (y in 0 until D) for (x in 0 until D) {
+            val d = hypot(x + 0.5 - D / 2.0, y + 0.5 - D / 2.0) / (D / 2.0)
+            val a = ((1.0 - d) * (D / 2.0) / 1.5).coerceIn(0.0, 1.0)
+            pm.drawPixel(x, y, rgba(1f, 1f, 1f, a.toFloat()))
+        }
+        disc = gen(pm)
+        // resplandor radial
+        pm = Pixmap(D, D, Pixmap.Format.RGBA8888); pm.blending = Pixmap.Blending.None
+        for (y in 0 until D) for (x in 0 until D) {
+            val d = (hypot(x + 0.5 - D / 2.0, y + 0.5 - D / 2.0) / (D / 2.0)).coerceIn(0.0, 1.0)
+            val a = (1 - d).pow(1.7)
+            pm.drawPixel(x, y, rgba(1f, 1f, 1f, a.toFloat()))
+        }
+        glow = gen(pm)
+        // anillo
+        pm = Pixmap(D, D, Pixmap.Format.RGBA8888); pm.blending = Pixmap.Blending.None
+        for (y in 0 until D) for (x in 0 until D) {
+            val d = hypot(x + 0.5 - D / 2.0, y + 0.5 - D / 2.0)
+            val edge = D / 2.0 - 1.0
+            val a = (1.0 - abs(d - (edge - 2.2)) / 2.4).coerceIn(0.0, 1.0)
+            pm.drawPixel(x, y, rgba(1f, 1f, 1f, a.toFloat()))
+        }
+        ring = gen(pm)
+        // haz: ancho creciente, se apaga con la distancia
+        val CW = 256; val CH = 128
+        pm = Pixmap(CW, CH, Pixmap.Format.RGBA8888); pm.blending = Pixmap.Blending.None
+        for (y in 0 until CH) for (x in 0 until CW) {
+            val k = x / (CW - 1.0)
+            val half = (0.04 + 0.96 * k) * (CH / 2.0)
+            val dy = abs(y + 0.5 - CH / 2.0)
+            val edge = ((half - dy) / 6.0).coerceIn(0.0, 1.0)
+            val a = (1 - k) * edge
+            pm.drawPixel(x, y, rgba(1f, 1f, 1f, a.toFloat()))
+        }
+        cone = gen(pm)
+        // rectángulo redondeado para paneles (nine-patch)
+        val S = 64; val R = 22.0
+        pm = Pixmap(S, S, Pixmap.Format.RGBA8888); pm.blending = Pixmap.Blending.None
+        for (y in 0 until S) for (x in 0 until S) {
+            val cx = x + 0.5; val cy = y + 0.5
+            val qx = max(R - cx, cx - (S - R)); val qy = max(R - cy, cy - (S - R))
+            val d = if (qx > 0 && qy > 0) hypot(qx, qy) - R else max(qx, qy).coerceAtLeast(-R) - 0.0
+            val dist = if (qx > 0 && qy > 0) hypot(qx, qy) else max(0.0, max(qx, qy) + R)
+            val a = (R + 0.5 - dist).coerceIn(0.0, 1.0)
+            @Suppress("UNUSED_VARIABLE") val unused = d
+            pm.drawPixel(x, y, rgba(1f, 1f, 1f, a.toFloat()))
+        }
+        val pt = gen(pm)
+        panel = NinePatch(pt, 24, 24, 24, 24)
+    }
+
+    private fun rgba(r: Float, g: Float, b: Float, a: Float): Int =
+        ((r * 255).toInt() shl 24) or ((g * 255).toInt() shl 16) or ((b * 255).toInt() shl 8) or (a * 255).toInt()
+
+    /** Fuente en píxeles. kind: "title" (Lilita One), "body" (Nunito 600), "bold" (Nunito 800). */
+    fun font(kind: String, px: Int): BitmapFont {
+        val key = "$kind$px"
+        return fonts.getOrPut(key) {
+            val file = when (kind) { "title" -> "fonts/lilita.ttf"; "bold" -> "fonts/nunito-bold.ttf"; else -> "fonts/nunito.ttf" }
+            val g = gens.getOrPut(file) { FreeTypeFontGenerator(Gdx.files.internal(file)) }
+            val p = FreeTypeFontGenerator.FreeTypeFontParameter()
+            p.size = px; p.flip = true; p.minFilter = Texture.TextureFilter.Linear; p.magFilter = Texture.TextureFilter.Linear
+            p.characters = FreeTypeFontGenerator.DEFAULT_CHARS + "¡¿áéíóúüñÁÉÍÓÚÜÑ←→↑↓×−✦◆●"
+            p.borderWidth = 0f
+            g.generateFont(p)
+        }
+    }
+
+    override fun dispose() {
+        all.forEach { it.dispose() }
+        fonts.values.forEach { it.dispose() }
+        gens.values.forEach { it.dispose() }
+    }
+}
+
+/** Convierte "#rrggbb" o "rgba(r,g,b,a)" en Color (con caché). */
+object Col {
+    private val cache = HashMap<String, Color>()
+    fun parse(s: String): Color = cache.getOrPut(s) {
+        try {
+            if (s.startsWith("#")) Color.valueOf(s.substring(1).let { if (it.length == 3) it.map { c -> "$c$c" }.joinToString("") else it })
+            else if (s.startsWith("rgba")) { val p = s.substring(s.indexOf('(') + 1, s.indexOf(')')).split(","); Color(p[0].trim().toFloat() / 255f, p[1].trim().toFloat() / 255f, p[2].trim().toFloat() / 255f, p[3].trim().toFloat()) }
+            else Color.WHITE
+        } catch (e: Exception) { Color.WHITE }
+    }
+}
