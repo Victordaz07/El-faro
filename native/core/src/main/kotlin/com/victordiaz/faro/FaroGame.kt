@@ -4,159 +4,401 @@ import com.badlogic.gdx.ApplicationAdapter
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.Input
 import com.badlogic.gdx.InputAdapter
+import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.GL20
 import kotlin.math.*
 
-/** Juego completo: menú → campaña (mapa de niveles) / infinito / investigación → partida → fin. */
-class FaroGame : ApplicationAdapter() {
+/** La app completa: menú, campaña, modos, Arsenal, Colección, Logros, Bestiario, Mercado y la partida. */
+open class FaroGame : ApplicationAdapter() {
     private lateinit var assets: Assets
     private lateinit var scene: Scene
     private lateinit var hud: Hud
     private lateinit var save: Save
     private var game: Game? = null
     private var screen = Screen.MENU
+    private var back = Screen.MENU
     private var now = 0f
     private var acc = 0.0
     private var w = 0; private var h = 0
     private var demo: Game? = null
 
-    // Partida actual (para "otra vez" y resultado)
+    // Partida actual
     private var curLevel: Pair<Int, Int>? = null
-    private var curEndless = 0
+    private var curZone = 0
+    private var curMode = Mode.CAMPAIGN
+    private var curTrial: Pair<String, Int>? = null
     private var resStars = 0; private var resCoral = 0; private var settled = false
+    private var costaY = 0f
 
     // Toque
     private var downId: String? = null
-    private var downX = 0f; private var downY = 0f; private var lastX = 0f
+    private var downX = 0f; private var downY = 0f; private var lastX = 0f; private var lastY = 0f
     private var dragged = false; private var downT = 0f; private var holdT = 0f; private var holdedBuy = false
 
+    private val listScreens = setOf(Screen.MODES, Screen.ARSENAL, Screen.COLL, Screen.ACHS, Screen.BESTIARY, Screen.MARKET)
+
     override fun create() {
+        Texts.load()
         assets = Assets(); assets.load()
         scene = Scene(assets); hud = Hud(assets, scene)
-        save = SaveIO.load()
+        save = SaveIO.load(); hud.save = save
         Lang.code = if (save.lang.isNotEmpty()) save.lang else if (java.util.Locale.getDefault().language == "en") "en" else "es"
+        Audio.sound = save.sound; Audio.music = save.music
+        Audio.warmup(); Audio.setMusic(0)
+        applyLook()
         if (save.dailyPending()) screen = Screen.DAILY
         Gdx.input.inputProcessor = object : InputAdapter() {
             override fun touchDown(x: Int, y: Int, p: Int, b: Int): Boolean { if (p == 0) down(x.toFloat(), y.toFloat()); return true }
             override fun touchDragged(x: Int, y: Int, p: Int): Boolean { if (p == 0) drag(x.toFloat(), y.toFloat()); return true }
             override fun touchUp(x: Int, y: Int, p: Int, b: Int): Boolean { if (p == 0) up(x.toFloat(), y.toFloat()); return true }
-            override fun keyDown(k: Int): Boolean {
-                if (k == Input.Keys.BACK) { when (screen) { Screen.MENU -> Gdx.app.exit(); Screen.PLAY, Screen.OVER -> toMenu(); else -> screen = Screen.MENU }; return true }
-                return false
-            }
+            override fun keyDown(k: Int): Boolean { if (k == Input.Keys.BACK) { onBack(); return true }; return false }
         }
         Gdx.input.setCatchKey(Input.Keys.BACK, true)
         hud.mapWorld = save.nextLevel().first
     }
 
-    private fun toMenu() { game = null; screen = Screen.MENU }
+    private fun applyLook() {
+        scene.skin = if ((save.coll.faros[save.skin] ?: 0) > 0) save.skin else "clasico"
+        val b = bulbDef(save.beam)?.takeIf { (save.coll.bulbs[it.id] ?: 0) > 0 } ?: bulbDef("calida")!!
+        scene.beamRgb = b.rgb.split(",").map { it.trim().toFloat() / 255f }.toFloatArray()
+    }
+    private fun vib(ms: Int) { try { Gdx.input.vibrate(ms) } catch (_: Exception) {} }
+    private fun go(s: Screen) { screen = s; hud.vscroll = 0f; Audio.play("click") }
 
-    private fun begin(level: Pair<Int, Int>?, zi: Int) {
-        curLevel = level; curEndless = zi
-        val z = ZONES[zi]; val sc = min(w, h) / 400.0
-        game = Game(save, z, { _, _ -> }, { hypot(w / 2.0, h / 2.0) / sc + 24 }, level)
-        screen = Screen.PLAY; acc = 0.0; hud.scroll = 0f; hud.tab = 0; settled = false
+    private fun onBack() {
+        when {
+            hud.helpScreen != null -> hud.helpScreen = null
+            hud.beastSel >= 0 -> hud.beastSel = -1
+            hud.wpick >= 0 || hud.bpick >= 0 -> { hud.wpick = -1; hud.bpick = -1 }
+            hud.newBeast != null -> hud.newBeast = null
+            screen == Screen.PLAY -> { hud.paused = !hud.paused; if (hud.paused) Audio.pause() else Audio.resume() }
+            screen == Screen.OVER -> toMenu()
+            screen == Screen.MENU -> Gdx.app.exit()
+            else -> go(Screen.MENU)
+        }
+    }
+    private fun toMenu() { game = null; screen = Screen.MENU; hud.paused = false; Audio.setMusic(0) }
+
+    /* ---------- Empezar una partida ---------- */
+    fun begin(level: Pair<Int, Int>?, zi: Int, mode: Mode = if (level != null) Mode.CAMPAIGN else Mode.ENDLESS, trial: Pair<String, Int>? = null) {
+        curLevel = level; curZone = zi; curMode = mode; curTrial = trial
+        val sc = min(w, h) / 400.0
+        val costa = mode == Mode.COSTA
+        hud.showPanel = mode != Mode.AGUANTE && mode != Mode.TRAVESIA
+        val spawn = { if (costa) max(260.0, (h - hud.panelH - 128 * hud.ui) / sc + 40) else hypot(w / 2.0, h / 2.0) / sc + 24 }
+        val zone = if (trial != null) ZONES[faroDef(trial.first)!!.trial!!.zi] else if (mode == Mode.CAMPAIGN || mode == Mode.ENDLESS) ZONES[zi] else ZONES[0]
+        val g = Game(save, zone, ::onEvent, spawn, if (mode == Mode.CAMPAIGN) level else null, mode = mode, trial = trial)
+        game = g
+        // La provisión puesta se gasta al empezar
+        g.gear.prov?.let { pv -> save.gear.prov[pv] = max(0, (save.gear.prov[pv] ?: 0) - 1); if ((save.gear.prov[pv] ?: 0) == 0) save.gear.use = null; SaveIO.save(save); hud.say(gearDef(pv)!!.name) }
+        screen = Screen.PLAY; acc = 0.0; hud.scroll = 0f; hud.tab = if (costa) 3 else 0; settled = false; hud.paused = false; hud.pendingTool = null; hud.wpick = -1; hud.bpick = -1; hud.newBeast = null
+        costaY = 0f
+        Audio.setMusic(1)
+        val title = when {
+            trial != null -> L("PRUEBA", "TRIAL") + " · " + (faroDef(trial.first)?.name ?: "") + "\n" + g.trial!!.let { T -> L("Hunde ${T.n} ", "Sink ${T.n} ") + (TRIAL_NAMES[T.type]?.let { L(it.first, it.second) } ?: "") }
+            level != null -> L("NIVEL", "LEVEL") + " ${level.first + 1}-${level.second}\n" + (if (level.second == 10) L("¡JEFE!", "BOSS!") else L("${g.totalWaves} oleadas", "${g.totalWaves} waves"))
+            mode == Mode.ENDLESS -> t(ZONES[zi].name.let { L(it, ZONES[zi].nameEn) })
+            else -> t(MODES.first { it.id == mode.key }.name).uppercase() + "\n" + when (mode) {
+                Mode.AGUANTE -> t("Sin tienda: aguanta todo lo que puedas"); Mode.TRAVESIA -> t("Toca lo que flota para mejorar el barco")
+                Mode.ESCOLTA -> t("Protege los barcos de suministros"); Mode.COSTA -> t("Arma tu muralla y resiste 15 oleadas"); else -> t("Resiste 12 oleadas") }
+        }
+        hud.showBanner(title, 2.4f)
     }
 
-    /** Guarda los resultados una sola vez al terminar la partida. */
+    /* ---------- Eventos de la partida: sonido, vibración y avisos ---------- */
+    private fun onEvent(e: GEvent, d: Int) {
+        val g = game
+        when (e) {
+            GEvent.SHOT -> Audio.play("shot"); GEvent.CRIT -> Audio.play("crit"); GEvent.KILL -> Audio.play("kill")
+            GEvent.HURT -> { Audio.play("hurt"); vib(15) }
+            GEvent.WAVE -> { Audio.play("wave"); if (g != null) hud.showBanner(L("OLEADA", "WAVE") + " " + (if (g.level != null || g.totalWaves > 0) "${g.shownWave}/${g.totalWaves}" else "$d") + (g.mod?.let { "\n" + L(it.name, it.nameEn) } ?: "")) }
+            GEvent.BOSS -> { Audio.play("boss"); vib(150); Audio.setMusic(2); if (g != null) hud.showBanner(L("¡JEFE!", "BOSS!") + "\n" + (if (g.mode == Mode.ASEDIO) t("CAPITÁN PIRATA") else g.zone.boss)) }
+            GEvent.BOSSDOWN -> { Audio.play("bossdown"); vib(80); Audio.setMusic(1); hud.showBanner(L("¡JEFE DERROTADO!", "BOSS DEFEATED!")) }
+            GEvent.FLASH -> { Audio.play("flash"); vib(40) }; GEvent.BUY -> Audio.play("buy")
+            GEvent.EARLY -> { Audio.play("coin"); Audio.play("wave"); vib(40) }
+            GEvent.FLEET -> { Audio.play("wave"); hud.showBanner(t("¡Llega el buque de guerra!"), 1.6f) }
+            GEvent.VOLLEY -> { Audio.play("boom"); vib(70) }; GEvent.BLIND -> Audio.play("flash")
+            GEvent.THUNDER -> Audio.play("thunder"); GEvent.BOOM -> { Audio.play("boom"); vib(40) }
+            GEvent.ENRAGE -> { Audio.play("enrage"); vib(200); hud.showBanner(L("¡FURIA!", "ENRAGED!")) }
+            GEvent.DELIVERY -> if (d < 0) { hud.say(t("Se acerca un barco")); Audio.play("wave") } else { hud.say(L("Entrega $d/${MR.escoltaTotal}", "Delivery $d/${MR.escoltaTotal}")); Audio.play("coin"); vib(40) }
+            GEvent.SUNK -> { Audio.play("boom"); vib(250) }; GEvent.PICKUP -> { Audio.play("card"); vib(20) }
+            GEvent.CANNON -> Audio.play("slam")
+            GEvent.MEGAHORN -> { see("mega"); Audio.play("megahorn"); vib(200); Audio.setMusic(2) }
+            GEvent.MEGATURN -> { Audio.play("megaturn"); vib(40) }; GEvent.MEGASHOT -> { Audio.play("megashot$d"); vib(18) }
+            GEvent.MEGABREAK -> { Audio.play("megabreak"); vib(35) }; GEvent.MEGAFLEE -> { Audio.play("megaflee"); vib(80); Audio.setMusic(1) }
+            GEvent.MEGASUNK -> { Audio.play("megasunk"); Audio.play("bossdown"); vib(260); Audio.setMusic(1) }
+            GEvent.ELITE -> Audio.play("elite"); GEvent.HARPOON -> Audio.play("harpoon"); GEvent.NET -> Audio.play("net"); GEvent.SLAM -> Audio.play("slam")
+            GEvent.ZAP -> { Audio.play("zap"); vib(25) }; GEvent.CHARGE -> Audio.play("charge"); GEvent.BITE -> Audio.play("bite")
+            GEvent.TAP -> { Audio.play("tap"); vib(8) }; GEvent.TAPMISS -> Audio.play("tapmiss"); GEvent.COMBO -> { Audio.play("coin"); vib(20) }
+            GEvent.HEAL -> Audio.play("heal"); GEvent.CRACK -> { Audio.play("crack"); vib(30) }; GEvent.FIRE -> Audio.play("fire"); GEvent.POISON -> Audio.play("poison")
+            GEvent.NEWTYPE -> { val k = CREATURES.getOrNull(d)?.key; if (k != null && k !in save.seen) { see(k); hud.newBeast = k; Audio.play("newtype") } }
+            GEvent.FROSTWARN -> Audio.play("warn"); GEvent.FROST -> { Audio.play("frost"); vib(60) }; GEvent.ERUPT -> { Audio.play("erupt"); vib(30) }
+            GEvent.REVIVE -> { Audio.play("revive"); vib(200); hud.showBanner(t("¡SEGUNDA LLAMA!")) }
+            GEvent.CARDS -> Audio.play("card")
+            GEvent.ELEM -> Audio.play("coin")
+            GEvent.OVER, GEvent.WIN -> {}
+        }
+    }
+    private fun see(k: String) { if (save.seen.add(k)) SaveIO.save(save) }
+
+    /* ---------- Fin de partida: recompensas (igual que endRun de la web) ---------- */
     private fun settle(g: Game) {
         if (settled) return; settled = true
+        hud.newBeast = null; hud.wpick = -1; hud.bpick = -1; hud.pendingTool = null
+        val lines = ArrayList<Pair<String, Color>>()
+        val WHITE = Color.WHITE; val TEAL = Color(0.5f, 0.95f, 0.88f, 1f); val GOLD = Color(1f, 0.86f, 0.45f, 1f); val VIO = Color(0.78f, 0.6f, 1f, 1f)
         resStars = 0; resCoral = g.earned
+        var lvBonus = 0; var firstClear = false
+        hud.overNext = false; hud.overAgain = if (g.won) L("REPETIR", "REPLAY") else L("REINTENTAR", "RETRY")
+        val z = g.zone
         val lv = curLevel
-        if (lv != null) {
+        if (g.mode == Mode.CAMPAIGN && lv != null) {
+            val key = "${lv.first}-${lv.second}"; val prev = save.camp[key] ?: 0
             if (g.won) {
-                resStars = starsFor(g.hp / g.st.hp)
-                val key = "${lv.first}-${lv.second}"
-                val first = (save.camp[key] ?: 0) == 0
-                if (first) resCoral += 8 + 4 * (lv.first * 10 + lv.second)
-                save.camp[key] = max(save.camp[key] ?: 0, resStars)
+                resStars = starsFor(max(0.0, g.hp) / g.st.hp)
+                firstClear = prev == 0
+                if (firstClear) lvBonus += Math.round((8 + 4 * (lv.first * 10 + lv.second)) * z.reward).toInt()
+                if (resStars > prev) { lvBonus += 5 * (resStars - prev); save.camp[key] = resStars }
             }
-        } else {
-            val id = ZONES[curEndless].id
-            save.zoneBest[id] = max(save.zoneBest[id] ?: 0, g.wave)
         }
-        // Farero: experiencia y coral por cada nivel nuevo
+        val S = save.stats
+        S.runs++; S.kills += g.kills; S.bosses += g.bosses; S.elites += g.elites; S.puffers += g.puffers; S.crits += g.crits; S.cards += g.cards; S.flashes += g.flashes; S.time += g.t
+        if (g.mode == Mode.ENDLESS) { save.bestWave = max(save.bestWave, g.wave); if (g.wave > 10 && g.hpLost10 == 0.0) S.noScratch10 = true }
+        if (g.allTurrets) S.allTurrets = true
+        for ((k, v) in g.killsBy) S.by[k.key] = (S.by[k.key] ?: 0) + v
+        save.track("kills", g.kills); save.track("boss", g.bosses); save.track("buys", g.buys); save.track("crits", g.crits); save.track("flash", g.flashes); save.track("runs", 1); save.track("wave", g.wave, true)
+        if (g.drops.isNotEmpty()) addElems(save.coll, g.drops)
+        var trialNew = false
+        val T = g.trial
+        if (T != null && g.won) trialNew = winTrial(save.coll, T.id, T.tier)
+        val drops = gearRewards(save.gear, g.mode.key, g.won, g.wave, g.missionProgress, g.deliveries, g.chests, if (g.mode == Mode.CAMPAIGN && g.level?.boss == true) g.level!!.zi else -1, firstClear)
+        var frag = 0
+        if (g.mode == Mode.ENDLESS) { frag = fragReward(g.wave); save.gear.frag += frag }
+
+        // Texto de la pantalla final
+        when {
+            T != null -> {
+                val nm = faroDef(T.id)?.name ?: ""; val cr = TRIAL_NAMES[T.type]?.let { L(it.first, it.second) } ?: ""
+                if (g.won) {
+                    hud.overTitle = t("¡PRUEBA SUPERADA!")
+                    lines.add("$nm · " + L("nivel ${T.tier}", "level ${T.tier}") to WHITE)
+                    if (trialNew) lines.add((if (T.tier == 1) L("¡Conseguiste este faro!", "You earned this lighthouse!") else L("¡Tu faro subió al nivel ${T.tier}!", "Your lighthouse reached level ${T.tier}!")) to GOLD)
+                    lines.add(L("Equípalo en COLECCIÓN", "Equip it in COLLECTION") to TEAL)
+                    hud.overAgain = if (T.tier < 3) t("SIGUIENTE PRUEBA") else t("REPETIR")
+                    if (T.tier < 3) curTrial = T.id to T.tier + 1
+                } else {
+                    hud.overTitle = if (T.failed) t("NO CUMPLISTE LA META") else t("EL FARO SE APAGÓ")
+                    lines.add("$nm · " + L("nivel ${T.tier}", "level ${T.tier}") to WHITE)
+                    lines.add("$cr: ${T.kills}/${T.n}" + (if (T.hpMin > 0) L(" · vida mínima ${Math.round(T.hpMin * 100)}%", " · min health ${Math.round(T.hpMin * 100)}%") else "") to GOLD)
+                }
+            }
+            g.mode != Mode.CAMPAIGN && g.mode != Mode.ENDLESS -> {
+                val m = g.mode.key; val info = MODES.first { it.id == m }
+                val v = when (g.mode) { Mode.AGUANTE -> g.wave; Mode.ESCOLTA -> g.deliveries; Mode.TRAVESIA -> (g.missionProgress * 100).toInt(); else -> g.wave }
+                val rec = save.modes[m] ?: 0; val wonBefore = (save.modes["$m*"] ?: 0) > 0
+                save.modes[m] = max(rec, v)
+                if (g.won) { resStars = starsFor(max(0.0, g.hp) / g.st.hp); save.modes["$m*"] = max(save.modes["$m*"] ?: 0, resStars); if (!wonBefore) lvBonus += 40 }
+                hud.overTitle = if (g.won) t("¡MISIÓN CUMPLIDA!") else if (g.mode == Mode.ESCOLTA && (g.ship?.hp ?: 1.0) <= 0) t("¡HUNDIERON EL BARCO!") else if (g.mode == Mode.COSTA) t("¡LA MURALLA CAYÓ!") else t("EL FARO SE APAGÓ")
+                lines.add(t(info.name) + " · " + when (g.mode) {
+                    Mode.AGUANTE -> L("aguantaste ${g.wave} oleadas", "you held ${g.wave} waves")
+                    Mode.ESCOLTA -> L("entregas ${g.deliveries}/${MR.escoltaTotal}", "deliveries ${g.deliveries}/${MR.escoltaTotal}")
+                    Mode.TRAVESIA -> L("recorriste $v% · ${g.found} mejoras recogidas", "you sailed $v% · ${g.found} upgrades found")
+                    Mode.COSTA -> L("oleada ${g.wave}/${MR.costaWaves}", "wave ${g.wave}/${MR.costaWaves}")
+                    else -> L("oleada ${g.wave}/${MR.asedioWaves}", "wave ${g.wave}/${MR.asedioWaves}")
+                } to WHITE)
+                if (v > rec && rec > 0 && !g.won) lines.add(L("¡nuevo récord!", "new best!") to TEAL)
+                if (lvBonus > 0) lines.add(L("Premio de la misión: +$lvBonus coral", "Mission reward: +$lvBonus coral") to GOLD)
+            }
+            g.mode == Mode.CAMPAIGN && lv != null -> {
+                val nm = L("NIVEL", "LEVEL") + " ${lv.first + 1}-${lv.second}"
+                if (g.won) {
+                    hud.overTitle = t("¡NIVEL SUPERADO!")
+                    lines.add(L(z.name, z.nameEn) + " · " + nm to WHITE)
+                    if (lvBonus > 0) lines.add(L("Premio del nivel: +$lvBonus coral", "Level reward: +$lvBonus coral") to GOLD)
+                    if (resStars < 3) lines.add(L("Termina con más vida para ganar más estrellas", "Finish with more health to earn more stars") to Color(0.7f, 0.82f, 0.9f, 1f))
+                    val nx = save.nextLevel(); hud.overNext = save.levelUnlocked(nx.first, nx.second) && nx != lv && save.stars(nx.first, nx.second) == 0
+                    for (mi in MODES) if (mi.unlock == "${lv.first}-${lv.second}" && firstClear) lines.add(L("¡Nuevo modo: ", "New mode: ") + t(mi.name) + "!" to GOLD)
+                } else {
+                    hud.overTitle = t("EL FARO SE APAGÓ")
+                    lines.add(L(z.name, z.nameEn) + " · " + nm + " · " + L("oleada ${g.shownWave}/${g.totalWaves}", "wave ${g.shownWave}/${g.totalWaves}") to WHITE)
+                    lines.add(L("Usa tu coral en INVESTIGAR para volver más fuerte", "Spend your coral in RESEARCH to come back stronger") to TEAL)
+                }
+            }
+            else -> {
+                val prev = save.zoneBest[z.id] ?: 0
+                save.zoneBest[z.id] = max(prev, g.wave)
+                hud.overTitle = t("EL FARO SE APAGÓ")
+                lines.add(L(z.name, z.nameEn) + " · " + L("llegaste a la oleada ${g.wave}", "you reached wave ${g.wave}") + (if (g.wave > prev) L(" · ¡nuevo récord!", " · new best!") else L(" · récord $prev", " · best $prev")) to WHITE)
+                if (g.wave <= prev && prev - g.wave <= 3) lines.add(L("¡Te faltaron ${prev - g.wave + 1} oleadas para tu récord!", "Just ${prev - g.wave + 1} more waves to beat your best!") to TEAL)
+            }
+        }
+        lines.add(L("${g.kills} criaturas · ${g.bosses} jefes · ${g.elites} élites · combo ×${g.bestCombo}", "${g.kills} creatures · ${g.bosses} bosses · ${g.elites} elites · combo ×${g.bestCombo}") to Color(0.7f, 0.82f, 0.9f, 1f))
+        if (drops.isNotEmpty()) lines.add(L("Equipo: ", "Gear: ") + drops.joinToString(" · ") { d -> gearDef(d.id)!!.name + (if (gearDef(d.id)!!.kind == GKind.PROV) " ×${d.n}" else if (d.isNew) L(" ¡NUEVO!", " NEW!") else L(" Nv ${d.lv}", " Lv ${d.lv}")) } to VIO)
+        else if (g.mode == Mode.CAMPAIGN && !g.won) lines.add(L("¿Atascado? Los modos de juego te dan equipo para el ARSENAL", "Stuck? Game modes give you gear for the ARSENAL") to Color(0.7f, 0.82f, 0.9f, 1f))
+        if (frag > 0) lines.add(L("+$frag fragmentos ✦ (mejora tu equipo en ARSENAL)", "+$frag shards ✦ (upgrade your gear in ARSENAL)") to VIO)
+        if (g.drops.isNotEmpty()) lines.add(L("Elementos: ", "Elements: ") + g.drops.groupingBy { it }.eachCount().entries.joinToString(" · ") { (id, n) -> "${elemDef(id)!!.name} ×$n" } to GOLD)
+
+        resCoral += lvBonus
+        // Farero
         val before = levelOf(save.xp).lv
-        hud.resXp = runXp(g.wave, g.kills, g.bosses)
-        save.xp += hud.resXp
+        hud.resXp = runXp(g.wave, g.kills, g.bosses); save.xp += hud.resXp
         val after = levelOf(save.xp).lv
         hud.resLevelUp = if (after > before) after else 0
         for (l in before + 1..after) resCoral += levelCoral(l)
-        save.bestWave = max(save.bestWave, g.wave)
-        save.track("kills", g.kills); save.track("boss", g.bosses); save.track("buys", g.buys)
-        save.track("crits", g.crits); save.track("flash", g.flashes); save.track("runs", 1)
-        save.track("wave", g.wave, true)
         save.coral += resCoral
+        val got = checkAchs(save)
+        for (a in got) lines.add(L("Logro: ", "Achievement: ") + a.name + " +${a.reward}" to GOLD)
+        if (save.readyMissions() > 0) lines.add(L("Hay misiones listas para cobrar", "Missions are ready to claim") to TEAL)
+        hud.overLines = lines
         SaveIO.save(save)
+        if (g.won) { Audio.play("bossdown"); vib(80) } else Audio.play("over")
+        if (got.isNotEmpty()) Audio.play("ach")
+        Audio.setMusic(0)
     }
 
+    /* ---------- Toque ---------- */
     private fun down(x: Float, y: Float) {
-        downX = x; downY = y; lastX = x; dragged = false; downT = 0f; holdT = 0f; holdedBuy = false
+        downX = x; downY = y; lastX = x; lastY = y; dragged = false; downT = 0f; holdT = 0f; holdedBuy = false
         downId = hud.hit(x, y)
         if (downId == null && screen == Screen.PLAY) {
             val g = game!!
-            if (g.state != State.CARDS && y < hud.panelTop) { val (wx, wy) = scene.toWorld(x, y); g.tapAt(wx, wy) }
+            if (g.state != State.CARDS && !hud.paused && hud.newBeast == null && y < hud.panelTop) {
+                val (wx, wy) = scene.toWorld(x, y)
+                val pt = hud.pendingTool
+                if (pt == "volley") { if (g.volley(wx, wy)) hud.pendingTool = null }
+                else if (pt != null) { if (g.useTool(pt, wx, wy)) hud.pendingTool = null }
+                else g.tapAt(wx, wy)
+            }
         }
     }
-
     private fun drag(x: Float, y: Float) {
-        if (abs(x - downX) > 12 * hud.ui) dragged = true
+        if (abs(x - downX) > 12 * hud.ui || abs(y - downY) > 12 * hud.ui) dragged = true
         val id = downId
-        if (id != null && id.startsWith("buy:") && dragged) hud.scroll -= (x - lastX)
-        lastX = x
+        if (screen == Screen.PLAY && id != null && (id.startsWith("buy:") || id.startsWith("upslot") || id.startsWith("wpick") || id.startsWith("branch")) && dragged) hud.scroll -= (x - lastX)
+        if ((screen in listScreens || hud.helpScreen != null) && dragged) hud.vscroll -= (y - lastY)
+        lastX = x; lastY = y
     }
-
     private fun up(x: Float, y: Float) {
         val id = downId; downId = null
-        if (id == null || hud.hit(x, y) != id) return
-        if (id.startsWith("buy:")) { if (!dragged && !holdedBuy) game?.buy(id.substring(4)); holdedBuy = false; return }
+        if (id == null) return
+        if (id.startsWith("buy:")) { if (!dragged && !holdedBuy && hud.hit(x, y) == id) game?.buy(id.substring(4)); holdedBuy = false; return }
+        if (dragged || hud.hit(x, y) != id) return
+        press(id)
+    }
+
+    /** Solo para pruebas: progreso de ejemplo (mundos, equipo y colección). */
+    fun testProgress() {
+        for (zi in 0..1) for (n in 1..10) save.camp["$zi-$n"] = 3
+        for (n in 1..4) save.camp["2-$n"] = 2
+        save.coral = 900; save.xp = 4000
+        for (id in listOf("brujula", "lente", "ojo-kraken", "buque", "barril", "cofre", "p-canon", "c-furia")) grant(save.gear, id)
+        save.gear.frag = 30; addElems(save.coll, List(8) { "espuma" } + List(3) { "chispa" } + listOf("nacar"))
+        save.coll.faros["marino"] = 1; save.seen.addAll(listOf("seahorse", "star", "lobster"))
+        checkAchs(save); SaveIO.save(save)
+    }
+    fun testSkipTo(w: Int) { val g = game ?: return; g.wave = w - 1; g.pauseT = 0.2; for (s in g.slots) { s.open = true; s.w = Wpn.entries[s.x.toInt().mod(4)]; s.lv = 3 } }
+
+    fun press(id: String) {
+        val g = game
+        val parts = id.split(":")
         when {
+            // superposiciones
+            id == "closehelp" -> hud.helpScreen = null
+            id.startsWith("help:") -> { hud.helpScreen = id.substring(5); hud.vscroll = 0f; Audio.play("click") }
+            id == "closebeast" -> hud.beastSel = -1
+            id.startsWith("beast:") -> hud.beastSel = parts[1].toInt()
+            id == "closebeastnew" -> hud.newBeast = null
+            id == "closepick" -> { hud.wpick = -1; hud.bpick = -1 }
+            // menú
             id == "campaign" -> { val n = save.nextLevel(); begin(n, n.first) }
-            id == "map" -> { hud.mapWorld = save.nextLevel().first; screen = Screen.MAP }
-            id == "shop" -> screen = Screen.SHOP
-            id == "endless" -> if (save.endlessUnlocked()) screen = Screen.ENDLESS
-            id == "back" -> screen = Screen.MENU
-            id == "missions" -> screen = Screen.MISSIONS
-            id == "settings" -> screen = Screen.SETTINGS
-            id == "daily" -> screen = Screen.DAILY
+            id == "map" -> { hud.mapWorld = save.nextLevel().first; go(Screen.MAP) }
+            id == "shop" -> go(Screen.SHOP)
+            id == "modes" -> go(Screen.MODES)
+            id == "endless" -> if (save.endlessUnlocked()) go(Screen.ENDLESS)
+            id == "arsenal" -> { game = null; go(Screen.ARSENAL); Audio.setMusic(0) }
+            id == "coll" -> go(Screen.COLL)
+            id == "achs" -> go(Screen.ACHS)
+            id == "market" -> go(Screen.MARKET)
+            id == "bestiary" -> go(Screen.BESTIARY)
+            id == "missions" -> go(Screen.MISSIONS)
+            id == "settings" -> go(Screen.SETTINGS)
+            id == "daily" -> go(Screen.DAILY)
+            id == "back" -> go(Screen.MENU)
             id == "dailyclaim" -> {
-                if (save.dailyPending()) { val v = STREAK[save.streakDay]; save.coral += v; hud.say(L("Premio del día ${save.streakDay + 1}: +$v coral", "Day ${save.streakDay + 1} reward: +$v coral")); save.streakDay = (save.streakDay + 1) % STREAK.size; save.streakLast = today(); SaveIO.save(save) }
-                screen = Screen.MENU
+                if (save.dailyPending()) { val v = STREAK[save.streakDay]; save.coral += v; hud.say(L("Premio del día ${save.streakDay + 1}: +$v coral", "Day ${save.streakDay + 1} reward: +$v coral")); save.streakDay = (save.streakDay + 1) % STREAK.size; save.streakLast = today(); SaveIO.save(save); Audio.play("ach") }
+                go(Screen.MENU)
             }
             id == "chest" -> {
                 val (c, _) = save.chest()
-                if (c > 0) { save.coral += c; save.chestFrom = System.currentTimeMillis(); SaveIO.save(save); hud.say(L("El faro juntó +$c coral", "The lighthouse gathered +$c coral")) }
+                if (c > 0) { save.coral += c; save.chestFrom = System.currentTimeMillis(); SaveIO.save(save); hud.say(L("El faro juntó +$c coral", "The lighthouse gathered +$c coral")); Audio.play("coin") }
                 else hud.say(L("El cofre se llena solo (hasta 8 h)", "The chest fills on its own (up to 8 h)"))
             }
-            id.startsWith("claim") -> { val m = save.missions[id.substring(5).toInt()]; if (m.done && !m.claimed) { m.claimed = true; save.coral += m.reward; SaveIO.save(save); hud.say("+${m.reward} coral") } }
-            id == "bonus" -> { if (!save.dailyBonus && save.missions.all { it.claimed }) { save.dailyBonus = true; save.coral += DAILY_BONUS; SaveIO.save(save); hud.say("+$DAILY_BONUS coral") } }
+            id.startsWith("claim") -> { val m = save.missions[id.substring(5).toInt()]; if (m.done && !m.claimed) { m.claimed = true; save.coral += m.reward; SaveIO.save(save); hud.say("+${m.reward} coral"); Audio.play("coin") } }
+            id == "bonus" -> { if (!save.dailyBonus && save.missions.all { it.claimed }) { save.dailyBonus = true; save.coral += DAILY_BONUS; SaveIO.save(save); hud.say("+$DAILY_BONUS coral"); Audio.play("bossdown") } }
             id == "lang" -> { Lang.code = if (Lang.code == "en") "es" else "en"; save.lang = Lang.code; SaveIO.save(save) }
-            id == "music" -> { save.music = !save.music; SaveIO.save(save) }
-            id == "sound" -> { save.sound = !save.sound; SaveIO.save(save) }
-            id == "stars" -> { hud.mapWorld = save.nextLevel().first; screen = Screen.MAP }
-            id == "coral" -> screen = Screen.SHOP
+            id == "music" -> { save.music = !save.music; Audio.music = save.music; Audio.applySettings(); SaveIO.save(save) }
+            id == "sound" -> { save.sound = !save.sound; Audio.sound = save.sound; Audio.applySettings(); SaveIO.save(save) }
+            id == "stars" -> { hud.mapWorld = save.nextLevel().first; go(Screen.MAP) }
+            id == "coral" -> go(Screen.SHOP)
             id.startsWith("world") -> hud.mapWorld = id.substring(5).toInt()
             id.startsWith("lvl") -> { val n = id.substring(3).toInt(); if (save.levelUnlocked(hud.mapWorld, n)) begin(hud.mapWorld to n, hud.mapWorld) }
-            id.startsWith("branch") -> hud.shopBranch = id.substring(6).toInt()
+            id.startsWith("branch") && !id.startsWith("branch:") -> hud.shopBranch = id.substring(6).toInt()
             id.startsWith("perm:") -> {
-                val d = PERM.first { it.id == id.substring(5) }; val lv = save.perm[d.id] ?: 0
-                val c = permCost(d, lv)
-                if (lv < d.max && save.coral >= c && (d.req == null || (save.perm[d.req] ?: 0) > 0)) { save.coral -= c; save.perm[d.id] = lv + 1; SaveIO.save(save) }
+                val d = PERM.first { it.id == parts[1] }; val lvl = save.perm[d.id] ?: 0; val c = permCost(d, lvl)
+                if (lvl < d.max && save.coral >= c && (d.req == null || (save.perm[d.req] ?: 0) > 0)) { save.coral -= c; save.perm[d.id] = lvl + 1; SaveIO.save(save); Audio.play("buy"); checkAchs(save).forEach { hud.say(L("Logro: ", "Achievement: ") + it.name) } }
             }
             id.startsWith("ezone") -> begin(null, id.substring(5).toInt())
-            id == "again" -> begin(curLevel, curEndless)
-            id == "next" -> { val l = curLevel!!; begin(l.first to l.second + 1, l.first) }
+            id.startsWith("mode:") -> { if (parts[1] == "endless") { if (save.endlessUnlocked()) go(Screen.ENDLESS) } else begin(null, 0, Mode.of(parts[1])) }
+            // Arsenal
+            id.startsWith("ars") && !id.startsWith("arsenal") -> { hud.arsTab = id.substring(3).toInt(); hud.vscroll = 0f }
+            id.startsWith("equip:") -> {
+                val d = gearDef(parts[1])!!; val gs = save.gear; val far = levelOf(save.xp).lv
+                fun toggle(l: ArrayList<String>, max: Int) { if (d.id in l) l.remove(d.id) else { while (l.size >= max) l.removeAt(l.size - 1); l.add(d.id) } }
+                when (d.kind) { GKind.RELIC -> toggle(gs.relics, relicSlots(far)); GKind.TOOL -> toggle(gs.tools, TOOL_SLOTS); GKind.CARD -> toggle(gs.cards, cardSlots(far)); GKind.PROV -> gs.use = if (gs.use == d.id) null else d.id; else -> {} }
+                SaveIO.save(save); Audio.play("buy")
+            }
+            id.startsWith("forge:") -> if (forge(save.gear, parts[1])) { SaveIO.save(save); Audio.play("ach") }
+            // Colección
+            id.startsWith("coll") -> { hud.collTab = id.substring(4).toInt(); hud.vscroll = 0f }
+            id.startsWith("skin:") -> { save.skin = parts[1]; applyLook(); SaveIO.save(save); Audio.play("buy") }
+            id.startsWith("beam:") -> { save.beam = parts[1]; applyLook(); SaveIO.save(save); Audio.play("buy") }
+            id.startsWith("craft:") -> if (craftBulb(save.coll, parts[1])) { SaveIO.save(save); Audio.play("ach"); checkAchs(save); SaveIO.save(save) }
+            id.startsWith("trial:") -> begin(null, 0, Mode.PRUEBA, parts[1] to parts[2].toInt())
+            // Mercado
+            id.startsWith("mkt") -> { hud.mktTab = id.substring(3).toInt(); hud.vscroll = 0f }
+            id.startsWith("offer:") -> {
+                val o = dailyOffers(today(), (0 until 5).count { it == 0 || save.levelUnlocked(it, 1) }).first { it.id == parts[1] }
+                val c = buyOffer(save.market, o, save.coral, save.coll, save.gear); if (c > 0) { save.coral -= c; SaveIO.save(save); Audio.play("coin") }
+            }
+            id.startsWith("sell:") -> { val c = sellElem(save.coll, parts[1]); if (c > 0) { save.coral += c; SaveIO.save(save); Audio.play("coin") } }
+            id.startsWith("trade:") -> if (trade(save.coll, parts[1], parts[2])) { SaveIO.save(save); Audio.play("card") }
+            // partida
+            id == "again" -> if (curTrial != null && curMode == Mode.PRUEBA) begin(null, 0, Mode.PRUEBA, curTrial) else begin(curLevel, curZone, curMode)
+            id == "next" -> { val n = save.nextLevel(); begin(n, n.first) }
             id == "menu" -> toMenu()
-            id == "ready" -> game?.skipPrep()
-            id == "flash" -> game?.useFlash()
-            id == "aim" -> game?.cycleAim()
-            id == "reroll" -> game?.reroll()
+            id == "pause" -> { hud.paused = true; Audio.pause() }
+            id == "resume" -> { hud.paused = false; Audio.resume() }
+            id == "abandon" -> { hud.paused = false; Audio.resume(); g?.abandon() }
+            id == "ready" -> g?.skipPrep()
+            id == "flash" -> g?.useFlash()
+            id == "aim" -> { g?.cycleAim(); Audio.play("click") }
+            id == "reroll" -> g?.reroll()
+            id == "early" -> g?.callEarly()
+            id == "volley" -> hud.pendingTool = if (hud.pendingTool == "volley") null else "volley"
+            id.startsWith("tool:") -> { val t2 = parts[1]; if (t2 == "buque") g?.callFleet() else hud.pendingTool = if (hud.pendingTool == t2) null else t2 }
             id.startsWith("tab") -> { hud.tab = id.substring(3).toInt(); hud.scroll = 0f }
-            id.startsWith("card:") -> game?.pickCard(id.substring(5))
+            id.startsWith("card:") -> g?.pickCard(id.substring(5))
+            id.startsWith("wpick:") -> hud.wpick = parts[1].toInt()
+            id.startsWith("pickw:") -> { if (g?.openSlot(parts[1].toInt(), Wpn.entries.first { it.key == parts[2] }) == true) hud.wpick = -1 }
+            id.startsWith("upslot:") -> g?.upSlot(parts[1].toInt())
+            id.startsWith("branch:") -> hud.bpick = parts[1].toInt()
+            id.startsWith("pickb:") -> { if (g?.upSlot(parts[1].toInt(), parts[2].toInt()) == true) hud.bpick = -1 }
         }
     }
 
-    override fun resize(width: Int, height: Int) { w = width; h = height; hud.layout(width, height) }
+    override fun resize(width: Int, height: Int) { w = width; h = height; hud.layout(width, height); scene.resize(width, height) }
+    override fun pause() { Audio.pause(); if (game != null && screen == Screen.PLAY) hud.paused = true; SaveIO.save(save) }
+    override fun resume() { if (!hud.paused) Audio.resume() }
 
     override fun render() {
         val dt = min(0.05f, Gdx.graphics.deltaTime)
@@ -168,41 +410,54 @@ class FaroGame : ApplicationAdapter() {
                 downT += dt
                 if (downT > 0.38f) { holdT += dt; if (holdT > 0.09f) { holdT = 0f; if (!g.buy(id.substring(4))) downId = null else holdedBuy = true } }
             }
-            acc += dt
-            var steps = 0
-            while (acc > 1.0 / 120 && steps < 8) { val s = min(acc, 1.0 / 60); g.update(s); acc -= s; steps++ }
-            if (steps >= 8) acc = 0.0
+            if (!hud.paused && hud.newBeast == null) {
+                acc += dt
+                var steps = 0
+                while (acc > 1.0 / 120 && steps < 8) { val s = min(acc, 1.0 / 60); g.update(s); acc -= s; steps++ }
+                if (steps >= 8) acc = 0.0
+            }
             if (g.over) { settle(g); screen = Screen.OVER }
         }
         Gdx.gl.glClearColor(0.02f, 0.08f, 0.12f, 1f)
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
-        val offY = (h - hud.panelH) / 2f + 10f * hud.ui
         val gg = game
-        if (gg != null) scene.draw(gg, gg.zone, w, h, now, offY, screen != Screen.PLAY)
-        else if (screen == Screen.MENU || screen == Screen.DAILY || screen == Screen.SETTINGS || screen == Screen.MISSIONS) { /* el menú pinta su propio fondo */ }
-        else {
+        val b = scene.batch
+        val menuLike = screen in setOf(Screen.MENU, Screen.DAILY, Screen.SETTINGS, Screen.MISSIONS) || screen in listScreens
+        if (gg != null && (screen == Screen.PLAY || screen == Screen.OVER)) {
+            val sc = min(w, h) / 400f
+            val offY = if (gg.mode == Mode.COSTA) { val tgt = max(h - hud.panelH - 136 * hud.ui, 70 * hud.ui + 320 * sc); costaY = if (costaY == 0f) tgt else costaY + (tgt - costaY) * min(1f, dt * 8); costaY } else (h - hud.panelH) / 2f + 10f * hud.ui
+            scene.draw(gg, gg.zone, w, h, now, offY, screen != Screen.PLAY || hud.paused)
+        } else if (!menuLike) {
             val zi = if (screen == Screen.MAP) hud.mapWorld else 0
             if (demo == null || demo!!.zone.id != ZONES[zi].id) demo = Game(save, ZONES[zi], { _, _ -> }, { 260.0 })
             demo!!.lamp += dt * 0.6; demo!!.t += dt
-            scene.draw(demo!!, demo!!.zone, w, h, now, offY, true)
+            scene.draw(demo!!, demo!!.zone, w, h, now, (h - 150 * hud.ui) / 2f, true)
         }
-        val b = scene.batch
         b.projectionMatrix = scene.camera.combined
         b.begin()
         b.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
+        if (menuLike && screen != Screen.MENU) hud.fx.draw(b, w.toFloat(), h.toFloat(), now, dt)
         when (screen) {
             Screen.MENU -> hud.drawMenu(save, now, dt)
-            Screen.MISSIONS -> { hud.fx.draw(b, w.toFloat(), h.toFloat(), now, dt); hud.drawMissions(save) }
-            Screen.SETTINGS -> { hud.fx.draw(b, w.toFloat(), h.toFloat(), now, dt); hud.drawSettings(save) }
-            Screen.DAILY -> { hud.fx.draw(b, w.toFloat(), h.toFloat(), now, dt); hud.drawDaily(save) }
-            Screen.MAP -> { hud.drawMap(save); hud.drawToast(now) }
+            Screen.MISSIONS -> hud.drawMissions(save)
+            Screen.SETTINGS -> hud.drawSettings(save)
+            Screen.DAILY -> hud.drawDaily(save)
+            Screen.MAP -> hud.drawMap(save)
             Screen.SHOP -> hud.drawShop(save)
             Screen.ENDLESS -> hud.drawEndless(save)
+            Screen.MODES -> hud.drawModes(save)
+            Screen.ARSENAL -> hud.drawArsenal(save)
+            Screen.COLL -> hud.drawColl(save)
+            Screen.ACHS -> hud.drawAchs(save)
+            Screen.BESTIARY -> { hud.drawBestiary(save); if (hud.beastSel >= 0) { hud.btns.clear(); hud.drawBeastCard(hud.beastSel) } }
+            Screen.MARKET -> hud.drawMarket(save)
             Screen.PLAY -> hud.drawPlay(game!!, now)
             Screen.OVER -> { hud.drawPlay(game!!, now); hud.drawOver(game!!, now, resStars, resCoral, curLevel != null) }
         }
+        hud.helpScreen?.let { hs -> hud.btns.clear(); hud.drawHelp(hs) }
+        hud.drawToast(now)
         b.end()
     }
 
-    override fun dispose() { scene.dispose(); assets.dispose() }
+    override fun dispose() { SaveIO.save(save); scene.dispose(); assets.dispose() }
 }

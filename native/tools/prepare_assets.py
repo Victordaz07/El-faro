@@ -11,7 +11,7 @@ DST = os.path.join(ROOT, 'native', 'android', 'src', 'main', 'assets', 'art')
 # (carpeta de origen, patrón de nombres a convertir; None = todos)
 GROUPS = [
     ('enemigos', None), ('fase2', None), ('mejoras', None),
-    ('ui', ['perla', 'coral', 'estrella', 'logo', 'logo-en', 'boton-ajustes', 'boton-ayuda', 'boton-bestiario', 'cofre-faro', 'cofre-dia', 'menu-*', 'cinta', 'rib-*']),
+    ('ui', None), ('barcos', None), ('costa', None), ('armas', None), ('arsenal', None), ('catalogo', None),
     ('botones', None), ('bendiciones', None), ('investigacion', None), ('coleccion', None), ('logros', None),
     ('menu', None),
 ]

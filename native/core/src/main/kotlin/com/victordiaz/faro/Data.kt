@@ -5,9 +5,13 @@ package com.victordiaz.faro
 /** Idioma de los textos del juego: "es" o "en". */
 object Lang {
     var code = "es"
+    /** Diccionario español → inglés (sale de src/i18n.ts, ver native/tools/export_data.ts). */
+    var en: Map<String, String> = emptyMap()
     fun L(es: String, en: String) = if (code == "en") en else es
 }
 fun L(es: String, en: String) = Lang.L(es, en)
+/** Traduce un texto escrito en español (como t() de la web). */
+fun t(es: String): String = if (Lang.code == "en") Lang.en[es] ?: es else es
 
 class UpDef(val id: String, val tab: Int, val name: String, val nameEn: String, val base: Int, val at: Int, val fmt: (Double) -> String) {
     val label get() = L(name, nameEn)
@@ -109,7 +113,7 @@ object DIFFICULTY { const val hp = 1.25; const val dmg = 1.1 }
 enum class EType {
     CRAB, JELLY, MINI, SARDINE, EEL, PUFFER, TURTLE, HERMIT, BOSS,
     SEAHORSE, STAR, STARLET, LOBSTER, LIONFISH, NARWHAL, SEAL, FIREFISH, VOLTURTLE, LAVACRAB, ANGLER, GHOST,
-    PIRATE, RAIDER, CAPTAIN;
+    PIRATE, RAIDER, CAPTAIN, MEGA, MEGAGUN;
     /** Nombre de archivo del arte (hojas de sprites). */
     val key get() = name.lowercase()
 }
@@ -141,6 +145,8 @@ val P: Map<EType, Proto> = mapOf(
     EType.PIRATE to pr(60.0, 20.0, 16.0, 11.0, 8.0, 180.0, 3.4, 0.0),
     EType.RAIDER to pr(13.0, 58.0, 8.0, 4.0, 3.0, 34.0, 0.9, 0.0),
     EType.CAPTAIN to pr(150.0, 13.0, 26.0, 16.0, 60.0, 190.0, 2.4, 0.0),
+    EType.MEGA to pr(70.0, 28.0, 40.0, 0.0, 140.0, 0.0, 99.0, 0.0),
+    EType.MEGAGUN to pr(10.0, 0.0, 15.0, 5.0, 14.0, 0.0, 2.6, 0.0),
 )
 
 /** (tipo, oleada mínima, peso, mundo donde aparece). */
@@ -164,7 +170,7 @@ val COLORS: Map<EType, String> = mapOf(
     EType.PUFFER to "#ffd166", EType.TURTLE to "#9be15d", EType.HERMIT to "#e8c39e", EType.BOSS to "#ffd27a",
     EType.SEAHORSE to "#7ef0c0", EType.STAR to "#ff9f6b", EType.STARLET to "#ffbe8f", EType.LOBSTER to "#e0442e", EType.LIONFISH to "#ff8c6b",
     EType.NARWHAL to "#cfe6f5", EType.SEAL to "#9fb3c4", EType.FIREFISH to "#ff8a3d", EType.VOLTURTLE to "#6b5a4e", EType.LAVACRAB to "#ff7a2e",
-    EType.ANGLER to "#5ee7ff", EType.GHOST to "#e8e6ff", EType.PIRATE to "#6b4a2c", EType.RAIDER to "#a0764a", EType.CAPTAIN to "#3b2a20",
+    EType.ANGLER to "#5ee7ff", EType.GHOST to "#e8e6ff", EType.PIRATE to "#6b4a2c", EType.RAIDER to "#a0764a", EType.CAPTAIN to "#3b2a20", EType.MEGA to "#3b2a20", EType.MEGAGUN to "#ff7a2e",
 )
 
 /** Posición de cada torreta sobre la isla (centros de las plataformas de isla-base). */
@@ -181,3 +187,99 @@ class Mulberry(seed: Long) {
         return ((t xor (t ushr 14)).toLong() and 0xFFFFFFFFL).toDouble() / 4294967296.0
     }
 }
+
+/* ---------- Modos de juego ---------- */
+object MR {
+    const val escoltaTotal = 6; const val shipHp = 24.0; const val shipSpeed = 30.0; const val dock = 70.0; const val unload = 10.0; const val gap = 3.0; const val aggro = 0.9
+    const val travSpeed = 16.0; const val travTotal = 2600.0; const val travHp = 1.3
+    const val asedioWaves = 12; const val asedioHp = 1.25
+    const val costaWaves = 15
+}
+class ModeInfo(val id: String, val unlock: String, val name: String, val desc: String)
+val MODES = listOf(
+    ModeInfo("costa", "0-3", "Modo Costa", "Defiende tu muralla en la costa: piratas y monstruos vienen del mar. Arma huecos con cañón, ballesta, mortero y luz a medida que avanzas. 15 oleadas."),
+    ModeInfo("aguante", "0-2", "Aguante", "Sin comprar nada: juegas con tu investigación y tu nivel de farero. ¿Cuántas oleadas aguantas?"),
+    ModeInfo("escolta", "0-4", "Escolta", "Llegan barcos con comida y suministros. Protégelos hasta que descarguen: si hunden uno, pierdes. Gana con 6 entregas."),
+    ModeInfo("travesia", "0-6", "Travesía", "Navega hasta una isla lejana. No hay tienda: mejora tu barco tocando barriles, restos y cofres a la deriva."),
+    ModeInfo("asedio", "0-8", "Asedio pirata", "Barcos piratas cañonean la bahía y sus botes intentan abordar, junto con monstruos. Resiste 12 oleadas y al capitán."),
+    ModeInfo("endless", "0-10", "Infinito", "Oleadas sin fin, con todas las mejoras desde el principio. Llega lo más lejos que puedas."),
+)
+/** Qué fabrica cada modo para el Arsenal. */
+val MODE_GEAR = mapOf("travesia" to "Reliquias", "asedio" to "Herramientas", "escolta" to "Provisiones", "costa" to "Planos", "aguante" to "Cartas", "endless" to "Fragmentos")
+
+/* ---------- Modo Costa ---------- */
+enum class Wpn(val key: String) { CANON("canon"), BALLESTA("ballesta"), MORTERO("mortero"), LUZ("luz") }
+object COSTA {
+    const val half = 175.0
+    val slotX = doubleArrayOf(0.0, 52.0, -52.0, 104.0, -104.0, 156.0, -156.0)
+    val slotWave = intArrayOf(0, 1, 3, 5, 7, 9, 11)
+    val slotCost = intArrayOf(0, 25, 48, 78, 110, 160, 220)
+    const val maxLv = 6; const val hp = 19.0; const val gunY = -8.0; const val pause = 9.0; const val early = 0.9
+    const val volleyCd = 24.0; const val volleyDmg = 1.7
+}
+object FLEET { const val recharge = 45.0; const val first = 15.0; const val speed = 46.0; const val leg = 150.0; const val R = 150.0; const val startY = 400.0; const val range = 200.0; const val cd = 1.15; const val dmg = 1.3; const val shots = 2 }
+enum class CKind { ARMOR, FAST, SWARM }
+fun costaKind(t: EType): CKind = when (t) {
+    EType.TURTLE, EType.HERMIT, EType.PIRATE, EType.CAPTAIN, EType.MEGA, EType.MEGAGUN, EType.BOSS, EType.VOLTURTLE, EType.LOBSTER -> CKind.ARMOR
+    EType.SARDINE, EType.EEL, EType.RAIDER, EType.SEAHORSE, EType.NARWHAL, EType.LAVACRAB -> CKind.FAST
+    else -> CKind.SWARM
+}
+val KIND_POOL = mapOf(CKind.ARMOR to listOf(EType.TURTLE, EType.HERMIT, EType.PIRATE), CKind.FAST to listOf(EType.RAIDER, EType.EEL, EType.SARDINE, EType.SEAHORSE), CKind.SWARM to listOf(EType.CRAB, EType.JELLY, EType.STAR, EType.PUFFER))
+class KindInfo(val name: String, val col: String, val best: Wpn)
+val KIND_INFO = mapOf(CKind.ARMOR to KindInfo("Blindados", "#c9d2e0", Wpn.CANON), CKind.FAST to KindInfo("Rápidos", "#8fe9ff", Wpn.BALLESTA), CKind.SWARM to KindInfo("Enjambre", "#ffb35c", Wpn.MORTERO))
+val WEAK = mapOf(
+    Wpn.CANON to mapOf(CKind.ARMOR to 1.8, CKind.FAST to 0.4, CKind.SWARM to 0.7),
+    Wpn.BALLESTA to mapOf(CKind.ARMOR to 0.35, CKind.FAST to 1.8, CKind.SWARM to 0.9),
+    Wpn.MORTERO to mapOf(CKind.ARMOR to 0.6, CKind.FAST to 0.6, CKind.SWARM to 1.8),
+    Wpn.LUZ to mapOf(CKind.ARMOR to 0.5, CKind.FAST to 1.2, CKind.SWARM to 1.4),
+)
+class WBranch(val w: Wpn, val br: Int, val name: String, val desc: String, val col: String, val chips: List<Pair<String, String>>, val max: String)
+val WBRANCHES = listOf(
+    WBranch(Wpn.CANON, 1, "Bombarda", "Bala enorme y lenta que también golpea alrededor.", "#ff8a3d", listOf("Daño ×1.9" to "Damage ×1.9", "Cadencia ×0.7" to "Rate ×0.7", "Área" to "Area"), "Coloso"),
+    WBranch(Wpn.CANON, 2, "Metralla", "Dispara tres balas a la vez a criaturas distintas.", "#9fc4ff", listOf("Daño ×0.55" to "Damage ×0.55", "3 balas" to "3 shots"), "Tormenta de plomo"),
+    WBranch(Wpn.BALLESTA, 1, "Escorpión", "Virote pesado que atraviesa corazas: ya no sufre contra blindados.", "#d9b37a", listOf("Daño ×2.3" to "Damage ×2.3", "Cadencia ×0.55" to "Rate ×0.55"), "Gran Escorpión"),
+    WBranch(Wpn.BALLESTA, 2, "Repetidora", "Casi el doble de rápida y un virote más.", "#7dffb0", listOf("Cadencia ×1.6" to "Rate ×1.6", "+1 virote" to "+1 bolt"), "Ráfaga"),
+    WBranch(Wpn.MORTERO, 1, "Incendiario", "Las criaturas alcanzadas arden unos segundos.", "#ff5a2a", listOf("Quema" to "Burns"), "Volcán"),
+    WBranch(Wpn.MORTERO, 2, "Racimo", "La bomba se parte en cuatro explosiones más.", "#ffd45a", listOf("4 explosiones extra" to "4 extra blasts"), "Colmena"),
+    WBranch(Wpn.LUZ, 1, "Cegadora", "Cada poco deslumbra y aturde a todo lo que alumbra.", "#fff3b0", listOf("Aturde" to "Stuns"), "Faro solar"),
+    WBranch(Wpn.LUZ, 2, "Lupa ardiente", "Haz más estrecho que quema el doble.", "#ffb347", listOf("Daño ×2" to "Damage ×2"), "Rayo del sol"),
+)
+class WeaponInfo(val id: Wpn, val name: String, val desc: String, val cost: Int, val up: Int, val col: String)
+val WEAPONS = listOf(
+    WeaponInfo(Wpn.CANON, "Cañón", "Bala pesada: mucho daño a un solo objetivo.", 22, 30, "#c9d2e0"),
+    WeaponInfo(Wpn.BALLESTA, "Ballesta", "Dispara muy rápido. Desde el nivel 3 lanza dos virotes.", 22, 26, "#d9b37a"),
+    WeaponInfo(Wpn.MORTERO, "Mortero", "Lento, pero su bomba explota en área sobre los grupos.", 40, 40, "#ff9a52"),
+    WeaponInfo(Wpn.LUZ, "Luz de costa", "Haz que quema, frena y revela a los fantasmas.", 32, 34, "#ffe9a8"),
+)
+fun weaponInfo(w: Wpn) = WEAPONS.first { it.id == w }
+
+/* ---------- Mega barco pirata ---------- */
+class MegaGunDef(val k: String, val g: Int, val p: DoubleArray, val hp: Double, val dmg: Double, val rate: Double)
+class MegaPhase(val t: String, val g: Int, val h: Double)
+object MEGA {
+    const val L = 230.0; const val stopY = -205.0; const val dirs = 24; val elev = 32 * PI_ / 180
+    val waves = intArrayOf(8, 12)
+    val guns = listOf(
+        MegaGunDef("bow", 1, doubleArrayOf(0.0, 0.2873, 0.2241), 1.5, 2.4, 4.2), MegaGunDef("mortar", 1, doubleArrayOf(0.0, 0.2449, 0.0486), 1.3, 1.8, 5.4),
+        MegaGunDef("cannon", 2, doubleArrayOf(-0.1365, 0.2539, 0.1016), 1.0, 1.0, 2.7), MegaGunDef("cannon", 2, doubleArrayOf(-0.1568, 0.2448, -0.0576), 1.0, 1.0, 2.7),
+        MegaGunDef("cannon", 2, doubleArrayOf(-0.1608, 0.2482, -0.2086), 1.0, 1.0, 2.7), MegaGunDef("cannon", 3, doubleArrayOf(0.1365, 0.2539, 0.1016), 1.0, 1.0, 2.7),
+        MegaGunDef("cannon", 3, doubleArrayOf(0.1568, 0.2448, -0.0576), 1.0, 1.0, 2.7), MegaGunDef("cannon", 3, doubleArrayOf(0.1608, 0.2482, -0.2086), 1.0, 1.0, 2.7),
+        MegaGunDef("ballista", 4, doubleArrayOf(-0.1061, 0.3714, -0.3637), 1.1, 0.8, 1.7), MegaGunDef("ballista", 4, doubleArrayOf(0.1061, 0.3714, -0.3637), 1.1, 0.8, 1.7),
+    )
+    val phases = listOf(MegaPhase("enter", 0, PI_ / 2), MegaPhase("fight", 1, PI_ / 2), MegaPhase("turn", 0, 0.0), MegaPhase("fight", 2, 0.0),
+        MegaPhase("turn", 0, PI_), MegaPhase("fight", 3, PI_), MegaPhase("turn", 0, PI_ * 1.5), MegaPhase("fight", 4, PI_ * 1.5), MegaPhase("flee", 0, PI_ * 1.5))
+    const val turn = 0.85; const val enterSpd = 70.0; const val driftSpd = 5.0; const val fleeSpd = 9.0; const val rest = 0.9
+}
+const val PI_ = Math.PI
+fun megaPt(h: Double, p: DoubleArray): Pair<Double, Double> {
+    val th = PI_ / 2 - h; val c = Math.cos(th); val s = Math.sin(th)
+    val X = p[0] * c + p[2] * s; val Z = -p[0] * s + p[2] * c
+    return X * MEGA.L to (Z * Math.sin(MEGA.elev) - p[1] * Math.cos(MEGA.elev)) * MEGA.L
+}
+fun megaHd(h: Double): Double { val st = PI_ * 2 / MEGA.dirs; return Math.round((((h % (PI_ * 2)) + PI_ * 2) % (PI_ * 2)) / st) * st }
+
+/** Criaturas especiales que muestran su ficha la primera vez. */
+val CREATURES = listOf(EType.SEAHORSE, EType.STAR, EType.LOBSTER, EType.LIONFISH, EType.NARWHAL, EType.SEAL, EType.FIREFISH, EType.VOLTURTLE, EType.ANGLER, EType.GHOST, EType.PIRATE, EType.RAIDER)
+private val PEARL_CURVE2 = intArrayOf(0, 0, 16, 37, 62, 106, 160, 253, 383, 566, 743, 960, 1177, 1570, 1872, 2308, 2949, 3542, 4414, 5254, 6285, 6985)
+fun pearlsAt(w: Int) = Math.round(0.9 * PEARL_CURVE2[min(w, PEARL_CURVE2.size - 1)]).toInt()
+private fun min(a: Int, b: Int) = if (a < b) a else b

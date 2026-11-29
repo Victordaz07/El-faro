@@ -28,6 +28,33 @@ class Scene(val a: Assets) : Disposable {
     var waterRes = 0.5f
     /** Aspecto del faro puesto (colección); vacío = el de siempre. */
     var skin = ""
+    /** Color de la luz (bombilla puesta), 0-1. */
+    var beamRgb = floatArrayOf(1f, 236 / 255f, 160 / 255f)
+    private var costaHalf = 200.0
+    private val PK = 0.4488; private val PW_W = 1080 * PK; private val PW_H = 360 * PK; private val PW_TOP = 1 - 137.5 * PK
+    private val PAINT_TORCHES = doubleArrayOf(-116.2, 0.0, 116.7); private val PAINT_TORCH_Y get() = PW_TOP + 208 * PK
+    private val PS_K = 0.5; private val PS_TOP get() = PW_TOP + 283 * PK
+    private val skinCache = HashMap<String, Texture>()
+    /** Faro recoloreado (franjas rojas al tono del aspecto), como skinnedFaro de la web. */
+    fun skinTex(id: String): Texture? {
+        val f = faroDef(id) ?: return null
+        if (id == "clasico") return null
+        return skinCache.getOrPut(id) {
+            val pm = com.badlogic.gdx.graphics.Pixmap(Gdx.files.internal("art/fase2/faro.png"))
+            for (y in 0 until pm.height) for (x in 0 until pm.width) {
+                val c = pm.getPixel(x, y); val r = (c ushr 24 and 255) / 255f; val gg = (c ushr 16 and 255) / 255f; val b = (c ushr 8 and 255) / 255f; val al = c and 255
+                val mx = maxOf(r, gg, b); val mn = minOf(r, gg, b); val l = (mx + mn) / 2; val dd = mx - mn
+                if (dd < 0.18f || mx != r) continue
+                var h = (gg - b) / dd * 60; if (h < 0) h += 360
+                if (h > 25 && h < 335) continue
+                val sat = min(1f, dd / (1 - abs(2 * l - 1)) * f.sat); val lum = min(0.95f, l * f.lum)
+                val C = (1 - abs(2 * lum - 1)) * sat; val X = C * (1 - abs((f.hue / 60) % 2 - 1)); val m = lum - C / 2
+                val rgb = when ((f.hue / 60).toInt() % 6) { 0 -> floatArrayOf(C, X, 0f); 1 -> floatArrayOf(X, C, 0f); 2 -> floatArrayOf(0f, C, X); 3 -> floatArrayOf(0f, X, C); 4 -> floatArrayOf(X, 0f, C); else -> floatArrayOf(C, 0f, X) }
+                pm.drawPixel(x, y, (((rgb[0] + m) * 255).toInt().coerceIn(0, 255) shl 24) or (((rgb[1] + m) * 255).toInt().coerceIn(0, 255) shl 16) or (((rgb[2] + m) * 255).toInt().coerceIn(0, 255) shl 8) or al)
+            }
+            Texture(pm).also { it.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear); pm.dispose() }
+        }
+    }
     private var slow = 0f
 
     private val tmp = Color()
@@ -112,7 +139,9 @@ class Scene(val a: Assets) : Disposable {
         val sc = min(w, h) / 400f
         var sx = 0f; var sy = 0f
         if (g.shake > 0) { val k = (g.shake * 22).toFloat(); sx = (Math.random().toFloat() - 0.5f) * k; sy = (Math.random().toFloat() - 0.5f) * k }
+        val costa = g.mode == Mode.COSTA
         cam.s = sc; cam.cx = w / 2f + sx; cam.cy = offY + sy
+        if (costa) costaHalf = (w / 2f / sc + 10).toDouble()
         val t = g.t.toFloat()
 
         // Mar en un framebuffer de menor resolución
@@ -121,7 +150,8 @@ class Scene(val a: Assets) : Disposable {
         if (waterFb == null || waterFb!!.width != ww || waterFb!!.height != wh) { waterFb?.dispose(); waterFb = FrameBuffer(com.badlogic.gdx.graphics.Pixmap.Format.RGB565, ww, wh, false).also { it.colorBufferTexture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear) } }
         waterFb!!.begin()
         Gdx.gl.glViewport(0, 0, ww, wh)
-        water.render(ww, wh, res, zone, now, cam.cx, cam.cy, cam.s, g.lamp.toFloat(), 1f, min(0.4f, (g.lightning * 0.5).toFloat()))
+        water.render(ww, wh, res, zone, now, cam.cx, cam.cy, cam.s, g.lamp.toFloat(), if (costa) 0f else 1f, min(0.4f, (g.lightning * 0.5).toFloat()), beamRgb,
+            if (g.mode == Mode.TRAVESIA) g.voyage.toFloat() else 0f, if (costa) 2f else if (g.mode == Mode.TRAVESIA) 1f else 0f)
         waterFb!!.end()
         Gdx.gl.glViewport(0, 0, Gdx.graphics.backBufferWidth, Gdx.graphics.backBufferHeight)
 
@@ -135,20 +165,27 @@ class Scene(val a: Assets) : Disposable {
 
         drawUnder(g, zone, t, now)
 
-        // Isla
-        col(0f, 0.04f, 0.1f, 0.3f); disc(3.0, 6.0, 42.0, 25.0)
-        batch.setColor(1f, 1f, 1f, 1f)
-        val isl = a.isla
-        spr(isl.tex, 0, 0, isl.w, isl.h, 0.0, 0.0, isl.ox, isl.oy, isl.k)
+        if (costa) drawCostaPainted(now)
+        else if (g.mode != Mode.TRAVESIA) {
+            col(0f, 0.04f, 0.1f, 0.3f); disc(3.0, 6.0, 42.0, 25.0)
+            batch.setColor(1f, 1f, 1f, 1f)
+            val isl = a.isla
+            spr(isl.tex, 0, 0, isl.w, isl.h, 0.0, 0.0, isl.ox, isl.oy, isl.k)
+        }
+        for (p in g.pickups) drawPickup(p, t)
 
         // Profundidad: lo que está detrás del faro se dibuja antes
         class L(val y: Double, val draw: () -> Unit)
         val layers = ArrayList<L>()
-        layers.add(L(2.0) { drawTower(g, zone, t) })
-        for (e in g.enemies) layers.add(L(e.y) { drawEnemy(e, g, zone, t) })
-        for (k in listOf("tA", "tR", "tN")) if ((g.lv[k] ?: 0) > 0) layers.add(L((TURRET_POS[k]!!.second) + 0.5) { drawTurret(g, k) })
+        if (!costa) layers.add(L(2.0) { if (g.mode == Mode.TRAVESIA) drawPlayerShip(t) else drawTower(g, zone, t) })
+        g.ship?.let { sh -> if (sh.phase != "gap") layers.add(L(sh.y) { drawSupplyShip(sh, t) }) }
+        g.fleet?.let { f -> layers.add(L(f.y) { drawWarship(f, t) }) }
+        for (e in g.enemies) if (e.type != EType.MEGAGUN) layers.add(L(e.y) { if (e.type == EType.MEGA) drawMega(e, g, t) else drawEnemy(e, g, zone, t) })
+        if (!costa) for (k in listOf("tA", "tR", "tN")) if ((g.lv[k] ?: 0) > 0) layers.add(L((TURRET_POS[k]!!.second) + 0.5) { drawTurret(g, k) })
         layers.sortBy { it.y }
         for (l in layers) l.draw()
+        if (costa) { drawPaintedWall(g, now); for (i in g.slots.indices) drawSlot(g, i, t, now); drawCostaArrows(g, now) }
+        drawProjectiles(g, now)
 
         if (g.frozen > 0) {
             col(0.75f, 0.92f, 1f, min(0.32, g.frozen * 0.2).toFloat()); disc(0.0, -24.0, 20.0, 36.0)
@@ -206,6 +243,12 @@ class Scene(val a: Assets) : Disposable {
                     col(230 / 255f, 245 / 255f, 1f, k * 0.6f); ellipseLine(f.x, f.y, r * 0.8, r * 0.68, 2.0, 28)
                 }
                 "net" -> { batch.setColor(1f, 1f, 1f, min(1f, k * 2.5f)); drawNet(f.x, f.y, if (f.r > 0) f.r else 40.0, 0f) }
+                "spout" -> {
+                    val up = sin((1 - k) * PI); val hgt = (if (f.r > 0) f.r else 7.0) * 4 * up
+                    col(225 / 255f, 242 / 255f, 1f, 0.75f * k)
+                    for (i in 0 until 6) { val yy = f.y - hgt * i / 6.0; disc(f.x, yy, 3.5 * (1 - i / 7.0), 2.0) }
+                    for (j in 0 until 6) { val aa = -PI / 2 + (j - 2.5) * 0.45; val d = (1 - k) * 16; disc(f.x + cos(aa) * d, f.y - hgt * 0.7 + sin(aa) * d + (1 - k) * (1 - k) * 22, 1.5 * k + 0.5, 1.5 * k + 0.5) }
+                }
                 "netfly" -> {
                     val p = 1 - k
                     val nx = f.x + (f.tx - f.x) * p; val ny = f.y + (f.ty - f.y) * p - sin(p * PI) * 45
@@ -253,7 +296,8 @@ class Scene(val a: Assets) : Disposable {
         batch.setColor(1f, 1f, 1f, 1f)
         val own = a.faroOwn[skin]
         val f = own ?: a.faro
-        spr(f.tex, 0, 0, f.w, f.h, 0.0, 0.0, f.ox, f.oy, f.k)
+        val tex = if (own == null) skinTex(skin) ?: f.tex else f.tex
+        spr(tex, 0, 0, f.w, f.h, 0.0, 0.0, f.ox, f.oy, f.k)
         // barrera
         if (g.shield > 0) {
             val k = (g.shield / max(1.0, g.st.bar)).toFloat()
@@ -366,13 +410,24 @@ class Scene(val a: Assets) : Disposable {
             if (al <= 0.01) return
             batch.setColor(rr / 255f, gg / 255f, bb / 255f, min(1.0, al).toFloat()); glow(x, y, r)
         }
-        light(0.0, LAMP_Y, 150.0, 255, 214, 150, 0.75 * pulse)
-        light(0.0, 0.0, 95.0, 255, 200, 150, 0.35)
-        if (zone.mech == Mech.DARK) light(0.0, 0.0, g.range * 0.95, 90, 80, 140, 0.35)
-        // cono del haz
-        batch.setColor(1f, 232 / 255f, 170 / 255f, 0.85f)
-        val lx = wx(0.0); val ly = wy(LAMP_Y)
-        batch.draw(a.cone, lx, ly - 78f * cam.s, 0f, 78f * cam.s, 330f * cam.s, 156f * cam.s, 1f, 1f, Math.toDegrees(g.lamp).toFloat(), 0, 0, 256, 128, false, true)
+        if (g.mode == Mode.COSTA) {
+            light(0.0, 60.0, 260.0, 255, 190, 130, 0.35)
+            for (x in PAINT_TORCHES) light(x, PAINT_TORCH_Y, 70.0, 255, 170, 90, 0.6 * pulse)
+            for (sl in g.slots) if (sl.on && sl.w == Wpn.LUZ) { light(sl.tx, sl.ty, 60.0, 255, 240, 180, 0.7); light(sl.x, COSTA.gunY, 40.0, 255, 240, 180, 0.5) }
+            for (sl in g.slots) if (sl.fire > 0) light(sl.x, COSTA.gunY, 40.0, 255, 190, 110, sl.fire * 3)
+        } else {
+            light(0.0, LAMP_Y, 150.0, 255, 214, 150, 0.75 * pulse)
+            if (g.mode != Mode.TRAVESIA) light(0.0, 0.0, 95.0, 255, 200, 150, 0.35)
+            if (zone.mech == Mech.DARK) light(0.0, 0.0, g.range * 0.95, 90, 80, 140, 0.35)
+            batch.setColor(beamRgb[0], beamRgb[1], beamRgb[2], 0.85f)
+            val lx = wx(0.0); val ly = wy(LAMP_Y)
+            batch.draw(a.cone, lx, ly - 78f * cam.s, 0f, 78f * cam.s, 330f * cam.s, 156f * cam.s, 1f, 1f, Math.toDegrees(g.lamp).toFloat(), 0, 0, 256, 128, false, true)
+        }
+        g.fleet?.let { f -> light(f.x, f.y, 70.0, 255, 220, 160, 0.55); light(f.x + cos(f.hd) * 60, f.y + sin(f.hd) * 60, 60.0, 255, 240, 200, 0.35) }
+        g.ship?.let { sp -> if (sp.phase != "gap") light(sp.x, sp.y, 50.0, 255, 210, 150, 0.4) }
+        for (p in g.pickups) light(p.x, p.y, 30.0, 255, 220, 140, 0.35)
+        for (b in g.bolts) if (b.kind == "cball") light(b.x, b.y, 26.0, 255, 160, 70, 0.5)
+        for (sh in g.shells) { val (px, py, hh) = g.shellPos(sh); light(px, py - hh, 22.0, 255, 160, 80, 0.4) }
         for (b in g.bolts) if (b.kind == "light") { if (b.crit) light(b.x, b.y, 46.0, 255, 210, 90, 0.55) else light(b.x, b.y, 30.0, 255, 236, 160, 0.55) }
         for (f in g.fireballs) { if (f.ball || f.t < 0) continue; val (px, py, hh) = g.fireballPos(f); light(px, py - hh, 40.0, 255, 140, 50, 0.6) }
         for (e in g.enemies) {
@@ -392,6 +447,7 @@ class Scene(val a: Assets) : Disposable {
             val k = f.t / f.max
             when (f.kind) {
                 "boom" -> light(f.x, f.y, (if (f.r > 0) f.r else 40.0) * 2.4, 255, 150, 60, k)
+                "cannon" -> light(f.x, f.y, if (f.c == "big") 60.0 else 45.0, 255, 190, 100, k)
                 "nova" -> light(0.0, LAMP_Y * 0.5, 260.0, 255, 240, 180, k * 0.9)
                 "strike" -> light(f.x, f.y, 90.0, 200, 220, 255, k)
                 "ring" -> light(f.x, f.y, 120.0, 255, 200, 140, k * 0.4)
@@ -418,13 +474,16 @@ class Scene(val a: Assets) : Disposable {
     /** Brillos aditivos encima de la penumbra: resplandor de la linterna, haz, rayos, efectos de luz. */
     private fun drawGlows(g: Game, zone: Zone, t: Float, now: Float) {
         val pulse = 0.75f + 0.25f * sin(t * 6)
-        col(1f, 236 / 255f, 160 / 255f, 0.85f * pulse); glow(0.0, LAMP_Y, 30.0)
-        // Haz del faro
-        val lx = wx(0.0); val ly = wy(LAMP_Y); val ang = Math.toDegrees(g.lamp).toFloat()
-        for ((len, wd, al) in listOf(Triple(300f, 50f, 0.13f), Triple(280f, 24f, 0.22f))) {
-            batch.setColor(1f, 236 / 255f, 160 / 255f, al)
-            batch.draw(a.cone, lx, ly - wd * cam.s, 0f, wd * cam.s, len * cam.s, wd * 2 * cam.s, 1f, 1f, ang, 0, 0, 256, 128, false, true)
+        if (g.mode == Mode.COSTA) drawCostaBeams(g)
+        else {
+            col(beamRgb[0], beamRgb[1], beamRgb[2], 0.85f * pulse); glow(0.0, LAMP_Y, 30.0)
+            val lx = wx(0.0); val ly = wy(LAMP_Y); val ang = Math.toDegrees(g.lamp).toFloat()
+            for ((len, wd, al) in listOf(Triple(300f, 50f, 0.13f), Triple(280f, 24f, 0.22f))) {
+                batch.setColor(beamRgb[0], beamRgb[1], beamRgb[2], al)
+                batch.draw(a.cone, lx, ly - wd * cam.s, 0f, wd * cam.s, len * cam.s, wd * 2 * cam.s, 1f, 1f, ang, 0, 0, 256, 128, false, true)
+            }
         }
+        g.fleet?.let { f -> val bl = 0.5f + 0.5f * sin(now * 4); col(1f, 0.3f, 0.3f, 0.6f * bl); glow(f.x - 10, f.y - 6, 6.0); col(0.25f, 0.9f, 0.8f, 0.6f * (1 - bl)); glow(f.x + 10, f.y - 6, 6.0); col(1f, 0.92f, 0.7f, 0.8f); glow(f.x, f.y - 22, 8.0) }
         for (f in g.fx) {
             val k = (f.t / f.max).toFloat()
             val c = Col.parse(f.c)
@@ -470,6 +529,11 @@ class Scene(val a: Assets) : Disposable {
                 }
                 "boom" -> { val r = (if (f.r > 0) f.r else 40.0) * (0.4 + (1 - k) * 0.9); col(1f, 160 / 255f, 60 / 255f, k * 0.8f); glow(f.x, f.y, r); col(1f, 240 / 255f, 180 / 255f, k); glow(f.x, f.y, r * 0.45) }
                 "p" -> { col(c, k); val s = 1.2 + k * 2.4; rect(f.x - s / 2, f.y - s / 2, s, s) }
+                "cannon" -> {
+                    val r = if (f.r > 0) f.r else 10.0; val big = f.c == "big"
+                    col(1f, 0.85f, 0.5f, k); glow(f.x + cos(f.h) * r * 0.8, f.y + sin(f.h) * r * 0.8, r * (if (big) 1.8 else 1.3) * (0.6 + k))
+                    col(1f, 0.97f, 0.85f, k); glow(f.x + cos(f.h) * r * 0.6, f.y + sin(f.h) * r * 0.6, r * 0.6)
+                }
             }
         }
         // Rayos del faro
@@ -484,7 +548,7 @@ class Scene(val a: Assets) : Disposable {
         for (f in g.fireballs) {
             if (f.t < 0) continue
             val (px, py, hh) = g.fireballPos(f)
-            if (f.ball) continue
+            if (f.ball) { col(1f, 0.6f, 0.25f, 0.5f); glow(px, py - hh, 9.0); continue }
             col(1f, 160 / 255f, 60 / 255f, 0.95f); glow(px, py - hh, 14.0)
             col(1f, 250 / 255f, 220 / 255f, 1f); glow(px, py - hh, 6.0)
         }
@@ -529,6 +593,252 @@ class Scene(val a: Assets) : Disposable {
             if (wk == 0) { col(180 / 255f, 205 / 255f, 235 / 255f, 0.22f); batch.draw(a.white, px, py, 0f, 0f, 1.2f * cam.s * 0.6f, 14f * cam.s * 0.6f, 1f, 1f, 8f, 0, 0, 2, 2, false, false) }
             else if (wk == 1) { col(1f, 1f, 1f, 0.7f); discS(px, py, 1.6f * cam.s * 0.7f, 1.6f * cam.s * 0.7f) }
             else { col(255 / 255f, 150 / 255f, 90 / 255f, 0.55f); discS(px, py, 1.2f * cam.s * 0.7f, 1.2f * cam.s * 0.7f) }
+        }
+        batch.setColor(1f, 1f, 1f, 1f)
+    }
+
+    /* ---------- Modos: barcos, objetos, Costa ---------- */
+    private fun dirOf(h: Double, dirs: Int) = ((((h % (2 * PI)) + 2 * PI) % (2 * PI)) / (2 * PI / dirs)).roundToInt() % dirs
+    private fun sheet(sp: Sheet, x: Double, y: Double, h: Double, frame: Int, k: Float, dy: Double = 0.0) {
+        spr(sp.tex, (frame.mod(sp.frames)) * sp.px, dirOf(h, sp.dirs) * sp.px, sp.px, sp.px, x, y + dy, sp.ox, sp.oy, k)
+    }
+    private fun drawPlayerShip(t: Float) {
+        col(225 / 255f, 242 / 255f, 1f, 0.35f)
+        for (sg in listOf(-1.0, 1.0)) { line(sg * 10, 14.0, sg * 20, 45.0, 2.0); line(sg * 20, 45.0, sg * 34, 80.0, 2.0) }
+        col(0f, 0.04f, 0.1f, 0.35f); disc(3.0, 6.0, 19.0, 26.0)
+        batch.setColor(1f, 1f, 1f, 1f)
+        val sp = a.boats["jugador"] ?: return
+        sheet(sp, 0.0, sin(t * 1.4) * 0.8, -PI / 2, floor(t * sp.fps).toInt(), sp.len / sp.ppu, 4.0)
+        col(0.23f, 0.16f, 0.11f, 1f); line(0.0, LAMP_Y + 14, 0.0, LAMP_Y + 6, 1.6)
+        col(0.16f, 0.18f, 0.23f, 1f); rect(-4.0, LAMP_Y - 3, 8.0, 8.0); col(1f, 0.9f, 0.54f, 1f); rect(-3.0, LAMP_Y - 2, 6.0, 6.0)
+        batch.setColor(1f, 1f, 1f, 1f)
+    }
+    private fun drawSupplyShip(s: Ship, t: Float) {
+        val h = if (s.phase == "out") s.ang else s.ang + PI
+        col(0f, 0.04f, 0.1f, 0.35f); disc(s.x + 2, s.y + 5, 26.0, 11.0)
+        batch.setColor(1f, 1f, 1f, 1f)
+        val sp = a.boats["suministros"]
+        if (sp != null) {
+            val fr = floor(t * sp.fps).toInt()
+            sheet(sp, s.x, s.y + sin(t * 1.5) * 0.8, h, fr, sp.len / sp.ppu, 3.0)
+            if (s.hitT > 0) { batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE); batch.setColor(1f, 1f, 1f, min(1f, s.hitT.toFloat() * 3)); sheet(sp, s.x, s.y, h, fr, sp.len / sp.ppu, 3.0); batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA) }
+        } else { col(0.35f, 0.23f, 0.13f, 1f); disc(s.x, s.y, 24.0, 10.0) }
+        // barra de vida del barco
+        val w = 40.0; val fr = max(0.0, s.hp / max(1.0, s.max))
+        col(0f, 0f, 0f, 0.6f); rect(s.x - w / 2 - 1, s.y - 38, w + 2, 5.0)
+        if (fr > 0.5) col(0.3f, 0.85f, 0.55f, 1f) else col(1f, 0.42f, 0.42f, 1f); rect(s.x - w / 2, s.y - 37, w * fr, 3.0)
+        if (s.phase == "dock") { col(0.56f, 0.91f, 1f, 1f); rect(s.x - w / 2, s.y - 32, w * (1 - s.t / MR.unload), 2.0) }
+        batch.setColor(1f, 1f, 1f, 1f)
+    }
+    private fun drawWarship(f: Fleet, t: Float) {
+        col(0f, 0.04f, 0.1f, 0.35f); disc(f.x + 3, f.y + 6, 24.0, 15.0)
+        col(235 / 255f, 247 / 255f, 1f, 0.75f)
+        for (sg in listOf(-1, 1)) disc(f.x + cos(f.hd) * 16 - sin(f.hd) * sg * 6, f.y + sin(f.hd) * 16 + cos(f.hd) * sg * 6 + 3, 5.0, 2.2)
+        batch.setColor(1f, 1f, 1f, 1f)
+        val own = a.boats["guerra"]; val sp = own ?: a.boats["jugador"] ?: return
+        sheet(sp, f.x, f.y, f.hd, floor(t * sp.fps).toInt(), sp.len / sp.ppu * (if (own != null) 1f else 1.4f), 5.0)
+    }
+    private fun drawPickup(p: Pickup, t: Float) {
+        val bob = sin(t * 2.4 + p.id) * 1.5
+        col(1f, 226 / 255f, 140 / 255f, 0.45f + 0.3f * sin(t * 4 + p.id)); ellipseLine(p.x, p.y + 3 + bob, 15.0, 8.0, 1.5, 18)
+        batch.setColor(1f, 1f, 1f, 1f)
+        val sp = a.boats[p.kind]
+        if (sp != null) sheet(sp, p.x, p.y + bob, t * 0.35 + p.id * 1.7, floor(t * sp.fps + p.id).toInt(), sp.len / sp.ppu, 3.0)
+        else { col(0.54f, 0.35f, 0.19f, 1f); disc(p.x, p.y + bob, 9.0, 6.0) }
+        batch.setColor(1f, 1f, 1f, 1f)
+    }
+    private fun drawMega(e: Enemy, g: Game, t: Float) {
+        val sp = a.boats["mega"]; val m = e.mega!!; val L = MEGA.L
+        val hs = megaHd(e.hd); val open = g.megaOpen(e)
+        val sx = abs(cos(hs)); val sy = abs(sin(hs))
+        val rx = L * (0.18 + 0.32 * sx); val ry = L * (0.1 + 0.07 * sx + 0.08 * sy)
+        col(0f, 0.04f, 0.1f, 0.38f); disc(e.x, e.y + 6, rx, ry)
+        col(225 / 255f, 242 / 255f, 1f, 0.3f + 0.1f * sin(t * 2)); ellipseLine(e.x, e.y + 6, rx * 1.08, ry * 1.12, 1.6, 30)
+        batch.setColor(1f, 1f, 1f, 1f)
+        if (sp != null) {
+            val k = (L / sp.ppu).toFloat(); val dir = (hs / (2 * PI / MEGA.dirs)).roundToInt().mod(MEGA.dirs)
+            spr(sp.tex, 0, dir * sp.px, sp.px, sp.px, e.x, e.y + sin(t * 1.5) * 1.6, sp.ox, sp.oy, k)
+            if (open && e.hitT > 0) { batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE); batch.setColor(1f, 1f, 1f, min(1f, e.hitT.toFloat() * 6)); spr(sp.tex, 0, dir * sp.px, sp.px, sp.px, e.x, e.y, sp.ox, sp.oy, k); batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA) }
+        } else { col(0.29f, 0.2f, 0.11f, 1f); disc(e.x, e.y - 20, L * 0.3, L * 0.14) }
+        for ((i, gd) in MEGA.guns.withIndex()) {
+            val (qx0, qy0) = megaPt(hs, gd.p); val qx = e.x + qx0; val qy = e.y + qy0
+            val gun = g.enemies.firstOrNull { it.gun?.hull === e && it.gun!!.i == i && !it.dead }
+            if (m.dead[i] && gun == null) {
+                col(0.06f, 0.05f, 0.04f, 0.82f); disc(qx, qy + 2, 11.0, 7.0)
+                val f = 0.5f + 0.5f * sin(t * 9 + i * 2.1f)
+                for (s2 in 0 until 3) { val ph = (t * 0.7 + s2 / 3.0 + i * 0.13) % 1; col(0.24f, 0.24f, 0.26f, (0.5 * (1 - ph)).toFloat()); disc(qx + sin(ph * 6 + s2) * 4, qy - 4 - ph * 26, 3 + ph * 5, 3 + ph * 5) }
+                batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE); col(1f, 0.67f, 0.27f, 0.55f * f); glow(qx, qy, 11.0); batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
+                continue
+            }
+            if (gun == null) continue
+            if (gun.gun!!.on) {
+                val pu = 0.5f + 0.5f * sin(t * 7 + i)
+                col(1f, 0.59f, 0.27f, 0.55f + 0.35f * pu); ellipseLine(qx, qy, 15.0 + pu * 2.5, 15.0 + pu * 2.5, 2.0, 22)
+                val w = 30.0; val fr = max(0.0, gun.hp / gun.max)
+                col(0.03f, 0.05f, 0.09f, 0.8f); rect(qx - w / 2 - 1, qy - 26, w + 2, 6.0)
+                if (fr > 0.5) col(1f, 0.7f, 0.36f, 1f) else col(1f, 0.42f, 0.42f, 1f); rect(qx - w / 2, qy - 25, w * fr, 4.0)
+            }
+            if (gun.hitT > 0) { batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE); col(1f, 0.94f, 0.78f, min(1f, gun.hitT.toFloat() * 7) * 0.8f); glow(qx, qy, 14.0); batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA) }
+        }
+        if (open) { val w = 120.0; val fr = max(0.0, e.hp / e.max); col(0.03f, 0.05f, 0.09f, 0.85f); rect(e.x - w / 2 - 1, e.y - L * 0.62, w + 2, 8.0); col(1f, 0.89f, 0.48f, 1f); rect(e.x - w / 2, e.y - L * 0.62 + 1, w * fr, 6.0) }
+        batch.setColor(1f, 1f, 1f, 1f)
+    }
+
+    /** Costa pintada: suelo del pueblo, rompeolas y espuma. */
+    private fun drawCostaPainted(now: Float) {
+        val suelo = a.img("art/costa/pintado-suelo.png"); val romp = a.img("art/costa/pintado-rompeolas.png")
+        batch.setColor(1f, 1f, 1f, 1f)
+        if (suelo != null) {
+            val sw = 1080 * PS_K; val sh = 1280 * PS_K; val E = max(0.0, costaHalf - sw / 2)
+            if (E > 0) {
+                batch.draw(suelo, wx(-sw / 2 - E), wy(PS_TOP), ((E + 1) * cam.s).toFloat(), (sh * cam.s).toFloat(), 0, 0, 10, 1280, false, true)
+                batch.draw(suelo, wx(sw / 2 - 1), wy(PS_TOP), ((E + 1) * cam.s).toFloat(), (sh * cam.s).toFloat(), 1070, 0, 10, 1280, false, true)
+            }
+            batch.draw(suelo, wx(-sw / 2), wy(PS_TOP), (sw * cam.s).toFloat(), (sh * cam.s).toFloat(), 0, 0, 1080, 1280, false, true)
+            val sy = PW_TOP + 293 * PK - 4
+            for (i in 0 until 8) { col(0f, 0.03f, 0.08f, 0.5f * (1 - i / 8f)); rect(-costaHalf, sy + i * 2.75, costaHalf * 2, 2.8) }
+        }
+        for (i in 0 until 10) { col(200 / 255f, 230 / 255f, 245 / 255f, 0.14f * i / 10f); rect(-costaHalf, -64 + i * 5.6, costaHalf * 2, 5.7) }
+        batch.setColor(1f, 1f, 1f, 1f)
+        if (romp != null) {
+            val rw = 540.0; val rh = 80.0; val ry = -49.0; val n0 = ceil(costaHalf / rw).toInt()
+            for (n in -n0..n0) batch.draw(romp, wx(n * rw - rw / 2), wy(ry), (rw * cam.s).toFloat(), (rh * cam.s).toFloat(), 0, 0, 1080, 160, n % 2 != 0, true)
+        }
+        for (k in 0..1) {
+            col(235 / 255f, 246 / 255f, 1f, 0.45f - k * 0.15f)
+            var x = -costaHalf; var py = 0.0
+            while (x <= costaHalf) { val y = -12 - k * 6 + sin(x * 0.05 + now * (1.2 + k * 0.3) + k * 2) * 2; if (x > -costaHalf && ((x + now * 30 * (if (k == 1) -1 else 1)) / 30).toInt() % 2 == 0) line(x - 10, py, x, y, 2.0 - k * 0.5); py = y; x += 10.0 }
+        }
+        batch.setColor(1f, 1f, 1f, 1f)
+    }
+    private fun drawPaintedWall(g: Game, now: Float) {
+        val m = a.img("art/costa/pintado-muralla.png") ?: return
+        batch.setColor(1f, 1f, 1f, 1f)
+        val E = max(0.0, costaHalf - PW_W / 2)
+        if (E > 0) {
+            batch.draw(m, wx(-PW_W / 2 - E), wy(PW_TOP), ((E + 1) * cam.s).toFloat(), (PW_H * cam.s).toFloat(), 118, 0, 8, 360, false, true)
+            batch.draw(m, wx(PW_W / 2 - 1), wy(PW_TOP), ((E + 1) * cam.s).toFloat(), (PW_H * cam.s).toFloat(), 954, 0, 8, 360, false, true)
+        }
+        batch.draw(m, wx(-PW_W / 2), wy(PW_TOP), (PW_W * cam.s).toFloat(), (PW_H * cam.s).toFloat(), 0, 0, 1080, 360, false, true)
+        batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE)
+        for (x in PAINT_TORCHES) { val f = 1 + 0.22 * sin(now * 11 + x) + 0.1 * sin(now * 17 + x * 2); col(1f, 0.7f, 0.3f, 0.55f); glow(x, PAINT_TORCH_Y - 3, 17 * f) }
+        batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
+        // grietas y humo según la vida perdida
+        val lost = 1 - g.hp / g.st.hp
+        if (lost > 0.3) { col(0.1f, 0.08f, 0.07f, (0.5 * min(1.0, (lost - 0.3) * 2)).toFloat()); for (i in 0 until 6) { val x = (i - 2.5) * 60 + 13; line(x, -20.0, x + 8, -8.0, 1.5); line(x + 8, -8.0, x + 3, 2.0, 1.2) } }
+        if (lost > 0.6) for (i in 0 until 4) { val x = (i - 1.5) * 90.0; val ph = (now * 0.6 + i * 0.3) % 1; col(0.25f, 0.25f, 0.28f, (0.5 * (1 - ph)).toFloat()); disc(x, -20 - ph * 40, 4 + ph * 8, 4 + ph * 8) }
+        batch.setColor(1f, 1f, 1f, 1f)
+    }
+    private var nextSlot = -1
+    private fun drawSlot(g: Game, i: Int, t: Float, now: Float) {
+        val s = g.slots[i]; val x = s.x; val y = -3.0
+        if (i == 0) { nextSlot = -1; g.slots.forEachIndexed { j, sl -> if (!sl.open && !g.slotAvail(j) && (nextSlot < 0 || COSTA.slotWave[j] < COSTA.slotWave[nextSlot])) nextSlot = j } }
+        if (!s.open) { col(0.03f, 0.06f, 0.12f, 0.34f); disc(x, y + 2, 17.0, 8.4) }
+        val w = s.w
+        if (s.open && w != null) { drawWeapon(s, w, x, y, t); return }
+        if (g.slotAvail(i)) {
+            val p = 0.5f + 0.5f * sin(now * 4 + i)
+            col(63 / 255f, 215 / 255f, 196 / 255f, 0.55f + 0.4f * p); ellipseLine(x, y, 15.0 + p * 2, 7.8 + p, 2.0, 22)
+            col(190 / 255f, 1f, 245 / 255f, 0.8f + 0.2f * p); rect(x - 5, y - 1, 10.0, 2.0); rect(x - 1, y - 5, 2.0, 10.0)
+            smallText(WEAPONS.minOf { g.openCost(i, it.id) }.toString(), x, y + 20, "#8fe9ff")
+        } else {
+            col(0.12f, 0.14f, 0.18f, 0.55f); rect(x - 4.5, y - 1, 9.0, 6.5); ellipseLine(x, y - 1, 3.0, 3.0, 1.6, 10)
+            if (i == nextSlot) smallText(L("Ola ", "Wave ") + COSTA.slotWave[i], x, y + 20, "#d2dceb")
+        }
+        batch.setColor(1f, 1f, 1f, 1f)
+    }
+    private fun smallText(s: String, x: Double, y: Double, c: String) {
+        val f = a.font("bold", ((9 * cam.s).roundToInt() / 2 * 2).coerceAtLeast(8))
+        val lay = com.badlogic.gdx.graphics.g2d.GlyphLayout(f, s); val px = wx(x) - lay.width / 2; val py = wy(y) - lay.height / 2
+        f.setColor(0f, 0.04f, 0.08f, 0.8f); for ((dx, dy) in listOf(-1f to 0f, 1f to 0f, 0f to -1f, 0f to 1f)) f.draw(batch, s, px + dx, py + dy)
+        f.color = Col.parse(c); f.draw(batch, s, px, py); f.setColor(1f, 1f, 1f, 1f)
+    }
+    private fun drawWeapon(s: Slot, w: Wpn, x: Double, y: Double, t: Float) {
+        val fin = s.br > 0 && s.lv >= COSTA.maxLv
+        val art = a.weaponArt(w.key, s.br, fin)
+        val dy = 9.0
+        if (s.br > 0) { val bc = Col.parse(WBRANCHES.first { it.w == w && it.br == s.br }.col); batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE); col(bc, 0.35f + 0.15f * sin(t * 3 + x.toFloat())); glow(x, y - 6 + dy, 24.0); batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA) }
+        col(0f, 0.04f, 0.1f, 0.28f); disc(x + 1, y + 3 + dy, 12.0, 5.0)
+        batch.setColor(1f, 1f, 1f, 1f)
+        if (art != null) {
+            val k = if (s.br > 0) (if (fin) 1.12f else 1f) else 1 + 0.07f * (s.lv - 1)
+            val dir = dirOf(s.aim, art.dirs)
+            val frame = if (s.fire > 0) min(art.frames - 1, 1 + floor((1 - s.fire / 0.22) * (art.frames - 1)).toInt()) else 0
+            spr(art.base, 0, 0, art.px, art.px, x, y - 3 + dy, art.ox, art.oy, art.k * k)
+            spr(art.head, frame * art.px, dir * art.px, art.px, art.px, x, y - 3 + dy, art.ox, art.oy, art.k * k)
+        } else { col(Col.parse(weaponInfo(w).col), 1f); disc(x, y - 6, 9.0, 9.0) }
+        col(Col.parse(weaponInfo(w).col), 1f)
+        for (i in 0 until s.lv) disc(x + (i - (s.lv - 1) / 2.0) * 5.4, y + 13, 1.9, 1.9)
+        batch.setColor(1f, 1f, 1f, 1f)
+    }
+    private fun drawCostaBeams(g: Game) {
+        for (s in g.slots) {
+            if (!s.on || s.w != Wpn.LUZ) continue
+            val sy = COSTA.gunY - 12; val d = hypot(s.tx - s.x, s.ty - sy); val ang = Math.toDegrees(atan2(s.ty - sy, s.tx - s.x)).toFloat()
+            val wd = (5 + s.lv * 1.5) * 1.8
+            batch.setColor(1f, 0.94f, 0.7f, 0.45f)
+            batch.draw(a.cone, wx(s.x), wy(sy) - (wd * cam.s).toFloat(), 0f, (wd * cam.s).toFloat(), (d * cam.s).toFloat(), (wd * 2 * cam.s).toFloat(), 1f, 1f, ang, 0, 0, 256, 128, false, true)
+            col(1f, 0.96f, 0.78f, 0.7f); glow(s.tx, s.ty, 24.0 + s.lv * 3)
+        }
+    }
+    private fun drawCostaArrows(g: Game, now: Float) {
+        val arr = g.costaArrows; if (arr.isEmpty()) return
+        val top = (130 * cam.s / cam.s - cam.cy / cam.s + 120).toDouble()
+        val topY = ((vh * 0.13f) - cam.cy) / cam.s
+        @Suppress("UNUSED_VARIABLE") val u = top
+        for ((i, a2) in arr.withIndex()) {
+            val c = when (a2.second) { CKind.ARMOR -> Color(201 / 255f, 210 / 255f, 224 / 255f, 1f); CKind.FAST -> Color(143 / 255f, 233 / 255f, 1f, 1f); else -> Color(1f, 179 / 255f, 92 / 255f, 1f) }
+            val p = 0.55f + 0.45f * sin(now * 5 - i * 0.6f); val y = topY + sin(now * 5 - i) * 2.5
+            col(c, (0.85f - i * 0.15f) * p)
+            for (r in 0 until 6) rect(a2.first - 9 + r * 1.5, y + r * 1.8, 18 - r * 3.0, 1.9)
+        }
+        batch.setColor(1f, 1f, 1f, 1f)
+    }
+    /** Balas de cañón, virotes, bombas en arco, barriles, humo y astillas (encima de la escena). */
+    private fun drawProjectiles(g: Game, now: Float) {
+        for (f in g.fx) {
+            val k = (f.t / f.max).toFloat()
+            when (f.kind) {
+                "smoke" -> { val r = (if (f.r > 0) f.r else 6.0) * (1 + (1 - k) * 1.6); col(0.75f, 0.76f, 0.8f, 0.4f * k); disc(f.x, f.y, r, r) }
+                "chip" -> { col(Col.parse(f.c), k); rect(f.x - 1.2, f.y - 1.2, 2.4, 2.4) }
+            }
+        }
+        for (b in g.bolts) {
+            if (b.kind == "cball") {
+                val vx = b.x - b.px; val vy = b.y - b.py; val n = hypot(vx, vy).let { if (it == 0.0) 1.0 else it }; val ux = vx / n; val uy = vy / n
+                for (i in 1..4) { col(0.72f, 0.75f, 0.78f, 0.3f - i * 0.06f); disc(b.x - ux * (8 + i * 8), b.y - uy * (8 + i * 8) - i, 2.4 + i * 1.1, 2.4 + i * 1.1) }
+                batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE)
+                col(1f, 0.55f, 0.2f, 0.6f); line(b.x, b.y, b.x - ux * 30, b.y - uy * 30, 5.0)
+                col(1f, 0.85f, 0.5f, 0.6f); glow(b.x, b.y, 10.0)
+                batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
+                col(0.12f, 0.13f, 0.16f, 1f); disc(b.x, b.y, 4.3, 4.3); col(0.55f, 0.58f, 0.64f, 1f); disc(b.x - 1.2, b.y - 1.2, 1.6, 1.6)
+            } else if (b.kind == "quarrel") {
+                val an = atan2(b.y - b.py, b.x - b.px)
+                col(0.54f, 0.42f, 0.24f, 1f); line(b.x - cos(an) * 9, b.y - sin(an) * 9, b.x + cos(an) * 2, b.y + sin(an) * 2, 1.6)
+                col(0.85f, 0.87f, 0.9f, 1f); line(b.x + cos(an) * 1, b.y + sin(an) * 1, b.x + cos(an) * 6, b.y + sin(an) * 6, 2.4)
+            }
+        }
+        for (sh in g.shells) {
+            val (px, py, hh) = g.shellPos(sh); val k = max(0.0, min(1.0, sh.t / sh.max)).toFloat()
+            if (sh.kind == "barrel") {
+                val blink = (sin(now * (8 + k * 20)) + 1) / 2
+                col(1f, (120 - 80 * k) / 255f, 70 / 255f, 0.35f + 0.5f * blink); ellipseLine(sh.tx, sh.ty, sh.R, sh.R * 0.62, 2.0, 26, true)
+                batch.setColor(1f, 1f, 1f, 1f)
+                val sp = a.boats["barril"]
+                if (sp != null) sheet(sp, sh.tx, sh.ty + sin(now * 3) * 1.5, now * 0.6, 0, sp.len / sp.ppu * 1.2f) else { col(0.48f, 0.29f, 0.16f, 1f); disc(sh.tx, sh.ty - 4, 8.0, 9.0) }
+                col(1f, 0.9f, 0.6f, 0.6f + 0.4f * blink); disc(sh.tx + 2, sh.ty - 16, 2.0 + blink * 1.5, 2.0 + blink * 1.5)
+                continue
+            }
+            if (sh.t < 0) continue
+            col(1f, 0.67f, 0.31f, 0.25f + 0.4f * k); ellipseLine(sh.tx, sh.ty, sh.R * (0.5 + 0.5 * k), sh.R * (0.5 + 0.5 * k) * 0.7, 1.4, 22, true)
+            col(0f, 0.04f, 0.1f, 0.3f); disc(px, py, 4.0, 2.0)
+            col(0.48f, 0.29f, 0.16f, 1f); disc(px, py - hh, 4.6, 4.6); col(1f, 0.7f, 0.36f, 1f); disc(px - 1, py - hh - 1, 1.8, 1.8)
+        }
+        for (f in g.fireballs) {
+            if (f.t < 0 || !f.ball) continue
+            val (px, py, hh) = g.fireballPos(f)
+            col(0f, 0.04f, 0.1f, 0.3f); disc(px, py, 5.0, 2.5)
+            col(0.12f, 0.13f, 0.16f, 1f); disc(px, py - hh, 4.5, 4.5); col(0.54f, 0.58f, 0.64f, 1f); disc(px - 1.5, py - hh - 1.5, 1.6, 1.6)
         }
         batch.setColor(1f, 1f, 1f, 1f)
     }

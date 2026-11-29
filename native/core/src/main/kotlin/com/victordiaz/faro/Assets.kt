@@ -99,11 +99,36 @@ class Assets : Disposable {
             val t = loaded.getOrPut(s.file) { tex("art/enemigos/${s.file}.png") }
             sheets[type] = Sheet(t, m.getInt("px"), m.getInt("dirs"), m.getInt("frames"), m.getFloat("ox"), m.getFloat("oy"), m.getFloat("ppu"), s.len, s.fps)
         }
-        for (i in 0 until 26) { /* iconos de mejoras: se cargan abajo */ }
+        // Barcos y objetos (len de piratas en radios, del resto en unidades del juego)
+        val bm = js.parse(Gdx.files.internal("art/barcos/meta.json"))
+        fun boat(k: String, file: String, len: Float, fps: Float) { val m = bm.get(file) ?: return; boats[k] = Sheet(tex("art/barcos/$file.png"), m.getInt("px"), m.getInt("dirs"), m.getInt("frames"), m.getFloat("ox"), m.getFloat("oy"), m.getFloat("ppu"), len, fps) }
+        boat("jugador", "barco-jugador", 52f, 6f); boat("suministros", "barco-suministros", 54f, 6f); boat("pirate", "barco-pirata", 5.6f, 1f)
+        boat("captain", "barco-capitan", 5.6f, 1f); boat("raider", "barco-abordador", 2.6f, 8f); boat("barril", "objeto-barril", 22f, 1f)
+        boat("restos", "objeto-restos", 28f, 2f); boat("cofre", "objeto-cofre", 24f, 5f); boat("guerra", "barco-guerra", 64f, 6f); boat("mega", "barco-mega", 230f, 1f)
+        boats["pirate"]?.let { sheets[EType.PIRATE] = it }; boats["captain"]?.let { sheets[EType.CAPTAIN] = it }; boats["raider"]?.let { sheets[EType.RAIDER] = it }
+        costaMeta = js.parse(Gdx.files.internal("art/costa/meta.json"))
         for (d in DEFS) optTex("art/mejoras/up-${d.id}.png")?.let { upIcons[d.id] = it }
         for (i in 0..3) tabIcons.add(optTex("art/mejoras/tab-$i.png"))
         perla = optTex("art/ui/perla.png")
         coralIcon = optTex("art/ui/coral.png")
+    }
+
+    val boats = HashMap<String, Sheet>()
+    private var costaMeta: JsonValue? = null
+    private val weapons = HashMap<String, TurretArt?>()
+    /** Arte de un arma de la Costa (base + cabeza en 16 direcciones), con su forma evolucionada o final si existe. */
+    fun weaponArt(w: String, br: Int, max: Boolean): TurretArt? {
+        val keys = ArrayList<String>(); if (br > 0 && max) keys.add("arma-$w-$br-max"); if (br > 0) keys.add("arma-$w-$br"); keys.add("arma-$w")
+        val K = mapOf("canon" to 27f, "ballesta" to 29f, "mortero" to 26f, "luz" to 28f)
+        val B = mapOf("canon" to 36f, "ballesta" to 38f, "mortero" to 25f, "luz" to 36f)
+        for (k in keys) {
+            val a = weapons.getOrPut(k) {
+                val m = costaMeta?.get(k); val b = img("art/costa/$k-base.png"); val h = img("art/costa/$k.png")
+                if (m == null || b == null || h == null) null else TurretArt(b, h, m.getInt("px"), m.getInt("dirs"), m.getInt("frames"), m.getFloat("ox"), m.getFloat("oy"), (if (k == "arma-$w") B[w]!! else K[w]!!) / m.getFloat("ppu"))
+            }
+            if (a != null) return a
+        }
+        return null
     }
 
     /** Hoja del jefe de una zona (se carga solo cuando hace falta). */
@@ -169,6 +194,12 @@ class Assets : Disposable {
         }
         val pt = gen(pm)
         panel = NinePatch(pt, 24, 24, 24, 24)
+    }
+    /** Rectángulo redondeado: las esquinas se achican si el panel es pequeño (si no, el NinePatch se deforma). */
+    fun rounded(b: com.badlogic.gdx.graphics.g2d.Batch, x: Float, y: Float, w: Float, h: Float, r: Float = 12f) {
+        if (w <= 0f || h <= 0f) return
+        val k = (min(r, min(w, h) / 2f) / 24f).coerceAtLeast(0.01f)
+        panel.draw(b, x, y, 0f, 0f, w / k, h / k, k, k, 0f)
     }
 
     private fun rgba(r: Float, g: Float, b: Float, a: Float): Int =
