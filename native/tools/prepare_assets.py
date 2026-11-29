@@ -35,4 +35,14 @@ for folder, pats in GROUPS:
             Image.open(p).convert('RGBA').save(os.path.join(out, stem + '.png'), optimize=True); n += 1
         elif ext == '.json':
             shutil.copy(p, os.path.join(out, f))
+# Arte suelto de assets/art: fondo y capa del faro del menú (JPG/PNG) y retratos de jefes
+top = os.path.join(DST, 'top'); os.makedirs(top, exist_ok=True)
+for f in sorted(os.listdir(SRC)):
+    stem, ext = os.path.splitext(f)
+    if ext != '.webp': continue
+    im = Image.open(os.path.join(SRC, f))
+    if stem == 'menu-fondo': im.convert('RGB').save(os.path.join(top, stem + '.jpg'), quality=88); n += 1
+    elif stem == 'menu-faro' or stem.startswith('jefe-'):
+        if stem.startswith('jefe-'): im = im.resize((256, 256), Image.LANCZOS)
+        im.convert('RGBA').save(os.path.join(top, stem + '.png'), optimize=True); n += 1
 print('PNG convertidos:', n)

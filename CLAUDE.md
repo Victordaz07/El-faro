@@ -73,6 +73,8 @@ Idiomas del juego: **español e inglés** (`src/i18n.ts`). Comentarios del códi
 - Decoración de la Bahía (`bake-deco.py`, `assets/models/deco-*.glb` → `assets/art/deco/` + `meta.json`; `decoSheet()` en art.ts, `BAHIA_DECO`/`drawDeco` en render.ts): boya con luz que pulsa, red, muelle, nasa y bote hundido, fijos, sin colisión, ordenados por profundidad con las criaturas, solo en la zona Bahía y no en Escolta/Travesía/Asedio. **Apagada con `SHOW_DECO = false`** (Victor: estorba y confunde en partida; la quiere para otro uso, p. ej. modo Bahía/fondo). Las rocas con algas parecen una criatura.
 - Guía para pedir modelos a ChatGPT: https://claude.ai/artifact/AGMa1dhbwEqj1UVswy85cL (prompt maestro + prompt por criatura).
 
+- **App nativa Android** en `native/` (Kotlin + libGDX; ver la sección al final de docs/ESTADO.md): `core/` tiene `Game.kt` (puerto 1:1 de game.ts, sin libGDX), `Data.kt`, `Progress.kt` (farero, misiones, premio diario), `Scene.kt` (dibujo: mar `WaterRenderer.kt`, luces, criaturas), `Hud.kt` (pantallas y botones), `MenuFx.kt` (fondo del menú), `SaveIO.kt`; el arte se convierte con `native/tools/prepare_assets.py`. Cámara con y hacia abajo: las texturas se dibujan con `flipY = true`.
+
 ## Reglas
 - Todo texto nuevo visible pasa por `t()` o `L()` y lleva su traducción en `EN`; `npm test` falla si falta alguna.
 - Las perlas solo entran por `gain()` y solo salen por `pay()` (la usan `buy()`, `openSlot()` y `upSlot()`) en game.ts; nunca modificar `pearls` directamente.

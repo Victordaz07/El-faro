@@ -47,6 +47,11 @@ class Assets : Disposable {
     val tabIcons = ArrayList<Texture?>()
     var perla: Texture? = null
     var coralIcon: Texture? = null
+    private val lazy = HashMap<String, Texture?>()
+    /** Imagen opcional que se carga la primera vez que se pide (p. ej. "art/ui/logo.png"). */
+    fun img(path: String): Texture? = lazy.getOrPut(path) { optTex(path) }
+    val BOSS_ART = mapOf("bahia" to "jefe-kraken", "arrecife" to "jefe-rey-cangrejo", "helado" to "jefe-serpiente-hielo", "volcan" to "jefe-titan-magma", "abismo" to "jefe-leviatan")
+    fun portrait(zoneId: String) = img("art/top/${BOSS_ART[zoneId]}.png")
     var arpon: Still? = null
     private lateinit var f2: JsonValue
     private lateinit var enemyMeta: JsonValue

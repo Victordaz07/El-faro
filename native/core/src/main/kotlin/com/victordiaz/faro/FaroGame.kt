@@ -34,6 +34,8 @@ class FaroGame : ApplicationAdapter() {
         assets = Assets(); assets.load()
         scene = Scene(assets); hud = Hud(assets, scene)
         save = SaveIO.load()
+        Lang.code = if (save.lang.isNotEmpty()) save.lang else if (java.util.Locale.getDefault().language == "en") "en" else "es"
+        if (save.dailyPending()) screen = Screen.DAILY
         Gdx.input.inputProcessor = object : InputAdapter() {
             override fun touchDown(x: Int, y: Int, p: Int, b: Int): Boolean { if (p == 0) down(x.toFloat(), y.toFloat()); return true }
             override fun touchDragged(x: Int, y: Int, p: Int): Boolean { if (p == 0) drag(x.toFloat(), y.toFloat()); return true }
@@ -73,8 +75,18 @@ class FaroGame : ApplicationAdapter() {
             val id = ZONES[curEndless].id
             save.zoneBest[id] = max(save.zoneBest[id] ?: 0, g.wave)
         }
+        // Farero: experiencia y coral por cada nivel nuevo
+        val before = levelOf(save.xp).lv
+        hud.resXp = runXp(g.wave, g.kills, g.bosses)
+        save.xp += hud.resXp
+        val after = levelOf(save.xp).lv
+        hud.resLevelUp = if (after > before) after else 0
+        for (l in before + 1..after) resCoral += levelCoral(l)
+        save.bestWave = max(save.bestWave, g.wave)
+        save.track("kills", g.kills); save.track("boss", g.bosses); save.track("buys", g.buys)
+        save.track("crits", g.crits); save.track("flash", g.flashes); save.track("runs", 1)
+        save.track("wave", g.wave, true)
         save.coral += resCoral
-        save.xp += g.wave * 10
         SaveIO.save(save)
     }
 
@@ -102,8 +114,27 @@ class FaroGame : ApplicationAdapter() {
             id == "campaign" -> { val n = save.nextLevel(); begin(n, n.first) }
             id == "map" -> { hud.mapWorld = save.nextLevel().first; screen = Screen.MAP }
             id == "shop" -> screen = Screen.SHOP
-            id == "endless" -> screen = Screen.ENDLESS
+            id == "endless" -> if (save.endlessUnlocked()) screen = Screen.ENDLESS
             id == "back" -> screen = Screen.MENU
+            id == "missions" -> screen = Screen.MISSIONS
+            id == "settings" -> screen = Screen.SETTINGS
+            id == "daily" -> screen = Screen.DAILY
+            id == "dailyclaim" -> {
+                if (save.dailyPending()) { val v = STREAK[save.streakDay]; save.coral += v; hud.say(L("Premio del día ${save.streakDay + 1}: +$v coral", "Day ${save.streakDay + 1} reward: +$v coral")); save.streakDay = (save.streakDay + 1) % STREAK.size; save.streakLast = today(); SaveIO.save(save) }
+                screen = Screen.MENU
+            }
+            id == "chest" -> {
+                val (c, _) = save.chest()
+                if (c > 0) { save.coral += c; save.chestFrom = System.currentTimeMillis(); SaveIO.save(save); hud.say(L("El faro juntó +$c coral", "The lighthouse gathered +$c coral")) }
+                else hud.say(L("El cofre se llena solo (hasta 8 h)", "The chest fills on its own (up to 8 h)"))
+            }
+            id.startsWith("claim") -> { val m = save.missions[id.substring(5).toInt()]; if (m.done && !m.claimed) { m.claimed = true; save.coral += m.reward; SaveIO.save(save); hud.say("+${m.reward} coral") } }
+            id == "bonus" -> { if (!save.dailyBonus && save.missions.all { it.claimed }) { save.dailyBonus = true; save.coral += DAILY_BONUS; SaveIO.save(save); hud.say("+$DAILY_BONUS coral") } }
+            id == "lang" -> { Lang.code = if (Lang.code == "en") "es" else "en"; save.lang = Lang.code; SaveIO.save(save) }
+            id == "music" -> { save.music = !save.music; SaveIO.save(save) }
+            id == "sound" -> { save.sound = !save.sound; SaveIO.save(save) }
+            id == "stars" -> { hud.mapWorld = save.nextLevel().first; screen = Screen.MAP }
+            id == "coral" -> screen = Screen.SHOP
             id.startsWith("world") -> hud.mapWorld = id.substring(5).toInt()
             id.startsWith("lvl") -> { val n = id.substring(3).toInt(); if (save.levelUnlocked(hud.mapWorld, n)) begin(hud.mapWorld to n, hud.mapWorld) }
             id.startsWith("branch") -> hud.shopBranch = id.substring(6).toInt()
@@ -148,6 +179,7 @@ class FaroGame : ApplicationAdapter() {
         val offY = (h - hud.panelH) / 2f + 10f * hud.ui
         val gg = game
         if (gg != null) scene.draw(gg, gg.zone, w, h, now, offY, screen != Screen.PLAY)
+        else if (screen == Screen.MENU || screen == Screen.DAILY || screen == Screen.SETTINGS || screen == Screen.MISSIONS) { /* el menú pinta su propio fondo */ }
         else {
             val zi = if (screen == Screen.MAP) hud.mapWorld else 0
             if (demo == null || demo!!.zone.id != ZONES[zi].id) demo = Game(save, ZONES[zi], { _, _ -> }, { 260.0 })
@@ -159,8 +191,11 @@ class FaroGame : ApplicationAdapter() {
         b.begin()
         b.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
         when (screen) {
-            Screen.MENU -> hud.drawMenu(save, now)
-            Screen.MAP -> hud.drawMap(save)
+            Screen.MENU -> hud.drawMenu(save, now, dt)
+            Screen.MISSIONS -> { hud.fx.draw(b, w.toFloat(), h.toFloat(), now, dt); hud.drawMissions(save) }
+            Screen.SETTINGS -> { hud.fx.draw(b, w.toFloat(), h.toFloat(), now, dt); hud.drawSettings(save) }
+            Screen.DAILY -> { hud.fx.draw(b, w.toFloat(), h.toFloat(), now, dt); hud.drawDaily(save) }
+            Screen.MAP -> { hud.drawMap(save); hud.drawToast(now) }
             Screen.SHOP -> hud.drawShop(save)
             Screen.ENDLESS -> hud.drawEndless(save)
             Screen.PLAY -> hud.drawPlay(game!!, now)

@@ -96,3 +96,10 @@ Llegaron los 5 `.glb` de las Pruebas (granito, mercante, arsenal, tormenta, abis
 
 ### 28 nov — Arsenal fase B: cartas y fragmentos
 Aguante fabrica **cartas** (15 bendiciones como equipo; mazo de 1-3 ranuras; empiezas la partida con ellas activas) e Infinito da **fragmentos** que mejoran cualquier pieza según su rareza. Las cartas usan los íconos de las bendiciones, así que no hizo falta arte nuevo (el fragmento se muestra con ✦; si Victor quiere un ícono pintado, hay que añadirlo en `GEAR_ART`/`gearIcon`). Textos en `help.ts` (`cartas`, `fragmentos`).
+
+## App nativa Android (Kotlin + libGDX, 28 nov 2026)
+Victor quiere una app nativa de verdad (no Capacitor). Proyecto en `native/` (Gradle: `core` = lógica + dibujo, `android` = lanzador).
+- Hecho: N1 (partida jugable en las 5 zonas: mar con shader, isla/faro/torretas/criaturas con sus hojas, luces, efectos, HUD, panel de mejoras, Destello, objetivo, cartas, toques) y N2 (campaña 5×10 con estrellas y coral, investigación, infinito con récords, guardado en el teléfono, nivel de farero con XP y coral por nivel, premio diario de 7 días, cofre del faro, misiones del día iguales a las de la web, menú con fondo animado, logo y ajustes de idioma/música/sonido).
+- Victor lo instaló y funciona (N1). Falta: colección + Pruebas, modos (Aguante, Escolta, Travesía, Asedio, Costa), Arsenal, logros/bestiario/mercado, ayuda, sonido y música.
+- Comandos: `python3 native/tools/prepare_assets.py` (WebP → PNG/JPG en `native/android/src/main/assets/art/`), `cd native && ./gradlew :android:assembleDebug` (APK en `native/android/build/outputs/apk/debug/`), `./gradlew :core:sim` (bot, debe dar lo mismo que `npm run sim`).
+- La lógica de `Game.kt` es un puerto 1:1 de game.ts: si cambias balance en la web, cámbialo también ahí.

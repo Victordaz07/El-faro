@@ -52,6 +52,11 @@ class Save {
     var perm: MutableMap<String, Int> = HashMap()
     var xp = 0
     var coral = 0
+    var bestWave = 0
+    var streakDay = 0; var streakLast = ""
+    var chestFrom = 0L
+    var dailyDate = ""; var missions: MutableList<Mission> = ArrayList(); var dailyBonus = false
+    var lang = ""; var music = true; var sound = true
     /** Estrellas por nivel de campaña: 'mundo-nivel' → 1..3. */
     val camp: MutableMap<String, Int> = HashMap()
     /** Mejor oleada del modo infinito por zona. */
