@@ -51,15 +51,14 @@ _Última actualización: 28 nov 2026 (tarde, Bestiario y logo)._
   - (hecho) `boton-ajustes.webp` ya integrado.
 - Nada de código a medias: todo lo de arriba está en `main`, publicado y con pruebas pasando.
 
-## Pendientes conocidos (ideas, en orden aproximado)
-1. **Balance:** con investigación 3, Escolta, Travesía y Asedio todavía se ganan siempre; la investigación pesa mucho. Revisar con `npm run sim:modes`.
-2. **Arsenal fase B:** mazo de cartas para Aguante; fragmentos y rarezas para el Infinito.
-3. ~~Faros de la colección~~: los 5 de las Pruebas ya tienen forma propia (28 nov); los 7 por nivel siguen recoloreados.
-4. ~~Criaturas nuevas~~ (hecho 28 nov: las 10 ya tienen modelo 3D propio, hojas en `assets/art/enemigos/`; el dibujo por código queda de respaldo).
-   - ~~Faros únicos de las Pruebas~~ (recibidos e integrados el 28 nov, ver abajo).
-5. **Peso del build:** `dist/index.html` ronda los 6 MB; conviene revisar el arte más pesado antes de Android.
-6. **Android / Play Store:** `npm run android:sync`, probar en un teléfono, ícono y pantalla de carga, firmar el AAB.
-7. ~~Detalle menor: en inglés "ACHIEVEMENTS" no cabe~~ (hecho 28 nov: `fitTiles()` achica las etiquetas de más de 10 letras en `.mtile`). La pausa ahora muestra un resumen de la partida (`.pstats`: oleada, hundidas, perlas, coral y bendiciones) y los fondos de pantalla son más opacos (.975) para que no se transparente el HUD.
+## Pendientes conocidos (29 nov, en orden aproximado)
+1. **App nativa al día** (la otra cuenta, desde el 1 dic): terminar Investigación en árbol, Arsenal y Colección (quedaron sin subir) y luego Logros, Bestiario y la pantalla de partida; después portar todo lo de `docs/PENDIENTE-NATIVA.md` (jefes épicos, Costa por mundos, menú nuevo, ajustes, ayuda…).
+2. **Play Store** (depende de Victor): página con la política de privacidad, crear la app en Play Console, huella SHA-1 de Play en Firebase, id definitivo de la app, branding de la pantalla de OAuth.
+3. **Peso del build web:** `dist/index.html` ya va en ~12 MB (arte incrustado en base64); revisar el arte más pesado o cargar parte aparte.
+4. **Jefes épicos, siguiente paso (ideas):** fichas del bestiario para los 5 jefes y sus piezas, sonido propio por jefe, que también salgan en el Infinito (cada 10 oleadas) y en las Pruebas; probarlos jugando en el teléfono (los golpes son % de la vida máxima: con poca armadura pegan fuerte).
+5. **Arte pendiente de Victor:** `cofre-faro.png` y `menu-coleccion.png` (prompts al final de `docs/interfaz-arte.md`).
+6. Detalles: en la campaña el Leviatán se ve muy oscuro (por la oscuridad del Abismo); los 7 faros por nivel siguen recoloreados (solo los 5 de las Pruebas tienen modelo propio).
+- (Hecho, se quita de la lista: balance de Escolta/Travesía/Asedio con investigación 3 y Arsenal fase B con cartas y fragmentos, 28 nov.)
 
 ## Notas para la próxima sesión
 - **Web primero, nativa después.** Lo que se cambie en la web va anotado en `docs/PENDIENTE-NATIVA.md` (punto de partida: commit `ed0c924`); la nativa se actualiza leyendo esa lista.
