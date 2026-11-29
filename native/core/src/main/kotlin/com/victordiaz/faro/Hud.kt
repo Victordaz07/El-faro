@@ -54,19 +54,45 @@ class Hud(val a: Assets, val scene: Scene) {
         f.setColor(Color.WHITE)
     }
     fun rect(x: Float, y: Float, w: Float, h: Float, c: Color) { scene.batch.setColor(c); scene.batch.draw(a.white, x, y, w, h); scene.batch.setColor(Color.WHITE) }
-    fun panel(x: Float, y: Float, w: Float, h: Float, c: Color) { scene.batch.setColor(c); a.rounded(scene.batch, x, y, w, h, 10f * ui); scene.batch.setColor(Color.WHITE) }
+    /** Componente del kit de la web (tarjeta, botón, pestaña...) en la caja dada. */
+    fun kit(name: String, x: Float, y: Float, w: Float, h: Float, al: Float = 1f): Boolean {
+        scene.batch.setColor(1f, 1f, 1f, al); val ok = a.drawKit(scene.batch, name, x, y, w, h, ui); scene.batch.setColor(Color.WHITE); return ok
+    }
+    /** Elige la pieza del kit que corresponde al color con que se pedía el panel (así todas las pantallas toman el estilo de la web). */
+    fun kitFor(c: Color): Pair<String, Float> {
+        val r = c.r; val g = c.g; val b = c.b
+        return when {
+            r < 0.3f && g > 0.75f && b > 0.7f -> "big" to 1f                                   // turquesa vivo
+            r > 0.8f && g in 0.4f..0.8f && b < 0.65f && g > b -> "big-amber" to 1f           // coral / naranja
+            r > 0.75f && g < 0.55f -> "big-red" to 1f
+            r in 0.45f..0.8f && b > 0.8f && g < 0.6f -> "big-purple" to 1f
+            r in 0.45f..0.7f && g in 0.6f..0.8f && b > 0.75f -> "big-blue" to 1f
+            r < 0.2f && g > 0.33f && b > 0.33f && g > r * 2.2f -> "card-sel" to 1f            // seleccionado (verde azulado)
+            r > 0.18f && r > b * 1.5f && g > b -> "card-gold" to 1f                          // dorado / ámbar oscuro
+            abs(r - g) < 0.05f && abs(g - b) < 0.06f && r < 0.22f -> "card" to 0.55f          // gris = bloqueado
+            else -> "card" to 1f
+        }
+    }
+    fun panel(x: Float, y: Float, w: Float, h: Float, c: Color) {
+        val (k, al) = kitFor(c)
+        if (!kit(k, x, y, w, h, al * min(1f, c.a + 0.1f))) { scene.batch.setColor(c); a.rounded(scene.batch, x, y, w, h, 10f * ui); scene.batch.setColor(Color.WHITE) }
+    }
     fun tex(t: com.badlogic.gdx.graphics.Texture?, x: Float, y: Float, w: Float, h: Float, al: Float = 1f) { if (t == null) return; scene.batch.setColor(1f, 1f, 1f, al); scene.batch.draw(t, x, y, w, h, 0, 0, t.width, t.height, false, true); scene.batch.setColor(Color.WHITE) }
 
     val TEAL = Color(0.22f, 0.9f, 0.82f, 1f)
+    val BG = Color(4 / 255f, 10 / 255f, 18 / 255f, 0.975f)   // fondo de las pantallas de la web (.ov)
     val GLASS = Color(0.03f, 0.1f, 0.16f, 0.82f)
     val WHITE = Color(1f, 1f, 1f, 1f)
     val DIM = Color(0.7f, 0.82f, 0.9f, 1f)
 
+    val INK = Color(0.016f, 0.133f, 0.118f, 1f)   // #04221e, texto de los botones claros de la web
+    /** Botón grande de la web (.big con labio, .big.sec azul marino...). El color elige la variante. */
     fun bigButton(id: String, label: String, x: Float, y: Float, w: Float, h: Float, c: Color, enabled: Boolean = true) {
-        val cc = if (enabled) c else Color(0.3f, 0.36f, 0.4f, 1f)
-        panel(x, y + 4 * ui, w, h, Color(cc.r * 0.45f, cc.g * 0.45f, cc.b * 0.45f, 1f))
-        panel(x, y, w, h, cc)
-        text("title", label, x + w / 2, y + h / 2 - 1.5f * ui, h / ui * 0.42f, if (enabled) Color(0.02f, 0.1f, 0.14f, 1f) else DIM, 1, false)
+        val (k0, _) = kitFor(c)
+        val k = if (!enabled) "big-sec" else if (k0.startsWith("big")) k0 else "big-sec"
+        val dark = k == "big-sec" || k == "big-gold"
+        if (!kit(k, x, y, w, h, if (enabled) 1f else 0.6f)) { panel(x, y, w, h, c) }
+        text("title", label, x + w / 2, y + h / 2 - 1.5f * ui, min(19f, h / ui * 0.4f), if (!enabled) DIM else if (dark) Color(0.9f, 0.95f, 0.98f, 1f) else INK, 1, dark)
         if (enabled) btns.add(Btn(id, x, y, w, h))
     }
 
@@ -78,13 +104,42 @@ class Hud(val a: Assets, val scene: Scene) {
     var msg = ""
     var resXp = 0; var resLevelUp = 0
 
+    /** Cinta de título de la web (.ov h2.rib): 3 piezas pintadas y el texto encima. */
+    fun ribbon(title: String, rc: String, cx: Float, y: Float) {
+        val h = 50f * ui; val sw = h * 1.865f
+        val f = a.font("title", fontPx(min(21f, 18.5f)))
+        gl.setText(f, title)
+        val w = gl.width + sw * 2 - 10 * ui
+        val x = cx - w / 2
+        val l = a.img("art/ui/rib-$rc-l.png"); val c = a.img("art/ui/rib-$rc-c.png"); val r = a.img("art/ui/rib-$rc-r.png")
+        if (l != null && c != null && r != null) {
+            scene.batch.setColor(0f, 0f, 0f, 0.35f)
+            tex(c, x + sw - 3 * ui, y + 4 * ui, w - 2 * sw + 6 * ui, h); tex(l, x, y + 4 * ui, sw, h); tex(r, x + w - sw, y + 4 * ui, sw, h)
+            tex(c, x + sw - 3 * ui, y, w - 2 * sw + 6 * ui, h); tex(l, x, y, sw, h); tex(r, x + w - sw, y, sw, h)
+        }
+        text("title", title, cx, y + h * 0.44f, 18.5f, WHITE, 1)
+    }
+    var ribbonColor = "teal"
+    var backWanted = false
+    /** Botón VOLVER fijo abajo, como en la web (.big.sec.back). */
+    fun backBar() {
+        if (!backWanted) return
+        for (i in 0 until 12) rect(0f, vh - 96 * ui + i * 4 * ui, vw, 4 * ui, Color(0.016f, 0.04f, 0.07f, i / 12f * 0.95f))
+        rect(0f, vh - 48 * ui, vw, 48 * ui, Color(0.016f, 0.04f, 0.07f, 0.95f))
+        bigButton("back", L("VOLVER", "BACK"), vw / 2 - 103 * ui, vh - 62 * ui, 206 * ui, 44 * ui, Color(0.1f, 0.2f, 0.3f, 1f))
+        backWanted = false
+    }
     fun topBar(sv: Save, title: String, back: Boolean = true) {
-        rect(0f, 0f, vw, 52 * ui, Color(0f, 0.03f, 0.07f, 0.8f))
-        if (back) { panel(8 * ui, 8 * ui, 70 * ui, 36 * ui, Color(0.55f, 0.7f, 0.85f, 1f)); text("title", L("‹ ATRÁS", "‹ BACK"), 43 * ui, 25 * ui, 12f, Color(0.02f, 0.1f, 0.14f, 1f), 1, false); btns.add(Btn("back", 8 * ui, 8 * ui, 70 * ui, 36 * ui)) }
-        // títulos largos se achican para no chocar con el botón de ayuda
-        text("title", title, vw / 2 - (if (title.length > 12) 12 * ui else 0f), 26 * ui, if (title.length > 12) max(11f, 17f * 12f / title.length) else 17f, WHITE, 1)
-        tex(a.coralIcon, vw - 78 * ui, 14 * ui, 24 * ui, 24 * ui)
-        text("title", sv.coral.toString(), vw - 50 * ui, 26 * ui, 15f, Color(1f, 0.62f, 0.55f, 1f))
+        rect(0f, 0f, vw, 64 * ui, Color(4 / 255f, 10 / 255f, 18 / 255f, 0.975f))
+        val rc = when (title) {
+            L("ARSENAL", "ARSENAL") -> "red"; L("INVESTIGACIÓN", "RESEARCH"), L("RANKING", "LEADERBOARD") -> "blue"
+            L("MODOS DE JUEGO", "GAME MODES"), L("MISIONES DIARIAS", "DAILY MISSIONS"), L("MERCADO", "MARKET") -> "green"
+            L("MODO INFINITO", "ENDLESS"), L("LOGROS", "ACHIEVEMENTS"), L("COLECCIÓN", "COLLECTION") -> "purple"
+            L("AJUSTES", "SETTINGS") -> "slate"
+            else -> "teal"
+        }
+        ribbon(title, rc, vw / 2, 10 * ui)
+        backWanted = back
     }
 
     val fx = MenuFx(a)
@@ -178,8 +233,8 @@ class Hud(val a: Assets, val scene: Scene) {
     /* ---------- Misiones del día ---------- */
     fun drawMissions(sv: Save) {
         btns.clear()
-        rect(0f, 0f, vw, vh, Color(0f, 0.03f, 0.07f, 0.9f))
-        topBar(sv, L("MISIONES DEL DÍA", "DAILY MISSIONS"))
+        rect(0f, 0f, vw, vh, BG)
+        topBar(sv, L("MISIONES DIARIAS", "DAILY MISSIONS"))
         sv.ensureDaily()
         var y = 70 * ui
         for ((i, m) in sv.missions.withIndex()) {
@@ -219,7 +274,7 @@ class Hud(val a: Assets, val scene: Scene) {
     /* ---------- Premio diario ---------- */
     fun drawDaily(sv: Save) {
         btns.clear()
-        rect(0f, 0f, vw, vh, Color(0f, 0.03f, 0.07f, 0.88f))
+        rect(0f, 0f, vw, vh, BG)
         text("title", L("PREMIO DIARIO", "DAILY REWARD"), vw / 2, vh * 0.16f, 28f, Color(1f, 0.85f, 0.45f, 1f), 1)
         val cw = (vw - 50 * ui) / 4; val ch = 76 * ui
         for (i in 0 until 7) {
@@ -242,7 +297,7 @@ class Hud(val a: Assets, val scene: Scene) {
     /* ---------- Ajustes ---------- */
     fun drawSettings(sv: Save) {
         btns.clear()
-        rect(0f, 0f, vw, vh, Color(0f, 0.03f, 0.07f, 0.9f))
+        rect(0f, 0f, vw, vh, BG)
         topBar(sv, L("AJUSTES", "SETTINGS"))
         var y = 80 * ui
         fun row(label: String, value: String, id: String, on: Boolean) {
@@ -311,8 +366,8 @@ class Hud(val a: Assets, val scene: Scene) {
     /* ---------- Mapa de niveles ---------- */
     fun drawMap(sv: Save) {
         btns.clear()
-        rect(0f, 0f, vw, vh, Color(0f, 0.03f, 0.07f, 0.88f))
-        topBar(sv, L("CAMPAÑA", "CAMPAIGN"))
+        rect(0f, 0f, vw, vh, BG)
+        topBar(sv, L("NIVELES", "LEVELS"))
         val tw = (vw - 12 * ui) / 5
         for (i in 0 until 5) {
             val x = 6 * ui + i * tw; val sel = i == mapWorld; val open = sv.levelUnlocked(i, 1)
@@ -368,8 +423,8 @@ class Hud(val a: Assets, val scene: Scene) {
     /* ---------- Investigación ---------- */
     fun drawShop(sv: Save) {
         btns.clear()
-        rect(0f, 0f, vw, vh, Color(0f, 0.03f, 0.07f, 0.9f))
-        topBar(sv, L("INVESTIGAR", "RESEARCH"))
+        rect(0f, 0f, vw, vh, BG)
+        topBar(sv, L("INVESTIGACIÓN", "RESEARCH"))
         val names = listOf(L("LUZ", "LIGHT"), L("MURALLA", "WALL"), L("MAREAS", "TIDES"))
         val tw = (vw - 12 * ui) / 3
         for (i in 0 until 3) {
@@ -410,7 +465,7 @@ class Hud(val a: Assets, val scene: Scene) {
     /* ---------- Infinito: elegir zona ---------- */
     fun drawEndless(sv: Save) {
         btns.clear()
-        rect(0f, 0f, vw, vh, Color(0f, 0.03f, 0.07f, 0.88f))
+        rect(0f, 0f, vw, vh, BG)
         topBar(sv, L("MODO INFINITO", "ENDLESS"))
         var y = 70 * ui
         val cz = ZONES[challengeZone()]; val done = sv.chDate == today()
@@ -435,7 +490,7 @@ class Hud(val a: Assets, val scene: Scene) {
     /* ---------- Ranking ---------- */
     fun drawRank(sv: Save) {
         btns.clear()
-        rect(0f, 0f, vw, vh, Color(0f, 0.03f, 0.07f, 0.88f))
+        rect(0f, 0f, vw, vh, BG)
         topBar(sv, L("RANKING", "LEADERBOARD"))
         val tw = (vw - 28 * ui) / 2
         for ((i, lb) in listOf(L("RÉCORD", "BEST"), L("DESAFÍO DE HOY", "TODAY'S CHALLENGE")).withIndex()) {

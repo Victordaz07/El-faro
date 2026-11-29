@@ -52,6 +52,39 @@ class Assets : Disposable {
     fun img(path: String): Texture? = lazy.getOrPut(path) { optTex(path) }
     val BOSS_ART = mapOf("bahia" to "jefe-kraken", "arrecife" to "jefe-rey-cangrejo", "helado" to "jefe-serpiente-hielo", "volcan" to "jefe-titan-magma", "abismo" to "jefe-leviatan")
     fun portrait(zoneId: String) = img("art/top/${BOSS_ART[zoneId]}.png")
+    /* ---------- Kit de interfaz: componentes CSS de la web renderizados a PNG (native/tools/uikit.mjs) ---------- */
+    class KitPart(val np: NinePatch?, val tex: Texture, val w: Float, val h: Float, val m: Float, val c: Float, val s: Float)
+    val kit = HashMap<String, KitPart>()
+    fun loadKit() {
+        val f = Gdx.files.internal("ui/kit/kit.json"); if (!f.exists()) return
+        for (e in JsonReader().parse(f)) {
+            val img = Gdx.files.internal("ui/kit/${e.name}.png"); if (!img.exists()) continue
+            val src = Pixmap(img)
+            // la cámara va con y hacia abajo: se voltea la imagen para que el NinePatch la muestre derecha
+            val pm = Pixmap(src.width, src.height, Pixmap.Format.RGBA8888); pm.blending = Pixmap.Blending.None
+            for (y in 0 until src.height) for (x in 0 until src.width) pm.drawPixel(x, src.height - 1 - y, src.getPixel(x, y))
+            src.dispose()
+            val t = Texture(pm); t.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear); pm.dispose(); all.add(t)
+            val m = e.getFloat("m"); val c = e.getFloat("c"); val sc = e.getFloat("s")
+            val ins = ((m + c) * sc).toInt()
+            val np = if (c > 0f) NinePatch(t, ins, ins, ins, ins) else null
+            kit[e.name] = KitPart(np, t, e.getFloat("w"), e.getFloat("h"), m, c, sc)
+        }
+    }
+    /** Dibuja el componente [name] ocupando la caja (x, y, w, h) en unidades de pantalla; [u] = píxeles de pantalla por px CSS. */
+    fun drawKit(b: com.badlogic.gdx.graphics.g2d.Batch, name: String, x: Float, y: Float, w: Float, h: Float, u: Float): Boolean {
+        val k = kit[name] ?: return false
+        if (k.np == null) {   // pieza fija (interruptores): se escala entera
+            val sx = w / k.w; val sy = h / k.h
+            b.draw(k.tex, x - k.m * sx, y - k.m * sy, (k.w + 2 * k.m) * sx, (k.h + 2 * k.m) * sy)
+            return true
+        }
+        // si la caja es más chica que dos esquinas, se achica todo el componente (si no, el NinePatch se deforma)
+        val sc = min(u / k.s, min(w, h) / (2 * k.c * k.s)).coerceAtLeast(0.02f)
+        val mm = k.m * k.s * sc
+        k.np.draw(b, x - mm, y - mm, 0f, 0f, (w + 2 * mm) / sc, (h + 2 * mm) / sc, sc, sc, 0f)
+        return true
+    }
     private val rounds = HashMap<String, Texture?>()
     /** Retrato del jefe recortado en círculo (medallones del mapa). */
     fun portraitRound(zoneId: String): Texture? = rounds.getOrPut(zoneId) {
@@ -75,6 +108,7 @@ class Assets : Disposable {
     private val fonts = HashMap<String, BitmapFont>()
 
     fun load() {
+        loadKit()
         makeGenerated()
         val js = JsonReader()
         f2 = js.parse(Gdx.files.internal("art/fase2/meta.json"))

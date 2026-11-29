@@ -68,29 +68,33 @@ fun Hud.measure(kind: String, s: String, w: Float, px: Float): Float {
     val gl = com.badlogic.gdx.graphics.g2d.GlyphLayout(a.font(kind, fontPx(px)), s, Color.WHITE, w, Align.left, true); return gl.height
 }
 fun Hud.btn(id: String, label: String, x: Float, y: Float, w: Float, h: Float, c: Color, on: Boolean = true, icon: Texture? = null) {
-    panel(x, y + 2.5f * ui, w, h, Color(c.r * 0.45f, c.g * 0.45f, c.b * 0.45f, 1f))
-    panel(x, y, w, h, if (on) c else OFF)
+    val (k0, _) = kitFor(c)
+    val k = if (!on) "big-sec" else if (k0.startsWith("big")) k0 else "big-sec"
+    val dark = k == "big-sec" || k == "big-gold"
+    if (!kit(k, x, y, w, h, if (on) 1f else 0.55f)) { panel(x, y, w, h, if (on) c else OFF) }
     var tx = x + w / 2
     if (icon != null) { tex(icon, x + 5 * ui, y + (h - 20 * ui) / 2, 20 * ui, 20 * ui); tx += 10 * ui }
-    text("title", label, tx, y + h / 2 - ui, min(13f, h / ui * 0.42f), if (on) Color(0.02f, 0.1f, 0.14f, 1f) else DIM, 1, false)
+    text("title", label, tx, y + h / 2 - ui, min(13f, h / ui * 0.42f), if (!on) DIM else if (dark) Color(0.9f, 0.95f, 0.98f, 1f) else INK, 1, dark)
     if (on) btns.add(Hud.Btn(id, x, y, w, h))
 }
 fun Hud.tabs(prefix: String, names: List<String>, sel: Int, y: Float) {
-    val tw = (vw - 12 * ui) / names.size
+    // .seg de la web: canal oscuro y la pestaña elegida en relieve
+    val x0 = 16 * ui; val tw = (vw - 32 * ui) / names.size; val h = 36 * ui
+    if (!kit("seg", x0, y, vw - 32 * ui, h)) panel(x0, y, vw - 32 * ui, h, Color(0.08f, 0.17f, 0.24f, 1f))
     for ((i, n) in names.withIndex()) {
-        val x = 6 * ui + i * tw
-        panel(x + 2 * ui, y, tw - 4 * ui, 32 * ui, if (i == sel) Color(0.12f, 0.5f, 0.5f, 1f) else Color(0.08f, 0.17f, 0.24f, 1f))
-        text("title", n, x + tw / 2, y + 16 * ui, if (names.size > 4) 8.5f else 10.5f, if (i == sel) WHITE else DIM, 1, false)
-        btns.add(Hud.Btn("$prefix$i", x, y, tw, 32 * ui))
+        val x = x0 + i * tw
+        if (i == sel) kit("seg-on", x + 3 * ui, y + 3 * ui, tw - 6 * ui, h - 6 * ui)
+        text("title", n, x + tw / 2, y + h / 2, if (names.size > 4) 9f else 11.5f, if (i == sel) WHITE else Color(0.62f, 0.72f, 0.8f, 1f), 1, false)
+        btns.add(Hud.Btn("$prefix$i", x, y, tw, h))
     }
 }
 /** Lista con desplazamiento vertical: dibuja con `y - vscroll` y recorta lo que queda fuera. */
 fun Hud.listBegin(top: Float) { listTop = top; scene.batch.flush(); HdpiUtils.glScissor(0, 0, vw.toInt(), max(0, (vh - top).toInt())); Gdx.gl.glEnable(GL20.GL_SCISSOR_TEST) }
-fun Hud.listEnd(contentH: Float) { scene.batch.flush(); Gdx.gl.glDisable(GL20.GL_SCISSOR_TEST); vmax = max(0f, contentH - (vh - listTop) + 20 * ui); vscroll = vscroll.coerceIn(0f, vmax) }
+fun Hud.listEnd(contentH: Float) { scene.batch.flush(); Gdx.gl.glDisable(GL20.GL_SCISSOR_TEST); vmax = max(0f, contentH - (vh - listTop) + 90 * ui); vscroll = vscroll.coerceIn(0f, vmax) }
 /** Botón dentro de la lista: solo cuenta si se ve. */
 fun Hud.lbtn(id: String, x: Float, y: Float, w: Float, h: Float) { if (y + h > listTop) btns.add(Hud.Btn(id, x, max(y, listTop), w, h - max(0f, listTop - y))) }
 fun Hud.helpBtn(screen: String) {
-    val s = 40 * ui; val x = vw - s - 96 * ui; val y = 8 * ui
+    val s = 40 * ui; val x = vw - s - 10 * ui; val y = 12 * ui
     val img = a.img("art/ui/boton-ayuda.png")
     if (img != null) tex(img, x, y, s, s) else { panel(x, y, s, s, GLASS); text("title", "?", x + s / 2, y + s / 2, 18f, WHITE, 1) }
     btns.add(Hud.Btn("help:$screen", x, y, s, s))
@@ -118,7 +122,7 @@ private fun gearIcon(a: Assets, id: String): Texture? = if (id.startsWith("c-"))
 /* ---------- Modos ---------- */
 fun Hud.drawModes(sv: Save) {
     btns.clear()
-    rect(0f, 0f, vw, vh, Color(0f, 0.03f, 0.07f, 0.9f))
+    rect(0f, 0f, vw, vh, BG)
     val top = 58 * ui; listBegin(top)
     var y = top + 6 * ui - vscroll
     for (m in MODES) {
@@ -143,7 +147,7 @@ fun Hud.drawModes(sv: Save) {
 /* ---------- Arsenal ---------- */
 fun Hud.drawArsenal(sv: Save) {
     btns.clear()
-    rect(0f, 0f, vw, vh, Color(0f, 0.03f, 0.07f, 0.92f))
+    rect(0f, 0f, vw, vh, BG)
     val gs = sv.gear; val far = levelOf(sv.xp).lv
     val kinds = listOf(GKind.RELIC, GKind.TOOL, GKind.PROV, GKind.PLAN, GKind.CARD)
     val names = listOf(L("RELIQUIAS", "RELICS"), L("HERRAM.", "TOOLS"), L("PROVIS.", "SUPPLIES"), L("PLANOS", "PLANS"), L("CARTAS", "CARDS"))
@@ -187,7 +191,7 @@ fun Hud.drawArsenal(sv: Save) {
 /* ---------- Colección ---------- */
 fun Hud.drawColl(sv: Save) {
     btns.clear()
-    rect(0f, 0f, vw, vh, Color(0f, 0.03f, 0.07f, 0.92f))
+    rect(0f, 0f, vw, vh, BG)
     val c = sv.coll
     val top = 100 * ui
     listBegin(top)
@@ -269,7 +273,7 @@ fun Hud.drawColl(sv: Save) {
 /* ---------- Logros ---------- */
 fun Hud.drawAchs(sv: Save) {
     btns.clear()
-    rect(0f, 0f, vw, vh, Color(0f, 0.03f, 0.07f, 0.92f))
+    rect(0f, 0f, vw, vh, BG)
     val top = 92 * ui
     listBegin(top)
     var y = top + 4 * ui - vscroll
@@ -301,7 +305,7 @@ fun Hud.drawAchs(sv: Save) {
 /* ---------- Bestiario ---------- */
 fun Hud.drawBestiary(sv: Save) {
     btns.clear()
-    rect(0f, 0f, vw, vh, Color(0f, 0.03f, 0.07f, 0.92f))
+    rect(0f, 0f, vw, vh, BG)
     val top = 58 * ui
     listBegin(top)
     var y = top + 6 * ui - vscroll
@@ -361,7 +365,7 @@ fun Hud.drawBeastCard(i: Int) {
 /* ---------- Mercado ---------- */
 fun Hud.drawMarket(sv: Save) {
     btns.clear()
-    rect(0f, 0f, vw, vh, Color(0f, 0.03f, 0.07f, 0.92f))
+    rect(0f, 0f, vw, vh, BG)
     val c = sv.coll; val worlds = (0 until 5).count { it == 0 || sv.levelUnlocked(it, 1) }
     val m = sv.market; if (m.date != today()) { m.date = today(); m.bought.clear() }
     val top = 100 * ui
@@ -408,7 +412,7 @@ fun Hud.drawMarket(sv: Save) {
         }
     }
     listEnd(y + vscroll - top)
-    topBar(sv, L("MERCADO DEL PUERTO", "HARBOR MARKET")); helpBtn("market")
+    topBar(sv, L("MERCADO", "MARKET")); helpBtn("market")
     tabs("mkt", listOf(L("OFERTAS", "OFFERS"), L("VENDER", "SELL"), L("TRUEQUE", "TRADE")), mktTab, 58 * ui)
 }
 

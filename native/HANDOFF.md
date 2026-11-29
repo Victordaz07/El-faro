@@ -65,6 +65,31 @@ Además:
 - **El mundo de juego se ve pequeño** en pantallas de 1080×1920. Revisar `view.offY` y la escala de cámara de `render.ts` contra `Scene.kt`.
 - **El color y la luz del mar** (`WaterRenderer.kt` con el shader de `water.ts`) conviene compararlos lado a lado.
 
+## Avance gráfico (28 nov, noche): kit de interfaz de la web
+- **Ya está hecho:** `native/tools/uikit.mjs` abre `dist/index.html` con Chrome sin ventana (puppeteer-core en `native/tools/node_modules`), arma los componentes CSS reales de la web y los guarda como PNG + `kit.json` en `android/src/main/assets/ui/kit/`. Componentes: tarjeta de vidrio con remaches (`card`, `card-sel`, `card-gold`), botones con labio (`big`, `big-sec`, `big-gold`, `big-red`, `big-purple`, `big-blue`, `big-amber`), pestañas (`seg`, `seg-on`), barra de progreso, chip de coral e interruptores. Para regenerarlos: `npm run build` y luego `cd native/tools && node uikit.mjs`.
+- **En el código:**
+  - `Assets.loadKit` / `drawKit` usan NinePatch; la imagen se voltea por la cámara con y hacia abajo.
+  - `Hud.kit()`, y `Hud.panel()` elige la pieza según el color que pedía cada pantalla (`kitFor`), así todo el juego tomó el estilo de golpe.
+  - Los botones (`bigButton`, `btn`) usan los `.big` de la web.
+  - `tabs()` usa el `.seg` de la web.
+  - `topBar()` pinta la **cinta de título** con su color de la web (`ribbon()`), el «?» queda arriba a la derecha y hay **VOLVER** fijo abajo (`backBar()`).
+  - Fondo de las pantallas como `.ov` de la web (`BG`).
+- **Referencias:**
+  - `docs/capturas/web/*.jpg`: la web, sacadas con `native/tools/webshots.mjs`.
+  - Para comparar: `xvfb-run -a ./gradlew :desktop:shots` y pegar lado a lado.
+- **Lo que sigue: la distribución de cada pantalla**, que todavía no es la de la web aunque ya tenga su estilo:
+  - Mercado: rejilla 2×2 con cabecera y chip de coral.
+  - Investigación: árbol con nodos y ficha abajo.
+  - Arsenal: ranuras arriba y texto de origen.
+  - Colección: cabecera «tu faro / tu bombilla» + rejilla 3×N + ficha abajo.
+  - Logros: cabecera con anillo + 8 estadísticas.
+  - Bestiario: rejilla 3×N con barra de descubiertas.
+  - Misiones: progreso abajo y botón gris hasta completar.
+  - Ajustes: una sola tarjeta con selector de idioma e interruptores.
+  - Menú: chips de moneda, desafío diario y bandeja de 8 fichas.
+  - Mapa: medallones pequeños numerados y cabecera del mundo.
+  - **HUD en partida:** el más distinto. Ver `docs/capturas/web/20-partida.jpg`.
+
 ## Método recomendado para la parte gráfica
 1. **Capturas de la web** de cada pantalla a 540×1170: `npm run dev` + un navegador sin ventana (Playwright o Chrome headless). Guardarlas en `docs/capturas/web/`.
 2. **Capturas de la nativa** con el mismo tamaño: `cd native && xvfb-run -a ./gradlew :desktop:shots`.

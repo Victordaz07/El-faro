@@ -1,0 +1,62 @@
+// Kit de interfaz: renderiza los componentes CSS de la web (dist/index.html) con Chrome sin ventana
+// y los guarda como PNG para NinePatch en native/android/src/main/assets/ui/kit/ + kit.json.
+// Uso: (cd /tmp/webshot && node /home/claude/el-faro/native/tools/uikit.mjs)  — requiere puppeteer-core y google-chrome.
+import puppeteer from 'puppeteer-core';
+import fs from 'node:fs';
+const ROOT = new URL('../../', import.meta.url).pathname;
+const OUT = ROOT + 'native/android/src/main/assets/ui/kit/';
+fs.mkdirSync(OUT, { recursive: true });
+const S = 3;      // escala de render (px de imagen por px CSS)
+const M = 26;     // margen CSS alrededor para sombras y labio
+// nombre, html, ancho, alto (CSS), esquina CSS para el nine-patch
+const RED = 'background:linear-gradient(180deg,#ff9e8c 0%,#f2705a 45%,#d4503c 100%);--lip:#8a2a1f';
+const PUR = 'background:linear-gradient(180deg,#d6b8ff 0%,#b38cff 45%,#8f66e0 100%);--lip:#4f3290';
+const BLU = 'background:linear-gradient(180deg,#bfe2ff 0%,#8fc4ec 45%,#679fcc 100%);--lip:#34608a';
+const GLD = 'background:linear-gradient(180deg,#ffe3a1 0%,#ffc75c 45%,#e0a13a 100%);--lip:#8a5a17';
+const parts = [
+  ['card', '<div class="card" style="width:200px;height:110px;max-width:none;padding:0"></div>', 200, 110, 22],
+  ['card-sel', '<div class="card sel" style="width:200px;height:110px;max-width:none;padding:0;border-color:#3fd7c4;box-shadow:0 0 14px rgba(63,215,196,.45),0 6px 16px rgba(0,0,0,.35)"></div>', 200, 110, 22],
+  ['card-gold', '<div class="card dchest" style="width:200px;height:110px;max-width:none;padding:0"></div>', 200, 110, 22],
+  ['big', '<button class="big" style="width:200px;height:52px;max-width:none;padding:0"></button>', 200, 52, 20],
+  ['big-sec', '<button class="big sec" style="width:200px;height:48px;max-width:none;padding:0"></button>', 200, 48, 20],
+  ['big-gold', '<button class="big gold" style="width:200px;height:48px;max-width:none;padding:0"></button>', 200, 48, 20],
+  ['big-red', `<button class="big" style="width:200px;height:52px;max-width:none;padding:0;${RED}"></button>`, 200, 52, 20],
+  ['big-purple', `<button class="big" style="width:200px;height:52px;max-width:none;padding:0;${PUR}"></button>`, 200, 52, 20],
+  ['big-blue', `<button class="big" style="width:200px;height:52px;max-width:none;padding:0;${BLU}"></button>`, 200, 52, 20],
+  ['big-amber', `<button class="big" style="width:200px;height:52px;max-width:none;padding:0;${GLD}"></button>`, 200, 52, 20],
+  ['seg', '<div class="seg" style="width:300px;height:44px;max-width:none;padding:0"></div>', 300, 44, 16],
+  ['seg-on', '<div class="seg" style="width:300px;height:44px;max-width:none;padding:0;background:none;box-shadow:none"><button class="on" style="width:300px;height:44px;flex:none;padding:0"></button></div>', 300, 44, 14],
+  ['prog', '<div class="prog" style="width:200px;height:8px;margin:0"></div>', 200, 8, 4],
+  ['prog-fill', '<div class="prog" style="width:200px;height:8px;margin:0;background:none;box-shadow:none;overflow:visible"><div style="width:100%"></div></div>', 200, 8, 4],
+  ['cchip', '<span class="cchip" style="width:120px;height:36px;box-sizing:border-box;padding:0"></span>', 120, 36, 17],
+  ['sw-off', '<div class="card setcard" style="background:none;border:0;box-shadow:none;padding:0;width:62px"><button class="sw"><i></i></button></div>', 62, 34, 0],
+  ['sw-on', '<div class="card setcard" style="background:none;border:0;box-shadow:none;padding:0;width:62px"><button class="sw on" style="transition:none"><i style="transition:none"></i></button></div>', 62, 34, 0],
+];
+const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'], headless: 'new' });
+const p = await b.newPage();
+await p.setViewport({ width: 900, height: 2200, deviceScaleFactor: S });
+await p.goto('file://' + ROOT + 'dist/index.html#lang=es');
+await new Promise(r => setTimeout(r, 1500));
+await p.evaluate(() => {
+  document.documentElement.style.background = 'transparent';
+  document.body.style.background = 'transparent';
+  for (const el of document.body.children) el.style.display = 'none';
+  const k = document.createElement('div'); k.id = 'kit'; k.className = 'ov on';
+  k.style.cssText = 'display:block;position:absolute;left:0;top:0;width:900px;background:none;padding:0;overflow:visible;z-index:9';
+  document.body.appendChild(k);
+});
+const meta = {};
+let y = 40;
+for (const [name, html, w, h, c] of parts) {
+  await p.evaluate((html, y) => {
+    const d = document.createElement('div'); d.style.cssText = `position:absolute;left:60px;top:${y}px`; d.innerHTML = html;
+    document.getElementById('kit').appendChild(d);
+  }, html, y);
+  await new Promise(r => setTimeout(r, 60));
+  await p.screenshot({ path: OUT + name + '.png', omitBackground: true, clip: { x: 60 - M, y: y - M, width: w + 2 * M, height: h + 2 * M } });
+  meta[name] = { w, h, m: M, c, s: S };
+  y += h + 2 * M + 20;
+}
+fs.writeFileSync(OUT + 'kit.json', JSON.stringify(meta, null, 1));
+console.log('kit:', Object.keys(meta).join(' '));
+await b.close();

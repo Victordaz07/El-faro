@@ -605,6 +605,7 @@ open class FaroGame(private val platform: Platform? = null) : ApplicationAdapter
             Screen.PLAY -> hud.drawPlay(game!!, now)
             Screen.OVER -> { hud.drawPlay(game!!, now); hud.drawOver(game!!, now, resStars, resCoral, curLevel != null) }
         }
+        if (screen != Screen.PLAY && screen != Screen.OVER && hud.beastSel < 0 && hud.syncChoice == null) hud.backBar()
         hud.helpScreen?.let { hs -> hud.btns.clear(); hud.drawHelp(hs) }
         if (hud.syncChoice != null) hud.drawSyncChoice()
         hud.drawToast(now)
