@@ -165,7 +165,7 @@ fun Hud.drawArsenal(sv: Save) {
         text("bold", if (have) d.name else "???", 86 * ui, y + 15 * ui, 12.5f, if (have) rc else DIM)
         val sub = if (k == GKind.PROV) "×$cnt" else if (have) L("Nv $lv/3", "Lv $lv/3") else ""
         text("bold", (d.rarity?.let { t(it.es) + "  " } ?: "") + sub, 86 * ui, y + 31 * ui, 9.5f, DIM)
-        para("body", if (have) d.desc else L("Se fabrica en: ", "Made in: ") + when (k) { GKind.RELIC -> if (d.rarity == Rarity.LEGENDARIA) L("jefes y logros", "bosses and achievements") else "Travesía"; GKind.TOOL -> L("Asedio pirata", "Pirate siege"); GKind.PROV -> L("Escolta", "Escort"); GKind.PLAN -> L("Modo Costa", "Coast mode"); else -> L("Aguante", "Endurance") }, 86 * ui, y + 40 * ui, vw - 200 * ui, 10f, if (have) WHITE else DIM)
+        para("body", if (have) d.desc else L("Se fabrica en: ", "Made in: ") + when (k) { GKind.RELIC -> if (d.rarity == Rarity.LEGENDARIA) L("jefes y logros", "bosses and achievements") else L("Travesía", "Voyage"); GKind.TOOL -> L("Asedio pirata", "Pirate siege"); GKind.PROV -> L("Escolta", "Escort"); GKind.PLAN -> L("Modo Costa", "Coast mode"); else -> L("Aguante", "Endurance") }, 86 * ui, y + 40 * ui, vw - 200 * ui, 10f, if (have) WHITE else DIM)
         val bx = vw - 104 * ui
         if (have && k != GKind.PLAN) { val lb = if (on) L("QUITAR", "REMOVE") else L("PONER", "EQUIP"); val bc = if (on) Color(0.55f, 0.7f, 0.85f, 1f) else TEAL; btn("", lb, bx, y + 10 * ui, 86 * ui, 30 * ui, bc); lbtn("equip:${d.id}", bx, y + 10 * ui, 86 * ui, 30 * ui) }
         val fc = if (have) forgeCost(d, lv) else null

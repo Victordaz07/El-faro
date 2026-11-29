@@ -39,6 +39,7 @@ object SaveIO {
         S.noScratch10 = pr.getBoolean("s.clean", false); S.allTurrets = pr.getBoolean("s.tur", false); parse(pr.getString("s.by", ""), S.by)
         sv.market.date = pr.getString("m.date", ""); sv.market.bought.addAll(parseL(pr.getString("m.bought", "")))
         sv.tut = pr.getInteger("tut", 0); sv.chDate = pr.getString("chDate", ""); sv.chScore = pr.getInteger("chScore", 0); sv.chWave = pr.getInteger("chWave", 0)
+        sv.name = pr.getString("name", ""); sv.rankUid = pr.getString("rankUid", ""); sv.rankRefresh = pr.getString("rankRefresh", "")
         if (sv.stats.runs > 0 && sv.tut == 0) sv.tut = 99
         sv.ensureDaily()
         sv.achFx = achFxOf(sv.ach)
@@ -65,6 +66,7 @@ object SaveIO {
         pr.putInteger("s.daily", S.dailyDone); pr.putFloat("s.time", S.time.toFloat()); pr.putBoolean("s.clean", S.noScratch10); pr.putBoolean("s.tur", S.allTurrets); pr.putString("s.by", map(S.by))
         pr.putString("m.date", sv.market.date); pr.putString("m.bought", list(sv.market.bought))
         pr.putInteger("tut", sv.tut); pr.putString("chDate", sv.chDate); pr.putInteger("chScore", sv.chScore); pr.putInteger("chWave", sv.chWave)
+        pr.putString("name", sv.name); pr.putString("rankUid", sv.rankUid); pr.putString("rankRefresh", sv.rankRefresh)
         pr.flush()
     }
 }

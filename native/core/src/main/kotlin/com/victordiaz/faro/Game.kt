@@ -97,6 +97,8 @@ class Save {
     var market = MarketSave()
     /** Pasos del tutorial ya vistos y desafío diario (fecha, puntos, oleada). */
     var tut = 0; var chDate = ""; var chScore = 0; var chWave = 0
+    var name = ""; var rankUid = ""; var rankRefresh = ""
+    val bestZone get() = zoneBest.maxByOrNull { it.value }?.key ?: "bahia"
     fun stars(zi: Int, n: Int) = camp["$zi-$n"] ?: 0
     fun levelUnlocked(zi: Int, n: Int) = (zi == 0 && n == 1) || (if (n == 1) zi > 0 && stars(zi - 1, 10) > 0 else stars(zi, n - 1) > 0)
     fun totalStars() = camp.values.sum()

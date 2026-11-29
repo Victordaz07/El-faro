@@ -151,6 +151,11 @@ open class FaroGame : ApplicationAdapter() {
         if (st.at > wave || st.at == 5) return
         hud.tip = st
     }
+    /** Sube la puntuación y recarga la lista (Firebase si hay claves; si no, local). */
+    fun refreshRank() {
+        Rank.uid = save.rankUid; Rank.refreshToken = save.rankRefresh
+        Rank.refresh(save) { Gdx.app.postRunnable { if (Rank.uid != save.rankUid || Rank.refreshToken != save.rankRefresh) { save.rankUid = Rank.uid; save.rankRefresh = Rank.refreshToken; SaveIO.save(save) } } }
+    }
     private fun see(k: String) { if (save.seen.add(k)) SaveIO.save(save) }
 
     /* ---------- Fin de partida: recompensas (igual que endRun de la web) ---------- */
@@ -238,6 +243,7 @@ open class FaroGame : ApplicationAdapter() {
             }
             curDaily -> {
                 save.chScore = g.score; save.chWave = g.wave; S.dailyDone++
+                if (Rank.online) refreshRank()
                 hud.overTitle = L("DESAFÍO TERMINADO", "CHALLENGE OVER")
                 lines.add(L(z.name, z.nameEn) + " · " + L("oleada ${g.wave} · ${g.kills} criaturas", "wave ${g.wave} · ${g.kills} creatures") to WHITE)
                 lines.add(L("Puntuación: ${g.score}", "Score: ${g.score}") to GOLD)
@@ -353,6 +359,12 @@ open class FaroGame : ApplicationAdapter() {
         when {
             // superposiciones
             id == "closehelp" -> hud.helpScreen = null
+            id == "rank" -> { go(Screen.RANK); refreshRank() }
+            id.startsWith("rtab") -> hud.rankTab = id.substring(4).toInt()
+            id == "rname" -> Gdx.input.getTextInput(object : com.badlogic.gdx.Input.TextInputListener {
+                override fun input(text: String) { Gdx.app.postRunnable { save.name = text.trim().take(16); SaveIO.save(save); refreshRank() } }
+                override fun canceled() {}
+            }, L("Tu nombre en el ranking", "Your leaderboard name"), save.name, L("Farero", "Keeper"))
             id == "tipok" -> { hud.tip = null; save.tut++; SaveIO.save(save) }
             id == "daily-ch" -> if (save.chDate != today()) begin(null, challengeZone(), Mode.ENDLESS, daily = true)
             id.startsWith("title:") -> { save.coll.title = if (save.coll.title == parts[1]) "" else parts[1]; SaveIO.save(save) }
@@ -375,7 +387,7 @@ open class FaroGame : ApplicationAdapter() {
             id == "missions" -> go(Screen.MISSIONS)
             id == "settings" -> go(Screen.SETTINGS)
             id == "daily" -> go(Screen.DAILY)
-            id == "back" -> go(Screen.MENU)
+            id == "back" -> go(if (screen == Screen.RANK) Screen.ENDLESS else Screen.MENU)
             id == "dailyclaim" -> {
                 if (save.dailyPending()) { val v = STREAK[save.streakDay]; save.coral += v; hud.say(L("Premio del día ${save.streakDay + 1}: +$v coral", "Day ${save.streakDay + 1} reward: +$v coral")); save.streakDay = (save.streakDay + 1) % STREAK.size; save.streakLast = today(); SaveIO.save(save); Audio.play("ach") }
                 go(Screen.MENU)
@@ -498,6 +510,7 @@ open class FaroGame : ApplicationAdapter() {
             Screen.MAP -> hud.drawMap(save)
             Screen.SHOP -> hud.drawShop(save)
             Screen.ENDLESS -> hud.drawEndless(save)
+            Screen.RANK -> hud.drawRank(save)
             Screen.MODES -> hud.drawModes(save)
             Screen.ARSENAL -> hud.drawArsenal(save)
             Screen.COLL -> hud.drawColl(save)

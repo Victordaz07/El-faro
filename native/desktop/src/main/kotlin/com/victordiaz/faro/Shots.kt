@@ -66,7 +66,7 @@ fun main() {
     step(5) { it.begin(null, 0, Mode.ENDLESS); null }; play(2400); shot("42-infinito"); quit()
     }
     val cfg = Lwjgl3ApplicationConfiguration()
-    cfg.setWindowedMode(540, 1170); cfg.setForegroundFPS(60); cfg.useVsync(false); cfg.setTitle("Faro")
+    cfg.setWindowedMode((System.getenv("SHOTW") ?: "540").toInt(), (System.getenv("SHOTH") ?: "1170").toInt()); cfg.setForegroundFPS(60); cfg.useVsync(false); cfg.setTitle("Faro")
     cfg.setOpenGLEmulation(Lwjgl3ApplicationConfiguration.GLEmulation.GL20, 2, 0)
     Lwjgl3Application(ShotGame(S), cfg)
 }

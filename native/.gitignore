@@ -4,3 +4,5 @@ local.properties
 android/libs/
 *.keystore
 *.jks
+keystore.properties
+release/

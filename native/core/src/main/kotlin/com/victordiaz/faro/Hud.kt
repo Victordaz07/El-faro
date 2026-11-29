@@ -6,7 +6,7 @@ import com.badlogic.gdx.graphics.g2d.GlyphLayout
 import kotlin.math.*
 
 /** Pantallas del prototipo N1. */
-enum class Screen { MENU, MAP, SHOP, ENDLESS, MISSIONS, SETTINGS, DAILY, MODES, ARSENAL, COLL, ACHS, BESTIARY, MARKET, PLAY, OVER }
+enum class Screen { MENU, MAP, SHOP, ENDLESS, MISSIONS, SETTINGS, DAILY, MODES, ARSENAL, COLL, ACHS, BESTIARY, MARKET, RANK, PLAY, OVER }
 
 /** Valor actual de una mejora a partir de las estadísticas. */
 fun statVal(s: Stats, id: String): Double = when (id) {
@@ -71,7 +71,7 @@ class Hud(val a: Assets, val scene: Scene) {
     fun hit(px: Float, py: Float): String? = btns.lastOrNull { px >= it.x && px <= it.x + it.w && py >= it.y && py <= it.y + it.h }?.id
 
     /* ---------- Menú ---------- */
-    var mapWorld = 0; var mapSel = 0
+    var mapWorld = 0; var mapSel = 0; var rankTab = 0
     var shopBranch = 0
     var msg = ""
     var resXp = 0; var resLevelUp = 0
@@ -370,6 +370,8 @@ class Hud(val a: Assets, val scene: Scene) {
         text("body", L("Sin equipo ni investigación", "No gear or research"), 28 * ui, y + 64 * ui, 9.5f, DIM)
         if (!done) btns.add(Btn("daily-ch", 14 * ui, y, vw - 28 * ui, 78 * ui))
         y += 88 * ui
+        bigButton("rank", L("RANKING", "LEADERBOARD"), 14 * ui, y, vw - 28 * ui, 40 * ui, Color(0.55f, 0.7f, 0.85f, 1f))
+        y += 52 * ui
         for ((i, z) in ZONES.withIndex()) {
             val open = i == 0 || sv.levelUnlocked(i, 1)
             panel(14 * ui, y, vw - 28 * ui, 64 * ui, if (open) Color(0.08f, 0.22f, 0.32f, 0.95f) else Color(0.1f, 0.13f, 0.16f, 0.9f))
@@ -377,6 +379,42 @@ class Hud(val a: Assets, val scene: Scene) {
             text("body", L("Récord: oleada ${sv.zoneBest[z.id] ?: 0}", "Best: wave ${sv.zoneBest[z.id] ?: 0}"), 28 * ui, y + 46 * ui, 11f, DIM, 0, false)
             if (open) btns.add(Btn("ezone$i", 14 * ui, y, vw - 28 * ui, 64 * ui))
             y += 74 * ui
+        }
+    }
+
+    /* ---------- Ranking ---------- */
+    fun drawRank(sv: Save) {
+        btns.clear()
+        rect(0f, 0f, vw, vh, Color(0f, 0.03f, 0.07f, 0.88f))
+        topBar(sv, L("RANKING", "LEADERBOARD"))
+        val tw = (vw - 28 * ui) / 2
+        for ((i, lb) in listOf(L("RÉCORD", "BEST"), L("DESAFÍO DE HOY", "TODAY'S CHALLENGE")).withIndex()) {
+            val x = 14 * ui + i * tw
+            panel(x + 2 * ui, 60 * ui, tw - 4 * ui, 34 * ui, if (i == rankTab) Color(0.12f, 0.5f, 0.5f, 1f) else Color(0.08f, 0.17f, 0.24f, 1f))
+            text("title", lb, x + tw / 2, 77 * ui, 12f, if (i == rankTab) WHITE else DIM, 1, false)
+            btns.add(Btn("rtab$i", x, 60 * ui, tw, 34 * ui))
+        }
+        // nombre
+        panel(14 * ui, 102 * ui, vw - 28 * ui, 40 * ui, Color(0.06f, 0.15f, 0.22f, 0.95f))
+        text("body", L("Tu nombre: ", "Your name: ") + sv.name.ifBlank { L("(sin nombre)", "(no name)") }, 26 * ui, 122 * ui, 12f, WHITE, 0, false)
+        text("bold", L("CAMBIAR", "CHANGE"), vw - 30 * ui, 122 * ui, 11f, TEAL, 2, false)
+        btns.add(Btn("rname", 14 * ui, 102 * ui, vw - 28 * ui, 40 * ui))
+        text("body", Rank.status, vw / 2, 158 * ui, 10f, DIM, 1)
+        val d = today()
+        val shown = if (rankTab == 0) Rank.rows.filter { it.best > 0 }.sortedByDescending { it.best }
+            else Rank.rows.filter { it.dailyDate == d && it.daily > 0 }.sortedByDescending { it.daily }
+        var y = 172 * ui
+        if (shown.isEmpty() && !Rank.loading) text("body", t(if (rankTab == 1) "Nadie ha jugado el desafío de hoy todavía." else "Aún no hay puntuaciones."), vw / 2, y + 20 * ui, 11.5f, DIM, 1)
+        for ((i, r) in shown.take(30).withIndex()) {
+            if (y > vh - 50 * ui) break
+            panel(14 * ui, y, vw - 28 * ui, 42 * ui, if (r.me) Color(0.1f, 0.38f, 0.4f, 0.97f) else Color(0.06f, 0.14f, 0.2f, 0.92f))
+            val medal = listOf(Color(1f, 0.82f, 0.3f, 1f), Color(0.8f, 0.85f, 0.9f, 1f), Color(0.85f, 0.55f, 0.3f, 1f)).getOrNull(i)
+            text("title", "${i + 1}", 36 * ui, y + 21 * ui, 15f, medal ?: DIM, 1, false)
+            val zn = ZONES.firstOrNull { it.id == r.zone }?.let { L(it.name, it.nameEn) } ?: ""
+            val nm = (if (r.me) "${r.name} " + L("(tú)", "(you)") else r.name) + if (rankTab == 0 && zn.isNotEmpty()) " · $zn" else ""
+            text("bold", nm, 60 * ui, y + 21 * ui, 11.5f, WHITE, 0, false)
+            text("title", if (rankTab == 0) L("Oleada ${r.best}", "Wave ${r.best}") else "${r.daily} pts", vw - 26 * ui, y + 21 * ui, 13f, Color(1f, 0.85f, 0.45f, 1f), 2, false)
+            y += 48 * ui
         }
     }
 

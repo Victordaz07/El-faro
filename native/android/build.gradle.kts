@@ -1,8 +1,11 @@
+import java.util.Properties
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
 }
 val natives: Configuration by configurations.creating
+// Firma de publicación: native/keystore.properties (no va a git). Si no existe, el release sale sin firmar.
+val ksProps = Properties().apply { rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) } }
 android {
     namespace = "com.victordiaz.faro"
     compileSdk = 36
@@ -10,14 +13,20 @@ android {
         applicationId = "com.victordiaz.farotormenta.nativo"
         minSdk = 24
         targetSdk = 36
-        versionCode = 5
-        versionName = "0.5"
+        versionCode = 6
+        versionName = "0.6"
     }
     sourceSets["main"].jniLibs.srcDir("libs")
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
     packaging { jniLibs.useLegacyPackaging = true }
-    buildTypes { release { isMinifyEnabled = false } }
+    signingConfigs {
+        if (ksProps.getProperty("storeFile") != null) create("upload") {
+            storeFile = rootProject.file(ksProps.getProperty("storeFile")); storePassword = ksProps.getProperty("storePassword")
+            keyAlias = ksProps.getProperty("keyAlias"); keyPassword = ksProps.getProperty("keyPassword")
+        }
+    }
+    buildTypes { release { isMinifyEnabled = false; signingConfigs.findByName("upload")?.let { signingConfig = it } } }
 }
 dependencies {
     implementation(project(":core"))
