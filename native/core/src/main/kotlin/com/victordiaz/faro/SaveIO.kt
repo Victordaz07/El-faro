@@ -40,6 +40,7 @@ object SaveIO {
         sv.market.date = pr.getString("m.date", ""); sv.market.bought.addAll(parseL(pr.getString("m.bought", "")))
         sv.tut = pr.getInteger("tut", 0); sv.chDate = pr.getString("chDate", ""); sv.chScore = pr.getInteger("chScore", 0); sv.chWave = pr.getInteger("chWave", 0)
         sv.name = pr.getString("name", ""); sv.rankUid = pr.getString("rankUid", ""); sv.rankRefresh = pr.getString("rankRefresh", "")
+        sv.authEmail = pr.getString("auth.email", ""); sv.authName = pr.getString("auth.name", ""); sv.authProv = pr.getString("auth.prov", ""); sv.syncAt = pr.getLong("syncAt", 0L); sv.pgName = pr.getString("pg.name", "")
         if (sv.stats.runs > 0 && sv.tut == 0) sv.tut = 99
         sv.ensureDaily()
         sv.achFx = achFxOf(sv.ach)
@@ -67,6 +68,7 @@ object SaveIO {
         pr.putString("m.date", sv.market.date); pr.putString("m.bought", list(sv.market.bought))
         pr.putInteger("tut", sv.tut); pr.putString("chDate", sv.chDate); pr.putInteger("chScore", sv.chScore); pr.putInteger("chWave", sv.chWave)
         pr.putString("name", sv.name); pr.putString("rankUid", sv.rankUid); pr.putString("rankRefresh", sv.rankRefresh)
+        pr.putString("auth.email", sv.authEmail); pr.putString("auth.name", sv.authName); pr.putString("auth.prov", sv.authProv); pr.putLong("syncAt", sv.syncAt); pr.putString("pg.name", sv.pgName)
         pr.flush()
     }
 }

@@ -12,6 +12,8 @@ class AndroidLauncher : AndroidApplication() {
             useAccelerometer = false
             useCompass = false
         }
-        initialize(FaroGame(), cfg)
+        val platform = AndroidPlatform(this)
+        if (platform.playGamesReady) com.google.android.gms.games.PlayGamesSdk.initialize(this)
+        initialize(FaroGame(platform), cfg)
     }
 }

@@ -6,6 +6,8 @@ import com.badlogic.gdx.graphics.g2d.GlyphLayout
 import kotlin.math.*
 
 /** Pantallas del prototipo N1. */
+class SyncChoice(val snap: Cloud.Snap, val localLv: Int, val localStars: Int, val cloudLv: Int, val cloudStars: Int)
+
 enum class Screen { MENU, MAP, SHOP, ENDLESS, MISSIONS, SETTINGS, DAILY, MODES, ARSENAL, COLL, ACHS, BESTIARY, MARKET, RANK, PLAY, OVER }
 
 /** Valor actual de una mejora a partir de las estadísticas. */
@@ -254,8 +256,56 @@ class Hud(val a: Assets, val scene: Scene) {
         row(L("Idioma", "Language"), if (Lang.code == "en") "ENGLISH" else "ESPAÑOL", "lang", true)
         row(L("Música", "Music"), if (sv.music) L("SÍ", "ON") else "NO", "music", sv.music)
         row(L("Sonido", "Sound"), if (sv.sound) L("SÍ", "ON") else "NO", "sound", sv.sound)
-        text("body", L("El sonido y la música llegan en la fase de pulido.", "Sound and music arrive in the polish phase."), vw / 2, y + 16 * ui, 11f, DIM, 1)
+        // Cuenta
+        y += 6 * ui
+        text("title", L("CUENTA", "ACCOUNT"), 22 * ui, y + 8 * ui, 13f, TEAL, 0, false)
+        y += 22 * ui
+        val signed = sv.authProv.isNotEmpty()
+        val ph = if (signed) 150 * ui else 132 * ui
+        panel(12 * ui, y, vw - 24 * ui, ph, Color(0.06f, 0.16f, 0.24f, 0.95f))
+        if (signed) {
+            text("bold", sv.authName.ifBlank { L("Cuenta de Google", "Google account") }, 26 * ui, y + 22 * ui, 14f, WHITE, 0, false)
+            text("body", sv.authEmail, 26 * ui, y + 42 * ui, 10.5f, DIM, 0, false)
+            val ago = if (sv.syncAt > 0) ((System.currentTimeMillis() - sv.syncAt) / 60000).toInt() else -1
+            val st = Cloud.status.ifBlank { if (ago < 0) L("Sin respaldo todavía", "Not backed up yet") else if (ago < 1) L("Respaldado hace un momento", "Backed up just now") else L("Último respaldo: hace $ago min", "Last backup: $ago min ago") }
+            text("body", st, 26 * ui, y + 62 * ui, 10.5f, Color(0.6f, 0.95f, 0.88f, 1f), 0, false)
+            val bw = (vw - 60 * ui) / 3
+            bigButton("acc-up", L("RESPALDAR", "BACK UP"), 22 * ui, y + 86 * ui, bw, 36 * ui, TEAL, !Cloud.busy)
+            bigButton("acc-check", L("RECUPERAR", "RESTORE"), 30 * ui + bw, y + 86 * ui, bw, 36 * ui, Color(0.55f, 0.7f, 0.85f, 1f), !Cloud.busy)
+            bigButton("acc-out", L("SALIR", "SIGN OUT"), 38 * ui + 2 * bw, y + 86 * ui, bw, 36 * ui, Color(0.85f, 0.45f, 0.4f, 1f))
+            text("body", L("Se respalda solo al terminar cada partida.", "Backs up automatically after every run."), vw / 2, y + 136 * ui, 9.5f, DIM, 1)
+        } else {
+            para("body", L("Entra con Google para respaldar tu progreso en la nube y recuperarlo en otro teléfono. Es opcional.", "Sign in with Google to back up your progress and restore it on another phone. It's optional."), 26 * ui, y + 14 * ui, vw - 52 * ui, 11f, WHITE)
+            bigButton("acc-google", if (Cloud.busy) L("CONECTANDO…", "CONNECTING…") else L("ENTRAR CON GOOGLE", "SIGN IN WITH GOOGLE"), 22 * ui, y + 78 * ui, vw - 44 * ui, 40 * ui, WHITE, !Cloud.busy)
+        }
+        y += ph + 10 * ui
+        if (platform?.playGamesReady == true) {
+            panel(12 * ui, y, vw - 24 * ui, 56 * ui, Color(0.06f, 0.16f, 0.24f, 0.95f))
+            text("bold", L("Google Play Juegos", "Google Play Games"), 26 * ui, y + 20 * ui, 13f, WHITE, 0, false)
+            text("body", if (sv.pgName.isNotBlank()) L("Conectado: ", "Connected: ") + sv.pgName else L("Sin conectar", "Not connected"), 26 * ui, y + 40 * ui, 10f, DIM, 0, false)
+            if (sv.pgName.isBlank()) bigButton("acc-pg", L("CONECTAR", "CONNECT"), vw - 130 * ui, y + 10 * ui, 106 * ui, 36 * ui, TEAL)
+        }
         text("body", "Faro en la Tormenta · Android nativo", vw / 2, vh - 30 * ui, 10f, DIM, 1)
+    }
+
+    /** Al entrar: la nube y el teléfono tienen progresos distintos; el jugador elige cuál queda. */
+    fun drawSyncChoice() {
+        val c = syncChoice ?: return
+        btns.clear()
+        rect(0f, 0f, vw, vh, Color(0f, 0.02f, 0.05f, 0.75f))
+        val x = 20 * ui; val w = vw - 40 * ui; val y0 = vh * 0.22f
+        panel(x, y0, w, 300 * ui, Color(0.05f, 0.18f, 0.25f, 0.98f))
+        text("title", L("¿QUÉ PROGRESO USAMOS?", "WHICH PROGRESS DO WE KEEP?"), vw / 2, y0 + 26 * ui, 15f, TEAL, 1)
+        para("body", L("Tu cuenta tiene un progreso guardado distinto al de este teléfono. El que no elijas se reemplaza.", "Your account has saved progress that differs from this phone. The one you don't pick gets replaced."), x + 18 * ui, y0 + 46 * ui, w - 36 * ui, 11f, WHITE)
+        val bw = (w - 54 * ui) / 2; val by = y0 + 110 * ui
+        for ((i, info) in listOf(Triple(L("NUBE", "CLOUD"), c.cloudLv, c.cloudStars), Triple(L("ESTE TELÉFONO", "THIS PHONE"), c.localLv, c.localStars)).withIndex()) {
+            val bx = x + 18 * ui + i * (bw + 18 * ui)
+            panel(bx, by, bw, 120 * ui, Color(0.08f, 0.26f, 0.34f, 1f))
+            text("title", info.first, bx + bw / 2, by + 20 * ui, 13f, WHITE, 1, false)
+            text("body", L("Farero nivel ${info.second}", "Keeper level ${info.second}"), bx + bw / 2, by + 50 * ui, 11f, WHITE, 1, false)
+            text("title", "★ ${info.third}", bx + bw / 2, by + 76 * ui, 15f, Color(1f, 0.85f, 0.4f, 1f), 1, false)
+            bigButton(if (i == 0) "sync-cloud" else "sync-local", L("USAR", "USE"), bx + 12 * ui, by + 128 * ui, bw - 24 * ui, 36 * ui, if (i == 0) TEAL else Color(0.55f, 0.7f, 0.85f, 1f))
+        }
     }
 
     /* ---------- Mapa de niveles ---------- */
@@ -437,6 +487,8 @@ class Hud(val a: Assets, val scene: Scene) {
         bigButton("arsenal", L("ARSENAL", "ARSENAL"), vw / 2 + 8 * ui, by + 64 * ui, 120 * ui, 44 * ui, Color(0.75f, 0.6f, 1f, 1f))
     }
     lateinit var save: Save
+    var platform: Platform? = null
+    var syncChoice: SyncChoice? = null
 
     /* ---------- Partida ---------- */
     fun drawPlay(g: Game, now: Float) {

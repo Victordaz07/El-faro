@@ -26,7 +26,7 @@ object Rank {
     // Cuenta anónima (se guarda en el guardado)
     var uid = ""; var refreshToken = ""; private var token = ""; private var tokenUntil = 0L
 
-    private fun http(url: String, method: String, body: String?, auth: String? = null): JsonValue? {
+    internal fun http(url: String, method: String, body: String?, auth: String? = null): JsonValue? {
         val c = URL(url).openConnection() as HttpURLConnection
         c.requestMethod = if (method == "PATCH") "POST" else method
         if (method == "PATCH") c.setRequestProperty("X-HTTP-Method-Override", "PATCH")
@@ -36,11 +36,13 @@ object Rank {
         if (body != null) { c.doOutput = true; c.outputStream.use { it.write(body.toByteArray()) } }
         val code = c.responseCode
         val txt = (if (code < 400) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() } ?: ""
-        if (code >= 400) throw RuntimeException("HTTP $code")
+        if (code >= 400) throw RuntimeException("HTTP $code ${txt.take(300)}")
         return if (txt.isBlank()) null else JsonReader().parse(txt)
     }
 
-    private fun auth(): Boolean {
+    internal fun authed() = token.isNotEmpty() && System.currentTimeMillis() < tokenUntil
+    internal fun idToken() = token
+    internal fun auth(): Boolean {
         if (token.isNotEmpty() && System.currentTimeMillis() < tokenUntil) return true
         val j = if (refreshToken.isNotEmpty())
             http("https://securetoken.googleapis.com/v1/token?key=$FIREBASE_API_KEY", "POST", "{\"grant_type\":\"refresh_token\",\"refresh_token\":\"$refreshToken\"}")
@@ -52,6 +54,23 @@ object Rank {
         tokenUntil = System.currentTimeMillis() + 50 * 60 * 1000L
         return true
     }
+
+    /** Entra con Google: [googleIdToken] viene del teléfono (Credential Manager). Si había cuenta anónima, la une
+     *  a la de Google (así se conserva su ranking); si esa cuenta de Google ya existía, entra en ella. */
+    fun signInGoogle(googleIdToken: String): Triple<String, String, String>? {
+        if (online && uid.isNotEmpty()) runCatching { auth() }
+        fun go(link: Boolean): JsonValue? {
+            val body = "{\"postBody\":\"id_token=$googleIdToken&providerId=google.com\",\"requestUri\":\"http://localhost\",\"returnSecureToken\":true" +
+                (if (link && token.isNotEmpty()) ",\"idToken\":\"$token\"" else "") + "}"
+            return http("https://identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key=$FIREBASE_API_KEY", "POST", body)
+        }
+        val j = try { go(true) } catch (e: Exception) { go(false) } ?: return null
+        uid = j.getString("localId", ""); refreshToken = j.getString("refreshToken", ""); token = j.getString("idToken", "")
+        if (token.isEmpty()) return null
+        tokenUntil = System.currentTimeMillis() + 50 * 60 * 1000L
+        return Triple(uid, j.getString("email", ""), j.getString("displayName", ""))
+    }
+    fun signOut() { uid = ""; refreshToken = ""; token = ""; tokenUntil = 0L }
 
     private fun esc(s: String) = s.replace("\\", "").replace("\"", "'")
 

@@ -9,7 +9,7 @@ import com.badlogic.gdx.graphics.GL20
 import kotlin.math.*
 
 /** La app completa: menú, campaña, modos, Arsenal, Colección, Logros, Bestiario, Mercado y la partida. */
-open class FaroGame : ApplicationAdapter() {
+open class FaroGame(private val platform: Platform? = null) : ApplicationAdapter() {
     private lateinit var assets: Assets
     private lateinit var scene: Scene
     private lateinit var hud: Hud
@@ -55,6 +55,8 @@ open class FaroGame : ApplicationAdapter() {
         }
         Gdx.input.setCatchKey(Input.Keys.BACK, true)
         hud.mapWorld = save.nextLevel().first
+        hud.platform = platform
+        if (save.authProv.isNotEmpty() && Cloud.ready) checkCloud(false)
     }
 
     private fun applyLook() {
@@ -156,6 +158,81 @@ open class FaroGame : ApplicationAdapter() {
         Rank.uid = save.rankUid; Rank.refreshToken = save.rankRefresh
         Rank.refresh(save) { Gdx.app.postRunnable { if (Rank.uid != save.rankUid || Rank.refreshToken != save.rankRefresh) { save.rankUid = Rank.uid; save.rankRefresh = Rank.refreshToken; SaveIO.save(save) } } }
     }
+    /* ---------- Cuenta y respaldo en la nube ---------- */
+    private fun net(work: () -> Unit) = Thread { try { work() } catch (e: Exception) { Gdx.app.postRunnable { Cloud.busy = false; Cloud.status = L("Sin conexión con la nube", "Can't reach the cloud"); Gdx.app.log("faro", "nube: ${e.message}") } } }.start()
+    private fun useAccount() { Rank.uid = save.rankUid; Rank.refreshToken = save.rankRefresh }
+    private fun keepAccount() { save.rankUid = Rank.uid; save.rankRefresh = Rank.refreshToken; SaveIO.save(save) }
+
+    fun signInGoogle() {
+        val p = platform
+        if (p == null) { hud.say(L("Solo en el teléfono", "Phone only")); return }
+        if (!Cloud.ready) { hud.say(L("Falta configurar Google en Firebase", "Google sign-in isn't configured yet")); return }
+        if (Cloud.busy) return
+        Cloud.busy = true; Cloud.status = L("Conectando…", "Connecting…")
+        p.googleSignIn(Cloud.WEB_CLIENT_ID) { tok, err ->
+            if (tok == null) { Gdx.app.postRunnable { Cloud.busy = false; Cloud.status = ""; if (err != null) hud.say(err) }; return@googleSignIn }
+            useAccount()
+            net {
+                val r = Rank.signInGoogle(tok) ?: throw RuntimeException("signin")
+                Gdx.app.postRunnable {
+                    save.authProv = "google"; save.authEmail = r.second; save.authName = r.third
+                    if (save.name.isBlank() && r.third.isNotBlank()) save.name = r.third.substringBefore(' ').take(16)
+                    keepAccount(); Cloud.busy = false
+                    hud.say(L("Sesión iniciada", "Signed in")); checkCloud(true)
+                }
+            }
+        }
+    }
+    fun signOut() {
+        platform?.googleSignOut(); Rank.signOut()
+        save.authProv = ""; save.authEmail = ""; save.authName = ""; save.syncAt = 0L; save.rankUid = ""; save.rankRefresh = ""
+        SaveIO.save(save); Cloud.status = ""; hud.say(L("Sesión cerrada. Tu progreso sigue en este teléfono.", "Signed out. Your progress stays on this phone."))
+    }
+    private fun localStars() = save.totalStars()
+    /** Compara la nube con el teléfono. [login] = acaba de entrar (si la nube está vacía, sube lo de aquí). */
+    private fun checkCloud(login: Boolean) {
+        if (save.authProv.isEmpty() || !Cloud.ready || Cloud.busy) return
+        useAccount(); Cloud.busy = true; Cloud.status = L("Revisando la nube…", "Checking the cloud…")
+        net {
+            val snap = Cloud.fetch()
+            Gdx.app.postRunnable {
+                Cloud.busy = false; keepAccount()
+                val local = Cloud.export()
+                when {
+                    snap == null -> upload(true)
+                    snap.data == local -> { save.syncAt = snap.updated; SaveIO.save(save); Cloud.status = L("Todo respaldado", "All backed up") }
+                    login && save.stats.runs == 0 && save.xp == 0 -> applyCloud(snap)
+                    login || snap.updated > save.syncAt + 2000 -> hud.syncChoice = SyncChoice(snap, levelOf(save.xp).lv, localStars(), levelOf(snap.xp).lv, snap.stars)
+                    else -> upload(true)
+                }
+            }
+        }
+    }
+    private fun applyCloud(snap: Cloud.Snap) {
+        Cloud.import(snap.data)
+        val keepLang = save.lang
+        save = SaveIO.load(); hud.save = save; save.lang = keepLang
+        save.syncAt = snap.updated; SaveIO.save(save); applyLook()
+        hud.mapWorld = save.nextLevel().first
+        Cloud.status = L("Progreso recuperado de la nube", "Progress restored from the cloud"); hud.say(Cloud.status)
+    }
+    /** Sube el guardado actual (al terminar partida, al salir y a mano). */
+    fun upload(force: Boolean = false) {
+        if (save.authProv.isEmpty() || !Cloud.ready || Cloud.busy || hud.syncChoice != null) return
+        if (!force && System.currentTimeMillis() - save.syncAt < 20_000) return
+        SaveIO.save(save)
+        val data = Cloud.export(); val xp = save.xp; val st = localStars()
+        useAccount(); Cloud.busy = true; Cloud.status = L("Respaldando…", "Backing up…")
+        net {
+            val t = Cloud.push(data, xp, st)
+            Gdx.app.postRunnable { Cloud.busy = false; keepAccount(); save.syncAt = t; SaveIO.save(save); Cloud.status = L("Todo respaldado", "All backed up") }
+        }
+    }
+    fun playGames() {
+        val p = platform ?: return
+        p.playGamesSignIn { name, err -> Gdx.app.postRunnable { if (name != null) { save.pgName = name; SaveIO.save(save); hud.say(L("Play Juegos: ", "Play Games: ") + name) } else if (err != null) hud.say(err) } }
+    }
+
     private fun see(k: String) { if (save.seen.add(k)) SaveIO.save(save) }
 
     /* ---------- Fin de partida: recompensas (igual que endRun de la web) ---------- */
@@ -277,6 +354,7 @@ open class FaroGame : ApplicationAdapter() {
         if (save.readyMissions() > 0) lines.add(L("Hay misiones listas para cobrar", "Missions are ready to claim") to TEAL)
         hud.overLines = lines
         SaveIO.save(save)
+        upload(true)
         if (g.won) { Audio.play("bossdown"); vib(80) } else Audio.play("over")
         if (got.isNotEmpty()) Audio.play("ach")
         Audio.setMusic(0)
@@ -365,6 +443,13 @@ open class FaroGame : ApplicationAdapter() {
                 override fun input(text: String) { Gdx.app.postRunnable { save.name = text.trim().take(16); SaveIO.save(save); refreshRank() } }
                 override fun canceled() {}
             }, L("Tu nombre en el ranking", "Your leaderboard name"), save.name, L("Farero", "Keeper"))
+            id == "acc-google" -> signInGoogle()
+            id == "acc-out" -> signOut()
+            id == "acc-up" -> upload(true)
+            id == "acc-check" -> checkCloud(true)
+            id == "acc-pg" -> playGames()
+            id == "sync-cloud" -> { val c = hud.syncChoice; hud.syncChoice = null; if (c != null) applyCloud(c.snap) }
+            id == "sync-local" -> { hud.syncChoice = null; upload(true) }
             id == "tipok" -> { hud.tip = null; save.tut++; SaveIO.save(save) }
             id == "daily-ch" -> if (save.chDate != today()) begin(null, challengeZone(), Mode.ENDLESS, daily = true)
             id.startsWith("title:") -> { save.coll.title = if (save.coll.title == parts[1]) "" else parts[1]; SaveIO.save(save) }
@@ -462,7 +547,7 @@ open class FaroGame : ApplicationAdapter() {
     }
 
     override fun resize(width: Int, height: Int) { w = width; h = height; hud.layout(width, height); scene.resize(width, height) }
-    override fun pause() { Audio.pause(); if (game != null && screen == Screen.PLAY) hud.paused = true; SaveIO.save(save) }
+    override fun pause() { Audio.pause(); if (game != null && screen == Screen.PLAY) hud.paused = true; SaveIO.save(save); upload() }
     override fun resume() { if (!hud.paused) Audio.resume() }
 
     override fun render() {
@@ -521,6 +606,7 @@ open class FaroGame : ApplicationAdapter() {
             Screen.OVER -> { hud.drawPlay(game!!, now); hud.drawOver(game!!, now, resStars, resCoral, curLevel != null) }
         }
         hud.helpScreen?.let { hs -> hud.btns.clear(); hud.drawHelp(hs) }
+        if (hud.syncChoice != null) hud.drawSyncChoice()
         hud.drawToast(now)
         b.end()
     }

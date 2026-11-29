@@ -13,8 +13,8 @@ android {
         applicationId = "com.victordiaz.farotormenta.nativo"
         minSdk = 24
         targetSdk = 36
-        versionCode = 7
-        versionName = "0.7"
+        versionCode = 8
+        versionName = "0.8"
     }
     sourceSets["main"].jniLibs.srcDir("libs")
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
@@ -31,6 +31,11 @@ android {
 dependencies {
     implementation(project(":core"))
     implementation("com.badlogicgames.gdx:gdx-backend-android:1.14.2")
+    // Inicio de sesión con Google (Credential Manager) y Google Play Juegos
+    implementation("androidx.credentials:credentials:1.3.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
+    implementation("com.google.android.gms:play-services-games-v2:21.0.0")
     natives("com.badlogicgames.gdx:gdx-platform:1.14.2:natives-armeabi-v7a")
     natives("com.badlogicgames.gdx:gdx-platform:1.14.2:natives-arm64-v8a")
     natives("com.badlogicgames.gdx:gdx-platform:1.14.2:natives-x86")
