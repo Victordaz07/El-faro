@@ -4,7 +4,7 @@ import type { Zone, SkinDef } from './data';
 import { MODE_RULES, COSTA, WEAPONS, WBRANCHES, WBRANCH_COL } from './data';
 import { L } from './i18n';
 import { Water } from './water';
-import { ready, sheetFor, Sheet, islaArt, faroArt, redArt, arponArt, turretArt, bossSheet, boatSheet, decoSheet, costaPiece, costaPaint, weaponArt, hasEvoArt, hasMaxArt, Still } from './art';
+import { ready, sheetFor, Sheet, islaArt, faroArt, faroOwn, redArt, arponArt, turretArt, bossSheet, boatSheet, decoSheet, costaPiece, costaPaint, weaponArt, hasEvoArt, hasMaxArt, Still } from './art';
 
 let water: Water | null | undefined;
 
@@ -32,6 +32,8 @@ const skinCache = new Map<string, HTMLCanvasElement>();
 export function setSkin(s: SkinDef) { skinDef = s; }
 /** Copia del sprite del faro con las franjas rojas en otro color (se calcula una vez por faro). */
 export function skinnedFaro(s: SkinDef | null = skinDef): CanvasImageSource {
+  const own = faroOwn(s?.id);
+  if (own && ready(own.img)) return own.img; // los faros únicos no se recolorean
   const src = faroArt.img;
   if (!s || s.id === 'clasico' || !ready(src)) return src;
   let c = skinCache.get(s.id);
@@ -630,7 +632,9 @@ function drawTower(ctx: CanvasRenderingContext2D, t: number, g: Game | null) {
     // Faro renderizado desde faro-solo.glb, parado en el claro de la isla (linterna en LAMP_Y)
     ctx.fillStyle = 'rgba(0,0,0,.25)';
     ctx.beginPath(); ctx.ellipse(9, -3, 17, 6, -0.3, 0, TAU); ctx.fill();
-    { const k = faroArt.k; ctx.drawImage(skinnedFaro(), -faroArt.ox * k, -faroArt.oy * k, faroArt.w * k, faroArt.h * k); }
+    const own = faroOwn(skinDef?.id);
+    if (own && ready(own.img)) ctx.drawImage(own.img, -own.ox * own.k, -own.oy * own.k, own.w * own.k, own.h * own.k); // faro con modelo propio
+    else { const k = faroArt.k; ctx.drawImage(skinnedFaro(), -faroArt.ox * k, -faroArt.oy * k, faroArt.w * k, faroArt.h * k); }
   } else blit(ctx, tw, 72, 1);
   // resplandor de la linterna
   const pulse = 0.75 + 0.25 * Math.sin(t * 6);

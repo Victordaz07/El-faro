@@ -54,9 +54,9 @@ _Última actualización: 28 nov 2026 (tarde, Bestiario y logo)._
 ## Pendientes conocidos (ideas, en orden aproximado)
 1. **Balance:** con investigación 3, Escolta, Travesía y Asedio todavía se ganan siempre; la investigación pesa mucho. Revisar con `npm run sim:modes`.
 2. **Arsenal fase B:** mazo de cartas para Aguante; fragmentos y rarezas para el Infinito.
-3. **Faros de la colección:** hoy son el mismo sprite recoloreado; los prompts 3D para formas únicas están en `docs/faros-3d.md` (esperando los modelos).
+3. ~~Faros de la colección~~: los 5 de las Pruebas ya tienen forma propia (28 nov); los 7 por nivel siguen recoloreados.
 4. ~~Criaturas nuevas~~ (hecho 28 nov: las 10 ya tienen modelo 3D propio, hojas en `assets/art/enemigos/`; el dibujo por código queda de respaldo).
-   - **Faros únicos** de las Pruebas del faro (granito, mercante, arsenal, tormenta, abisal): prompts en `docs/faros-3d.md`, falta que Victor genere los `.glb`.
+   - ~~Faros únicos de las Pruebas~~ (recibidos e integrados el 28 nov, ver abajo).
 5. **Peso del build:** `dist/index.html` ronda los 6 MB; conviene revisar el arte más pesado antes de Android.
 6. **Android / Play Store:** `npm run android:sync`, probar en un teléfono, ícono y pantalla de carga, firmar el AAB.
 7. ~~Detalle menor: en inglés "ACHIEVEMENTS" no cabe~~ (hecho 28 nov: `fitTiles()` achica las etiquetas de más de 10 letras en `.mtile`). La pausa ahora muestra un resumen de la partida (`.pstats`: oleada, hundidas, perlas, coral y bendiciones) y los fondos de pantalla son más opacos (.975) para que no se transparente el HUD.
@@ -90,3 +90,6 @@ Asedio y Travesía suben la vida enemiga con una rampa cuadrática (`MODE_RULES.
 
 ### 28 nov — Fase 6 (Android) en curso
 Build separado para Android (`vite --mode android` → `dist-android`, 8,9 MB, `capacitor.config.ts` apunta ahí) y guía `docs/android.md`. Falta: probar en un celular real y firmar el AAB (necesita Android Studio en la computadora de Victor; aquí no hay SDK).
+
+### 28 nov — Faros únicos integrados
+Llegaron los 5 `.glb` de las Pruebas (granito, mercante, arsenal, tormenta, abisal; originales y reporte en `assets/art/originales/faros/`). Se hornean con `bake-faros.py` y se dibujan en partida y en la Colección en vez del recoloreado. Los 7 faros por nivel siguen recoloreados. Pendiente (Fase 5): mazo de cartas del Aguante y rarezas/fragmentos del Infinito (Arsenal fase B), por diseñar.

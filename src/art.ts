@@ -88,6 +88,11 @@ export function sheetFor(type: string): Sheet | null {
 import f2 from '../assets/art/fase2/meta.json';
 import islaUrl from '../assets/art/fase2/isla.webp';
 import faroUrl from '../assets/art/fase2/faro.webp';
+import faroGranitoUrl from '../assets/art/fase2/faro-granito.webp';
+import faroMercanteUrl from '../assets/art/fase2/faro-mercante.webp';
+import faroArsenalUrl from '../assets/art/fase2/faro-arsenal.webp';
+import faroTormentaUrl from '../assets/art/fase2/faro-tormenta.webp';
+import faroAbisalUrl from '../assets/art/fase2/faro-abisal.webp';
 import redUrl from '../assets/art/fase2/red.webp';
 import arponUrl from '../assets/art/fase2/arpon.webp';
 import tABaseUrl from '../assets/art/fase2/torreta-arponero-base.webp';
@@ -108,6 +113,13 @@ export interface Still { img: HTMLImageElement; w: number; h: number; ox: number
 const still = (url: string, m: { w: number; h: number; o: number[]; lamp?: number[] }, k: number): Still => ({ img: img(url), w: m.w, h: m.h, ox: m.o[0], oy: m.o[1], k, lamp: m.lamp });
 export const islaArt = still(islaUrl, f2.isla, 1 / f2.ppu);
 export const faroArt = still(faroUrl, f2.faro, 1 / f2.ppu);
+/** Faros únicos de las Pruebas (modelo propio, mismo encuadre y ancla de luz que `faroArt`); los demás son el clásico recoloreado. */
+const FARO_OWN: Record<string, Still> = {
+  granito: still(faroGranitoUrl, f2['faro-granito'], 1 / f2.ppu), mercante: still(faroMercanteUrl, f2['faro-mercante'], 1 / f2.ppu),
+  arsenal: still(faroArsenalUrl, f2['faro-arsenal'], 1 / f2.ppu), tormenta: still(faroTormentaUrl, f2['faro-tormenta'], 1 / f2.ppu),
+  abisal: still(faroAbisalUrl, f2['faro-abisal'], 1 / f2.ppu),
+};
+export const faroOwn = (id?: string): Still | null => (id && FARO_OWN[id]) || null;
 /** Red: k para un diámetro de 1 px del juego (se multiplica por el diámetro deseado). */
 export const redArt = still(redUrl, f2.red, 1 / f2.red.ppu);
 /** Arpón: k para un largo de 1 px del juego. */
