@@ -3,7 +3,7 @@
 #   npx esbuild tools/glb-sprite/sheet.js --bundle --format=iife --outfile=tools/glb-sprite/sheet.bundle.js
 #   python3 tools/glb-sprite/bake-kraken.py
 # Escribe assets/art/kraken/kraken-mega.webp, kraken-tentaculo.webp + meta.json
-# Cuerpo: cuadros 0-7 reposo (brazos, mandíbula, ojos), 8-13 rugido/embestida (roar 0→1→0.6).
+# Cuerpo: cuadros 0-7 reposo (brazos, mandíbula, ojos), 8-13 rugido/embestida (roar 0→1→0.6), 14-15 muere (cierra los ojos).
 # Tentáculo: cuadros 0-5 vaivén, 6-11 golpe (se echa atrás, se curva sobre la muralla y rebota).
 import asyncio, base64, io, json, os, shutil
 from PIL import Image
@@ -11,7 +11,8 @@ from playwright.async_api import async_playwright
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 TOOL = os.path.join(ROOT, 'tools', 'glb-sprite')
 OUT = os.path.join(ROOT, 'assets', 'art', 'kraken')
-BODY = [{'t': i / 8, 'roar': 0} for i in range(8)] + [{'t': 0, 'roar': r} for r in (0.2, 0.45, 0.7, 0.9, 1.0, 0.75)]
+BODY = [{'t': i / 8, 'roar': 0} for i in range(8)] + [{'t': 0, 'roar': r} for r in (0.2, 0.45, 0.7, 0.9, 1.0, 0.75)] + \
+       [{'t': 0, 'roar': 0, 'dead': d} for d in (0.5, 1.0)]
 TENT = [{'t': i / 6, 'curl': -0.02, 'sway': 0.07} for i in range(6)] + \
        [{'t': 0, 'base': b, 'curl': c, 'sway': 0.02} for b, c in ((-0.1, -0.03), (-0.16, -0.05), (0.15, 0.02), (0.38, 0.05), (0.6, 0.08), (0.08, 0.02))]
 # nombre: (px por cuadro, poses, semilado de la cámara, altura a la que mira, elevación de la cámara)

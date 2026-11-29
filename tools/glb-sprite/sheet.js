@@ -157,9 +157,14 @@ const POSE = {
     const s = Math.sin(q.t * TAU), r = q.roar || 0;
     ['Arm_L1', 'Arm_L2', 'Arm_L3'].forEach((n, i) => { rot(o, n, 'y', 0.13 * Math.sin(q.t * TAU + i * 1.3)); rot(o, n, 'z', -0.05 * Math.sin(q.t * TAU + i) - 0.32 * r); });
     ['Arm_R1', 'Arm_R2', 'Arm_R3'].forEach((n, i) => { rot(o, n, 'y', -0.13 * Math.sin(q.t * TAU + i * 1.3 + 0.7)); rot(o, n, 'z', 0.05 * Math.sin(q.t * TAU + i + 0.7) + 0.32 * r); });
-    rot(o, 'Jaw', 'x', 0.05 * (1 + s) + 0.5 * r);
+    const d = q.dead || 0;
+    rot(o, 'Jaw', 'x', (0.05 * (1 + s) + 0.5 * r) * (1 - d) - 0.04 * d);
+    // Muerto: cierra los ojos (se aplastan y se apaga el brillo) y los brazos caen
+    for (const n of ['Eye_L', 'Eye_R']) scl(o, n, 1, 1 - 0.88 * d, 1);
+    for (const n of ['Eye_Glow_L', 'Eye_Glow_R']) scl(o, n, 1 - d, 1 - d, 1 - d);
+    if (d) for (const n of ['Arm_L1', 'Arm_L2', 'Arm_L3', 'Arm_R1', 'Arm_R2', 'Arm_R3']) { const nn = node(o, n); if (nn) nn.rotation.x = base.get(nn).r.x + 0.25 * d; }
     for (const n of ['Mantle', 'Spikes', 'Barnacles', 'Harpoons']) scl(o, n, 1 + 0.018 * s + 0.04 * r, 1 + 0.025 * s + 0.06 * r, 1 + 0.018 * s + 0.04 * r);
-    for (const n of ['Eye_L', 'Eye_R', 'Eye_Glow_L', 'Eye_Glow_R']) { const e = o.getObjectByName(n); if (e) e.traverse(m => { if (m.material) m.material.emissiveIntensity = 1 + 0.35 * s + 1.2 * r; }); }
+    for (const n of ['Eye_L', 'Eye_R', 'Eye_Glow_L', 'Eye_Glow_R']) { const e = o.getObjectByName(n); if (e) e.traverse(m => { if (m.material) m.material.emissiveIntensity = (1 + 0.35 * s + 1.2 * r) * (1 - (q.dead || 0)); }); }
     scl(o, 'Foam_Ring', 1 + 0.04 * Math.sin(q.t * TAU * 2), 1, 1 + 0.04 * Math.sin(q.t * TAU * 2));
   },
   // Tentáculo: q.t = fase del vaivén; q.curl = curva por segmento (rad, + hacia la muralla = +Z); q.sway = amplitud del vaivén

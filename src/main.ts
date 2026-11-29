@@ -226,7 +226,7 @@ function onEvent(e: GEvent, d?: number) {
 let runLevel: { zi: number; n: number } | null = null;
 let runMode: Mode = 'campaign';
 let runTrial: { id: string; tier: number } | null = null;
-const bossName = () => (g?.boss?.type === 'captain' ? t('CAPITÁN PIRATA') : g?.boss?.type === 'mega' ? t('MEGA BARCO PIRATA') + ' · ' + g.megaLabel(g.boss) : runZone.boss);
+const bossName = () => (g?.boss?.type === 'captain' ? t('CAPITÁN PIRATA') : g?.boss?.type === 'mega' ? t('MEGA BARCO PIRATA') + ' · ' + g.megaLabel(g.boss) : g?.boss?.kr ? runZone.boss + ' · ' + g.krakenLabel(g.boss) : runZone.boss);
 /** Un modo está abierto si se superó su nivel de campaña. */
 const modeOpen = (id: keyof typeof MODE_RULES) => { const [zi, n] = MODE_RULES[id].unlock.split('-').map(Number); return starsOf(save, zi, n) > 0; };
 const lvName = (zi: number, n: number) => `${zi + 1}-${n}`;

@@ -204,6 +204,20 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, 
 
   // Criaturas hundiéndose al morir
   if (g) for (const f of g.fx) {
+    if (f.kind === 'krdie') {
+      // Kraken de la Costa vencido: cierra los ojos y se hunde despacio entre burbujas
+      const ks = krakenSheet('body');
+      if (ks) {
+        const k = 1 - f.t / f.max, W = (f.r || 80) * 3.5;
+        ctx.save(); ctx.translate(f.x, f.y);
+        surfaceFoam(ctx, W * 0.5 * (1 - k * 0.4), W * 0.16 * (1 - k * 0.4), now, 1 - k);
+        drawPose(ctx, ks, k < 0.18 ? 14 : 15, W, Math.max(0, (k - 0.3) / 0.7) ** 1.4 * W * 0.5, 0);
+        ctx.restore();
+        ctx.fillStyle = `rgba(210,240,255,${0.7 * (1 - k)})`;
+        for (let i = 0; i < 14; i++) { const ph = (k * 1.6 + i / 14) % 1, a = i * 2.39; ctx.beginPath(); ctx.arc(f.x + Math.cos(a) * W * 0.4 * (0.3 + ph), f.y + Math.sin(a) * W * 0.12 - ph * 30, 1.5 + ph * 2.5, 0, TAU); ctx.fill(); }
+      }
+      continue;
+    }
     if (f.kind !== 'sink' || !f.et) continue;
     if (f.et === 'tentacle') { const ts = krakenSheet('tent'); if (ts) { ctx.save(); ctx.translate(f.x, f.y); ctx.globalAlpha = Math.min(1, f.t / f.max * 1.5); drawPose(ctx, ts, 0, 108, (1 - f.t / f.max) * 108, 0); ctx.restore(); } continue; }
     const sh = sheetFor(f.et);

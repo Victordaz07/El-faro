@@ -21,6 +21,8 @@ se pone al día **en tandas**, leyendo este archivo. Así no se pierde ningún c
 - **[datos/texto]** 5 textos nuevos (¡ALGO SUBE DE LAS PROFUNDIDADES!, ¡EL KRAKEN ATACA LA MURALLA!, ¡VA A EMBESTIR!, ¡EMBESTIDA DETENIDA!, ¡EMBESTIDA!) → volver a exportar con `export_data.ts`.
 - **[arte + pantalla] Modelos del Mega Kraken** (29 nov): hojas `assets/art/kraken/kraken-mega.webp` y `kraken-tentaculo.webp` (+ meta.json, una fila de poses) → pasar con `prepare_assets.py`; dibujo como `drawKraken`/`drawTentacleArt` (recorte en la línea del agua, cuadros según estado).
 - **[lógica] Tentáculos** (29 nov): golpe con animación (`tentAnim`, `tentSlam` al caer), se hunden tras `tentHits` golpes y reaparecen en otro punto (`tentDive`), `tentY` −62, `hidden()` mientras suben/se hunden; `KTD` 1.7.
+- **[lógica] Kraken en dos fases** (29 nov): 8 tentáculos (`tentTotal`, hasta 4 a la vez, `kr.out`/`kr.cut`), cuerpo invulnerable hasta cortarlos (`krakenOpen`), embestida solo en la fase 2, barra = tentáculos que quedan (`bossFrac`, `krakenLabel`); muerte con fx `krdie` y la oleada no termina hasta que se hunde. Valores: `KHP` 19, `KTHP` 6.5, `KTD` 4.2, `tentEvery` 3.2.
+- **[arte] Hoja del cuerpo con 16 cuadros** (14-15 = ojos cerrados al morir).
 - **[solo web]** `#dev` expone `window.__faro` para capturas.
 
 ## Ya portado
