@@ -116,3 +116,7 @@ Victor quiere una app nativa de verdad (no Capacitor). Proyecto en `native/` (Gr
 ### 29 nov — Kraken y mega barco de la Costa en serio
 - Kraken enorme que emerge frente a la muralla: tentáculos que la golpean, embestida que se puede detener, crías. Mega barco con armas mucho más duras. Hace falta estrategia de armas (cañón para el cuerpo y el casco, mortero/luz para tentáculos, ballesta para lo rápido).
 - Modelos del Mega Kraken integrados (cuerpo animado que asoma del agua y tentáculos articulados que suben, golpean la muralla, se hunden y reaparecen).
+
+### 29 nov — Jefes épicos (en curso)
+- Victor eligió que los 4 jefes que faltan (Rey Cangrejo, Serpiente de Hielo, Titán de Magma, Leviatán) peleen **en los dos lugares**: campaña nivel 10 (alrededor del faro) y Costa (un mundo de Costa por jefe). Misma regla que el Kraken: piezas que se rompen → cuerpo expuesto, cada pieza pide un arma distinta.
+- **Esperando de Victor:** 6 modelos (prompts en `docs/jefes-epicos-3d.md`). Mientras, la lógica se programa con los modelos actuales y lo nuevo dibujado por código.
