@@ -6,7 +6,7 @@ import com.badlogic.gdx.graphics.g2d.GlyphLayout
 import kotlin.math.*
 
 /** Pantallas del prototipo N1. */
-enum class Screen { MENU, PLAY, OVER }
+enum class Screen { MENU, MAP, SHOP, ENDLESS, PLAY, OVER }
 
 /** Valor actual de una mejora a partir de las estadísticas. */
 fun statVal(s: Stats, id: String): Double = when (id) {
@@ -62,35 +62,123 @@ class Hud(private val a: Assets, private val scene: Scene) {
     fun hit(px: Float, py: Float): String? = btns.lastOrNull { px >= it.x && px <= it.x + it.w && py >= it.y && py <= it.y + it.h }?.id
 
     /* ---------- Menú ---------- */
-    fun drawMenu(now: Float) {
+    var mapWorld = 0
+    var shopBranch = 0
+    var msg = ""
+
+    private fun topBar(sv: Save, title: String, back: Boolean = true) {
+        rect(0f, 0f, vw, 52 * ui, Color(0f, 0.03f, 0.07f, 0.8f))
+        if (back) { panel(8 * ui, 8 * ui, 70 * ui, 36 * ui, Color(0.55f, 0.7f, 0.85f, 1f)); text("title", L("‹ ATRÁS", "‹ BACK"), 43 * ui, 25 * ui, 12f, Color(0.02f, 0.1f, 0.14f, 1f), 1, false); btns.add(Btn("back", 8 * ui, 8 * ui, 70 * ui, 36 * ui)) }
+        text("title", title, vw / 2, 26 * ui, 17f, WHITE, 1)
+        tex(a.coralIcon, vw - 78 * ui, 14 * ui, 24 * ui, 24 * ui)
+        text("title", sv.coral.toString(), vw - 50 * ui, 26 * ui, 15f, Color(1f, 0.62f, 0.55f, 1f))
+    }
+
+    fun drawMenu(sv: Save, now: Float) {
         btns.clear()
         rect(0f, 0f, vw, vh, Color(0f, 0.03f, 0.07f, 0.55f))
-        text("title", "FARO EN LA", vw / 2, vh * 0.17f, 38f, Color(0.97f, 0.93f, 0.8f, 1f), 1)
-        text("title", "TORMENTA", vw / 2, vh * 0.17f + 46 * ui, 46f, TEAL, 1)
-        text("body", L("Versión nativa · prueba N1", "Native version · test N1"), vw / 2, vh * 0.17f + 82 * ui, 12f, DIM, 1)
-        text("bold", L("ZONA", "ZONE"), vw / 2, vh * 0.52f, 14f, DIM, 1)
-        val bw = 62f * ui; val gap = 6f * ui; val tot = ZONES.size * bw + (ZONES.size - 1) * gap
-        for ((i, z) in ZONES.withIndex()) {
-            val x = (vw - tot) / 2 + i * (bw + gap); val y = vh * 0.52f + 14 * ui
-            val sel = i == zoneSel
-            panel(x, y, bw, 52 * ui, if (sel) Color(0.1f, 0.45f, 0.45f, 0.95f) else GLASS)
-            if (sel) { scene.batch.setColor(TEAL); a.panel.draw(scene.batch, x - 1, y - 1, bw + 2, 3f); scene.batch.setColor(Color.WHITE) }
-            text("bold", L(z.name, z.nameEn), x + bw / 2, y + 26 * ui, 10.5f, if (sel) WHITE else DIM, 1)
-            btns.add(Btn("zone$i", x, y, bw, 52 * ui))
+        text("title", "FARO EN LA", vw / 2, vh * 0.15f, 38f, Color(0.97f, 0.93f, 0.8f, 1f), 1)
+        text("title", "TORMENTA", vw / 2, vh * 0.15f + 46 * ui, 46f, TEAL, 1)
+        text("body", L("Versión nativa · prueba N2", "Native version · test N2"), vw / 2, vh * 0.15f + 82 * ui, 12f, DIM, 1)
+        val nl = sv.nextLevel()
+        val y0 = vh * 0.46f
+        bigButton("campaign", L("CAMPAÑA  ${nl.first + 1}-${nl.second}", "CAMPAIGN  ${nl.first + 1}-${nl.second}"), vw / 2 - 110 * ui, y0, 220 * ui, 58 * ui, TEAL)
+        bigButton("map", L("MAPA DE NIVELES", "LEVEL MAP"), vw / 2 - 90 * ui, y0 + 76 * ui, 180 * ui, 44 * ui, Color(0.55f, 0.8f, 0.95f, 1f))
+        bigButton("shop", L("INVESTIGAR", "RESEARCH"), vw / 2 - 90 * ui, y0 + 134 * ui, 180 * ui, 44 * ui, Color(1f, 0.72f, 0.5f, 1f))
+        bigButton("endless", L("MODO INFINITO", "ENDLESS MODE"), vw / 2 - 90 * ui, y0 + 192 * ui, 180 * ui, 44 * ui, Color(0.7f, 0.62f, 1f, 1f), sv.endlessUnlocked())
+        if (!sv.endlessUnlocked()) text("body", L("Supera el nivel 1-10", "Clear level 1-10"), vw / 2, y0 + 250 * ui, 11f, DIM, 1)
+        text("bold", "★ ${sv.totalStars()}", vw / 2, vh - 24 * ui, 14f, Color(1f, 0.85f, 0.4f, 1f), 1)
+    }
+
+    /* ---------- Mapa de niveles ---------- */
+    fun drawMap(sv: Save) {
+        btns.clear()
+        rect(0f, 0f, vw, vh, Color(0f, 0.03f, 0.07f, 0.88f))
+        topBar(sv, L("CAMPAÑA", "CAMPAIGN"))
+        val tw = (vw - 12 * ui) / 5
+        for (i in 0 until 5) {
+            val x = 6 * ui + i * tw; val sel = i == mapWorld; val open = sv.levelUnlocked(i, 1)
+            panel(x + 2 * ui, 60 * ui, tw - 4 * ui, 34 * ui, if (sel) Color(0.12f, 0.5f, 0.5f, 1f) else Color(0.08f, 0.17f, 0.24f, 1f))
+            text("title", L(ZONES[i].name, ZONES[i].nameEn), x + tw / 2, 77 * ui, 8.5f, if (!open) Color(0.4f, 0.45f, 0.5f, 1f) else if (sel) WHITE else DIM, 1, false)
+            btns.add(Btn("world$i", x, 60 * ui, tw, 34 * ui))
         }
-        bigButton("play", L("JUGAR", "PLAY"), vw / 2 - 90 * ui, vh * 0.7f, 180 * ui, 56 * ui, TEAL)
+        val z = mapWorld; var stars = 0; for (n in 1..10) stars += sv.stars(z, n)
+        text("title", L(ZONES[z].name, ZONES[z].nameEn) + "   ★ $stars/30", vw / 2, 112 * ui, 15f, Color(1f, 0.85f, 0.4f, 1f), 1)
+        val cw = (vw - 30 * ui) / 2; val ch = min(88 * ui, (vh - 140 * ui - 12 * ui) / 5 - 8 * ui)
+        for (n in 1..10) {
+            val col = (n - 1) % 2; val row = (n - 1) / 2
+            val x = 10 * ui + col * (cw + 10 * ui); val y = 128 * ui + row * (ch + 8 * ui)
+            val open = sv.levelUnlocked(z, n); val st = sv.stars(z, n)
+            panel(x, y, cw, ch, if (!open) Color(0.1f, 0.13f, 0.16f, 0.9f) else if (st > 0) Color(0.1f, 0.35f, 0.38f, 0.95f) else Color(0.08f, 0.22f, 0.32f, 0.95f))
+            text("title", (if (n == 10) L("JEFE ", "BOSS ") else L("NIVEL ", "LEVEL ")) + "${z + 1}-$n", x + cw / 2, y + ch * 0.32f, 16f, if (open) WHITE else Color(0.4f, 0.45f, 0.5f, 1f), 1, false)
+            if (open) text("title", "★".repeat(st) + "☆".repeat(3 - st), x + cw / 2, y + ch * 0.7f, 17f, Color(1f, 0.85f, 0.4f, 1f), 1, false)
+            else text("body", L("Bloqueado", "Locked"), x + cw / 2, y + ch * 0.7f, 11f, Color(0.4f, 0.45f, 0.5f, 1f), 1, false)
+            if (open) btns.add(Btn("lvl$n", x, y, cw, ch))
+        }
+    }
+
+    /* ---------- Investigación ---------- */
+    fun drawShop(sv: Save) {
+        btns.clear()
+        rect(0f, 0f, vw, vh, Color(0f, 0.03f, 0.07f, 0.9f))
+        topBar(sv, L("INVESTIGAR", "RESEARCH"))
+        val names = listOf(L("LUZ", "LIGHT"), L("MURALLA", "WALL"), L("MAREAS", "TIDES"))
+        val tw = (vw - 12 * ui) / 3
+        for (i in 0 until 3) {
+            val x = 6 * ui + i * tw; val sel = i == shopBranch
+            panel(x + 2 * ui, 60 * ui, tw - 4 * ui, 34 * ui, if (sel) Color(0.12f, 0.5f, 0.5f, 1f) else Color(0.08f, 0.17f, 0.24f, 1f))
+            text("title", names[i], x + tw / 2, 77 * ui, 12f, if (sel) WHITE else DIM, 1, false)
+            btns.add(Btn("branch$i", x, 60 * ui, tw, 34 * ui))
+        }
+        var y = 104 * ui; val rh = 68 * ui
+        for (d in PERM.filter { it.branch == shopBranch }) {
+            val lv = sv.perm[d.id] ?: 0; val maxed = lv >= d.max
+            val locked = d.req != null && (sv.perm[d.req] ?: 0) == 0
+            val cost = permCost(d, lv); val can = !maxed && !locked && sv.coral >= cost
+            panel(8 * ui, y, vw - 16 * ui, rh - 6 * ui, if (d.big) Color(0.25f, 0.2f, 0.08f, 0.95f) else Color(0.06f, 0.15f, 0.22f, 0.95f))
+            text("bold", d.name, 18 * ui, y + 18 * ui, 13f, if (locked) Color(0.45f, 0.5f, 0.55f, 1f) else WHITE, 0, false)
+            val req = if (locked) L("Requiere: ", "Requires: ") + (PERM.first { it.id == d.req }.name) else "Nv $lv/${d.max}"
+            text("body", req, 18 * ui, y + 40 * ui, 10.5f, DIM, 0, false)
+            if (maxed) text("title", "MAX", vw - 50 * ui, y + 28 * ui, 14f, TEAL, 1, false)
+            else if (!locked) {
+                val bx = vw - 104 * ui; panel(bx, y + 10 * ui, 90 * ui, 40 * ui, if (can) Color(1f, 0.62f, 0.5f, 1f) else Color(0.16f, 0.24f, 0.3f, 1f))
+                tex(a.coralIcon, bx + 6 * ui, y + 18 * ui, 24 * ui, 24 * ui)
+                text("title", cost.toString(), bx + 62 * ui, y + 30 * ui, 14f, if (can) Color(0.2f, 0.05f, 0.03f, 1f) else DIM, 1, false)
+                if (can) btns.add(Btn("perm:${d.id}", bx, y + 10 * ui, 90 * ui, 40 * ui))
+            }
+            y += rh
+        }
+    }
+
+    /* ---------- Infinito: elegir zona ---------- */
+    fun drawEndless(sv: Save) {
+        btns.clear()
+        rect(0f, 0f, vw, vh, Color(0f, 0.03f, 0.07f, 0.88f))
+        topBar(sv, L("MODO INFINITO", "ENDLESS"))
+        var y = 70 * ui
+        for ((i, z) in ZONES.withIndex()) {
+            val open = i == 0 || sv.levelUnlocked(i, 1)
+            panel(14 * ui, y, vw - 28 * ui, 64 * ui, if (open) Color(0.08f, 0.22f, 0.32f, 0.95f) else Color(0.1f, 0.13f, 0.16f, 0.9f))
+            text("title", L(z.name, z.nameEn), 28 * ui, y + 24 * ui, 17f, if (open) WHITE else Color(0.4f, 0.45f, 0.5f, 1f), 0, false)
+            text("body", L("Récord: oleada ${sv.zoneBest[z.id] ?: 0}", "Best: wave ${sv.zoneBest[z.id] ?: 0}"), 28 * ui, y + 46 * ui, 11f, DIM, 0, false)
+            if (open) btns.add(Btn("ezone$i", 14 * ui, y, vw - 28 * ui, 64 * ui))
+            y += 74 * ui
+        }
     }
 
     /* ---------- Fin de partida ---------- */
-    fun drawOver(g: Game, now: Float) {
+    fun drawOver(g: Game, now: Float, stars: Int, coralGain: Int, campaign: Boolean) {
         btns.clear()
-        rect(0f, 0f, vw, vh, Color(0f, 0.03f, 0.07f, 0.7f))
-        text("title", if (g.won) L("¡VICTORIA!", "VICTORY!") else L("EL FARO CAYÓ", "THE LIGHTHOUSE FELL"), vw / 2, vh * 0.28f, 34f, if (g.won) TEAL else Color(1f, 0.45f, 0.45f, 1f), 1)
-        text("bold", L("Oleada ${g.wave}", "Wave ${g.wave}"), vw / 2, vh * 0.28f + 48 * ui, 22f, WHITE, 1)
-        text("body", L("Criaturas hundidas: ${g.kills}", "Creatures sunk: ${g.kills}"), vw / 2, vh * 0.28f + 76 * ui, 15f, DIM, 1)
-        text("body", L("Perlas ganadas: ${g.pearlsEarned}", "Pearls earned: ${g.pearlsEarned}"), vw / 2, vh * 0.28f + 98 * ui, 15f, DIM, 1)
-        bigButton("again", L("OTRA VEZ", "AGAIN"), vw / 2 - 90 * ui, vh * 0.55f, 180 * ui, 54 * ui, TEAL)
-        bigButton("menu", L("MENÚ", "MENU"), vw / 2 - 70 * ui, vh * 0.55f + 70 * ui, 140 * ui, 46 * ui, Color(0.55f, 0.7f, 0.85f, 1f))
+        rect(0f, 0f, vw, vh, Color(0f, 0.03f, 0.07f, 0.72f))
+        text("title", if (g.won) L("¡VICTORIA!", "VICTORY!") else L("EL FARO CAYÓ", "THE LIGHTHOUSE FELL"), vw / 2, vh * 0.24f, 34f, if (g.won) TEAL else Color(1f, 0.45f, 0.45f, 1f), 1)
+        if (g.won) text("title", "★".repeat(stars) + "☆".repeat(3 - stars), vw / 2, vh * 0.24f + 52 * ui, 32f, Color(1f, 0.85f, 0.4f, 1f), 1)
+        text("bold", L("Oleada ${g.wave}", "Wave ${g.wave}"), vw / 2, vh * 0.24f + 92 * ui, 20f, WHITE, 1)
+        text("body", L("Criaturas hundidas: ${g.kills}", "Creatures sunk: ${g.kills}"), vw / 2, vh * 0.24f + 120 * ui, 14f, DIM, 1)
+        text("title", "+$coralGain " + L("coral", "coral"), vw / 2, vh * 0.24f + 148 * ui, 18f, Color(1f, 0.62f, 0.55f, 1f), 1)
+        val y = vh * 0.58f
+        if (campaign && g.won && g.level!!.n < 10) bigButton("next", L("SIGUIENTE NIVEL", "NEXT LEVEL"), vw / 2 - 100 * ui, y, 200 * ui, 52 * ui, TEAL)
+        else bigButton("again", L("OTRA VEZ", "AGAIN"), vw / 2 - 90 * ui, y, 180 * ui, 52 * ui, TEAL)
+        bigButton("menu", L("MENÚ", "MENU"), vw / 2 - 70 * ui, y + 68 * ui, 140 * ui, 44 * ui, Color(0.55f, 0.7f, 0.85f, 1f))
     }
 
     /* ---------- Partida ---------- */

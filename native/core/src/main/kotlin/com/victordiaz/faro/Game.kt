@@ -51,6 +51,16 @@ class Hazard(val x: Double, val y: Double, var t: Double, val r: Double)
 class Save {
     var perm: MutableMap<String, Int> = HashMap()
     var xp = 0
+    var coral = 0
+    /** Estrellas por nivel de campaña: 'mundo-nivel' → 1..3. */
+    val camp: MutableMap<String, Int> = HashMap()
+    /** Mejor oleada del modo infinito por zona. */
+    val zoneBest: MutableMap<String, Int> = HashMap()
+    fun stars(zi: Int, n: Int) = camp["$zi-$n"] ?: 0
+    fun levelUnlocked(zi: Int, n: Int) = (zi == 0 && n == 1) || (if (n == 1) stars(zi - 1, 10) > 0 else stars(zi, n - 1) > 0)
+    fun totalStars() = camp.values.sum()
+    fun endlessUnlocked() = stars(0, 10) > 0
+    fun nextLevel(): Pair<Int, Int> { for (zi in 0 until 5) for (n in 1..10) if (levelUnlocked(zi, n) && stars(zi, n) == 0) return zi to n; return 4 to 10 }
 }
 
 /** La investigación pesa un 28% menos desde que existe el Arsenal. */
