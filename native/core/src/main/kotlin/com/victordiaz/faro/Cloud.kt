@@ -19,7 +19,7 @@ interface Platform {
  */
 object Cloud {
     // OAuth "Web client" del proyecto de Firebase (Authentication > Google > Configuración del SDK web).
-    const val WEB_CLIENT_ID = ""
+    const val WEB_CLIENT_ID = "668200451767-70in3sdnphvkr9d0e5cvda7tcbte276e.apps.googleusercontent.com"
     val ready get() = Rank.online && WEB_CLIENT_ID.isNotEmpty()
 
     /** Claves que se quedan en cada teléfono (ajustes del aparato y la sesión). */
