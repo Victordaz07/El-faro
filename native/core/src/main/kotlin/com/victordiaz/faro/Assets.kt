@@ -186,10 +186,9 @@ class Assets : Disposable {
         for (y in 0 until S) for (x in 0 until S) {
             val cx = x + 0.5; val cy = y + 0.5
             val qx = max(R - cx, cx - (S - R)); val qy = max(R - cy, cy - (S - R))
-            val d = if (qx > 0 && qy > 0) hypot(qx, qy) - R else max(qx, qy).coerceAtLeast(-R) - 0.0
-            val dist = if (qx > 0 && qy > 0) hypot(qx, qy) else max(0.0, max(qx, qy) + R)
+            // distancia al rectángulo interior: dentro de las bandas solo cuentan las esquinas
+            val dist = hypot(max(qx, 0.0), max(qy, 0.0))
             val a = (R + 0.5 - dist).coerceIn(0.0, 1.0)
-            @Suppress("UNUSED_VARIABLE") val unused = d
             pm.drawPixel(x, y, rgba(1f, 1f, 1f, a.toFloat()))
         }
         val pt = gen(pm)

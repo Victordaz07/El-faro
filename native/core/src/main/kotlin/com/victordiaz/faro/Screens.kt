@@ -594,7 +594,7 @@ fun Hud.overlays(g: Game, now: Float) {
         val x = 24 * ui; val w = vw - 48 * ui; val y0 = vh * 0.3f
         val th = measure("body", t(tp.text), w - 32 * ui, 12f)
         panel(x, y0, w, 96 * ui + th, Color(0.05f, 0.2f, 0.26f, 0.98f))
-        text("title", t(tp.title).replace("⚡", "").replace("●", "").trim(), vw / 2, y0 + 22 * ui, 17f, TEAL, 1)
+        text("title", t(tp.title), vw / 2, y0 + 22 * ui, 17f, TEAL, 1)
         para("body", t(tp.text), x + 16 * ui, y0 + 40 * ui, w - 32 * ui, 12f, WHITE)
         btns.clear()
         bigButton("tipok", L("ENTENDIDO", "GOT IT"), vw / 2 - 70 * ui, y0 + 50 * ui + th, 140 * ui, 38 * ui, TEAL)

@@ -79,7 +79,8 @@ class Hud(val a: Assets, val scene: Scene) {
     fun topBar(sv: Save, title: String, back: Boolean = true) {
         rect(0f, 0f, vw, 52 * ui, Color(0f, 0.03f, 0.07f, 0.8f))
         if (back) { panel(8 * ui, 8 * ui, 70 * ui, 36 * ui, Color(0.55f, 0.7f, 0.85f, 1f)); text("title", L("‹ ATRÁS", "‹ BACK"), 43 * ui, 25 * ui, 12f, Color(0.02f, 0.1f, 0.14f, 1f), 1, false); btns.add(Btn("back", 8 * ui, 8 * ui, 70 * ui, 36 * ui)) }
-        text("title", title, vw / 2, 26 * ui, 17f, WHITE, 1)
+        // títulos largos se achican para no chocar con el botón de ayuda
+        text("title", title, vw / 2 - (if (title.length > 12) 12 * ui else 0f), 26 * ui, if (title.length > 12) max(11f, 17f * 12f / title.length) else 17f, WHITE, 1)
         tex(a.coralIcon, vw - 78 * ui, 14 * ui, 24 * ui, 24 * ui)
         text("title", sv.coral.toString(), vw - 50 * ui, 26 * ui, 15f, Color(1f, 0.62f, 0.55f, 1f))
     }
