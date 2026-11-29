@@ -363,7 +363,7 @@ open class FaroGame : ApplicationAdapter() {
             id == "closepick" -> { hud.wpick = -1; hud.bpick = -1 }
             // menú
             id == "campaign" -> { val n = save.nextLevel(); begin(n, n.first) }
-            id == "map" -> { hud.mapWorld = save.nextLevel().first; go(Screen.MAP) }
+            id == "map" -> { hud.mapWorld = save.nextLevel().first; hud.mapSel = 0; go(Screen.MAP) }
             id == "shop" -> go(Screen.SHOP)
             id == "modes" -> go(Screen.MODES)
             id == "endless" -> if (save.endlessUnlocked()) go(Screen.ENDLESS)
@@ -392,8 +392,9 @@ open class FaroGame : ApplicationAdapter() {
             id == "sound" -> { save.sound = !save.sound; Audio.sound = save.sound; Audio.applySettings(); SaveIO.save(save) }
             id == "stars" -> { hud.mapWorld = save.nextLevel().first; go(Screen.MAP) }
             id == "coral" -> go(Screen.SHOP)
-            id.startsWith("world") -> hud.mapWorld = id.substring(5).toInt()
-            id.startsWith("lvl") -> { val n = id.substring(3).toInt(); if (save.levelUnlocked(hud.mapWorld, n)) begin(hud.mapWorld to n, hud.mapWorld) }
+            id.startsWith("world") -> { hud.mapWorld = id.substring(5).toInt(); hud.mapSel = 0 }
+            id.startsWith("lvl") -> { val n = id.substring(3).toInt(); if (save.levelUnlocked(hud.mapWorld, n)) { if (hud.mapSel == n) begin(hud.mapWorld to n, hud.mapWorld) else hud.mapSel = n } }
+            id == "play-lvl" -> if (save.levelUnlocked(hud.mapWorld, hud.mapSel)) begin(hud.mapWorld to hud.mapSel, hud.mapWorld)
             id.startsWith("branch") && !id.startsWith("branch:") -> hud.shopBranch = id.substring(6).toInt()
             id.startsWith("perm:") -> {
                 val d = PERM.first { it.id == parts[1] }; val lvl = save.perm[d.id] ?: 0; val c = permCost(d, lvl)

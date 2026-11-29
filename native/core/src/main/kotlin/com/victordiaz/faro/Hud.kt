@@ -71,7 +71,7 @@ class Hud(val a: Assets, val scene: Scene) {
     fun hit(px: Float, py: Float): String? = btns.lastOrNull { px >= it.x && px <= it.x + it.w && py >= it.y && py <= it.y + it.h }?.id
 
     /* ---------- Menú ---------- */
-    var mapWorld = 0
+    var mapWorld = 0; var mapSel = 0
     var shopBranch = 0
     var msg = ""
     var resXp = 0; var resLevelUp = 0
@@ -268,23 +268,51 @@ class Hud(val a: Assets, val scene: Scene) {
             val x = 6 * ui + i * tw; val sel = i == mapWorld; val open = sv.levelUnlocked(i, 1)
             val md = min(tw - 8 * ui, 58 * ui); val mx = x + tw / 2 - md / 2
             scene.batch.setColor(if (sel) TEAL else Color(0.2f, 0.3f, 0.38f, 1f)); scene.batch.draw(a.disc, mx - 3 * ui, 58 * ui - 3 * ui, md + 6 * ui, md + 6 * ui); scene.batch.setColor(Color.WHITE)
-            tex(a.portrait(ZONES[i].id), mx, 58 * ui, md, md, if (open) 1f else 0.3f)
+            tex(a.portraitRound(ZONES[i].id), mx, 58 * ui, md, md, if (open) 1f else 0.3f)
             if (!open) text("title", "×", mx + md / 2, 58 * ui + md / 2, 18f, DIM, 1)
             btns.add(Btn("world$i", x, 56 * ui, tw, md + 6 * ui))
         }
         val z = mapWorld; var stars = 0; for (n in 1..10) stars += sv.stars(z, n)
         text("title", L(ZONES[z].name, ZONES[z].nameEn) + "   ★ $stars/30", vw / 2, 136 * ui, 15f, Color(1f, 0.85f, 0.4f, 1f), 1)
-        val cw = (vw - 30 * ui) / 2; val ch = min(84 * ui, (vh - 156 * ui - 12 * ui) / 5 - 8 * ui)
-        for (n in 1..10) {
-            val col = (n - 1) % 2; val row = (n - 1) / 2
-            val x = 10 * ui + col * (cw + 10 * ui); val y = 152 * ui + row * (ch + 8 * ui)
-            val open = sv.levelUnlocked(z, n); val st = sv.stars(z, n)
-            panel(x, y, cw, ch, if (!open) Color(0.1f, 0.13f, 0.16f, 0.9f) else if (st > 0) Color(0.1f, 0.35f, 0.38f, 0.95f) else Color(0.08f, 0.22f, 0.32f, 0.95f))
-            text("title", (if (n == 10) L("JEFE ", "BOSS ") else L("NIVEL ", "LEVEL ")) + "${z + 1}-$n", x + cw / 2, y + ch * 0.32f, 16f, if (open) WHITE else Color(0.4f, 0.45f, 0.5f, 1f), 1, false)
-            if (open) text("title", "★".repeat(st) + "☆".repeat(3 - st), x + cw / 2, y + ch * 0.7f, 17f, Color(1f, 0.85f, 0.4f, 1f), 1, false)
-            else text("body", L("Bloqueado", "Locked"), x + cw / 2, y + ch * 0.7f, 11f, Color(0.4f, 0.45f, 0.5f, 1f), 1, false)
-            if (open) btns.add(Btn("lvl$n", x, y, cw, ch))
+        // camino en S de arriba abajo: 1-5 baja en zigzag, 6-9 vuelve y el jefe cierra abajo
+        val top = 178 * ui; val bottom = vh - 182 * ui
+        val pts = (1..10).map { n ->
+            val t = (n - 1) / 9f
+            val x = vw / 2 + sin(t * PI.toFloat() * 2.2f) * vw * 0.30f
+            Pair(x, top + t * (bottom - top))
         }
+        // línea del camino (puntos), iluminada hasta el último nivel abierto
+        for (n in 1 until 10) {
+            val (x0, y0) = pts[n - 1]; val (x1, y1) = pts[n]
+            val on = sv.levelUnlocked(z, n + 1)
+            val steps = 14
+            for (k in 1 until steps) { val f = k / steps.toFloat(); val px = x0 + (x1 - x0) * f; val py = y0 + (y1 - y0) * f
+                scene.batch.setColor(if (on) Color(0.35f, 0.95f, 0.85f, 0.8f) else Color(1f, 1f, 1f, 0.15f)); scene.batch.draw(a.disc, px - 2.5f * ui, py - 2.5f * ui, 5 * ui, 5 * ui) }
+        }
+        scene.batch.setColor(Color.WHITE)
+        val nxt = sv.nextLevel()
+        if (mapSel < 1 || !sv.levelUnlocked(z, mapSel)) mapSel = if (nxt.first == z) nxt.second else (1..10).lastOrNull { sv.levelUnlocked(z, it) } ?: 1
+        for (n in 1..10) {
+            val (x, y) = pts[n - 1]; val open = sv.levelUnlocked(z, n); val st = sv.stars(z, n)
+            val boss = n == 10; val r = (if (boss) 34 else 22) * ui; val sel = n == mapSel && open
+            if (sel) { scene.batch.setColor(Color(0.35f, 0.95f, 0.85f, 0.35f + 0.2f * sin(System.currentTimeMillis() / 250.0).toFloat())); scene.batch.draw(a.disc, x - r - 9 * ui, y - r - 9 * ui, 2 * r + 18 * ui, 2 * r + 18 * ui) }
+            scene.batch.setColor(if (!open) Color(0.2f, 0.24f, 0.28f, 1f) else if (st > 0) Color(1f, 0.8f, 0.35f, 1f) else TEAL)
+            scene.batch.draw(a.disc, x - r - 3 * ui, y - r - 3 * ui, 2 * r + 6 * ui, 2 * r + 6 * ui)
+            scene.batch.setColor(if (open) Color(0.05f, 0.16f, 0.24f, 1f) else Color(0.08f, 0.1f, 0.12f, 1f)); scene.batch.draw(a.disc, x - r, y - r, 2 * r, 2 * r); scene.batch.setColor(Color.WHITE)
+            if (boss) tex(a.portraitRound(ZONES[z].id), x - r + 3 * ui, y - r + 3 * ui, 2 * r - 6 * ui, 2 * r - 6 * ui, if (open) 1f else 0.3f)
+            else text("title", "$n", x, y, 17f, if (open) WHITE else Color(0.4f, 0.45f, 0.5f, 1f), 1, false)
+            if (open && st >= 0) text("title", "★".repeat(st) + "☆".repeat(3 - st), x, y + r + 11 * ui, 11f, Color(1f, 0.85f, 0.4f, 1f), 1, false)
+            if (open) btns.add(Btn("lvl$n", x - r - 8 * ui, y - r - 8 * ui, 2 * r + 16 * ui, 2 * r + 16 * ui))
+        }
+        // ficha del nivel elegido
+        val n = mapSel; val dy = vh - 128 * ui
+        panel(10 * ui, dy, vw - 20 * ui, 118 * ui, Color(0.04f, 0.15f, 0.22f, 0.97f))
+        val ttl = if (n == 10) L("JEFE ", "BOSS ") + "${z + 1}-10 · " + t(ZONES[z].boss) else L("NIVEL ", "LEVEL ") + "${z + 1}-$n"
+        text("title", ttl, 26 * ui, dy + 22 * ui, 15f, WHITE, 0, false)
+        val st = sv.stars(z, n)
+        text("body", L("${LEVEL_WAVES[n - 1]} oleadas · ", "${LEVEL_WAVES[n - 1]} waves · ") + "★".repeat(st) + "☆".repeat(3 - st), 26 * ui, dy + 46 * ui, 11f, DIM, 0, false)
+        text("body", L("Estrellas según la vida que le quede al faro.", "Stars depend on the lighthouse's remaining health."), 26 * ui, dy + 64 * ui, 9.5f, DIM, 0, false)
+        bigButton("play-lvl", L("JUGAR", "PLAY"), vw - 150 * ui, dy + 70 * ui, 132 * ui, 38 * ui, TEAL)
     }
 
     /* ---------- Investigación ---------- */

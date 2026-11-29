@@ -52,6 +52,21 @@ class Assets : Disposable {
     fun img(path: String): Texture? = lazy.getOrPut(path) { optTex(path) }
     val BOSS_ART = mapOf("bahia" to "jefe-kraken", "arrecife" to "jefe-rey-cangrejo", "helado" to "jefe-serpiente-hielo", "volcan" to "jefe-titan-magma", "abismo" to "jefe-leviatan")
     fun portrait(zoneId: String) = img("art/top/${BOSS_ART[zoneId]}.png")
+    private val rounds = HashMap<String, Texture?>()
+    /** Retrato del jefe recortado en círculo (medallones del mapa). */
+    fun portraitRound(zoneId: String): Texture? = rounds.getOrPut(zoneId) {
+        val f = Gdx.files.internal("art/top/${BOSS_ART[zoneId]}.png"); if (!f.exists()) return@getOrPut null
+        val src = Pixmap(f); val n = min(src.width, src.height)
+        val pm = Pixmap(n, n, Pixmap.Format.RGBA8888); pm.blending = Pixmap.Blending.None
+        val c = n / 2f
+        for (y in 0 until n) for (x in 0 until n) {
+            val col = src.getPixel(x + (src.width - n) / 2, y + (src.height - n) / 2)
+            val d = hypot(x + 0.5f - c, y + 0.5f - c)
+            val a = ((c - d) * 1.2f).coerceIn(0f, 1f)
+            pm.drawPixel(x, y, (col and 0xffffff00.toInt()) or ((col and 0xff) * a).toInt())
+        }
+        src.dispose(); gen(pm)
+    }
     var arpon: Still? = null
     private lateinit var f2: JsonValue
     private lateinit var enemyMeta: JsonValue
