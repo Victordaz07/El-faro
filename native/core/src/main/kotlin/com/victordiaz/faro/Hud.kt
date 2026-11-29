@@ -474,45 +474,128 @@ class Hud(val a: Assets, val scene: Scene) {
     }
 
     /* ---------- Investigación ---------- */
+    /** Anillo lleno (como conic-gradient): banda de [th] de grueso, [p] de 0 a 1. */
+    fun arc(cx: Float, cy: Float, r: Float, th: Float, p: Float, c: Color, bg: Color) {
+        val n = max(24, (r / ui * 3.2f).toInt()); val b = scene.batch
+        for (i in 0 until n) {
+            val an = -PI / 2 + (i + 0.5) * 2 * PI / n
+            b.setColor(if (i < p * n) c else bg)
+            b.draw(a.disc, (cx + cos(an) * (r - th / 2)).toFloat() - th / 2, (cy + sin(an) * (r - th / 2)).toFloat() - th / 2, th, th)
+        }
+        b.setColor(Color.WHITE)
+    }
+    private val BRANCH_COL = listOf(Color(1f, 0.81f, 0.42f, 1f), Color(0.56f, 0.82f, 1f, 1f), Color(0.25f, 0.84f, 0.77f, 1f))
+    private val TREE_POS = mapOf("dmg" to (0 to 0), "spd" to (2 to 0), "pcrit" to (0 to 1), "twin" to (2 to 1), "turret" to (1 to 2),
+        "hull" to (1 to 0), "prep" to (0 to 1), "pbar" to (2 to 1), "flash" to (0 to 2), "revive" to (2 to 2),
+        "pearl" to (0 to 0), "coral" to (1 to 0), "start" to (2 to 0), "interest" to (0 to 1), "cards" to (2 to 1), "reroll" to (2 to 2))
+    var rsel: String? = null
+    private fun permTotal(desc: String, lv: Int): String {
+        val m = Regex("([+−-]?)(\\d+(?:\\.\\d+)?)").find(desc) ?: return desc
+        val v = Math.round(m.groupValues[2].toDouble() * lv * 10) / 10.0
+        return desc.replaceRange(m.range, m.groupValues[1] + (if (v == Math.floor(v)) v.toInt().toString() else v.toString()))
+    }
     fun drawShop(sv: Save) {
         btns.clear()
         rect(0f, 0f, vw, vh, BG)
-        topBar(sv, L("INVESTIGACIÓN", "RESEARCH"))
-        val names = listOf(L("LUZ", "LIGHT"), L("MURALLA", "WALL"), L("MAREAS", "TIDES"))
-        val tw = (vw - 12 * ui) / 3
+        val ox = (vw - 405 * ui) / 2
+        fun X(v: Float) = ox + v * ui
+        val top = 84 * ui
+        listBegin(top)
+        var y = 90 * ui - vscroll
+        // chip de coral
+        kit("cchip", X(106f), y, 72 * ui, 38 * ui); tex(a.coralIcon, X(110f), y + 3 * ui, 32 * ui, 32 * ui)
+        text("title", sv.coral.toString(), X(148f), y + 19 * ui, 17f, Color(1f, 0.84f, 0.66f, 1f))
+        text("body", L("coral para investigar", "coral to research"), X(186f), y + 19 * ui, 12f, Color(0.66f, 0.74f, 0.82f, 1f), 0, false)
+        y += 50 * ui
+        // pestañas de rama con ícono y progreso
+        kit("seg", X(29f), y, 348 * ui, 78 * ui)
         for (i in 0 until 3) {
-            val x = 6 * ui + i * tw; val sel = i == shopBranch
-            panel(x + 2 * ui, 60 * ui, tw - 4 * ui, 34 * ui, if (sel) Color(0.12f, 0.5f, 0.5f, 1f) else Color(0.08f, 0.17f, 0.24f, 1f))
-            text("title", names[i], x + tw / 2, 77 * ui, 12f, if (sel) WHITE else DIM, 1, false)
-            btns.add(Btn("branch$i", x, 60 * ui, tw, 34 * ui))
+            val ps = PERM.filter { it.branch == i }
+            val have = ps.sumOf { sv.perm[it.id] ?: 0 }; val tot = ps.sumOf { it.max }
+            val x = X(29f + i * 116f)
+            if (i == shopBranch) kit("seg-on", x + 4 * ui, y + 4 * ui, 108 * ui, 70 * ui)
+            tex(a.img("art/investigacion/rama-$i.png"), x + 58 * ui - 13 * ui, y + 9 * ui, 26 * ui, 26 * ui, if (i == shopBranch) 1f else 0.7f)
+            text("title", t(listOf("LUZ", "MURALLA", "MAREAS")[i]), x + 58 * ui, y + 46 * ui, 13f, if (i == shopBranch) WHITE else Color(0.7f, 0.78f, 0.85f, 1f), 1, false)
+            text("body", "$have/$tot", x + 58 * ui, y + 63 * ui, 10.5f, Color(0.66f, 0.74f, 0.82f, 1f), 1, false)
+            lbtn("branch$i", x, y, 116 * ui, 78 * ui)
         }
-        tex(a.img("art/investigacion/rama-$shopBranch.png"), vw / 2 - 18 * ui, 100 * ui, 36 * ui, 36 * ui)
-        var y = 142 * ui; val rh = 78 * ui
-        for (d in PERM.filter { it.branch == shopBranch }) {
-            val lv = sv.perm[d.id] ?: 0; val maxed = lv >= d.max
-            val locked = d.req != null && (sv.perm[d.req] ?: 0) == 0
-            val cost = permCost(d, lv); val can = !maxed && !locked && sv.coral >= cost
-            panel(8 * ui, y, vw - 16 * ui, rh - 6 * ui, if (d.big) Color(0.28f, 0.22f, 0.08f, 0.95f) else Color(0.06f, 0.15f, 0.22f, 0.95f))
-            val cx = 40 * ui; val cy = y + (rh - 6 * ui) / 2
-            // anillo de progreso alrededor del ícono
-            val n = 28
-            for (i in 0 until n) { val on = i < (lv.toFloat() / d.max * n).roundToInt(); scene.batch.setColor(if (on) (if (d.big) Color(1f, 0.75f, 0.3f, 1f) else TEAL) else Color(1f, 1f, 1f, 0.15f)); val an = -PI / 2 + i * 2 * PI / n; scene.batch.draw(a.disc, (cx + cos(an) * 27 * ui).toFloat() - 2 * ui, (cy + sin(an) * 27 * ui).toFloat() - 2 * ui, 4 * ui, 4 * ui) }
+        y += 90 * ui
+        // árbol
+        val all = PERM.filter { it.branch == shopBranch }
+        fun lvOf(d: PermDef) = sv.perm[d.id] ?: 0
+        fun locked(d: PermDef) = d.req != null && (sv.perm[d.req] ?: 0) == 0
+        fun can(d: PermDef) = lvOf(d) < d.max && !locked(d) && sv.coral >= permCost(d, lvOf(d))
+        if (rsel == null || all.none { it.id == rsel }) rsel = (all.firstOrNull { can(it) } ?: all.firstOrNull { lvOf(it) < it.max && !locked(it) } ?: all[0]).id
+        val rows = all.maxOf { TREE_POS[it.id]!!.second } + 1
+        val treeH = rows * 118 * ui + 4 * ui
+        scene.batch.setColor(1f, 1f, 1f, 0.035f); a.rounded(scene.batch, X(29f), y, 348 * ui, treeH, 18 * ui); scene.batch.setColor(Color.WHITE)
+        val bc = BRANCH_COL[shopBranch]
+        val ty = y
+        fun nx(c: Int) = X(38f + 55f + c * 110f)
+        fun ny(r: Int) = ty + (44 + r * 118) * ui
+        for (d in all) { val rq = d.req ?: continue
+            val (c1, r1) = TREE_POS[rq]!!; val (c2, r2) = TREE_POS[d.id]!!
+            val x1 = nx(c1); val y1 = ny(r1); val x2 = nx(c2); val y2 = ny(r2); val my = (y1 + y2) / 2
+            val on = (sv.perm[rq] ?: 0) > 0
+            for (k in 1 until 28) { val tt = k / 28f; val u = 1 - tt
+                val px = u * u * u * x1 + 3 * u * u * tt * x1 + 3 * u * tt * tt * x2 + tt * tt * tt * x2
+                val py = u * u * u * y1 + 3 * u * u * tt * my + 3 * u * tt * tt * my + tt * tt * tt * y2
+                if (k % 2 == 0) { scene.batch.setColor(if (on) Color(bc.r, bc.g, bc.b, 0.7f) else Color(1f, 1f, 1f, 0.16f)); scene.batch.draw(a.disc, px - 2 * ui, py - 2 * ui, 4 * ui, 4 * ui) } }
             scene.batch.setColor(Color.WHITE)
-            tex(a.img("art/investigacion/perm-${d.id}.png"), cx - 22 * ui, cy - 22 * ui, 44 * ui, 44 * ui, if (locked) 0.3f else 1f)
-            text("bold", t(d.name), 76 * ui, y + 17 * ui, 12.5f, if (locked) Color(0.45f, 0.5f, 0.55f, 1f) else WHITE, 0, false)
-            text("body", d.desc, 76 * ui, y + 35 * ui, 10f, if (locked) DIM else Color(0.6f, 0.95f, 0.88f, 1f), 0, false)
-            val req = if (locked) L("Requiere: ", "Requires: ") + t(PERM.first { it.id == d.req }.name) else L("Nivel $lv/${d.max}", "Level $lv/${d.max}")
-            text("body", req, 76 * ui, y + 53 * ui, 9.5f, DIM, 0, false)
-            if (maxed) text("title", "MAX", vw - 50 * ui, y + 34 * ui, 14f, TEAL, 1, false)
-            else if (!locked) {
-                val bx = vw - 104 * ui; panel(bx, y + 16 * ui, 90 * ui, 40 * ui, if (can) Color(1f, 0.62f, 0.5f, 1f) else Color(0.16f, 0.24f, 0.3f, 1f))
-                tex(a.coralIcon, bx + 6 * ui, y + 24 * ui, 24 * ui, 24 * ui)
-                text("title", cost.toString(), bx + 62 * ui, y + 36 * ui, 14f, if (can) Color(0.2f, 0.05f, 0.03f, 1f) else DIM, 1, false)
-                if (can) btns.add(Btn("perm:${d.id}", bx, y + 16 * ui, 90 * ui, 40 * ui))
-            }
-            y += rh
         }
-        text("body", L("Lo que investigas vale para siempre, en todos los modos.", "Research lasts forever, in every mode."), vw / 2, y + 14 * ui, 10f, DIM, 1)
+        for (d in all) {
+            val (c, r) = TREE_POS[d.id]!!; val x = nx(c); val yy = ny(r)
+            val lv = lvOf(d); val lk = locked(d); val mx = lv >= d.max; val cn = can(d); val al = if (lk) 0.45f else 1f
+            val key = d.big; val rr = (if (key) 37f else 32f) * ui
+            val ringC = if (key) Color(1f, 0.7f, 0.36f, al) else Color(bc.r, bc.g, bc.b, al)
+            if (d.id == rsel) arc(x, yy, rr + 6 * ui, 2.2f * ui, 1f, Color(1f, 1f, 1f, 0.95f), Color.CLEAR)
+            if (cn) { scene.batch.setColor(bc.r, bc.g, bc.b, 0.22f + 0.12f * sin(System.currentTimeMillis() / 300f)); scene.batch.draw(a.glow, x - rr * 1.7f, yy - rr * 1.7f, rr * 3.4f, rr * 3.4f); scene.batch.setColor(Color.WHITE) }
+            arc(x, yy, rr, 5 * ui, if (mx) 1f else lv / d.max.toFloat(), ringC, Color(ringC.r, ringC.g, ringC.b, 0.14f * al))
+            scene.batch.setColor(if (key) Color(0.17f, 0.12f, 0.08f, al) else Color(0.07f, 0.13f, 0.2f, al)); scene.batch.draw(a.disc, x - rr + 5 * ui, yy - rr + 5 * ui, 2 * rr - 10 * ui, 2 * rr - 10 * ui); scene.batch.setColor(Color.WHITE)
+            tex(a.img("art/investigacion/perm-${d.id}.png"), x - rr + 9 * ui, yy - rr + 9 * ui, 2 * rr - 18 * ui, 2 * rr - 18 * ui, if (lk) 0.4f else 1f)
+            if (lk) { disc(x + rr * 0.72f, yy - rr * 0.72f, 11 * ui, Color(0.1f, 0.14f, 0.2f, 0.95f)); lockIcon(x + rr * 0.72f, yy - rr * 0.72f, 15 * ui, Color(0.8f, 0.85f, 0.9f, 0.9f)) }
+            val badge = if (mx) L("MÁX", "MAX") else "$lv/${d.max}"
+            gl.setText(a.font("title", fontPx(11f)), badge); val bw = gl.width + 14 * ui
+            scene.batch.setColor(if (mx) ringC else if (cn) TEAL else Color(0.62f, 0.72f, 0.78f, al)); a.rounded(scene.batch, x - bw / 2, yy + rr - 9 * ui, bw, 17 * ui, 8.5f * ui); scene.batch.setColor(Color.WHITE)
+            text("title", badge, x, yy + rr - 0.5f * ui, 11f, INK, 1, false)
+            para("title", d.name, x - 52 * ui, yy + rr + 12 * ui, 104 * ui, 12.5f, Color(1f, 1f, 1f, al), 1)
+            lbtn("rsel:${d.id}", x - 50 * ui, yy - rr - 6 * ui, 100 * ui, 2 * rr + 40 * ui)
+        }
+        y += treeH + 14 * ui
+        // ficha del nodo elegido
+        val d = all.first { it.id == rsel }; val lv = lvOf(d); val lk = locked(d); val mx = lv >= d.max; val cn = can(d); val cost = permCost(d, lv)
+        val dh = 230 * ui
+        kit("card-amber", X(29f), y, 348 * ui, dh)
+        scene.batch.setColor(0.08f, 0.12f, 0.18f, 1f); a.rounded(scene.batch, X(44f), y + 15 * ui, 56 * ui, 56 * ui, 12 * ui); scene.batch.setColor(Color.WHITE)
+        tex(a.img("art/investigacion/perm-${d.id}.png"), X(47f), y + 18 * ui, 50 * ui, 50 * ui)
+        text("title", d.name, X(113f), y + 33 * ui, 17f, WHITE)
+        text("body", if (d.big) L("MEJORA CLAVE", "KEY UPGRADE") else L("Nivel $lv / ${d.max}", "Level $lv / ${d.max}"), X(113f), y + 55 * ui, 12.5f, if (d.big) Color(1f, 0.7f, 0.36f, 1f) else Color(0.66f, 0.74f, 0.82f, 1f), 0, false)
+        var fy = y + 84 * ui
+        if (d.max > 1) { val pw = (318f / d.max) - 3f; for (k in 0 until d.max) { scene.batch.setColor(if (k < lv) bc else Color(1f, 1f, 1f, 0.1f)); a.rounded(scene.batch, X(44f + k * (pw + 3f)), fy, pw * ui, 7 * ui, 3.5f * ui) }; scene.batch.setColor(Color.WHITE); fy += 24 * ui }
+        if (lk) text("body", L("Requiere ", "Requires ") + PERM.first { it.id == d.req }.name, X(44f), fy + 6 * ui, 14f, Color(1f, 0.6f, 0.55f, 1f), 0, false)
+        else if (d.max == 1) text("body", d.desc, X(44f), fy + 6 * ui, 14f, WHITE, 0, false)
+        else {
+            val nowS = L("Ahora: ", "Now: ") + (if (lv > 0) permTotal(d.desc, lv) else "—")
+            text("body", nowS, X(44f), fy + 6 * ui, 14f, WHITE, 0, false)
+            gl.setText(a.font("body", fontPx(14f)), nowS)
+            if (!mx) text("title", " → " + permTotal(d.desc, lv + 1), X(44f) + gl.width, fy + 6 * ui, 14f, Color(1f, 0.82f, 0.4f, 1f), 0, false)
+            text("body", d.desc + L(" por nivel", " per level"), X(44f), fy + 27 * ui, 12f, Color(0.66f, 0.74f, 0.82f, 1f), 0, false)
+        }
+        val by = y + dh - 80 * ui
+        if (cn) kit("big", X(44f), by, 318 * ui, 64 * ui) else { scene.batch.setColor(0.13f, 0.2f, 0.28f, 0.8f); a.rounded(scene.batch, X(44f), by, 318 * ui, 64 * ui, 14 * ui); scene.batch.setColor(Color.WHITE) }
+        val lbl = if (mx) L("COMPLETO", "MAXED") else if (lk) L("BLOQUEADO", "LOCKED") else if (lv > 0) L("MEJORAR", "UPGRADE") else L("INVESTIGAR", "RESEARCH")
+        if (mx || lk) text("title", lbl, X(203f), by + 32 * ui, 17f, Color(0.55f, 0.62f, 0.7f, 1f), 1, false)
+        else {
+            text("title", lbl, X(185f), by + 24 * ui, 17f, if (cn) INK else Color(0.62f, 0.7f, 0.78f, 1f), 1, false)
+            tex(a.coralIcon, X(250f), by + 12 * ui, 24 * ui, 24 * ui, if (cn) 1f else 0.8f)
+            text("title", cost.toString(), X(277f), by + 24 * ui, 15f, if (cn) INK else Color(0.85f, 0.9f, 0.95f, 1f), 0, false)
+            if (!cn) text("title", L("Te faltan ${cost - sv.coral} ◆", "${cost - sv.coral} ◆ short"), X(203f), by + 47 * ui, 11f, Color(1f, 0.7f, 0.36f, 1f), 1, false)
+            if (cn) lbtn("perm:${d.id}", X(44f), by, 318 * ui, 64 * ui)
+        }
+        y += dh
+        listEnd(y + vscroll - top)
+        backY = y
+        topBar(sv, L("INVESTIGACIÓN", "RESEARCH")); helpBtn("shop")
     }
 
     /* ---------- Infinito: elegir zona ---------- */

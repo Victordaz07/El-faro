@@ -35,7 +35,7 @@ open class FaroGame(private val platform: Platform? = null) : ApplicationAdapter
     private var downX = 0f; private var downY = 0f; private var lastX = 0f; private var lastY = 0f
     private var dragged = false; private var downT = 0f; private var holdT = 0f; private var holdedBuy = false
 
-    private val listScreens = setOf(Screen.MODES, Screen.ARSENAL, Screen.COLL, Screen.ACHS, Screen.BESTIARY, Screen.MARKET)
+    private val listScreens = setOf(Screen.SHOP, Screen.MARKET, Screen.MODES, Screen.ARSENAL, Screen.COLL, Screen.ACHS, Screen.BESTIARY, Screen.MARKET)
 
     override fun create() {
         Texts.load()
@@ -495,6 +495,7 @@ open class FaroGame(private val platform: Platform? = null) : ApplicationAdapter
             id.startsWith("lvl") -> { val n = id.substring(3).toInt(); if (save.levelUnlocked(hud.mapWorld, n)) { if (hud.mapSel == n) begin(hud.mapWorld to n, hud.mapWorld) else hud.mapSel = n } }
             id == "play-lvl" -> if (save.levelUnlocked(hud.mapWorld, hud.mapSel)) begin(hud.mapWorld to hud.mapSel, hud.mapWorld)
             id.startsWith("branch") && !id.startsWith("branch:") -> hud.shopBranch = id.substring(6).toInt()
+            id.startsWith("rsel:") -> hud.rsel = id.substring(5)
             id.startsWith("perm:") -> {
                 val d = PERM.first { it.id == parts[1] }; val lvl = save.perm[d.id] ?: 0; val c = permCost(d, lvl)
                 if (lvl < d.max && save.coral >= c && (d.req == null || (save.perm[d.req] ?: 0) > 0)) { save.coral -= c; save.perm[d.id] = lvl + 1; SaveIO.save(save); Audio.play("buy"); checkAchs(save).forEach { hud.say(L("Logro: ", "Achievement: ") + it.name) } }
