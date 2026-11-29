@@ -15,7 +15,11 @@ se pone al día **en tandas**, leyendo este archivo. Así no se pierde ningún c
 4. Si cambia el balance, repetirlo en `Game.kt` y comprobar con los bots (`npm run sim` vs `:core:sim`).
 
 ## Cambios pendientes (web después de `ed0c924`)
-_(vacío por ahora — añadir aquí, lo más nuevo abajo)_
+- **[lógica] Kraken de la Costa nuevo** (29 nov): `KRAKEN`, `krakenUpdate`, `tentUpdate`, criatura `tentacle`, emerge frente a la muralla, embestida que se puede detener, crías; vida en `make()`; `hidden()` mientras emerge; `kill()` (tentáculo lastima al Kraken, el Kraken hunde sus tentáculos). Repetir en `Game.kt` y comparar con `:core:sim` / `npm run sim:costa`.
+- **[lógica] Mega barco reforzado** (29 nov): `MEGA_POWER` (vida/daño de armas y casco, 2.ª aparición), `MEGA_KIND` + `weakMul()` (las armas del barco ya tienen debilidad por arma).
+- **[pantalla] Dibujo** (29 nov): `drawTentacle` (tentáculo por código), Kraken grande con remolino al emerger (`drawFromSheet`, `rising`), `BASE_R.tentacle`.
+- **[datos/texto]** 5 textos nuevos (¡ALGO SUBE DE LAS PROFUNDIDADES!, ¡EL KRAKEN ATACA LA MURALLA!, ¡VA A EMBESTIR!, ¡EMBESTIDA DETENIDA!, ¡EMBESTIDA!) → volver a exportar con `export_data.ts`.
+- **[solo web]** `#dev` expone `window.__faro` para capturas.
 
 ## Ya portado
 - Hasta `ed0c924`: ver `native/HANDOFF.md`.

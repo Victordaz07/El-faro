@@ -2209,3 +2209,5 @@ showMenu();
 resize();
 requestAnimationFrame(loop);
 achievements();
+// Solo para pruebas (capturas): con #dev en la dirección, expone la partida y start()
+if (/dev/.test(location.hash)) (window as unknown as { __faro: unknown }).__faro = { get g() { return g; }, start };

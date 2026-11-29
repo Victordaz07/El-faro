@@ -19,10 +19,11 @@ function play(perm: number) {
   botGear(save, perm);
   const g = new Game(save, ZONES[0], () => {}, () => 330, { mode: 'costa' });
   g.aim = 'peligro';
-  let steps = 0, minHp = 1;
+  let steps = 0, minHp = 1; const T: Record<number, { t: number; hp0: number; hp1: number; lv: number }> = {};
   while (!g.over && steps < 60 * 60 * 25) {
     g.update(1 / 60); steps++;
     minHp = Math.min(minHp, g.hp / g.st.hp);
+    if (g.state !== 'pause' && g.boss) { const k = g.wave; T[k] ??= { t: 0, hp0: g.hp / g.st.hp, hp1: 0, lv: g.slots.reduce((a, s) => a + s.lv, 0) }; T[k].t += 1 / 60; T[k].hp1 = g.hp / g.st.hp; (T[k] as any).bf = g.boss.hp / g.boss.max; (T[k] as any).tn = g.enemies.filter(x => x.type === 'tentacle' && !x.dead).length; }
     if (g.state === 'cards') g.pickCard(g.cardOpts[0].id);
     if (steps % 30 === 0) {
       g.useFlash();
@@ -51,6 +52,7 @@ function play(perm: number) {
     }
   }
   const open = g.slots.filter(s => s.open).length;
+  if (process.env.TIME) console.log('   jefes:', Object.entries(T).map(([w, v]) => `ola ${w}: ${Math.round(v.t)} s, muralla ${Math.round(v.hp0 * 100)}→${Math.round(v.hp1 * 100)}%, niveles ${v.lv}${(v as any).bf !== undefined ? `, jefe ${Math.round((v as any).bf * 100)}% tent ${(v as any).tn}` : ''}`).join(' | '), g.won ? 'GANA' : 'pierde ola ' + g.wave);
   return { won: g.won, wave: g.wave, hp: Math.round(minHp * 100), open, lv: g.slots.reduce((a, s) => a + s.lv, 0) };
 }
 void WEAPONS;

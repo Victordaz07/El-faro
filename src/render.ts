@@ -1,5 +1,5 @@
 // Dibujo en canvas: agua animada, faro 2.5D, criaturas sombreadas, efectos y clima.
-import { Game, Enemy, EType, LAMP_Y, TURRET_POS, Ship, Pickup, MEGA, megaPt, megaHd } from './game';
+import { Game, Enemy, EType, LAMP_Y, TURRET_POS, Ship, Pickup, MEGA, megaPt, megaHd , KRAKEN } from './game';
 import type { Zone, SkinDef } from './data';
 import { MODE_RULES, COSTA, WEAPONS, WBRANCHES, WBRANCH_COL } from './data';
 import { L } from './i18n';
@@ -732,7 +732,7 @@ const BASE_R: Record<EType, number> = {
   crab: 10, jelly: 9, mini: 9, sardine: 5, eel: 9, puffer: 11, turtle: 13, hermit: 11, boss: 32,
   seahorse: 9, star: 10, starlet: 10, lobster: 12, lionfish: 9, narwhal: 12, seal: 10, firefish: 9,
   volturtle: 14, lavacrab: 10, angler: 11, ghost: 9, pirate: 16, raider: 8, captain: 26,
-  mega: 40, megagun: 15,
+  mega: 40, megagun: 15, tentacle: 14,
 };
 /** Criaturas nuevas que, mientras llegan sus modelos, usan la hoja de otra con un tinte propio. */
 /** Criaturas con modelo propio: ya traen su paleta, no se les aplica el tinte de la zona. */
@@ -817,8 +817,62 @@ function drawMega(ctx: CanvasRenderingContext2D, e: Enemy, time: number, g: Game
   ctx.restore();
 }
 
+/** Tentáculo del Kraken de la Costa (dibujo por código): sale del agua, se alza y se dobla para golpear la muralla. */
+function drawTentacle(ctx: CanvasRenderingContext2D, e: Enemy, time: number) {
+  const tn = e.tn!, t = time + e.wob;
+  const rise = tn.wind > 0 ? 1 - tn.wind / KRAKEN.tentWind : 1;
+  const slam = e.lungeT > 0 ? Math.sin((1 - e.lungeT / 0.24) * Math.PI) : 0;
+  const H = 70 * (0.25 + 0.75 * rise), Wd = 13;
+  ctx.save();
+  ctx.translate(e.x, e.y);
+  // Aviso en la muralla mientras sale
+  if (tn.wind > 0) {
+    ctx.fillStyle = `rgba(255,70,110,${0.25 + 0.25 * Math.sin(t * 14)})`;
+    ctx.beginPath(); ctx.ellipse(0, -e.y - 4, 22, 7, 0, 0, TAU); ctx.fill();
+  }
+  // Remolino y sombra en el agua
+  ctx.fillStyle = 'rgba(0,10,25,.4)';
+  ctx.beginPath(); ctx.ellipse(0, 3, 20, 8, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(220,240,255,.55)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.ellipse(0, 2, 18 + Math.sin(t * 4) * 2, 6, 0, 0.2, Math.PI - 0.2); ctx.stroke();
+  // Columna: puntos de la base a la punta; se mece y al golpear se dobla hacia la muralla (y positiva)
+  const N = 12, pts: [number, number][] = [];
+  for (let i = 0; i <= N; i++) {
+    const f = i / N;
+    const sway = Math.sin(t * 2.2 + f * 2.4) * 7 * f;
+    const bend = slam * f * f;
+    pts.push([sway + Math.sin(f * 2) * 4, -H * f * (1 - bend * 0.85) + bend * H * 0.9 * f]);
+  }
+  const wAt = (f: number) => Wd * (1 - f * 0.82);
+  const outline = (side: number) => pts.map(([x, y], i) => {
+    const f = i / N, [nx, ny] = pts[Math.min(N, i + 1)], [px, py] = pts[Math.max(0, i - 1)];
+    const dx = nx - px, dy = ny - py, L = Math.hypot(dx, dy) || 1;
+    return [x + (-dy / L) * wAt(f) * side, y + (dx / L) * wAt(f) * side] as [number, number];
+  });
+  const L1 = outline(1), L2 = outline(-1).reverse();
+  const grd = ctx.createLinearGradient(-Wd, 0, Wd, 0);
+  grd.addColorStop(0, '#5e1f47'); grd.addColorStop(0.5, e.hitT > 0 ? '#ffd0e6' : '#a8437f'); grd.addColorStop(1, '#4a1838');
+  ctx.fillStyle = grd;
+  ctx.beginPath(); ctx.moveTo(L1[0][0], L1[0][1]);
+  for (const [x, y] of L1) ctx.lineTo(x, y);
+  for (const [x, y] of L2) ctx.lineTo(x, y);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(30,6,24,.7)'; ctx.lineWidth = 1.2; ctx.stroke();
+  // Ventosas
+  ctx.fillStyle = '#f2b8d0';
+  for (let i = 1; i < N; i += 2) { const [x, y] = pts[i], r = wAt(i / N) * 0.32; ctx.beginPath(); ctx.ellipse(x + r * 1.2, y, r, r * 0.8, 0, 0, TAU); ctx.fill(); }
+  // Vida
+  if (e.hp < e.max) {
+    const w = 30, fr = Math.max(0, e.hp / e.max);
+    ctx.fillStyle = 'rgba(8,14,24,.85)'; ctx.fillRect(-w / 2 - 1, -H - 12, w + 2, 5);
+    ctx.fillStyle = '#ff9ad5'; ctx.fillRect(-w / 2, -H - 11, w * fr, 3);
+  }
+  ctx.restore();
+}
+
 function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, time: number, zone: Zone, g: Game) {
   if (e.type === 'megagun') return; // se dibujan junto al casco
+  if (e.type === 'tentacle') { drawTentacle(ctx, e, time); return; }
   if (e.type === 'mega') { drawMega(ctx, e, time, g); return; }
   const a = e.hd, t = time + e.wob, k = e.r / BASE_R[e.type];
   const dist = Math.hypot(e.x, e.y);
@@ -1615,9 +1669,18 @@ function drawFromSheet(ctx: CanvasRenderingContext2D, e: Enemy, sh: Sheet, t: nu
   let k = (e.r * sh.len * 1.18) / sh.ppu; // unidades del mundo por píxel de la hoja
   if (e.type === 'puffer' && dist < 95) k *= 1 + ((95 - dist) / 95) * 0.45 + 0.04 * Math.sin(t * 20);
   // Al aparecer: crece y se vuelve opaca en 0.35 s
-  const born = Math.min(1, e.age / 0.35);
+  const rising = e.type === 'boss' && e.kr?.st === 'enter';
+  const born = rising ? Math.min(1, e.kr!.t / KRAKEN.emerge) : Math.min(1, e.age / 0.35);
   const a0 = ctx.globalAlpha;
-  if (born < 1) { k *= 0.5 + 0.5 * born; ctx.globalAlpha = born * a0; }
+  if (rising) {
+    // Kraken de la Costa: remolino oscuro y sube desde el fondo (más grande y nítido a medida que asoma)
+    ctx.save();
+    ctx.strokeStyle = `rgba(200,235,255,${0.5 * (1 - born) + 0.2})`; ctx.lineWidth = 2;
+    for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.ellipse(0, 0, e.r * (0.6 + i * 0.35 + 0.1 * Math.sin(t * 3 + i)), e.r * (0.22 + i * 0.12), 0, t * (1 + i * 0.4), t * (1 + i * 0.4) + 4.5); ctx.stroke(); }
+    ctx.restore();
+    k *= 0.55 + 0.45 * born; ctx.globalAlpha = (0.15 + 0.85 * born * born) * a0;
+    ctx.translate(0, (1 - born) * e.r * 0.5);
+  } else if (born < 1) { k *= 0.5 + 0.5 * born; ctx.globalAlpha = born * a0; }
   const sx = frame * sh.px, sy = dir * sh.px, w = sh.px * k;
   ctx.drawImage(e.type === 'boss' || e.type === 'pirate' || e.type === 'captain' || e.type === 'raider' || OWN_PALETTE.has(e.type) ? sh.img : borrow ? tintedWith(sh, borrow[1], borrow[2]) : tinted(sh, zone), sx, sy, sh.px, sh.px, -sh.ox * k, -sh.oy * k, w, w);
   ctx.globalAlpha = a0;

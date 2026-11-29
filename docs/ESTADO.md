@@ -112,3 +112,7 @@ Victor quiere una app nativa de verdad (no Capacitor). Proyecto en `native/` (Gr
 - Falta:, pulido visual fino comparando pantalla por pantalla con la web, vibración/sonido afinados en un teléfono real.
 - Comandos: `python3 native/tools/prepare_assets.py` (WebP → PNG/JPG en `native/android/src/main/assets/art/`), `cd native && ./gradlew :android:assembleDebug` (APK en `native/android/build/outputs/apk/debug/`), `./gradlew :core:sim` (bot, debe dar lo mismo que `npm run sim`).
 - La lógica de `Game.kt` es un puerto 1:1 de game.ts: si cambias balance en la web, cámbialo también ahí.
+
+### 29 nov — Kraken y mega barco de la Costa en serio
+- Kraken enorme que emerge frente a la muralla: tentáculos que la golpean, embestida que se puede detener, crías. Mega barco con armas mucho más duras. Hace falta estrategia de armas (cañón para el cuerpo y el casco, mortero/luz para tentáculos, ballesta para lo rápido).
+- **Esperando de Victor:** los modelos `kraken-mega.glb` y `kraken-tentaculo.glb` (prompts en `docs/kraken-3d.md`).

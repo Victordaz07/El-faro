@@ -15,7 +15,7 @@ export interface Stats {
 }
 export type EType = 'crab' | 'jelly' | 'mini' | 'sardine' | 'eel' | 'puffer' | 'turtle' | 'hermit' | 'boss'
   | 'seahorse' | 'star' | 'starlet' | 'lobster' | 'lionfish' | 'narwhal' | 'seal' | 'firefish' | 'volturtle' | 'lavacrab' | 'angler' | 'ghost'
-  | 'pirate' | 'raider' | 'captain' | 'mega' | 'megagun';
+  | 'pirate' | 'raider' | 'captain' | 'mega' | 'megagun' | 'tentacle';
 export type Aim = 'cerca' | 'peligro' | 'fuerte' | 'debil';
 export const AIMS: { id: Aim; name: string }[] = [
   { id: 'cerca', name: 'CERCANO' }, { id: 'peligro', name: 'PELIGRO' },
@@ -45,6 +45,9 @@ export interface Enemy {
   hd: number; toShip: boolean;
   /** Mega barco (casco): su coreografía. Arma del mega barco: a qué casco pertenece. */
   mega?: MegaState; gun?: MegaGun;
+  /** Kraken de la Costa: estado de su pelea; tentáculo: a qué Kraken pertenece y cuánto le falta para salir. */
+  kr?: { st: 'enter' | 'fight' | 'wind' | 'ram' | 'back'; t: number; tent: number; ram: number; hp0: number };
+  tn?: { hull: Enemy; wind: number };
 }
 /** Estado del casco del mega barco pirata (mini jefe de la Costa). */
 export interface MegaState { ph: number; wait: number; dead: boolean[]; lvl: number; exit: number; said: number; }
@@ -122,6 +125,8 @@ export const P: Record<EType, Proto> = {
   // Mega barco pirata (Costa): el casco solo recibe daño al final; cada arma tiene su vida y su daño (ver MEGA)
   mega: { hp: 70, spd: 28, r: 40, dmg: 0, rew: 140, stop: 0, atk: 99, armor: 0 },
   megagun: { hp: 10, spd: 0, r: 15, dmg: 5, rew: 14, stop: 0, atk: 2.6, armor: 0 },
+  // Tentáculo del Kraken de la Costa: sale del agua frente a la muralla y la golpea (ver KRAKEN)
+  tentacle: { hp: 10, spd: 0, r: 14, dmg: 6, rew: 5, stop: 0, atk: 3.2, armor: 0 },
 };
 // [tipo, oleada mínima, peso, mundo donde aparece]. En su mundo salen a partir de esa oleada;
 // en los mundos siguientes salen antes (3 oleadas antes, mínimo la 2) y con algo menos de peso.
@@ -141,7 +146,7 @@ export const COLORS: Record<EType, string> = {
   puffer: '#ffd166', turtle: '#9be15d', hermit: '#e8c39e', boss: '#ffd27a',
   seahorse: '#7ef0c0', star: '#ff9f6b', starlet: '#ffbe8f', lobster: '#e0442e', lionfish: '#ff8c6b',
   narwhal: '#cfe6f5', seal: '#9fb3c4', firefish: '#ff8a3d', volturtle: '#6b5a4e', lavacrab: '#ff7a2e',
-  angler: '#5ee7ff', ghost: '#e8e6ff', pirate: '#6b4a2c', raider: '#a0764a', captain: '#3b2a20', mega: '#3b2a20', megagun: '#ff7a2e',
+  angler: '#5ee7ff', ghost: '#e8e6ff', pirate: '#6b4a2c', raider: '#a0764a', captain: '#3b2a20', mega: '#3b2a20', megagun: '#ff7a2e', tentacle: '#b04a8a',
 };
 export const LAMP_Y = -48;
 
@@ -181,6 +186,21 @@ export const MEGA = {
   ] as { t: 'enter' | 'fight' | 'turn' | 'flee'; g?: number; h: number }[],
   turn: 0.85, enterSpd: 70, driftSpd: 5, fleeSpd: 9, rest: 0.9,
 };
+/** Refuerzo del mega barco: vida y daño de sus armas, y del casco (balance: npm run sim:costa con MGHP / MGDMG / MHULL). */
+export const MEGA_POWER = { gunHp: +(globalThis.process?.env?.MGHP ?? 10), gunDmg: +(globalThis.process?.env?.MGDMG ?? 1.8), hull: +(globalThis.process?.env?.MHULL ?? 6),
+  /** La segunda vez (oleada 12, con las armas casi al máximo) vuelve mucho más duro. */
+  second: { hp: +(globalThis.process?.env?.M2HP ?? 3.6), dmg: +(globalThis.process?.env?.M2D ?? 0.75) } };
+/** Kraken de la Costa (jefe de la oleada 15): enorme, se planta frente a la muralla, saca tentáculos que la golpean
+ *  y cada cierto tiempo embiste; si le haces `ramBreak` de su vida mientras se prepara, la embestida se detiene.
+ *  Cuerpo blindado (cañón), tentáculos de enjambre (mortero / luz). Balance: npm run sim:costa con KHP / KTHP / KRAM. */
+export const KRAKEN = {
+  r: 80, stopY: -185, enterSpd: 24, emerge: 3.2,
+  hp: +(globalThis.process?.env?.KHP ?? 40),
+  tentHp: +(globalThis.process?.env?.KTHP ?? 2.5), tentEvery: 5.5, tentMax: 4, tentWind: 1.6, tentRate: 3.4, tentDmg: +(globalThis.process?.env?.KTD ?? 1.4), tentBody: 0.025,
+  ramEvery: 18, ramWind: 3.2, ramBreak: 0.05, ramDmg: +(globalThis.process?.env?.KRAM ?? 0.14),
+};
+/** Clase de cada arma del mega barco (para la debilidad por arma de la Costa). */
+const MEGA_KIND: Record<MegaGunKind, CostaKind> = { bow: 'armor', mortar: 'armor', cannon: 'armor', ballista: 'fast' };
 /** Punto del modelo (lx, ly, lz) en pantalla, respecto a la base del casco, para un rumbo h del juego. */
 export function megaPt(h: number, p: number[]) {
   const th = Math.PI / 2 - h, c = Math.cos(th), s = Math.sin(th);
@@ -566,8 +586,7 @@ export class Game {
   }
   /** Multiplicador de un arma contra una criatura (la Escorpión no sufre contra blindados). */
   weakMul(w: WeaponId, br: number, e: Enemy) {
-    if (e.type === 'megagun' || e.type === 'mega') return 1;
-    const k = costaKind(e.type);
+    const k = e.type === 'megagun' ? MEGA_KIND[MEGA.guns[e.gun!.i].k] : costaKind(e.type);
     if (w === 'ballesta' && br === 1 && k === 'armor') return 1.1;
     return WEAK[w][k];
   }
@@ -883,6 +902,7 @@ export class Game {
     };
     if (type === 'lobster') e.shell = e.shellMax = e.max * 0.7;
     if (type === 'captain') { e.hp = e.max = p.hp * Math.pow(1.15, w) * this.zone.hp; }
+    if (type === 'boss' && this.mode === 'costa') { e.hp = e.max = p.hp * hs * KRAKEN.hp; e.r = KRAKEN.r; e.x = 0; e.y = KRAKEN.stopY; e.hd = Math.PI / 2; e.summonT = 9; }
     if (this.miniPending > 0 && this.trial && type === this.trial.type) {
       // Mini jefe de la prueba: la misma criatura, enorme y mucho más dura
       this.miniPending--;
@@ -926,7 +946,7 @@ export class Game {
   }
 
   /** La foca bajo el agua y la medusa fantasma intangible no se pueden apuntar. */
-  hidden(e: Enemy) { return (e.type === 'seal' && e.under) || this.phased(e) || (e.type === 'megagun' && !e.gun!.on) || (e.type === 'mega' && !this.megaOpen(e)); }
+  hidden(e: Enemy) { return (e.type === 'boss' && e.kr?.st === 'enter') || (e.type === 'seal' && e.under) || this.phased(e) || (e.type === 'megagun' && !e.gun!.on) || (e.type === 'mega' && !this.megaOpen(e)); }
   /** El casco solo se puede dañar cuando ya no le quedan armas y huye. */
   megaOpen(e: Enemy) { return !!e.mega && MEGA.phases[e.mega.ph].t === 'flee'; }
   phased(e: Enemy) { return e.type === 'ghost' && e.phase % 3 > 1.8; }
@@ -1007,6 +1027,13 @@ export class Game {
     if (e.type === 'jelly' && this.wave >= 6) {
       for (let i = 0; i < 2; i++) { this.make('mini', e.x + (i ? 8 : -8), e.y); this.waveTotal++; }
     }
+    if (e.type === 'tentacle' && e.tn && !e.tn.hull.dead) {
+      // Cortar un tentáculo también lastima al Kraken
+      const h = e.tn.hull; h.hp -= h.max * KRAKEN.tentBody; h.hitT = 0.2;
+      this.text(h.x, h.y - h.r - 8, '-' + Math.round(h.max * KRAKEN.tentBody), '#ff9ad5', true, 0.8);
+      if (h.hp <= 0) this.kill(h);
+    }
+    if (e.type === 'boss' && this.mode === 'costa') for (const o of this.enemies) if (o.tn && o.tn.hull === e && !o.dead) { o.dead = true; this.waveDone++; this.fx.push({ kind: 'sink', x: o.x, y: o.y, vx: 0, vy: 0, t: 0.55, max: 0.55, c: '', r: o.r, et: 'tentacle', h: o.hd }); }
     if (e.type === 'boss' || e.type === 'mega') {
       this.bosses++;
       this.shake = 0.6;
@@ -1021,13 +1048,13 @@ export class Game {
     const h = this.make('mega', 0, -this.spawnR() * 1.1);
     h.hd = Math.PI / 2; h.r = 40;
     // La vez que vuelve, trae el casco y las armas más duros
-    const mul = second ? 1.4 : 1;
-    h.hp = h.max = h.max * mul;
+    const mul = second ? MEGA_POWER.second.hp : 1, dmul = second ? MEGA_POWER.second.dmg : 1;
+    h.hp = h.max = h.max * mul * MEGA_POWER.hull;
     h.mega = { ph: 0, wait: 0, dead: MEGA.guns.map(() => false), lvl: second ? 2 : 1, exit: 0, said: 14 };
     const { hs } = this.scale();
     MEGA.guns.forEach((gd, i) => {
       const g = this.make('megagun', h.x, h.y);
-      g.hp = g.max = P.megagun.hp * hs * gd.hp * mul; g.dmg = g.dmg * gd.dmg; g.atkRate = gd.rate;
+      g.hp = g.max = P.megagun.hp * hs * gd.hp * mul * MEGA_POWER.gunHp; g.dmg = g.dmg * gd.dmg * MEGA_POWER.gunDmg * dmul; g.atkRate = gd.rate;
       g.gun = { hull: h, i, on: false, atk: 1 + i * 0.35 };
     });
     this.text(0, -140, t('¡MEGA BARCO PIRATA!'), '#ffb35c', true, 2);
@@ -1102,6 +1129,93 @@ export class Game {
     this.dropMegaGuns(e);
   }
   private dropMegaGuns(e: Enemy) { for (const o of this.enemies) if (o.gun && o.gun.hull === e && !o.dead) o.dead = true; }
+
+  /* ---------- Kraken de la Costa ---------- */
+  /** Se planta frente a la muralla: saca tentáculos que la golpean y cada `ramEvery` s embiste (se puede detener). */
+  private krakenUpdate(e: Enemy, dt: number) {
+    const K = KRAKEN, k = (e.kr ??= { st: 'enter', t: 0, tent: 2.5, ram: K.ramEvery, hp0: 0 });
+    e.hd = Math.PI / 2;
+    if (e.stun > 0) e.stun -= dt;
+    if (k.st === 'enter') {
+      // Emerge de las profundidades justo frente a la muralla (no se le puede apuntar mientras sube)
+      e.x = 0; e.y = K.stopY;
+      if (k.t === 0) { this.shake = Math.max(this.shake, 0.35); this.text(0, K.stopY - 30, t('¡ALGO SUBE DE LAS PROFUNDIDADES!'), '#8fe9ff', true, K.emerge); }
+      k.t += dt;
+      if (Math.random() < dt * 8) this.burst(e.x + (Math.random() - 0.5) * e.r * 2, e.y + (Math.random() - 0.5) * e.r * 0.6, '#cfe9ff', 3, 50);
+      if (k.t >= K.emerge) { k.st = 'fight'; k.t = 0; this.text(0, K.stopY - e.r - 20, t('¡EL KRAKEN ATACA LA MURALLA!'), '#ff9ad5', true, 1.8); this.shake = Math.max(this.shake, 0.5); this.emit('enrage'); }
+      return;
+    }
+    // Furia: tras un rato saca tentáculos más seguido
+    if (!e.enraged && e.age > BOSS_ENRAGE * 2) { e.enraged = true; this.text(e.x, e.y - e.r - 10, t('¡FURIA!'), '#ff5c7a', true, 1.4); this.emit('enrage'); }
+    k.tent -= dt * (e.enraged ? 1.5 : 1);
+    if (k.tent <= 0) {
+      k.tent = K.tentEvery;
+      const mine = this.enemies.filter(o => o.tn && o.tn.hull === e && !o.dead);
+      if (mine.length < K.tentMax) {
+        // Sale en un punto de la muralla que no tenga ya un tentáculo cerca
+        let x = 0;
+        for (let i = 0; i < 8; i++) { x = (this.wr() * 2 - 1) * (COSTA.half - 20); if (mine.every(o => Math.abs(o.x - x) > 46)) break; }
+        const tn = this.make('tentacle', x, -42);
+        const { hs } = this.scale();
+        tn.hp = tn.max = P.tentacle.hp * hs * K.tentHp; tn.hd = -Math.PI / 2; tn.atk = 0;
+        tn.tn = { hull: e, wind: K.tentWind };
+        this.waveTotal++;
+        this.emit('charge');
+      }
+    }
+    // Ciclo de la embestida
+    const big = (d: number) => this.strike({ ship: false }, d, e);
+    if (k.st === 'fight') {
+      k.ram -= dt;
+      if (k.ram <= 0) { k.st = 'wind'; k.t = K.ramWind; k.hp0 = e.hp; this.text(e.x, e.y - e.r - 14, t('¡VA A EMBESTIR!'), '#ff5c7a', true, K.ramWind); this.emit('charge'); }
+    } else if (k.st === 'wind') {
+      k.t -= dt;
+      e.y = K.stopY - (1 - k.t / K.ramWind) * 45; // se echa atrás para tomar impulso
+      if (k.hp0 - e.hp >= e.max * K.ramBreak) {
+        k.st = 'back'; k.ram = K.ramEvery;
+        this.text(e.x, e.y - e.r - 14, t('¡EMBESTIDA DETENIDA!'), '#7ef0c0', true, 1.4);
+        this.fx.push({ kind: 'ring', x: e.x, y: e.y, vx: 0, vy: 0, t: 0.6, max: 0.6, c: '#7ef0c0' });
+      } else if (k.t <= 0) k.st = 'ram';
+    } else if (k.st === 'ram') {
+      e.y += 380 * dt;
+      if (e.y >= -e.r * 0.55 - 30) {
+        big(this.st.hp * K.ramDmg);
+        this.shake = Math.max(this.shake, 0.9);
+        this.fx.push({ kind: 'bash', x: e.x, y: -6, vx: 0, vy: 0, t: 0.6, max: 0.6, c: '', r: e.r * 1.6 });
+        this.fx.push({ kind: 'splash', x: e.x, y: -10, vx: 0, vy: 0, t: 0.8, max: 0.8, c: '#bfe8ff', r: e.r });
+        this.burst(e.x, -8, '#cfe9ff', 30, 160);
+        this.text(e.x, -60, t('¡EMBESTIDA!'), '#ff5c7a', true, 1.2);
+        this.emit('hurt');
+        k.st = 'back'; k.ram = K.ramEvery;
+      }
+    } else if (k.st === 'back') {
+      e.y -= 110 * dt;
+      if (e.y <= K.stopY) { e.y = K.stopY; k.st = 'fight'; }
+    }
+    // Crías: cada cierto tiempo suelta criaturas rápidas que van a la muralla
+    e.summonT -= dt;
+    if (e.summonT <= 0) {
+      e.summonT = e.enraged ? 7 : 10;
+      for (let i = 0; i < 3; i++) { this.make(i ? 'eel' : 'sardine', e.x + (i - 1) * 50, e.y + e.r * 0.4); this.waveTotal += i ? 1 : 4; }
+    }
+  }
+  /** Tentáculo: sale del agua (`wind` s, se le ve venir) y golpea la muralla cada `tentRate` s. */
+  private tentUpdate(e: Enemy, dt: number) {
+    const tn = e.tn!;
+    if (tn.hull.dead) { e.dead = true; return; }
+    if (tn.wind > 0) { tn.wind -= dt; return; }
+    if (e.lungeT > 0) e.lungeT -= dt;
+    e.atk -= dt * (e.slowT > 0 ? 0.6 : 1) * (e.stun > 0 ? 0 : 1);
+    if (e.stun > 0) e.stun -= dt;
+    if (e.atk > 0) return;
+    e.atk = KRAKEN.tentRate * (0.9 + Math.random() * 0.2);
+    e.lungeT = 0.24;
+    this.strike({ ship: false }, e.dmg * KRAKEN.tentDmg, e);
+    this.fx.push({ kind: 'bash', x: e.x, y: -6, vx: 0, vy: 0, t: 0.45, max: 0.45, c: '', r: 26 });
+    this.fx.push({ kind: 'splash', x: e.x, y: -12, vx: 0, vy: 0, t: 0.5, max: 0.5, c: '#bfe8ff', r: 20 });
+    this.shake = Math.max(this.shake, 0.25);
+    this.emit('bite');
+  }
 
   /** Cada arma sigue al casco y, cuando le toca, dispara a la muralla. */
   private megaGunUpdate(e: Enemy, dt: number) {
@@ -1862,6 +1976,8 @@ export class Game {
       e.phase += dt;
       if (e.type === 'mega') { this.megaUpdate(e, dt); continue; }
       if (e.type === 'megagun') { this.megaGunUpdate(e, dt); if (this.over) return; continue; }
+      if (e.type === 'tentacle') { this.tentUpdate(e, dt); if (this.over) return; continue; }
+      if (e.type === 'boss' && this.mode === 'costa') { this.krakenUpdate(e, dt); if (this.over) return; continue; }
       if (e.stun > 0) { e.stun -= dt; continue; }
       // Caballito: cura a las criaturas cercanas cada cierto tiempo, esté donde esté
       if (e.type === 'seahorse') {
