@@ -16,3 +16,8 @@ tasks.register<JavaExec>("simModes") {
     classpath = sourceSets["main"].runtimeClasspath
     mainClass.set("com.victordiaz.faro.SimModesKt")
 }
+tasks.register<JavaExec>("rankTest") {
+    group = "verification"
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("com.victordiaz.faro.RankTestKt")
+}

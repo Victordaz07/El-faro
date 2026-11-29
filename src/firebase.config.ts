@@ -2,6 +2,6 @@
 // Pasos en el README: crea un proyecto, activa Authentication > Anónimo y Firestore,
 // copia aquí apiKey y projectId desde Configuración del proyecto > Tus apps > Web.
 export const FIREBASE = {
-  apiKey: '',
-  projectId: '',
+  apiKey: 'AIzaSyDiv7wN2vx1aF8bOZrOkCKBpV2oJvoGm_Y',
+  projectId: 'faro-tormenta-4427b',
 };

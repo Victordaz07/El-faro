@@ -13,8 +13,8 @@ import java.net.URL
  */
 object Rank {
     // Copiar aquí los mismos valores de src/firebase.config.ts (Configuración del proyecto > Tus apps > Web).
-    const val FIREBASE_API_KEY = ""
-    const val FIREBASE_PROJECT = ""
+    const val FIREBASE_API_KEY = "AIzaSyDiv7wN2vx1aF8bOZrOkCKBpV2oJvoGm_Y"
+    const val FIREBASE_PROJECT = "faro-tormenta-4427b"
     val online get() = FIREBASE_API_KEY.isNotEmpty() && FIREBASE_PROJECT.isNotEmpty()
 
     class Row(val id: String, val name: String, val best: Int, val zone: String, val dailyDate: String, val daily: Int, val dailyWave: Int, val me: Boolean)
