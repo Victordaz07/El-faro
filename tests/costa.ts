@@ -1,6 +1,6 @@
 import { botGear } from './gearbot';
 // Bot del Modo Costa: abre huecos, mejora armas y compra mejoras globales.
-// Uso: npm run sim:costa   (N=partidas, PERM=nivel de investigación, ARMAS=canon,ballesta,mortero,luz, BR=1|2 rama, EARLY=1 adelanta oleadas, VOLLEY=0 sin Andanada)
+// Uso: npm run sim:costa   (ZI=mundo 0-4, N=partidas, PERM=nivel de investigación, ARMAS=canon,ballesta,mortero,luz, BR=1|2 rama, EARLY=1 adelanta oleadas, VOLLEY=0 sin Andanada)
 import { Game } from '../src/game';
 import { ZONES, COSTA, WEAPONS, WeaponId } from '../src/data';
 import { fresh } from '../src/save';
@@ -17,7 +17,7 @@ function play(perm: number) {
   const save = fresh();
   for (const k of ['dmg', 'spd', 'hull', 'flash', 'pearl', 'coral', 'start', 'pcrit', 'prep', 'pbar']) save.perm[k] = perm;
   botGear(save, perm);
-  const g = new Game(save, ZONES[0], () => {}, () => 330, { mode: 'costa' });
+  const g = new Game(save, ZONES[+(process.env.ZI || 0)], () => {}, () => 330, { mode: 'costa' });
   g.aim = 'peligro';
   let steps = 0, minHp = 1; const T: Record<number, { t: number; hp0: number; hp1: number; lv: number }> = {};
   while (!g.over && steps < 60 * 60 * 25) {

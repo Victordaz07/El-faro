@@ -179,6 +179,87 @@ const POSE = {
     scl(o, 'Splash', 1 + 0.08 * Math.sin(q.t * TAU * 2), 1, 1 + 0.08 * Math.sin(q.t * TAU * 2));
   },
 };
+/* ---------- Jefes épicos: capas (cuerpo sin piezas + cada pieza sola, mismo encuadre) ---------- */
+/** q.only = nodos que se ven (con sus hijos); q.hide = nodos ocultos (con sus hijos). */
+function layer(o, q) {
+  o.traverse(m => {
+    if (!m.isMesh) return;
+    let n = m, keep = false, hid = false;
+    while (n) { if (q.only && q.only.includes(n.name)) keep = true; if (q.hide && q.hide.includes(n.name)) hid = true; n = n.parent; }
+    m.visible = (!q.only || keep) && !hid;
+  });
+}
+/** Brillo de los materiales emisivos bajo esos nodos (k = 0 apaga). */
+function glow(o, names, k) { for (const nm of names) { const x = o.getObjectByName(nm); if (x) x.traverse(m => { if (m.material) m.material.emissiveIntensity = k; }); } }
+const LEGS = ['Leg_L1', 'Leg_L2', 'Leg_L3', 'Leg_R1', 'Leg_R2', 'Leg_R3'];
+Object.assign(POSE, {
+  // Rey Cangrejo: q.t reposo, q.grip 0..1 (las pinzas bajan y cierran), q.shell 0..1 (se encierra), q.dead 0..1
+  'jefe-cangrejo-mega'(o, q) {
+    layer(o, q);
+    const s = Math.sin(q.t * TAU), g = q.grip || 0, sh = q.shell || 0, d = q.dead || 0;
+    LEGS.forEach((n, i) => rot(o, n, 'z', (i < 3 ? 1 : -1) * (0.09 * Math.sin(q.t * TAU + i * 1.4) * (1 - sh) - 0.18 * d - 0.12 * sh)));
+    for (const n of ['Eye_L', 'Eye_R']) { rot(o, n, 'x', 0.12 * Math.sin(q.t * TAU + 1) - 0.5 * sh); scl(o, n, 1, 1 - 0.75 * Math.max(sh, d), 1); }
+    rot(o, 'Mandibles', 'x', 0.12 * s * (1 - d));
+    for (const [c, p, sg] of [['Claw_L', 'Pincer_L', 1], ['Claw_R', 'Pincer_R', -1]]) {
+      rot(o, c, 'y', sg * (0.07 * s * (1 - g) + 0.18 * g + 0.35 * sh));
+      rot(o, c, 'x', 0.62 * g + 0.15 * sh + 0.2 * d);
+      scl(o, c, 1 + 0.12 * g, 1, 1 + 0.22 * g);
+      rot(o, p, 'y', sg * (-0.45 * (1 - g) * (0.7 + 0.3 * s) + 0.12 * g));
+    }
+    scl(o, 'Shell', 1 + 0.015 * s, 1 - 0.12 * sh, 1 + 0.015 * s);
+    glow(o, ['Eye_L', 'Eye_R'], (1 + 0.3 * s) * (1 - d));
+  },
+  // Serpiente: q.t reposo, q.breath 0..1 (se echa atrás y abre las fauces), q.dead 0..1
+  'jefe-serpiente-cabeza'(o, q) {
+    layer(o, q);
+    const b = q.breath || 0, d = q.dead || 0;
+    ['Neck_1', 'Neck_2', 'Neck_3', 'Neck_4'].forEach((n, i) => {
+      rot(o, n, 'z', 0.06 * Math.sin(q.t * TAU - i * 0.8) * (1 - d));
+      rot(o, n, 'x', -0.1 * b * (i < 2 ? 1 : -0.4) + 0.06 * Math.sin(q.t * TAU - i * 0.6) + 0.07 * d);
+    });
+    rot(o, 'Jaw', 'x', 0.05 * (1 + Math.sin(q.t * TAU)) + 0.6 * b);
+    scl(o, 'Breath_Glow', 1 + b, 1 + b, 1 + b * 1.5);
+    glow(o, ['Breath_Glow'], 0.6 + 2.5 * b);
+    for (const n of ['Eye_L', 'Eye_R']) scl(o, n, 1, 1 - 0.85 * d, 1);
+    glow(o, ['Eye_L', 'Eye_R', 'Ice_Crown'], (1 + 0.6 * b) * (1 - 0.9 * d));
+  },
+  'jefe-serpiente-anillo'(o, q) {
+    layer(o, q);
+    o.rotation.z = 0.04 * Math.sin(q.t * TAU); o.rotation.x = 0.05 * Math.sin(q.t * TAU + 1);
+    scl(o, 'Splash', 1 + 0.15 * Math.sin(q.t * TAU * 2), 1, 1 + 0.15 * Math.sin(q.t * TAU * 2));
+  },
+  // Titán: q.t reposo, q.thr 0..1 (lanza con el brazo derecho), q.slam 0..1 (alza los puños y golpea), q.dead 0..1, q.core (brillo del núcleo)
+  'jefe-titan-mega'(o, q) {
+    layer(o, q);
+    const s = Math.sin(q.t * TAU), th = q.thr || 0, sl = q.slam || 0, d = q.dead || 0;
+    rot(o, 'Arm_L', 'x', 0.05 * s - 1.1 * sl + 0.3 * d); rot(o, 'Arm_R', 'x', -0.05 * s - 1.2 * th - 1.1 * sl + 0.3 * d);
+    rot(o, 'Forearm_L', 'x', -0.5 * sl); rot(o, 'Forearm_R', 'x', -0.7 * th - 0.5 * sl);
+    rot(o, 'Arm_L', 'z', -0.05 * s); rot(o, 'Arm_R', 'z', 0.05 * s);
+    rot(o, 'Head', 'x', 0.05 * s + 0.25 * d); rot(o, 'Jaw', 'x', 0.1 * (1 + s) * (1 - d) + 0.3 * sl);
+    // El material «Rock» trae brillo sin máscara útil (teñía toda la roca de naranja): se apaga; solo brilla «Hot» (núcleo, ojos, lava)
+    const hot = q.core ?? (1 + 0.3 * s) * (1 - 0.85 * d);
+    o.traverse(m => { if (m.material) m.material.emissiveIntensity = m.material.name === 'Rock' ? 0.04 : m.material.name === 'Hot' ? hot : m.material.emissiveIntensity; });
+  },
+  // Leviatán: q.t reposo, q.bite 0..1 (abre las fauces), q.dead 0..1
+  'jefe-leviatan-mega'(o, q) {
+    layer(o, q);
+    const s = Math.sin(q.t * TAU), bt = q.bite || 0, d = q.dead || 0;
+    rot(o, 'Jaw', 'x', 0.06 * (1 + s) * (1 - d) + 0.7 * bt);
+    rot(o, 'Lure_Stalk', 'x', 0.12 * Math.sin(q.t * TAU + 1) - 0.3 * bt + 0.3 * d);
+    rot(o, 'Fin_L', 'z', 0.15 * s); rot(o, 'Fin_R', 'z', -0.15 * s);
+    rot(o, 'Dorsal_Fin', 'z', 0.05 * Math.sin(q.t * TAU + 2));
+    for (const n of ['Eye_L', 'Eye_R']) scl(o, n, 1, 1 - 0.85 * d, 1);
+    glow(o, ['Eye_L', 'Eye_R', 'Small_Eyes', 'Lure_Bulb', 'Bio_Spots'], (1 + 0.4 * s + 0.8 * bt) * (1 - 0.92 * d));
+  },
+  'jefe-leviatan-senuelo'(o, q) {
+    layer(o, q);
+    const s = Math.sin(q.t * TAU);
+    rot(o, 'Stalk', 'z', 0.08 * s); rot(o, 'Stalk', 'x', 0.06 * Math.sin(q.t * TAU + 1));
+    scl(o, 'Bulb', 1 + 0.06 * s, 1 + 0.06 * s, 1 + 0.06 * s);
+    glow(o, ['Bulb', 'Filaments'], 1 + 0.6 * s);
+  },
+});
+
 /** Hoja de una fila: el modelo mira hacia la cámara (+Z = la muralla, abajo en el juego) y cada cuadro es una pose. */
 window.makePoses = async (url, kind, px, poses, elevDeg = 32, half = 0.6, lookY = 0.15) => {
   base.clear();

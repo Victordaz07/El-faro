@@ -1,0 +1,1320 @@
+{
+  "jefe-cangrejo-mega": {
+    "triangles": 15844,
+    "bounds": [
+      [
+        -0.4999999977121361,
+        0.0,
+        -0.3775642178202815
+      ],
+      [
+        0.4999999977121361,
+        0.409069687128067,
+        0.37756421504240906
+      ]
+    ],
+    "checks": {
+      "nodes": true,
+      "hierarchy": true,
+      "triangle_budget": true,
+      "waterline": true,
+      "size": true,
+      "materials": true,
+      "normals": true,
+      "closed": true,
+      "outward": true
+    },
+    "materials": [
+      {
+        "name": "Skin",
+        "pbrMetallicRoughness": {
+          "baseColorFactor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallicFactor": 0,
+          "roughnessFactor": 0.48
+        },
+        "emissiveFactor": [
+          0,
+          0,
+          0
+        ],
+        "alphaMode": "OPAQUE"
+      },
+      {
+        "name": "Bone",
+        "pbrMetallicRoughness": {
+          "baseColorFactor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallicFactor": 0,
+          "roughnessFactor": 0.72
+        },
+        "emissiveFactor": [
+          0,
+          0,
+          0
+        ],
+        "alphaMode": "OPAQUE"
+      },
+      {
+        "name": "Iron",
+        "pbrMetallicRoughness": {
+          "baseColorFactor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallicFactor": 0.22,
+          "roughnessFactor": 0.65
+        },
+        "emissiveFactor": [
+          0,
+          0,
+          0
+        ],
+        "alphaMode": "OPAQUE"
+      },
+      {
+        "name": "Amber",
+        "pbrMetallicRoughness": {
+          "baseColorFactor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallicFactor": 0,
+          "roughnessFactor": 0.48
+        },
+        "emissiveFactor": [
+          1,
+          0.55,
+          0.08
+        ],
+        "alphaMode": "OPAQUE",
+        "emissiveTexture": {
+          "index": 0
+        }
+      },
+      {
+        "name": "Foam",
+        "pbrMetallicRoughness": {
+          "baseColorFactor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallicFactor": 0,
+          "roughnessFactor": 0.72
+        },
+        "emissiveFactor": [
+          0,
+          0,
+          0
+        ],
+        "alphaMode": "OPAQUE"
+      }
+    ],
+    "nodes": {
+      "Shell": {
+        "parent": "world",
+        "translation": [
+          0.0,
+          0.0,
+          -0.06345115472947052
+        ]
+      },
+      "Crown": {
+        "parent": "world",
+        "translation": [
+          0.0,
+          0.0,
+          -0.06345115472947052
+        ]
+      },
+      "Barnacles": {
+        "parent": "world",
+        "translation": [
+          0.0,
+          0.0,
+          -0.06345115472947052
+        ]
+      },
+      "Spears": {
+        "parent": "world",
+        "translation": [
+          0.0,
+          0.0,
+          -0.06345115472947052
+        ]
+      },
+      "Eye_L": {
+        "parent": "world",
+        "translation": [
+          -0.09068046955690968,
+          0.17229289215812843,
+          0.06753174574162127
+        ]
+      },
+      "Eye_R": {
+        "parent": "world",
+        "translation": [
+          0.09068046955690968,
+          0.17229289215812843,
+          0.06753174574162127
+        ]
+      },
+      "Mandibles": {
+        "parent": "world",
+        "translation": [
+          0.0,
+          0.10075607728545521,
+          0.0876829611987123
+        ]
+      },
+      "Claw_L": {
+        "parent": "world",
+        "translation": [
+          -0.19647435070663768,
+          0.09571827342118246,
+          -0.03826213540810671
+        ]
+      },
+      "Pincer_L": {
+        "parent": "Claw_L",
+        "translation": [
+          -0.11284680655970983,
+          0.032241944731345666,
+          0.2549128755322017
+        ]
+      },
+      "Leg_L1": {
+        "parent": "world",
+        "translation": [
+          -0.20957264075374685,
+          0.09370315187547335,
+          -0.008035312222470148
+        ]
+      },
+      "Leg_L2": {
+        "parent": "world",
+        "translation": [
+          -0.20957264075374685,
+          0.09370315187547335,
+          -0.11886699723647087
+        ]
+      },
+      "Leg_L3": {
+        "parent": "world",
+        "translation": [
+          -0.20957264075374685,
+          0.09370315187547335,
+          -0.21458527065765334
+        ]
+      },
+      "Claw_R": {
+        "parent": "world",
+        "translation": [
+          0.19647435070663768,
+          0.09571827342118246,
+          -0.03826213540810671
+        ]
+      },
+      "Pincer_R": {
+        "parent": "Claw_R",
+        "translation": [
+          0.11284680655970983,
+          0.032241944731345666,
+          0.2549128755322017
+        ]
+      },
+      "Leg_R1": {
+        "parent": "world",
+        "translation": [
+          0.20957264075374685,
+          0.09370315187547335,
+          -0.008035312222470148
+        ]
+      },
+      "Leg_R2": {
+        "parent": "world",
+        "translation": [
+          0.20957264075374685,
+          0.09370315187547335,
+          -0.11886699723647087
+        ]
+      },
+      "Leg_R3": {
+        "parent": "world",
+        "translation": [
+          0.20957264075374685,
+          0.09370315187547335,
+          -0.21458527065765334
+        ]
+      },
+      "Foam_Ring": {
+        "parent": "world",
+        "translation": [
+          0.0,
+          0.0,
+          -0.06345115472947052
+        ]
+      }
+    }
+  },
+  "jefe-serpiente-cabeza": {
+    "triangles": 15984,
+    "bounds": [
+      [
+        -0.21992760557581753,
+        0.0,
+        -0.31643355419746555
+      ],
+      [
+        0.21992761235783725,
+        0.9999999999472384,
+        0.31643353675533686
+      ]
+    ],
+    "checks": {
+      "nodes": true,
+      "hierarchy": true,
+      "triangle_budget": true,
+      "waterline": true,
+      "size": true,
+      "materials": true,
+      "normals": true,
+      "closed": true,
+      "outward": true
+    },
+    "materials": [
+      {
+        "name": "Skin",
+        "pbrMetallicRoughness": {
+          "baseColorFactor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallicFactor": 0,
+          "roughnessFactor": 0.48
+        },
+        "emissiveFactor": [
+          0,
+          0,
+          0
+        ],
+        "alphaMode": "OPAQUE"
+      },
+      {
+        "name": "Bone",
+        "pbrMetallicRoughness": {
+          "baseColorFactor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallicFactor": 0,
+          "roughnessFactor": 0.72
+        },
+        "emissiveFactor": [
+          0,
+          0,
+          0
+        ],
+        "alphaMode": "OPAQUE"
+      },
+      {
+        "name": "Cyan",
+        "pbrMetallicRoughness": {
+          "baseColorFactor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallicFactor": 0,
+          "roughnessFactor": 0.43
+        },
+        "emissiveFactor": [
+          0.35,
+          0.9,
+          1
+        ],
+        "alphaMode": "OPAQUE",
+        "emissiveTexture": {
+          "index": 0
+        }
+      },
+      {
+        "name": "Ice",
+        "pbrMetallicRoughness": {
+          "baseColorFactor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallicFactor": 0,
+          "roughnessFactor": 0.35
+        },
+        "emissiveFactor": [
+          0.18,
+          0.37,
+          0.48
+        ],
+        "alphaMode": "OPAQUE",
+        "emissiveTexture": {
+          "index": 0
+        }
+      },
+      {
+        "name": "Iron",
+        "pbrMetallicRoughness": {
+          "baseColorFactor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallicFactor": 0.22,
+          "roughnessFactor": 0.65
+        },
+        "emissiveFactor": [
+          0,
+          0,
+          0
+        ],
+        "alphaMode": "OPAQUE"
+      },
+      {
+        "name": "Foam",
+        "pbrMetallicRoughness": {
+          "baseColorFactor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallicFactor": 0,
+          "roughnessFactor": 0.72
+        },
+        "emissiveFactor": [
+          0,
+          0,
+          0
+        ],
+        "alphaMode": "OPAQUE"
+      }
+    ],
+    "nodes": {
+      "Neck_1": {
+        "parent": "world",
+        "translation": [
+          -0.0060277696316418106,
+          0.0,
+          -0.12647611429802097
+        ]
+      },
+      "Neck_2": {
+        "parent": "Neck_1",
+        "translation": [
+          0.0,
+          0.20038836311137495,
+          -0.03082897894021154
+        ]
+      },
+      "Neck_3": {
+        "parent": "Neck_2",
+        "translation": [
+          0.0,
+          0.1901120367979711,
+          0.015414489470105779
+        ]
+      },
+      "Neck_4": {
+        "parent": "Neck_3",
+        "translation": [
+          0.0,
+          0.18497387364126922,
+          0.05651979472372113
+        ]
+      },
+      "Head": {
+        "parent": "Neck_4",
+        "translation": [
+          0.0,
+          0.17983571048456717,
+          0.08426587576991151
+        ]
+      },
+      "Jaw": {
+        "parent": "Head",
+        "translation": [
+          0.0,
+          -0.028773713677530784,
+          0.07501718208784806
+        ]
+      },
+      "Teeth": {
+        "parent": "Jaw",
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "Eye_L": {
+        "parent": "Head",
+        "translation": [
+          -0.09248693682063458,
+          0.06371322314310389,
+          0.12126065049816535
+        ]
+      },
+      "Eye_R": {
+        "parent": "Head",
+        "translation": [
+          0.09248693682063458,
+          0.06371322314310389,
+          0.12126065049816535
+        ]
+      },
+      "Breath_Glow": {
+        "parent": "Head",
+        "translation": [
+          0.0,
+          -0.028773713677530784,
+          0.07501718208784806
+        ]
+      },
+      "Ice_Crown": {
+        "parent": "Head",
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "Fins": {
+        "parent": "Head",
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "Chains": {
+        "parent": "Neck_3",
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "Foam_Ring": {
+        "parent": "world",
+        "translation": [
+          -0.0060277696316418106,
+          0.0,
+          -0.013436524850578698
+        ]
+      }
+    }
+  },
+  "jefe-serpiente-anillo": {
+    "triangles": 4000,
+    "bounds": [
+      [
+        -0.4999999906795821,
+        0.0,
+        -0.10274773091077805
+      ],
+      [
+        0.5000000093204179,
+        0.4885783791542053,
+        0.10274773091077805
+      ]
+    ],
+    "checks": {
+      "nodes": true,
+      "hierarchy": true,
+      "triangle_budget": true,
+      "waterline": true,
+      "size": true,
+      "materials": true,
+      "normals": true,
+      "closed": true,
+      "outward": true
+    },
+    "materials": [
+      {
+        "name": "Skin",
+        "pbrMetallicRoughness": {
+          "baseColorFactor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallicFactor": 0,
+          "roughnessFactor": 0.48
+        },
+        "emissiveFactor": [
+          0,
+          0,
+          0
+        ],
+        "alphaMode": "OPAQUE"
+      },
+      {
+        "name": "Ice",
+        "pbrMetallicRoughness": {
+          "baseColorFactor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallicFactor": 0,
+          "roughnessFactor": 0.35
+        },
+        "emissiveFactor": [
+          0.18,
+          0.37,
+          0.48
+        ],
+        "alphaMode": "OPAQUE",
+        "emissiveTexture": {
+          "index": 0
+        }
+      },
+      {
+        "name": "Foam",
+        "pbrMetallicRoughness": {
+          "baseColorFactor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallicFactor": 0,
+          "roughnessFactor": 0.72
+        },
+        "emissiveFactor": [
+          0,
+          0,
+          0
+        ],
+        "alphaMode": "OPAQUE"
+      }
+    ],
+    "nodes": {
+      "Arch": {
+        "parent": "world",
+        "translation": [
+          -0.00019275210078572487,
+          0.0,
+          -6.845728675208523e-18
+        ]
+      },
+      "Spikes": {
+        "parent": "world",
+        "translation": [
+          -0.00019275210078572487,
+          0.0,
+          -6.845728675208523e-18
+        ]
+      },
+      "Splash": {
+        "parent": "world",
+        "translation": [
+          -0.00019275210078572487,
+          0.0,
+          -6.845728675208523e-18
+        ]
+      }
+    }
+  },
+  "jefe-titan-mega": {
+    "triangles": 17768,
+    "bounds": [
+      [
+        -0.49999999844423326,
+        0.0,
+        -0.31822486294832025
+      ],
+      [
+        0.4999999984011965,
+        0.5134069462881623,
+        0.3182248654030163
+      ]
+    ],
+    "checks": {
+      "nodes": true,
+      "hierarchy": true,
+      "triangle_budget": true,
+      "waterline": true,
+      "size": true,
+      "materials": true,
+      "normals": true,
+      "closed": true,
+      "outward": true
+    },
+    "materials": [
+      {
+        "name": "Rock",
+        "pbrMetallicRoughness": {
+          "baseColorFactor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallicFactor": 0,
+          "roughnessFactor": 0.76
+        },
+        "emissiveFactor": [
+          1,
+          0.24,
+          0.045
+        ],
+        "alphaMode": "OPAQUE",
+        "emissiveTexture": {
+          "index": 0
+        }
+      },
+      {
+        "name": "Hot",
+        "pbrMetallicRoughness": {
+          "baseColorFactor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallicFactor": 0,
+          "roughnessFactor": 0.5
+        },
+        "emissiveFactor": [
+          1,
+          0.72,
+          0.13
+        ],
+        "alphaMode": "OPAQUE",
+        "emissiveTexture": {
+          "index": 0
+        }
+      },
+      {
+        "name": "Foam",
+        "pbrMetallicRoughness": {
+          "baseColorFactor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallicFactor": 0,
+          "roughnessFactor": 0.72
+        },
+        "emissiveFactor": [
+          0,
+          0,
+          0
+        ],
+        "alphaMode": "OPAQUE"
+      }
+    ],
+    "nodes": {
+      "Torso": {
+        "parent": "world",
+        "translation": [
+          0.0018449052953113366,
+          0.0,
+          -0.03641943706598079
+        ]
+      },
+      "Head": {
+        "parent": "world",
+        "translation": [
+          0.0018449052953113366,
+          0.3718066652880249,
+          -0.012585676470594574
+        ]
+      },
+      "Jaw": {
+        "parent": "Head",
+        "translation": [
+          0.0,
+          0.0,
+          0.05243427330984967
+        ]
+      },
+      "Eye_L": {
+        "parent": "Head",
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "Eye_R": {
+        "parent": "Head",
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "Vents": {
+        "parent": "world",
+        "translation": [
+          0.0018449052953113366,
+          0.0,
+          -0.03641943706598079
+        ]
+      },
+      "Core": {
+        "parent": "world",
+        "translation": [
+          0.0018449052953113366,
+          0.2335708538347849,
+          0.1256501349826455
+        ]
+      },
+      "Plate_1": {
+        "parent": "world",
+        "translation": [
+          -0.0677496756432164,
+          0.28600512714463455,
+          0.1876179125306496
+        ]
+      },
+      "Plate_2": {
+        "parent": "world",
+        "translation": [
+          0.07143948623383907,
+          0.28600512714463455,
+          0.1876179125306496
+        ]
+      },
+      "Plate_3": {
+        "parent": "world",
+        "translation": [
+          -0.06488962437177007,
+          0.15253606781047177,
+          0.1876179125306496
+        ]
+      },
+      "Plate_4": {
+        "parent": "world",
+        "translation": [
+          0.06857943496239274,
+          0.15253606781047177,
+          0.1876179125306496
+        ]
+      },
+      "Plate_5": {
+        "parent": "world",
+        "translation": [
+          -0.23363264938710446,
+          0.3126989390114671,
+          0.05891560531556407
+        ]
+      },
+      "Plate_6": {
+        "parent": "world",
+        "translation": [
+          0.23732245997772713,
+          0.3126989390114671,
+          0.05891560531556407
+        ]
+      },
+      "Arm_L": {
+        "parent": "world",
+        "translation": [
+          -0.2555597091348598,
+          0.30507213562094354,
+          -0.0030521722324400864
+        ]
+      },
+      "Forearm_L": {
+        "parent": "Arm_L",
+        "translation": [
+          -0.12393555509600832,
+          -0.09533504238154486,
+          0.06196777754800416
+        ]
+      },
+      "Fist_L": {
+        "parent": "Forearm_L",
+        "translation": [
+          -0.004766752119077247,
+          -0.11916880297693107,
+          0.16206957204862626
+        ]
+      },
+      "Arm_R": {
+        "parent": "world",
+        "translation": [
+          0.25924951972548244,
+          0.30507213562094354,
+          -0.0030521722324400864
+        ]
+      },
+      "Forearm_R": {
+        "parent": "Arm_R",
+        "translation": [
+          0.12393555509600832,
+          -0.09533504238154486,
+          0.06196777754800416
+        ]
+      },
+      "Fist_R": {
+        "parent": "Forearm_R",
+        "translation": [
+          0.004766752119077247,
+          -0.11916880297693107,
+          0.16206957204862626
+        ]
+      },
+      "Steam_Ring": {
+        "parent": "world",
+        "translation": [
+          0.0018449052953113366,
+          0.0,
+          -0.03641943706598079
+        ]
+      }
+    }
+  },
+  "jefe-leviatan-mega": {
+    "triangles": 15776,
+    "bounds": [
+      [
+        -0.4999999878357868,
+        0.0,
+        -0.3511832149543636
+      ],
+      [
+        0.4999999878357868,
+        0.4612176314908631,
+        0.3511832265339024
+      ]
+    ],
+    "checks": {
+      "nodes": true,
+      "hierarchy": true,
+      "triangle_budget": true,
+      "waterline": true,
+      "size": true,
+      "materials": true,
+      "normals": true,
+      "closed": true,
+      "outward": true
+    },
+    "materials": [
+      {
+        "name": "Skin",
+        "pbrMetallicRoughness": {
+          "baseColorFactor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallicFactor": 0,
+          "roughnessFactor": 0.48
+        },
+        "emissiveFactor": [
+          0,
+          0,
+          0
+        ],
+        "alphaMode": "OPAQUE"
+      },
+      {
+        "name": "Acid",
+        "pbrMetallicRoughness": {
+          "baseColorFactor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallicFactor": 0,
+          "roughnessFactor": 0.45
+        },
+        "emissiveFactor": [
+          0.67,
+          1,
+          0.14
+        ],
+        "alphaMode": "OPAQUE",
+        "emissiveTexture": {
+          "index": 0
+        }
+      },
+      {
+        "name": "Bone",
+        "pbrMetallicRoughness": {
+          "baseColorFactor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallicFactor": 0,
+          "roughnessFactor": 0.72
+        },
+        "emissiveFactor": [
+          0,
+          0,
+          0
+        ],
+        "alphaMode": "OPAQUE"
+      },
+      {
+        "name": "Cyan",
+        "pbrMetallicRoughness": {
+          "baseColorFactor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallicFactor": 0,
+          "roughnessFactor": 0.43
+        },
+        "emissiveFactor": [
+          0.35,
+          0.9,
+          1
+        ],
+        "alphaMode": "OPAQUE",
+        "emissiveTexture": {
+          "index": 0
+        }
+      },
+      {
+        "name": "Violet",
+        "pbrMetallicRoughness": {
+          "baseColorFactor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallicFactor": 0,
+          "roughnessFactor": 0.46
+        },
+        "emissiveFactor": [
+          0.55,
+          0.22,
+          1
+        ],
+        "alphaMode": "OPAQUE",
+        "emissiveTexture": {
+          "index": 0
+        }
+      },
+      {
+        "name": "Foam",
+        "pbrMetallicRoughness": {
+          "baseColorFactor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallicFactor": 0,
+          "roughnessFactor": 0.72
+        },
+        "emissiveFactor": [
+          0,
+          0,
+          0
+        ],
+        "alphaMode": "OPAQUE"
+      }
+    ],
+    "nodes": {
+      "Head": {
+        "parent": "world",
+        "translation": [
+          0.0,
+          0.0,
+          -0.019814440778719675
+        ]
+      },
+      "Brow": {
+        "parent": "world",
+        "translation": [
+          0.0,
+          0.0,
+          -0.019814440778719675
+        ]
+      },
+      "Jaw": {
+        "parent": "world",
+        "translation": [
+          0.0,
+          0.10714285714285714,
+          0.09038964085393339
+        ]
+      },
+      "Eye_L": {
+        "parent": "world",
+        "translation": [
+          -0.12448979591836734,
+          0.21326530612244898,
+          0.18936923269066808
+        ]
+      },
+      "Eye_R": {
+        "parent": "world",
+        "translation": [
+          0.12448979591836734,
+          0.21326530612244898,
+          0.18936923269066808
+        ]
+      },
+      "Teeth": {
+        "parent": "Jaw",
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "Small_Eyes": {
+        "parent": "world",
+        "translation": [
+          0.0,
+          0.0,
+          -0.019814440778719675
+        ]
+      },
+      "Bio_Spots": {
+        "parent": "world",
+        "translation": [
+          0.0,
+          0.0,
+          -0.019814440778719675
+        ]
+      },
+      "Lure_Stalk": {
+        "parent": "world",
+        "translation": [
+          0.0,
+          0.29081632653061223,
+          0.016920253098831346
+        ]
+      },
+      "Lure_Bulb": {
+        "parent": "Lure_Stalk",
+        "translation": [
+          0.0,
+          0.07142857142857144,
+          0.22244897959183674
+        ]
+      },
+      "Dorsal_Fin": {
+        "parent": "world",
+        "translation": [
+          0.0,
+          0.0,
+          -0.019814440778719675
+        ]
+      },
+      "Fin_L": {
+        "parent": "world",
+        "translation": [
+          -0.22448979591836735,
+          0.08673469387755103,
+          -0.06063076730933192
+        ]
+      },
+      "Fin_R": {
+        "parent": "world",
+        "translation": [
+          0.22448979591836735,
+          0.08673469387755103,
+          -0.06063076730933192
+        ]
+      },
+      "Barbels": {
+        "parent": "world",
+        "translation": [
+          0.0,
+          0.0,
+          -0.019814440778719675
+        ]
+      },
+      "Foam_Ring": {
+        "parent": "world",
+        "translation": [
+          0.0,
+          0.0,
+          -0.019814440778719675
+        ]
+      }
+    }
+  },
+  "jefe-leviatan-senuelo": {
+    "triangles": 3344,
+    "bounds": [
+      [
+        -0.32091835749392605,
+        0.0,
+        -0.29105156660079956
+      ],
+      [
+        0.32091835749392605,
+        0.999999997263052,
+        0.29105156660079956
+      ]
+    ],
+    "checks": {
+      "nodes": true,
+      "hierarchy": true,
+      "triangle_budget": true,
+      "waterline": true,
+      "size": true,
+      "materials": true,
+      "normals": true,
+      "closed": true,
+      "outward": true
+    },
+    "materials": [
+      {
+        "name": "Skin",
+        "pbrMetallicRoughness": {
+          "baseColorFactor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallicFactor": 0,
+          "roughnessFactor": 0.48
+        },
+        "emissiveFactor": [
+          0,
+          0,
+          0
+        ],
+        "alphaMode": "OPAQUE"
+      },
+      {
+        "name": "Cyan",
+        "pbrMetallicRoughness": {
+          "baseColorFactor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallicFactor": 0,
+          "roughnessFactor": 0.43
+        },
+        "emissiveFactor": [
+          0.35,
+          0.9,
+          1
+        ],
+        "alphaMode": "OPAQUE",
+        "emissiveTexture": {
+          "index": 0
+        }
+      },
+      {
+        "name": "Violet",
+        "pbrMetallicRoughness": {
+          "baseColorFactor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallicFactor": 0,
+          "roughnessFactor": 0.46
+        },
+        "emissiveFactor": [
+          0.55,
+          0.22,
+          1
+        ],
+        "alphaMode": "OPAQUE",
+        "emissiveTexture": {
+          "index": 0
+        }
+      },
+      {
+        "name": "Foam",
+        "pbrMetallicRoughness": {
+          "baseColorFactor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallicFactor": 0,
+          "roughnessFactor": 0.72
+        },
+        "emissiveFactor": [
+          0,
+          0,
+          0
+        ],
+        "alphaMode": "OPAQUE"
+      }
+    ],
+    "nodes": {
+      "Stalk": {
+        "parent": "world",
+        "translation": [
+          -0.012755102040816339,
+          0.0,
+          -0.020408163265306114
+        ]
+      },
+      "Bulb": {
+        "parent": "Stalk",
+        "translation": [
+          0.025510204081632654,
+          0.7755102040816326,
+          0.020408163265306124
+        ]
+      },
+      "Filaments": {
+        "parent": "Bulb",
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "Ripple": {
+        "parent": "world",
+        "translation": [
+          -0.012755102040816339,
+          0.0,
+          -0.020408163265306114
+        ]
+      }
+    }
+  }
+}

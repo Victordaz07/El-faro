@@ -186,6 +186,18 @@ const KRAKEN_ART: Record<'body' | 'tent', PoseSheet> = {
 };
 export function krakenSheet(k: 'body' | 'tent'): PoseSheet | null { const s = KRAKEN_ART[k]; return s && ready(s.img) ? s : null; }
 
+/* ---------- Jefes épicos (assets/models/jefe-*.glb → tools/glb-sprite/bake-jefes.py): hojas con filas = capas ---------- */
+import jefesMeta from '../assets/art/jefes/meta.json';
+const JEFE_URL = import.meta.glob('../assets/art/jefes/*.webp', { eager: true, import: 'default' }) as Record<string, string>;
+export interface LayerSheet extends PoseSheet { rows: Record<string, [number, number]> }
+const JEFE_ART: Record<string, LayerSheet> = {};
+for (const [k, m] of Object.entries(jefesMeta as unknown as Record<string, { px: number; ox: number; oy: number; ppu: number; rows: Record<string, [number, number]> }>)) {
+  const url = JEFE_URL[`../assets/art/jefes/${k}.webp`];
+  if (url) JEFE_ART[k] = { img: img(url), px: m.px, frames: 0, ox: m.ox, oy: m.oy, ppu: m.ppu, rows: m.rows as Record<string, [number, number]> };
+}
+/** cangrejo, serpiente, anillo, titan, leviatan, senuelo. */
+export function jefeSheet(k: string): LayerSheet | null { const s = JEFE_ART[k]; return s && ready(s.img) ? s : null; }
+
 export function boatSheet(k: string): Sheet | null {
   const s = BARCOS[k];
   return s && ready(s.img) ? s : null;

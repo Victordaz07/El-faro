@@ -1,10 +1,10 @@
 // Dibujo en canvas: agua animada, faro 2.5D, criaturas sombreadas, efectos y clima.
-import { Game, Enemy, EType, LAMP_Y, TURRET_POS, Ship, Pickup, MEGA, megaPt, megaHd , KRAKEN } from './game';
+import { Game, Enemy, EType, LAMP_Y, TURRET_POS, Ship, Pickup, MEGA, megaPt, megaHd , KRAKEN, EPX, epicW } from './game';
 import type { Zone, SkinDef } from './data';
 import { MODE_RULES, COSTA, WEAPONS, WBRANCHES, WBRANCH_COL } from './data';
 import { L } from './i18n';
 import { Water } from './water';
-import { ready, sheetFor, Sheet, islaArt, faroArt, faroOwn, redArt, arponArt, turretArt, bossSheet, boatSheet, decoSheet, costaPiece, costaPaint, weaponArt, hasEvoArt, hasMaxArt, Still, krakenSheet, type PoseSheet } from './art';
+import { ready, sheetFor, Sheet, islaArt, faroArt, faroOwn, redArt, arponArt, turretArt, bossSheet, boatSheet, decoSheet, costaPiece, costaPaint, weaponArt, hasEvoArt, hasMaxArt, Still, krakenSheet, type PoseSheet, jefeSheet, type LayerSheet } from './art';
 
 let water: Water | null | undefined;
 
@@ -205,7 +205,16 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, 
   // Criaturas hundiéndose al morir
   if (g) for (const f of g.fx) {
     if (f.kind === 'krdie') {
-      // Kraken de la Costa vencido: cierra los ojos y se hunde despacio entre burbujas
+      // Jefe épico vencido: cierra los ojos y se hunde despacio entre burbujas
+      const js = f.et && f.et !== 'kraken' ? jefeSheet(EPIC_SHEET[f.et]) : null;
+      if (js) {
+        const k = 1 - f.t / f.max, W = (f.r || 80) * 3.5, [d0, d1] = EPIC_DEAD[f.et!];
+        ctx.save(); ctx.translate(f.x, f.y);
+        surfaceFoam(ctx, W * 0.5 * (1 - k * 0.4), W * 0.16 * (1 - k * 0.4), now, 1 - k);
+        drawPose(ctx, js, k < 0.18 ? d0 : d1, W, Math.max(0, (k - 0.3) / 0.7) ** 1.4 * W * 0.55, 0, js.rows.body[0]);
+        ctx.restore();
+        continue;
+      }
       const ks = krakenSheet('body');
       if (ks) {
         const k = 1 - f.t / f.max, W = (f.r || 80) * 3.5;
@@ -219,6 +228,7 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, 
       continue;
     }
     if (f.kind !== 'sink' || !f.et) continue;
+    if (f.et === 'coil' || f.et === 'lure') { const ps = jefeSheet(f.et === 'coil' ? 'anillo' : 'senuelo'); if (ps) { const H = f.et === 'coil' ? 50 : 62; ctx.save(); ctx.translate(f.x, f.y); ctx.globalAlpha = Math.min(1, f.t / f.max * 1.5); drawPose(ctx, ps, 0, f.et === 'coil' ? 118 : 62, (1 - f.t / f.max) * H, 0, ps.rows.body[0]); ctx.restore(); } continue; }
     if (f.et === 'tentacle') { const ts = krakenSheet('tent'); if (ts) { ctx.save(); ctx.translate(f.x, f.y); ctx.globalAlpha = Math.min(1, f.t / f.max * 1.5); drawPose(ctx, ts, 0, 108, (1 - f.t / f.max) * 108, 0); ctx.restore(); } continue; }
     const sh = sheetFor(f.et);
     if (!sh) continue;
@@ -332,6 +342,18 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, 
         ctx.globalAlpha = k;
         ctx.fillStyle = radial(ctx, 0, LAMP_Y * 0.5, r, [[0, `rgba(${BEAM},0)`], [0.75, `rgba(${BEAM},.15)`], [1, `rgba(${BEAM},.7)`]]);
         ctx.beginPath(); ctx.arc(0, LAMP_Y * 0.5, r, 0, TAU); ctx.fill();
+      } else if (f.kind === 'breath') {
+        // Aliento helado: un chorro ancho de escarcha de la boca de la Serpiente al blanco
+        const tx = f.tx ?? 0, ty = f.ty ?? 0, a = Math.atan2(ty - f.y, tx - f.x), len = Math.hypot(tx - f.x, ty - f.y);
+        ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(a);
+        ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, k * 1.6);
+        const gr = ctx.createLinearGradient(0, 0, len, 0);
+        gr.addColorStop(0, 'rgba(200,250,255,.9)'); gr.addColorStop(1, 'rgba(120,220,255,.25)');
+        ctx.fillStyle = gr;
+        ctx.beginPath(); ctx.moveTo(0, -6); ctx.lineTo(len, -30); ctx.lineTo(len, 30); ctx.lineTo(0, 6); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(235,252,255,.8)';
+        for (let i = 0; i < 14; i++) { const p = ((i / 14) + (1 - k) * 0.8) % 1; ctx.beginPath(); ctx.arc(len * p, Math.sin(i * 2.3) * 22 * p, 2 + p * 2.5, 0, TAU); ctx.fill(); }
+        ctx.restore();
       } else if (f.kind === 'zap') {
         const tx = f.tx ?? 0, ty = f.ty ?? 0, segs = 9;
         const pts: [number, number][] = [];
@@ -747,7 +769,7 @@ const BASE_R: Record<EType, number> = {
   crab: 10, jelly: 9, mini: 9, sardine: 5, eel: 9, puffer: 11, turtle: 13, hermit: 11, boss: 32,
   seahorse: 9, star: 10, starlet: 10, lobster: 12, lionfish: 9, narwhal: 12, seal: 10, firefish: 9,
   volturtle: 14, lavacrab: 10, angler: 11, ghost: 9, pirate: 16, raider: 8, captain: 26,
-  mega: 40, megagun: 15, tentacle: 14,
+  mega: 40, megagun: 15, tentacle: 14, bpart: 16,
 };
 /** Criaturas nuevas que, mientras llegan sus modelos, usan la hoja de otra con un tinte propio. */
 /** Criaturas con modelo propio: ya traen su paleta, no se les aplica el tinte de la zona. */
@@ -833,15 +855,15 @@ function drawMega(ctx: CanvasRenderingContext2D, e: Enemy, time: number, g: Game
 }
 
 /** Dibuja un cuadro de una hoja de poses, recortado en la línea del agua (y local 0) y hundido `sink` px. */
-function drawPose(ctx: CanvasRenderingContext2D, sh: PoseSheet, f: number, size: number, sink: number, flash: number) {
-  const k = size / sh.ppu, w = sh.px * k;
+function drawPose(ctx: CanvasRenderingContext2D, sh: PoseSheet, f: number, size: number, sink: number, flash: number, row = 0) {
+  const k = size / sh.ppu, w = sh.px * k, sy = row * sh.px;
   ctx.save();
   if (sink > 0) { ctx.beginPath(); ctx.rect(-w, -w * 2, w * 2, w * 2); ctx.clip(); }
   ctx.translate(0, sink);
-  ctx.drawImage(sh.img, f * sh.px, 0, sh.px, sh.px, -sh.ox * k, -sh.oy * k, w, w);
+  ctx.drawImage(sh.img, f * sh.px, sy, sh.px, sh.px, -sh.ox * k, -sh.oy * k, w, w);
   if (flash > 0) {
     ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, flash);
-    ctx.drawImage(sh.img, f * sh.px, 0, sh.px, sh.px, -sh.ox * k, -sh.oy * k, w, w);
+    ctx.drawImage(sh.img, f * sh.px, sy, sh.px, sh.px, -sh.ox * k, -sh.oy * k, w, w);
   }
   ctx.restore();
 }
@@ -871,6 +893,99 @@ function drawKraken(ctx: CanvasRenderingContext2D, e: Enemy, time: number, sh: P
   drawPose(ctx, sh, f, W, (1 - born) * W * 0.42, e.hitT > 0 ? e.hitT * 5 : 0);
   ctx.restore();
 }
+/** Cuadro del cuerpo de un jefe épico según lo que está haciendo. */
+function epicFrame(e: Enemy, t: number): number {
+  const k = e.kr!, idle = Math.floor(t * 6) % 8;
+  const wind = k.st === 'wind' ? 1 - k.t / KRAKEN.ramWind : k.st === 'ram' ? 1 : -1;
+  if (k.kind === 'cangrejo') return k.shell > 0 ? (k.shell > EPX.shell.time - 0.3 || k.shell < 0.3 ? 8 : 9) : idle;
+  if (k.kind === 'serpiente') {
+    if (k.at > 0) return 8 + Math.min(3, Math.floor((1 - k.at / EPX.breath.wind) * 4));
+    if (wind >= 0) return 9 + Math.min(3, Math.floor(wind * 4));
+    return idle;
+  }
+  if (k.kind === 'titan') {
+    if (k.at > 0 && k.shellCd < 0) return 12 + Math.min(2, Math.floor((1 - k.at / EPX.slam.wind) * 3));
+    if (k.at > 0) return 8 + Math.min(3, Math.floor((1 - k.at / EPX.throw.wind) * 4));
+    return idle;
+  }
+  if (wind >= 0) return 8 + Math.min(3, Math.floor(wind * 4)); // leviatán: abre las fauces
+  return idle;
+}
+/** Cuadros de muerte de cada jefe (fila del cuerpo). */
+const EPIC_DEAD: Record<string, [number, number]> = { cangrejo: [10, 11], serpiente: [13, 14], titan: [15, 16], leviatan: [12, 13] };
+const EPIC_SHEET: Record<string, string> = { cangrejo: 'cangrejo', serpiente: 'serpiente', titan: 'titan', leviatan: 'leviatan' };
+/** Jefe épico con su modelo: el cuerpo (sin piezas) y encima las piezas vivas pegadas a él (pinzas, placas). */
+function drawEpic(ctx: CanvasRenderingContext2D, e: Enemy, time: number, g: Game, sh: LayerSheet) {
+  const k = e.kr!, t = time + e.wob, W = epicW(e);
+  const rising = k.st === 'enter', born = rising ? Math.min(1, k.t / KRAKEN.emerge) : 1;
+  // El Leviatán se sumerge: baja, desaparece y vuelve a subir
+  let sink = (1 - born) * W * 0.45;
+  if (k.kind === 'leviatan' && k.sub > 0) {
+    const T = EPX.dive.time, s2 = k.sub > T - 0.7 ? (T - k.sub) / 0.7 : k.sub < 0.7 ? k.sub / 0.7 : 1;
+    sink = s2 * W * 0.5;
+  }
+  ctx.save();
+  ctx.translate(e.x, e.y + Math.sin(t * 1.3) * 1.5);
+  if (rising) {
+    ctx.strokeStyle = `rgba(200,235,255,${0.55 * (1 - born) + 0.15})`; ctx.lineWidth = 2;
+    for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.ellipse(0, 0, W * (0.25 + i * 0.13), W * (0.08 + i * 0.045), 0, t * (1.2 + i * 0.3), t * (1.2 + i * 0.3) + 4.4); ctx.stroke(); }
+  }
+  surfaceFoam(ctx, W * 0.5, W * 0.16, t, Math.max(0.25, born * (1 - sink / (W * 0.6))));
+  const flash = e.hitT > 0 ? e.hitT * 5 : 0;
+  drawPose(ctx, sh, epicFrame(e, t), W, sink, flash, sh.rows.body[0]);
+  for (const o of g.enemies) {
+    if (o.dead || o.bp?.hull !== e) continue;
+    const b = o.bp, of = o.hitT > 0 ? o.hitT * 5 : 0;
+    if (b.kind === 'claw') {
+      const f = b.hold > 0 ? 7 : o.lungeT > 0 ? 4 + Math.min(3, Math.floor((1 - o.lungeT / EPX.claw.reach) * 4)) : Math.floor(t * 5) % 4;
+      drawPose(ctx, sh, f, W, sink, of, sh.rows[b.i === 0 ? 'clawL' : 'clawR'][0]);
+    } else if (b.kind === 'plate') drawPose(ctx, sh, b.i, W, sink, of, sh.rows.plates[0]);
+  }
+  // Caparazón cerrado: brillo duro; núcleo al descubierto: latido de lava
+  if (k.kind === 'cangrejo' && k.shell > 0) { ctx.strokeStyle = `rgba(255,190,140,${0.35 + 0.2 * Math.sin(t * 8)})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(0, -W * 0.1, W * 0.36, W * 0.2, 0, 0, TAU); ctx.stroke(); }
+  if (k.kind === 'titan' && k.cov > 0) {
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = radial(ctx, 0, -W * 0.08, W * 0.16, [[0, `rgba(255,220,120,${0.45 + 0.25 * Math.sin(t * 9)})`], [1, 'rgba(255,120,40,0)']]);
+    ctx.beginPath(); ctx.arc(0, -W * 0.08, W * 0.16, 0, TAU); ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  ctx.restore();
+}
+/** Barra de vida chica sobre una pieza. */
+function partBar(ctx: CanvasRenderingContext2D, e: Enemy, y: number) {
+  if (e.hp >= e.max) return;
+  const w = 30, fr = Math.max(0, e.hp / e.max);
+  ctx.fillStyle = 'rgba(8,14,24,.85)'; ctx.fillRect(e.x - w / 2 - 1, y, w + 2, 5);
+  ctx.fillStyle = '#ff9ad5'; ctx.fillRect(e.x - w / 2, y + 1, w * fr, 3);
+}
+/** Piezas sueltas en el mar (anillos de la Serpiente, señuelos del Leviatán); las pegadas solo muestran su barra y su mira. */
+function drawPart(ctx: CanvasRenderingContext2D, e: Enemy, time: number) {
+  const b = e.bp!, t = time + e.wob;
+  if (b.kind === 'claw' || b.kind === 'plate') {
+    if (b.hull.kr?.st === 'enter') return;
+    partBar(ctx, e, e.y - e.r - 10);
+    return;
+  }
+  const coil = b.kind === 'coil', sh = jefeSheet(coil ? 'anillo' : 'senuelo');
+  const size = coil ? 118 : 62, H = coil ? 50 : 62;
+  let sink = 0;
+  if (b.dive > 0) sink = (1 - b.dive / EPX.coil.dive) * H;
+  else if (b.wind > 0) sink = (b.wind / (coil ? EPX.coil.wind : 1)) * H;
+  ctx.save();
+  ctx.translate(e.x, e.y + (coil ? Math.sin(t * 2) * 1.2 : 0));
+  surfaceFoam(ctx, coil ? 46 : 18, coil ? 9 : 6, t, 1);
+  if (!coil) { // halo que atrae
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = radial(ctx, 0, -H * 0.75 + sink, 34, [[0, `rgba(190,250,255,${0.4 + 0.2 * Math.sin(t * 4)})`], [1, 'rgba(150,90,255,0)']]);
+    ctx.beginPath(); ctx.arc(0, -H * 0.75 + sink, 34, 0, TAU); ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  if (sh) drawPose(ctx, sh, Math.floor(t * 5) % 6, size, sink, e.hitT > 0 ? e.hitT * 5 : 0, sh.rows.body[0]);
+  else { ctx.fillStyle = coil ? '#2e6f8f' : '#bffbff'; ctx.beginPath(); ctx.ellipse(0, -H * 0.4 + sink, coil ? 44 : 10, coil ? 18 : 14, 0, Math.PI, 0); ctx.fill(); }
+  ctx.restore();
+  if (sink < H * 0.5) partBar(ctx, e, e.y - H - 4 + sink);
+}
+
 /** Tentáculo con su modelo: sube del agua, se mece, se alza y cae sobre la muralla; tras varios golpes se hunde. */
 function drawTentacleArt(ctx: CanvasRenderingContext2D, e: Enemy, time: number, sh: PoseSheet) {
   const tn = e.tn!, t = time + e.wob, H = 108;
@@ -953,7 +1068,11 @@ function drawTentacle(ctx: CanvasRenderingContext2D, e: Enemy, time: number) {
 function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, time: number, zone: Zone, g: Game) {
   if (e.type === 'megagun') return; // se dibujan junto al casco
   if (e.type === 'tentacle') { drawTentacle(ctx, e, time); return; }
-  if (e.type === 'boss' && e.kr) { const ks = krakenSheet('body'); if (ks) { drawKraken(ctx, e, time, ks); return; } }
+  if (e.type === 'bpart') { drawPart(ctx, e, time); return; }
+  if (e.type === 'boss' && e.kr) {
+    if (e.kr.kind === 'kraken') { const ks = krakenSheet('body'); if (ks) { drawKraken(ctx, e, time, ks); return; } }
+    else { const js = jefeSheet(EPIC_SHEET[e.kr.kind]); if (js) { drawEpic(ctx, e, time, g, js); return; } }
+  }
   if (e.type === 'mega') { drawMega(ctx, e, time, g); return; }
   const a = e.hd, t = time + e.wob, k = e.r / BASE_R[e.type];
   const dist = Math.hypot(e.x, e.y);
@@ -2007,7 +2126,17 @@ function drawSlot(ctx: CanvasRenderingContext2D, g: Game, i: number, t: number, 
   ctx.fillStyle = s.open ? '#a7aebb' : '#7d8492'; ctx.beginPath(); ctx.ellipse(x, y, 15, 7.8, 0, 0, TAU); ctx.fill();
   ctx.strokeStyle = 'rgba(30,36,46,.5)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(x, y, 15, 7.8, 0, 0, TAU); ctx.stroke();
   }
-  if (s.open && s.w) { drawWeapon(ctx, s, x, y, t); return; }
+  if (s.open && s.w) {
+    drawWeapon(ctx, s, x, y, t);
+    if (s.ice && s.ice > 0) {
+      // Congelada por la Serpiente: bloque de hielo encima
+      const a = Math.min(1, s.ice * 2);
+      ctx.fillStyle = `rgba(190,240,255,${0.55 * a})`; ctx.strokeStyle = `rgba(240,252,255,${0.9 * a})`; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(x - 16, y + 4); ctx.lineTo(x - 13, y - 22); ctx.lineTo(x - 3, y - 30); ctx.lineTo(x + 10, y - 25); ctx.lineTo(x + 16, y - 6); ctx.lineTo(x + 9, y + 6); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x - 6, y - 20); ctx.lineTo(x + 2, y - 8); ctx.stroke();
+    }
+    return;
+  }
   ctx.textAlign = 'center';
   if (avail) {
     const p = 0.5 + 0.5 * Math.sin(now * 4 + i);

@@ -23,6 +23,8 @@ se pone al día **en tandas**, leyendo este archivo. Así no se pierde ningún c
 - **[lógica] Tentáculos** (29 nov): golpe con animación (`tentAnim`, `tentSlam` al caer), se hunden tras `tentHits` golpes y reaparecen en otro punto (`tentDive`), `tentY` −62, `hidden()` mientras suben/se hunden; `KTD` 1.7.
 - **[lógica] Kraken en dos fases** (29 nov): 8 tentáculos (`tentTotal`, hasta 4 a la vez, `kr.out`/`kr.cut`), cuerpo invulnerable hasta cortarlos (`krakenOpen`), embestida solo en la fase 2, barra = tentáculos que quedan (`bossFrac`, `krakenLabel`); muerte con fx `krdie` y la oleada no termina hasta que se hunde. Valores: `KHP` 19, `KTHP` 6.5, `KTD` 4.2, `tentEvery` 3.2.
 - **[arte] Hoja del cuerpo con 16 cuadros** (14-15 = ojos cerrados al morir).
+- **[lógica + pantalla + arte] Jefes épicos en campaña (nivel 10) y Costa** (29 nov): sistema `epicUpdate`/`partUpdate` (reemplaza `krakenUpdate`; el Kraken también sale ahora en la campaña), criatura `bpart`, `EPIC`, `EPX`, `TITAN_PLATES`, `epicDmg`, `lureFor`, `slot.ice`, hazards con `pw`, fx `breath`; hojas `assets/art/jefes/*.webp` (+ meta con filas por capa); dibujo `drawEpic`/`drawPart`. Ver la línea «Jefes épicos» en CLAUDE.md.
+- **[pantalla + datos] Costa con un mundo por jefe** (29 nov): selector de mundo en la tarjeta de la Costa, récords `costa-N`, `COSTA_WORLD` en `scale()`; textos nuevos de los jefes y tema de ayuda `jefes`.
 - **[solo web]** `#dev` expone `window.__faro` para capturas.
 
 ## Ya portado

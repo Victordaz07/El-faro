@@ -251,6 +251,16 @@ html[lang=en] .up.new::after{content:'NEW'}
 #ready.on{display:block}
 #endbtn.lock{opacity:.5}
 .card.mode{align-items:center;gap:10px}
+/* Costa: un mundo por jefe */
+.cworlds{display:flex;gap:8px;justify-content:center;margin:-2px 0 2px;width:100%;max-width:420px}
+.cworlds .cw{position:relative;flex:1;max-width:66px;aspect-ratio:1;padding:0;border-radius:50%;border:2px solid var(--rim);background:#0e2234;overflow:hidden;box-shadow:0 3px 0 #06101c}
+.cworlds .cw img{width:100%;height:100%;object-fit:cover}
+.cworlds .cw.on{border-color:var(--acc);box-shadow:0 0 0 2px rgba(127,240,224,.35),0 3px 0 #06101c}
+.cworlds .cw.lock img{filter:grayscale(1) brightness(.45)}
+.cworlds .cw em{position:absolute;inset:0;display:grid;place-items:center;color:#cfe3f2}
+.cworlds .cw em svg{width:22px;height:22px}
+.cworlds .cw small{position:absolute;left:0;right:0;bottom:2px;font-size:8px;font-weight:900;color:#ffd166;text-shadow:0 1px 2px #000;line-height:1}
+.cwname{text-align:center;margin:0 0 6px}
 .card.mode>em{font-style:normal;font-size:28px;flex:none}
 .card.mode b small{margin-left:6px;font-size:11px}
 /* Áreas táctiles de al menos 44 px sin cambiar el aspecto (accesibilidad en celular) */

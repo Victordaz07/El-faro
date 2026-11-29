@@ -231,6 +231,12 @@ const bossName = () => (g?.boss?.type === 'captain' ? t('CAPITÁN PIRATA') : g?.
 const modeOpen = (id: keyof typeof MODE_RULES) => { const [zi, n] = MODE_RULES[id].unlock.split('-').map(Number); return starsOf(save, zi, n) > 0; };
 const lvName = (zi: number, n: number) => `${zi + 1}-${n}`;
 
+/** Mundo elegido para la Costa (cada mundo trae su jefe épico frente a la muralla). */
+let costaZi = 0;
+/** Récord de la Costa por mundo: 'costa' (Bahía) y 'costa-1'…'costa-4'. */
+const costaKey = (zi: number) => (zi ? 'costa-' + zi : 'costa');
+/** Un mundo de la Costa se abre al ganar la Costa del mundo anterior y llegar a ese mundo en la campaña. */
+function costaOpen(zi: number) { return zi === 0 ? modeOpen('costa') : !!save.modes?.[costaKey(zi - 1)]?.stars && levelUnlocked(save, zi, 1); }
 function start(daily = false, level: { zi: number; n: number } | null = null, mode: Mode = level ? 'campaign' : 'endless') {
   stopHold();
   runLevel = daily ? null : level;
@@ -268,10 +274,10 @@ function start(daily = false, level: { zi: number; n: number } | null = null, mo
     setTimeout(() => banner('🗼 ' + L('PRUEBA', 'TRIAL') + ' · ' + nm.toUpperCase() + '\n' + L(`Hunde ${sp.n} ${tName(sp.type)}`, `Sink ${sp.n} ${tName(sp.type)}`), 2.6), 300);
   } else if (mode !== 'endless' && mode !== 'campaign') {
     recordFrom = 0;
-    runZone = ZONES[0];
+    runZone = ZONES[mode === 'costa' ? costaZi : 0];
     g = new Game(save, runZone, onEvent, spawnR, { mode });
     const info = MODES.find(m => m.id === mode)!;
-    setTimeout(() => banner(info.icon + ' ' + info.name.toUpperCase() + '\n' + (mode === 'aguante' ? t('Sin tienda: aguanta todo lo que puedas') : mode === 'travesia' ? t('Toca lo que flota para mejorar el barco') : mode === 'escolta' ? t('Protege los barcos de suministros') : mode === 'costa' ? t('Arma tu muralla y resiste 15 oleadas') : t('Resiste 12 oleadas')), 2.4), 300);
+    setTimeout(() => banner(info.icon + ' ' + info.name.toUpperCase() + (mode === 'costa' && costaZi ? ' · ' + runZone.name.toUpperCase() : '') + '\n' + (mode === 'aguante' ? t('Sin tienda: aguanta todo lo que puedas') : mode === 'travesia' ? t('Toca lo que flota para mejorar el barco') : mode === 'escolta' ? t('Protege los barcos de suministros') : mode === 'costa' ? t('Arma tu muralla y resiste 15 oleadas') : t('Resiste 12 oleadas')), 2.4), 300);
   } else {
     recordFrom = save.zoneBest[zone().id] || 0;
     runZone = zone();
@@ -379,12 +385,13 @@ function endRun() {
   } else if (g.mode !== 'campaign' && g.mode !== 'endless') {
     const m = g.mode, info = MODES.find(x => x.id === m)!;
     save.modes = save.modes || {};
-    const rec = save.modes[m] || { best: 0, stars: 0 };
+    const mk = m === 'costa' ? costaKey(g.zoneIndex) : m;
+    const rec = save.modes[mk] || { best: 0, stars: 0 };
     const val = m === 'aguante' ? g.wave : m === 'escolta' ? g.deliveries : m === 'travesia' ? Math.floor(g.missionProgress * 100) : g.wave;
     let stars2 = 0;
     if (g.won) stars2 = starsFor(Math.max(0, g.hp) / g.st.hp);
     const better = val > rec.best || stars2 > rec.stars;
-    save.modes[m] = { best: Math.max(rec.best, val), stars: Math.max(rec.stars, stars2) };
+    save.modes[mk] = { best: Math.max(rec.best, val), stars: Math.max(rec.stars, stars2) };
     if (g.won && !rec.stars) { lvBonus = 40; save.coral += lvBonus; }
     $('overtitle').textContent = g.won ? t('¡MISIÓN CUMPLIDA!') : m === 'escolta' && g.ship && g.ship.hp <= 0 ? t('¡HUNDIERON EL BARCO!') : m === 'costa' ? t('¡LA MURALLA CAYÓ!') : t('EL FARO SE APAGÓ');
     html = (g.won ? `<div class="stars">${'★'.repeat(stars2)}<i>${'★'.repeat(3 - stars2)}</i></div>` : '') + info.icon + ' ' + info.name + ' · ' + (
@@ -1961,6 +1968,25 @@ function buildModes() {
     b.textContent = t('JUGAR'); b.disabled = !open;
     b.addEventListener('click', () => { if (m.id === 'endless') { buildEndless(); open2('endless'); } else start(false, null, m.id); });
     row.appendChild(b); list.appendChild(row);
+    if (m.id === 'costa' && open) {
+      // Un mundo por jefe: elige contra cuál defiendes la muralla
+      const wr = document.createElement('div'); wr.className = 'cworlds';
+      ZONES.forEach((z, zi) => {
+        const ok = costaOpen(zi), st = save.modes?.[costaKey(zi)]?.stars || 0;
+        const c = document.createElement('button');
+        c.className = 'cw' + (zi === costaZi ? ' on' : '') + (ok ? '' : ' lock');
+        c.innerHTML = (bossArt[z.id] ? `<img src="${bossArt[z.id]}" alt="">` : '') + (ok ? '' : `<em>${LOCK_SVG}</em>`) + (st ? `<small>${'★'.repeat(st)}</small>` : '');
+        c.title = z.name;
+        c.addEventListener('click', () => {
+          if (!ok) { toast('🔒 ' + z.name, zi && !save.modes?.[costaKey(zi - 1)]?.stars ? L(`Gana la Costa de ${ZONES[zi - 1].name}`, `Win the Coast of ${ZONES[zi - 1].name}`) : L(`Llega a ${z.name} en la campaña`, `Reach ${z.name} in the campaign`)); return; }
+          costaZi = zi; sfx.click(); buildModes();
+        });
+        wr.appendChild(c);
+      });
+      const lbl = document.createElement('p'); lbl.className = 'tiny cwname';
+      lbl.textContent = L('Mundo: ', 'World: ') + ZONES[costaZi].name + ' · ' + L('jefe: ', 'boss: ') + ZONES[costaZi].boss;
+      list.appendChild(wr); list.appendChild(lbl);
+    }
   }
 }
 /* ---------- Arsenal ---------- */
@@ -2210,4 +2236,4 @@ resize();
 requestAnimationFrame(loop);
 achievements();
 // Solo para pruebas (capturas): con #dev en la dirección, expone la partida y start()
-if (/dev/.test(location.hash)) (window as unknown as { __faro: unknown }).__faro = { get g() { return g; }, start };
+if (/dev/.test(location.hash)) (window as unknown as { __faro: unknown }).__faro = { get g() { return g; }, start, costa(zi: number) { costaZi = zi; } };
