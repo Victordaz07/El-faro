@@ -62,6 +62,7 @@ _Última actualización: 28 nov 2026 (tarde, Bestiario y logo)._
 7. ~~Detalle menor: en inglés "ACHIEVEMENTS" no cabe~~ (hecho 28 nov: `fitTiles()` achica las etiquetas de más de 10 letras en `.mtile`). La pausa ahora muestra un resumen de la partida (`.pstats`: oleada, hundidas, perlas, coral y bendiciones) y los fondos de pantalla son más opacos (.975) para que no se transparente el HUD.
 
 ## Notas para la próxima sesión
+- **Web primero, nativa después.** Lo que se cambie en la web va anotado en `docs/PENDIENTE-NATIVA.md` (punto de partida: commit `ed0c924`); la nativa se actualiza leyendo esa lista.
 - El repo es `Victordaz07/El-faro` (GitHub). Si `git push` avisa "This repository moved", es solo el cambio de mayúsculas del nombre; los push llegan igual.
 - El guardado del juego está en `localStorage` con la clave `faro_tormenta_v2`; para capturas se puede preparar un guardado con progreso desde Playwright.
 - Al agregar algo nuevo al juego: textos con `t()`/`L()` y su inglés, su tema en `src/help.ts`, y una línea en `CLAUDE.md` y en este archivo.

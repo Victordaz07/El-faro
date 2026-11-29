@@ -76,6 +76,7 @@ Idiomas del juego: **español e inglés** (`src/i18n.ts`). Comentarios del códi
 - **App nativa Android** en `native/` — **para retomarla, lee primero [`native/HANDOFF.md`](native/HANDOFF.md)** (estado, qué está bien, qué falta: la parte gráfica, Firebase, firma y Play). (Kotlin + libGDX; ver la sección al final de docs/ESTADO.md): `core/` tiene `Game.kt` (puerto 1:1 de game.ts, sin libGDX), `Data.kt`, `Progress.kt` (farero, misiones, premio diario), `Scene.kt` (dibujo: mar `WaterRenderer.kt`, luces, criaturas), `Hud.kt` (pantallas y botones), `MenuFx.kt` (fondo del menú), `SaveIO.kt`; el arte se convierte con `native/tools/prepare_assets.py`. Cámara con y hacia abajo: las texturas se dibujan con `flipY = true`.
 
 ## Reglas
+- **Cada cambio de la web se anota en [`docs/PENDIENTE-NATIVA.md`](docs/PENDIENTE-NATIVA.md)** (una línea con el tipo: lógica / datos / arte / pantalla / solo web), para que la app nativa de `native/` se ponga al día después en una tanda. Hoy el punto de partida es el commit `ed0c924`.
 - Todo texto nuevo visible pasa por `t()` o `L()` y lleva su traducción en `EN`; `npm test` falla si falta alguna.
 - Las perlas solo entran por `gain()` y solo salen por `pay()` (la usan `buy()`, `openSlot()` y `upSlot()`) en game.ts; nunca modificar `pearls` directamente.
 - Comprar manteniendo presionado usa una sola repetición global (`holdStop` en main.ts) que se detiene al soltar, al fallar una compra o con otro toque.
