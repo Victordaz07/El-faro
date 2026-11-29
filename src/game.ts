@@ -377,6 +377,8 @@ export class Game {
     this.spareLife = this.gear.prov === 'llama';
     DEFS.forEach(d => (this.lv[d.id] = 0));
     BLESSINGS.forEach(b => (this.bl[b.id] = 0));
+    // Mazo del Aguante: empiezas con esas bendiciones ya activas (sin pasar del máximo de cada una)
+    for (const [id, n] of Object.entries(this.gear.cards || {})) { const b = BLESSINGS.find(x => x.id === id); if (b) this.bl[id] = Math.min(b.max, n); }
     if (this.perm.turret) this.lv.tA = 1;
     this.rerolls = this.perm.reroll || 0;
     this.st = this.stats();

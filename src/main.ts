@@ -15,7 +15,7 @@ import { draw, camFocus, view, lastCam, setBeam, setSkin, skinnedFaro } from './
 import { ICONS, TAB_ICONS, PERM_ICONS, BRANCH_ICONS } from './icons';
 import { weaponArt as weaponArtOf, hasEvoArt, hasMaxArt, weaponIcon, hasWeaponIcon, menuArt, menuFaroArt, bossArt, BUTTON_ART, GEAR_ART, gearIcon, BLESS_ART, RES_ART, ACH_ART, BULB_ART, ELEM_ART, UI_ART, BEST_ART, UP_ART, sheetFor } from './art';
 import { TRIAL_NAMES, FAROS, BULBS, ELEMENTS, FaroDef, ElemId, MAX_LV, elemDef, faroDef, bulbDef, faroFx, bulbFx, fxLines, collBonus, canPay, recipeFor, craftBulb, trialSpec, nextTier, addElems, winTrial } from './collection';
-import { GEAR, gearDef, RARITY, relicSlots, TOOL_SLOTS, gearRewards, Drop, ToolId, GearKind } from './gear';
+import { GEAR, gearDef, RARITY, relicSlots, cardSlots, cardStart, TOOL_SLOTS, gearRewards, fragReward, forgeCost, forge, Drop, ToolId, GearKind } from './gear';
 import { initAudio, setMuted, sfx } from './audio';
 import { startMenuFx } from './menufx';
 import { HELP, SCREEN_HELP, type HelpTopic, type Tx } from './help';
@@ -349,6 +349,8 @@ function endRun() {
     mode: g.mode, won: g.won, wave: g.wave, progress: g.missionProgress, deliveries: g.deliveries, chests: g.chests,
     boss: g.level && g.level.boss ? g.level.zi : undefined, firstBoss: firstClear,
   });
+  let frag = 0;
+  if (!g.daily && g.mode === 'endless' && save.gear) { frag = fragReward(g.wave); save.gear.frag = (save.gear.frag || 0) + frag; }
   persist(save);
   if (g.won) { sfx.bossdown(); vibrate(80); } else sfx.over();
   setMusicLevel(0);
@@ -452,6 +454,7 @@ function endRun() {
       return `<span style="--rc:${rc}">${gearIcon(D.id, D.icon, 22)} ${esc(D.name)}${D.kind === 'prov' ? ' ×' + (d.n || 1) : d.isNew ? `<i>${t('¡NUEVO!')}</i>` : ` <i>${L('Nv ', 'Lv ')}${d.lv}</i>`}</span>`;
     }).join('') + `</div><small>${L('Equípalo en ARSENAL', 'Equip it in ARSENAL')}</small>`;
   } else if (!g.daily && g.mode === 'campaign' && !g.won) html += L('<br><small>¿Atascado? Los modos de juego te dan equipo para el ARSENAL</small>', '<br><small>Stuck? Game modes give you gear for the ARSENAL</small>');
+  if (frag > 0) html += `<div style="margin-top:10px"><b style="color:#c084fc">✦ +${frag} ${L('fragmentos', 'shards')}</b> <small>${L('· mejora tu equipo en ARSENAL', '· upgrade your gear in ARSENAL')}</small></div>`;
   if (g.drops.length) {
     const cnt: Record<string, number> = {};
     for (const d of g.drops) cnt[d] = (cnt[d] || 0) + 1;
@@ -1942,8 +1945,9 @@ $('endbtn').addEventListener('click', () => {
 const MODE_GEAR: Record<string, string> = {
   get travesia() { return '🧭 ' + t('Reliquias'); }, get asedio() { return '⛵ ' + t('Herramientas'); },
   get escolta() { return '🧰 ' + t('Provisiones'); }, get costa() { return '💣 ' + t('Planos'); },
+  get aguante() { return '🃏 ' + t('Cartas'); }, get endless() { return '✦ ' + t('Fragmentos'); },
 };
-const KIND_SRC: Record<GearKind, string> = { relic: 'travesia', tool: 'asedio', prov: 'escolta', plan: 'costa' };
+const KIND_SRC: Record<GearKind, string> = { relic: 'travesia', tool: 'asedio', prov: 'escolta', plan: 'costa', card: 'aguante' };
 function buildModes() {
   const list = $('modelist'); list.innerHTML = '';
   for (const m of MODES) {
@@ -1965,7 +1969,7 @@ function buildArsenal() {
   const gs = save.gear!, far = levelOf(save.xp || 0).lv, slots = relicSlots(far);
   $('arsinfo').innerHTML = L('Equipo para la campaña y los modos. Cada modo fabrica un tipo de equipo.', 'Gear for the campaign and modes. Each mode makes one kind of gear.');
   const tabs = $('atabs'); tabs.innerHTML = '';
-  const names: [GearKind, string][] = [['relic', t('RELIQUIAS')], ['tool', t('HERRAMIENTAS')], ['prov', t('PROVISIONES')], ['plan', t('PLANOS')]];
+  const names: [GearKind, string][] = [['relic', t('RELIQUIAS')], ['tool', t('HERRAMIENTAS')], ['prov', t('PROVISIONES')], ['plan', t('PLANOS')], ['card', t('CARTAS')]];
   for (const [k, nm] of names) {
     const b = document.createElement('button'); b.textContent = nm; b.className = k === atab ? 'on' : '';
     b.addEventListener('click', () => { atab = k; sfx.click(); buildArsenal(); });
@@ -1983,17 +1987,21 @@ function buildArsenal() {
   if (atab === 'relic') for (let i = 0; i < 3; i++) slot(i < slots ? gs.relics[i] || null : null, i < slots ? t('Libre') : L('Farero nivel 10', 'Keeper level 10'));
   else if (atab === 'tool') for (let i = 0; i < TOOL_SLOTS; i++) slot(gs.tools[i] || null, t('Libre'));
   else if (atab === 'prov') slot(gs.use && (gs.prov[gs.use] || 0) > 0 ? gs.use : null, L('Ninguna', 'None'));
+  else if (atab === 'card') { const cs = cardSlots(far); for (let i = 0; i < 3; i++) slot(i < cs ? gs.cards[i] || null : null, i < cs ? t('Libre') : L(`Farero nivel ${i === 1 ? 5 : 15}`, `Keeper level ${i === 1 ? 5 : 15}`)); }
   sl.style.display = atab === 'plan' ? 'none' : '';
   // Lista: lo que tienes y lo que falta (con dónde se consigue)
   const list = $('arslist'); list.innerHTML = '';
   const src = MODES.find(m => m.id === KIND_SRC[atab])!;
   const note = document.createElement('p'); note.className = 'tiny';
   note.innerHTML = atab === 'plan' ? L('Los planos siempre están activos.', 'Plans are always active.') + ' ' : '';
-  note.innerHTML += L(`Se consiguen en ${src.icon} <b>${esc(src.name)}</b>`, `Found in ${src.icon} <b>${esc(src.name)}</b>`) + (atab === 'relic' ? L(' · las legendarias las sueltan los jefes', ' · legendaries drop from bosses') : '');
+  note.innerHTML += L(`Se consiguen en ${src.icon} <b>${esc(src.name)}</b>`, `Found in ${src.icon} <b>${esc(src.name)}</b>`) + (atab === 'relic' ? L(' · las legendarias las sueltan los jefes', ' · legendaries drop from bosses') : '') +
+    (atab === 'card' ? L(' · empiezas cada partida con las cartas del mazo ya activas', ' · you start every run with your deck cards already active') : '');
+  const endl = MODES.find(m => m.id === 'endless')!;
+  note.innerHTML += `<br>✦ <b>${gs.frag || 0}</b> ${L('fragmentos', 'shards')} · ` + L(`se consiguen en ${endl.icon} <b>${esc(endl.name)}</b> y suben de nivel cualquier pieza`, `earned in ${endl.icon} <b>${esc(endl.name)}</b>, they level up any piece`);
   list.appendChild(note);
   for (const d of GEAR.filter(x => x.kind === atab)) {
     const lv = gs.own[d.id] || 0, cnt = gs.prov[d.id] || 0, has = d.kind === 'prov' ? cnt > 0 : lv > 0;
-    const eq = d.kind === 'relic' ? gs.relics.includes(d.id) : d.kind === 'tool' ? gs.tools.includes(d.id) : d.kind === 'prov' ? gs.use === d.id : has;
+    const eq = d.kind === 'relic' ? gs.relics.includes(d.id) : d.kind === 'tool' ? gs.tools.includes(d.id) : d.kind === 'card' ? gs.cards.includes(d.id) : d.kind === 'prov' ? gs.use === d.id : has;
     const row = document.createElement('div');
     row.className = 'card gear' + (has ? '' : ' lock') + (eq && has ? ' eq' : '');
     const rc = d.rarity ? RARITY[d.rarity].col : '#7ff0e0';
@@ -2002,7 +2010,17 @@ function buildArsenal() {
     const tag = `<small>${[d.rarity ? esc(RARITY[d.rarity].name) : '', lvTxt].filter(Boolean).join(' · ')}</small>`;
 
     const how = !has ? (d.boss !== undefined ? L(`🔒 Lo suelta el jefe de ${ZONES[d.boss].name}`, `🔒 Dropped by the boss of ${ZONES[d.boss].name}`) : '🔒 ' + L('Aún no lo tienes', 'Not found yet')) : '';
-    row.innerHTML = `<i class="gi">${gearIcon(d.id, d.icon, 40)}</i><div><b>${esc(d.name)}${tag}</b><span>${esc(d.desc)}${how ? '<br>' + how : ''}</span></div>`;
+    const cardTxt = d.kind === 'card' && has ? '<br>' + L(`Empiezas con ${cardStart(lv)} ${cardStart(lv) > 1 ? 'niveles' : 'nivel'} de esta bendición`, `You start with ${cardStart(lv)} level${cardStart(lv) > 1 ? 's' : ''} of this blessing`) : '';
+    row.innerHTML = `<i class="gi">${gearIcon(d.id, d.icon, 40)}</i><div><b>${esc(d.name)}${tag}</b><span>${esc(d.desc)}${cardTxt}${how ? '<br>' + how : ''}</span></div>`;
+    const fc = has ? forgeCost(d, lv) : null;
+    const bx = document.createElement('div'); bx.className = 'gbtns'; // botones apilados a la derecha
+    if (fc !== null) {
+      const fb = document.createElement('button');
+      fb.className = (gs.frag || 0) >= fc ? 'g' : ''; fb.disabled = (gs.frag || 0) < fc;
+      fb.textContent = `✦ ${fc} ${t('MEJORAR')}`;
+      fb.addEventListener('click', () => { if (forge(gs, d.id)) { persist(save); sfx.ach(); buildArsenal(); } });
+      bx.appendChild(fb);
+    }
     if (has && d.kind !== 'plan') {
       const b = document.createElement('button');
       b.textContent = eq ? t('QUITAR') : t('EQUIPAR');
@@ -2010,15 +2028,16 @@ function buildArsenal() {
       b.addEventListener('click', () => {
         if (d.kind === 'prov') gs.use = eq ? null : d.id;
         else {
-          const arr = d.kind === 'relic' ? gs.relics : gs.tools, max = d.kind === 'relic' ? slots : TOOL_SLOTS;
+          const arr = d.kind === 'relic' ? gs.relics : d.kind === 'card' ? gs.cards : gs.tools, max = d.kind === 'relic' ? slots : d.kind === 'card' ? cardSlots(far) : TOOL_SLOTS;
           const i = arr.indexOf(d.id);
           if (i >= 0) arr.splice(i, 1);
           else { if (arr.length >= max) arr.shift(); arr.push(d.id); }
         }
         persist(save); sfx.buy(); buildArsenal();
       });
-      row.appendChild(b);
+      bx.appendChild(b);
     }
+    if (bx.children.length) row.appendChild(bx);
     list.appendChild(row);
   }
 }

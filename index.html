@@ -318,7 +318,9 @@ html[lang=en] .up.new::after{content:'NEW'}
 .card.gear{gap:10px;align-items:center;border-left:3px solid var(--rc,transparent)}
 .card.gear b small{display:block;margin-top:1px;font-size:10.5px;font-weight:800;color:var(--rc)}
 #atabs button{font-size:10px;padding-left:2px;padding-right:2px;letter-spacing:0}
-.card.gear>div{flex:1;text-align:left}
+.card.gear>div:not(.gbtns){flex:1;text-align:left}
+.gbtns{display:flex;flex-direction:column;gap:6px;flex:none;align-items:stretch}
+.gbtns button{padding:8px 10px;font-size:12px;white-space:nowrap;min-width:92px}
 .card.gear.lock{opacity:.55}
 .card.gear.eq{background:rgba(63,215,196,.1)}
 .drops{margin:10px auto 0;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:330px}

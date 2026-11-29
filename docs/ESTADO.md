@@ -92,4 +92,7 @@ Asedio y Travesía suben la vida enemiga con una rampa cuadrática (`MODE_RULES.
 Build separado para Android (`vite --mode android` → `dist-android`, 8,9 MB, `capacitor.config.ts` apunta ahí) y guía `docs/android.md`. Falta: probar en un celular real y firmar el AAB (necesita Android Studio en la computadora de Victor; aquí no hay SDK).
 
 ### 28 nov — Faros únicos integrados
-Llegaron los 5 `.glb` de las Pruebas (granito, mercante, arsenal, tormenta, abisal; originales y reporte en `assets/art/originales/faros/`). Se hornean con `bake-faros.py` y se dibujan en partida y en la Colección en vez del recoloreado. Los 7 faros por nivel siguen recoloreados. Pendiente (Fase 5): mazo de cartas del Aguante y rarezas/fragmentos del Infinito (Arsenal fase B), por diseñar.
+Llegaron los 5 `.glb` de las Pruebas (granito, mercante, arsenal, tormenta, abisal; originales y reporte en `assets/art/originales/faros/`). Se hornean con `bake-faros.py` y se dibujan en partida y en la Colección en vez del recoloreado. Los 7 faros por nivel siguen recoloreados. Arsenal fase B hecha (ver abajo).
+
+### 28 nov — Arsenal fase B: cartas y fragmentos
+Aguante fabrica **cartas** (15 bendiciones como equipo; mazo de 1-3 ranuras; empiezas la partida con ellas activas) e Infinito da **fragmentos** que mejoran cualquier pieza según su rareza. Las cartas usan los íconos de las bendiciones, así que no hizo falta arte nuevo (el fragmento se muestra con ✦; si Victor quiere un ícono pintado, hay que añadirlo en `GEAR_ART`/`gearIcon`). Textos en `help.ts` (`cartas`, `fragmentos`).

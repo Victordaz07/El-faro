@@ -4,14 +4,17 @@
    - Asedio pirata → herramientas (botones activos junto al Destello: Buque, Andanada, Barril, Red)
    - Escolta → provisiones (de un solo uso: se gastan al empezar una partida)
    - Costa → planos (siempre activos, suben de nivel)
+   - Aguante → cartas (bendiciones que empiezas ya activas; el mazo tiene 1-3 ranuras según el nivel de farero)
+   - Infinito → fragmentos (se gastan en subir de nivel cualquier pieza; cuanto más rara, más cuestan)
    Lógica pura sin DOM: la usa game.ts (efectos) y main.ts (pantalla y recompensas). */
 import { localize } from './i18n';
+import { BLESSINGS } from './data';
 
-export type GearKind = 'relic' | 'tool' | 'prov' | 'plan';
+export type GearKind = 'relic' | 'tool' | 'prov' | 'plan' | 'card';
 export type Rarity = 'comun' | 'rara' | 'epica' | 'legendaria';
 /** Bonos que suman las reliquias y los planos (por nivel). */
 export type Bonus = Partial<Record<'dmg' | 'spd' | 'hp' | 'cc' | 'rng' | 'pk' | 'fcd' | 'arm' | 'tur' | 'tap' | 'rep', number>>;
-export interface GearDef { id: string; kind: GearKind; icon: string; name: string; desc: string; rarity?: Rarity; fx?: Bonus; boss?: number; }
+export interface GearDef { id: string; kind: GearKind; icon: string; name: string; desc: string; rarity?: Rarity; fx?: Bonus; boss?: number; /** Cartas: id de la bendición que da. */ bless?: string; }
 
 export const GEAR_MAX_LV = 3;
 export const RARITY: Record<Rarity, { name: string; col: string; w: number }> = {
@@ -59,10 +62,26 @@ export const GEAR: GearDef[] = [
 ];
 localize(GEAR, ['name', 'desc']);
 
+/* Cartas del Aguante: cada bendición (menos el Cofre hundido, que solo da perlas de golpe) es una carta de mazo.
+   El nombre y el texto salen de la bendición, así que ya vienen traducidos. */
+const CARD_RARITY: Record<string, Rarity> = {
+  coral: 'comun', marea: 'comun', escudo: 'comun', gigante: 'comun', vampiro: 'comun', torretas: 'comun',
+  prisma: 'rara', doble: 'rara', voraz: 'rara', fuego: 'rara', hielo: 'rara', furia: 'rara', avaricia: 'rara',
+  verdugo: 'epica', tormenta: 'epica',
+};
+for (const b of BLESSINGS) {
+  if (!CARD_RARITY[b.id]) continue;
+  GEAR.push({ id: 'c-' + b.id, kind: 'card', rarity: CARD_RARITY[b.id], icon: b.icon, bless: b.id, get name() { return b.name; }, get desc() { return b.desc; } });
+}
+
 export const gearDef = (id: string) => GEAR.find(g => g.id === id);
 /** Ranuras: reliquias (2, la 3.ª al nivel 10 de farero), herramientas (2) y una provisión. */
 export const relicSlots = (farero: number) => (farero >= 10 ? 3 : 2);
 export const TOOL_SLOTS = 2;
+/** Ranuras del mazo de cartas: 1, 2 con farero nivel 5 y 3 con nivel 15. */
+export const cardSlots = (farero: number) => (farero >= 15 ? 3 : farero >= 5 ? 2 : 1);
+/** Bendiciones con las que empiezas la partida según el nivel de la carta: nivel 3 = dos veces. */
+export const cardStart = (lv: number) => (lv >= 3 ? 2 : 1);
 
 /** Herramientas: recarga (s) y fuerza por nivel. */
 export const TOOLS = {
@@ -80,13 +99,15 @@ export interface GearSave {
   own: Record<string, number>; // id → nivel (reliquias, herramientas, planos)
   prov: Record<string, number>; // id → cantidad
   relics: string[]; tools: string[]; use: string | null; // equipo puesto
+  cards: string[]; // mazo puesto (ids 'c-…')
+  frag: number; // fragmentos del Infinito
   seen?: string[]; // equipo ya mostrado como nuevo
 }
-export const freshGear = (): GearSave => ({ own: {}, prov: {}, relics: [], tools: [], use: null });
+export const freshGear = (): GearSave => ({ own: {}, prov: {}, relics: [], tools: [], use: null, cards: [], frag: 0 });
 
 /** Lo que la partida recibe: niveles de las reliquias puestas y de todos los planos, herramientas y la provisión. */
-export interface Loadout { relics: Record<string, number>; plans: Record<string, number>; tools: Record<string, number>; prov: string | null; }
-export const emptyLoadout = (): Loadout => ({ relics: {}, plans: {}, tools: {}, prov: null });
+export interface Loadout { relics: Record<string, number>; plans: Record<string, number>; tools: Record<string, number>; prov: string | null; /** bendición → veces con que empieza la partida */ cards: Record<string, number>; }
+export const emptyLoadout = (): Loadout => ({ relics: {}, plans: {}, tools: {}, prov: null, cards: {} });
 
 export function loadoutOf(gs: GearSave | undefined, farero: number): Loadout {
   const L = emptyLoadout();
@@ -95,6 +116,7 @@ export function loadoutOf(gs: GearSave | undefined, farero: number): Loadout {
   for (const g of GEAR) if (g.kind === 'plan' && gs.own[g.id]) L.plans[g.id] = gs.own[g.id];
   for (const id of gs.tools.slice(0, TOOL_SLOTS)) if (gs.own[id]) L.tools[id] = gs.own[id];
   if (gs.use && (gs.prov[gs.use] || 0) > 0) L.prov = gs.use;
+  for (const id of (gs.cards || []).slice(0, cardSlots(farero))) { const d = gearDef(id); if (d?.bless && gs.own[id]) L.cards[d.bless] = cardStart(gs.own[id]); }
   return L;
 }
 
@@ -127,6 +149,7 @@ export function grant(gs: GearSave, id: string, n = 1): Drop {
   // Lo nuevo se equipa solo si hay ranura libre
   if (isNew && d.kind === 'relic' && gs.relics.length < 3) gs.relics.push(id);
   if (isNew && d.kind === 'tool' && gs.tools.length < TOOL_SLOTS) gs.tools.push(id);
+  if (isNew && d.kind === 'card' && gs.cards.length < 3) gs.cards.push(id);
   return { id, lv: gs.own[id], isNew };
 }
 const pickW = <T>(items: T[], w: (x: T) => number, r: () => number) => {
@@ -138,6 +161,12 @@ const pickW = <T>(items: T[], w: (x: T) => number, r: () => number) => {
 /** Una reliquia al azar de la Travesía (prefiere las que no están al máximo). */
 export function rollRelic(gs: GearSave, r: () => number = Math.random) {
   const pool = GEAR.filter(g => g.kind === 'relic' && g.rarity !== 'legendaria' && (gs.own[g.id] || 0) < GEAR_MAX_LV);
+  if (!pool.length) return null;
+  return grant(gs, pickW(pool, g => RARITY[g.rarity!].w, r).id);
+}
+/** Una carta al azar del Aguante (prefiere las que no están al máximo). */
+export function rollCard(gs: GearSave, r: () => number = Math.random) {
+  const pool = GEAR.filter(g => g.kind === 'card' && (gs.own[g.id] || 0) < GEAR_MAX_LV);
   if (!pool.length) return null;
   return grant(gs, pickW(pool, g => RARITY[g.rarity!].w, r).id);
 }
@@ -188,6 +217,12 @@ export function gearRewards(gs: GearSave, R: RunResult, r: () => number = Math.r
       for (let i = 0; i < n; i++) push(rollPlan(gs, r));
       break;
     }
+    case 'aguante': {
+      // Una carta cada 5 oleadas aguantadas (hasta 4)
+      const n = Math.min(4, Math.floor(R.wave / 5));
+      for (let i = 0; i < n; i++) push(rollCard(gs, r));
+      break;
+    }
     case 'campaign':
       if (R.won && R.boss !== undefined) {
         const leg = GEAR.find(g => g.boss === R.boss);
@@ -202,4 +237,24 @@ export function gearRewards(gs: GearSave, R: RunResult, r: () => number = Math.r
     if (m) m.n = (m.n || 1) + (d.n || 1); else merged.push({ ...d });
   }
   return merged;
+}
+
+/* ---------- Fragmentos del Infinito: suben de nivel cualquier pieza ---------- */
+/** Fragmentos que da una partida de Infinito según las oleadas aguantadas. */
+export const fragReward = (wave: number) => Math.floor(wave / 3) + Math.floor(wave / 10) * 2;
+/** Costo de subir de nivel (1→2 y 2→3) según la rareza; herramientas y planos cuentan como raras. */
+const FORGE: Record<Rarity, [number, number]> = { comun: [6, 14], rara: [10, 22], epica: [16, 34], legendaria: [24, 50] };
+/** Fragmentos para subir esta pieza al siguiente nivel (null = no se puede: provisión o ya al máximo). */
+export function forgeCost(d: GearDef, lv: number): number | null {
+  if (d.kind === 'prov' || lv < 1 || lv >= GEAR_MAX_LV) return null;
+  return FORGE[d.rarity || 'rara'][lv - 1];
+}
+/** Gasta fragmentos y sube la pieza un nivel; devuelve false si no alcanza. */
+export function forge(gs: GearSave, id: string): boolean {
+  const d = gearDef(id);
+  if (!d) return false;
+  const c = forgeCost(d, gs.own[id] || 0);
+  if (c === null || gs.frag < c) return false;
+  gs.frag -= c; gs.own[id]++;
+  return true;
 }

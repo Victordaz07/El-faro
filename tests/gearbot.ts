@@ -9,6 +9,8 @@ export function botGear(save: Save, perm: number) {
   if (n >= 1) { gs.own = { brujula: 1, lente: 1, 'p-canon': 1, buque: 1 }; gs.relics = ['lente', 'brujula']; gs.tools = ['buque']; }
   if (n >= 2) { gs.own = { lente: 2, caracola: 2, ancla: 2, 'p-canon': 2, 'p-ballesta': 1, 'p-luz': 1, buque: 2, andanada: 1 }; gs.relics = ['lente', 'caracola']; gs.tools = ['buque', 'andanada']; }
   if (n >= 3) { gs.own = { lente: 3, timon: 2, 'ojo-kraken': 2, 'p-canon': 3, 'p-ballesta': 2, 'p-luz': 2, 'p-mortero': 2, buque: 3, andanada: 2, barril: 2 }; gs.relics = ['lente', 'ojo-kraken', 'timon']; gs.tools = ['buque', 'andanada']; save.xp = 4000; }
+  // CARDS=furia:2,doble:3 → cartas del mazo (id:nivel) para medir cuánto ayudan
+  if (process.env.CARDS) for (const c of process.env.CARDS.split(',')) { const [id, lv] = c.split(':'); gs.own['c-' + id] = +(lv || 1); gs.cards.push('c-' + id); }
   save.gear = gs;
 }
 /** El bot usa sus herramientas: el buque si hay varias criaturas; las que apuntan, a la criatura más cercana al faro. */
