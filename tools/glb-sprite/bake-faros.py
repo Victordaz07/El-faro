@@ -1,4 +1,4 @@
-# Hornea los 5 faros únicos de la Colección (granito, mercante, arsenal, tormenta, abisal) con el mismo
+# Hornea los faros con modelo propio de la Colección con el mismo
 # encuadre y la misma ancla de linterna que el faro de fase 2 (faro-solo.glb → LAMP_Y).
 # Uso (desde la raíz): npx esbuild tools/glb-sprite/fase2.js --bundle --format=iife --outfile=tools/glb-sprite/fase2.bundle.js
 #                      python3 tools/glb-sprite/bake-faros.py
@@ -26,7 +26,9 @@ def save(img, name, q=88):
     img.save(os.path.join(OUT, name), 'WEBP', quality=q, method=6)
     return os.path.getsize(os.path.join(OUT, name))
 
-FAROS = ['granito', 'mercante', 'arsenal', 'tormenta', 'abisal']
+# Todos los assets/models/faro-<id>.glb menos faro-solo (el clásico); ONLY=marino,coral hornea solo esos.
+FAROS = sorted(f[5:-4] for f in os.listdir(MODELS) if f.startswith('faro-') and f.endswith('.glb') and f != 'faro-solo.glb')
+if os.environ.get('ONLY'): FAROS = [f for f in FAROS if f in os.environ['ONLY'].split(',')]
 SC = float(os.environ.get('SC', '0.2176'))
 
 async def main():

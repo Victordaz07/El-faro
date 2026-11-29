@@ -5,12 +5,23 @@
  * Lo que dice cada ficha sale de las reglas de game.ts (`damage()`, `hidden()`, `phased()`...).
  */
 import type { Tx } from './help';
-import type { EType } from './game';
+import type { EType, EpicKind } from './game';
 
 export interface BeastInfo {
-  id: EType;
-  /** Mundo de la campaña donde aparece (0-4), o -1 = piratas (Asedio y Costa). */
+  /** Tipo de criatura (EType) o, para los jefes épicos y sus piezas, un id propio (`epic-…`, `part-…`). */
+  id: EType | string;
+  /** Mundo de la campaña donde aparece (0-4), -1 = piratas (Asedio y Costa), -2 = jefes épicos. */
   zone: number;
+  /** Jefe épico: retrato pintado del mundo `epicZone`. */
+  epic?: EpicKind;
+  /** Mundo del jefe (para el retrato y el nombre del lugar). */
+  epicZone?: number;
+  /** Pieza de un jefe: cuadro de su hoja (`kraken-tent` o una de `jefeSheet`) y fila. */
+  part?: { sheet: string; row: string; frame?: number };
+  /** Barras de vida/velocidad/daño (0-1) cuando no salen de `P`. */
+  bars?: [number, number, number];
+  /** Clave de `save.seen` que la descubre (por defecto el id). */
+  seenKey?: string;
   name?: Tx;
   what: Tx;
   power: Tx;
@@ -132,6 +143,57 @@ export const BEASTS: BeastInfo[] = [
     power: ['Enseña un frente a la vez: proa, babor, estribor y popa. El casco es invulnerable hasta que rompes las armas de ese frente.', 'It shows one front at a time: bow, port, starboard and stern. The hull is invulnerable until you break the weapons of every front.'],
     hurts: ['Solo sus armas activas (marcadas con una mira naranja) y, al final, el casco al descubierto. Cañón y Mortero pegan fuerte.', 'Only its active weapons (marked with an orange reticle) and, at the end, the exposed hull. Cannon and Mortar hit hard.'],
     weak: ['Rompe cada frente rápido para que no pueda disparar más. Con todas las armas rotas huye: si escapa vuelve más duro.', 'Break each front quickly so it stops firing. With all weapons broken it flees: if it escapes it returns tougher.'] },
+  // ---- Jefes épicos (nivel 10 de cada mundo, Costa ola 15 e Infinito cada 10 oleadas) ----
+  { id: 'epic-kraken', zone: -2, epicZone: 0, epic: 'kraken', discover: true, bars: [1, 0.15, 0.75], name: ['Kraken', 'Kraken'],
+    what: ['El señor de la Bahía. Emerge de las profundidades frente a la muralla o al faro, medio cuerpo fuera del agua.', 'Lord of the Bay. It rises from the depths in front of the wall or the lighthouse, half out of the water.'],
+    power: ['Ocho tentáculos (hasta cuatro a la vez) salen del mar y golpean. Con todos cortados, su cuerpo queda expuesto y embiste cada tanto; también llama crías.', 'Eight tentacles (up to four at a time) rise from the sea and strike. With all of them cut, its body is exposed and rams now and then; it also calls its young.'],
+    hurts: ['Mientras quede un tentáculo su cuerpo no recibe daño. El cuerpo es blindado: en la Costa, el Cañón.', 'While a tentacle remains its body takes no damage. The body is armored: on the Coast, use the Cannon.'],
+    weak: ['Corta los tentáculos rápido. Cuando toma impulso para embestir, golpéalo fuerte: si le quitas un poco de vida, se detiene.', 'Cut the tentacles fast. When it winds up to ram, hit it hard: take away a bit of its health and it stops.'] },
+  { id: 'part-tentacle', zone: -2, epicZone: 0, discover: true, seenKey: 'epic-kraken', part: { sheet: 'kraken-tent', row: '', frame: 0 }, bars: [0.45, 0, 0.5], name: ['Tentáculo del Kraken', 'Kraken tentacle'],
+    what: ['Un brazo del Kraken que sube del agua frente a su objetivo.', 'One of the Kraken\'s arms, rising from the water in front of its target.'],
+    power: ['Se alza, se dobla y golpea; tras unos golpes se hunde y sale en otro lugar. Una marca roja avisa dónde va a caer.', 'It rises, bends and slams; after a few hits it dives and comes up somewhere else. A red mark warns where it will land.'],
+    hurts: ['Todo, pero solo mientras está fuera del agua (no se le apunta al subir ni al hundirse). En la Costa es enjambre: Mortero y Luz.', 'Everything, but only while it is out of the water (it cannot be targeted while rising or diving). On the Coast it counts as a swarm: Mortar and Light.'],
+    weak: ['Concentra el fuego en uno a la vez: cada tentáculo cortado acerca el momento de herir al Kraken.', 'Focus fire on one at a time: every tentacle you cut brings you closer to hurting the Kraken.'] },
+  { id: 'epic-cangrejo', zone: -2, epicZone: 1, epic: 'cangrejo', discover: true, bars: [0.85, 0.15, 0.8], name: ['Rey Cangrejo', 'Crab King'],
+    what: ['El tirano del Arrecife Rojo: un cangrejo gigante con coraza de coral.', 'Tyrant of the Red Reef: a giant crab with a coral shell.'],
+    power: ['Sus dos pinzas atrapan y aprietan sin soltar. Cada 15 segundos se encierra en el caparazón y llama cangrejos. Sin pinzas, embiste.', 'Its two claws grab and squeeze without letting go. Every 15 seconds it hides in its shell and calls crabs. Without claws, it rams.'],
+    hurts: ['El cuerpo no recibe daño mientras tenga pinzas. Encerrado, todo le hace un cuarto de daño salvo los toques. El cuerpo es blindado: Cañón.', 'Its body takes no damage while it has claws. Inside its shell everything does a quarter of the damage except taps. The body is armored: Cannon.'],
+    weak: ['Rompe las pinzas primero (son rápidas: la Ballesta). Cuando se encierre, tócalo: los toques atraviesan el caparazón.', 'Break the claws first (they are fast: use the Crossbow). When it hides, tap it: taps go through the shell.'] },
+  { id: 'part-claw', zone: -2, epicZone: 1, discover: true, seenKey: 'epic-cangrejo', part: { sheet: 'cangrejo', row: 'clawL' }, bars: [0.6, 0, 0.45], name: ['Pinza del Rey', 'King\'s claw'],
+    what: ['Una de las dos pinzas del Rey Cangrejo, pegada a su cuerpo.', 'One of the Crab King\'s two claws, attached to its body.'],
+    power: ['Se estira, atrapa y aprieta unos segundos: daño continuo mientras no suelte.', 'It reaches out, grabs and squeezes for a few seconds: continuous damage until it lets go.'],
+    hurts: ['Todo. En la Costa cuenta como rápida: la Ballesta es lo mejor.', 'Everything. On the Coast it counts as fast: the Crossbow works best.'],
+    weak: ['Romper una pinza reduce a la mitad lo que aprieta el Rey.', 'Breaking one claw halves the King\'s squeezing.'] },
+  { id: 'epic-serpiente', zone: -2, epicZone: 2, epic: 'serpiente', discover: true, bars: [0.9, 0.2, 0.7], name: ['Serpiente de Hielo', 'Ice Serpent'],
+    what: ['La guardiana del Mar Helado: una serpiente marina de escamas de hielo.', 'Guardian of the Frozen Sea: a sea serpent with scales of ice.'],
+    power: ['Saca anillos de su cuerpo que dan coletazos y se vuelven a hundir. Su aliento helado congela dos armas de la muralla (o el faro, en la campaña). Sin anillos, muerde.', 'It raises coils of its body that lash out and sink again. Its icy breath freezes two weapons on the wall (or the lighthouse, in the campaign). Without coils, it bites.'],
+    hurts: ['El cuerpo no recibe daño mientras queden anillos. La Luz de costa no se congela y el Destello derrite el hielo.', 'Its body takes no damage while coils remain. The Coast Light does not freeze and the Flash melts the ice.'],
+    weak: ['Rompe los anillos antes de que se hundan. Pon una Luz cerca de tus mejores armas y guarda el Destello para el aliento.', 'Break the coils before they sink. Put a Light near your best weapons and save the Flash for the breath.'] },
+  { id: 'part-coil', zone: -2, epicZone: 2, discover: true, seenKey: 'epic-serpiente', part: { sheet: 'anillo', row: 'body' }, bars: [0.5, 0, 0.4], name: ['Anillo de hielo', 'Ice coil'],
+    what: ['Un tramo del cuerpo de la Serpiente que asoma del mar.', 'A stretch of the Serpent\'s body breaking the surface.'],
+    power: ['Da coletazos un rato y se hunde; luego sale otro. Hasta tres a la vez.', 'It lashes out for a while and sinks; then another rises. Up to three at once.'],
+    hurts: ['Todo mientras está fuera. En la Costa es enjambre: Mortero y Luz.', 'Everything while it is out. On the Coast it counts as a swarm: Mortar and Light.'],
+    weak: ['Mientras se hunde no se le puede dañar y sale en otro punto: rómpelo antes de que se vaya.', 'While it sinks it cannot be hurt, and it comes up somewhere else: break it before it leaves.'] },
+  { id: 'epic-titan', zone: -2, epicZone: 3, epic: 'titan', discover: true, bars: [1, 0.1, 0.85], name: ['Titán de Magma', 'Magma Titan'],
+    what: ['El corazón del Volcán: un gigante de roca con lava por dentro.', 'Heart of the Volcano: a rock giant with lava inside.'],
+    power: ['Lanza rocas de lava en arco y golpea el agua dejando charcos de lava. Está cubierto de seis placas.', 'It hurls arcing lava rocks and slams the water, leaving pools of lava. It is covered by six plates.'],
+    hurts: ['Solo las placas hasta romperlas todas. Entonces el núcleo queda al descubierto 12 segundos y recibe un 50 % más de daño. Blindado: Cañón.', 'Only the plates, until all are broken. Then the core is exposed for 12 seconds and takes 50% more damage. Armored: Cannon.'],
+    weak: ['Toca las rocas en el aire para apagarlas. Junta todo tu daño para la ventana del núcleo: si no lo hundes, le salen tres placas otra vez.', 'Tap the rocks in the air to put them out. Save all your damage for the core window: if you do not sink it, three plates grow back.'] },
+  { id: 'part-plate', zone: -2, epicZone: 3, discover: true, seenKey: 'epic-titan', part: { sheet: 'titan', row: 'plates' }, bars: [0.35, 0, 0], name: ['Placa de magma', 'Magma plate'],
+    what: ['Una placa de roca endurecida que protege el núcleo del Titán.', 'A plate of hardened rock shielding the Titan\'s core.'],
+    power: ['No ataca: solo protege. Mientras quede una, el núcleo no recibe daño.', 'It does not attack: it only protects. While one remains, the core takes no damage.'],
+    hurts: ['Todo. Es blindada: el Cañón la rompe antes.', 'Everything. It is armored: the Cannon breaks it faster.'],
+    weak: ['Son seis: rómpelas seguidas para abrir el núcleo cuanto antes.', 'There are six: break them in a row to open the core as soon as possible.'] },
+  { id: 'epic-leviatan', zone: -2, epicZone: 4, epic: 'leviatan', discover: true, bars: [1, 0.25, 0.95], name: ['Leviatán', 'Leviathan'],
+    what: ['Lo que vive en el fondo del Abismo: un monstruo marino enorme que casi no se ve en la oscuridad.', 'What lives at the bottom of the Abyss: a huge sea monster you can barely see in the dark.'],
+    power: ['Muerde desde el principio. Cada 13 segundos se hunde en la oscuridad y reaparece en otro lugar. Tres señuelos luminosos se llevan muchos de tus disparos.', 'It bites from the very start. Every 13 seconds it sinks into the dark and reappears elsewhere. Three glowing lures draw many of your shots.'],
+    hurts: ['El cuerpo no recibe daño mientras queden señuelos, ni mientras está sumergido. Blindado: Cañón.', 'Its body takes no damage while lures remain, nor while it is submerged. Armored: Cannon.'],
+    weak: ['Rompe los señuelos primero: con ellos vivos su mordida no se puede detener. Después, cuando tome impulso, pégale fuerte.', 'Break the lures first: while they live its bite cannot be stopped. After that, hit it hard when it winds up.'] },
+  { id: 'part-lure', zone: -2, epicZone: 4, discover: true, seenKey: 'epic-leviatan', part: { sheet: 'senuelo', row: 'body' }, bars: [0.4, 0, 0], name: ['Señuelo del Abismo', 'Abyss lure'],
+    what: ['Una luz que flota en el agua, unida al Leviatán.', 'A light floating on the water, tied to the Leviathan.'],
+    power: ['Atrae más de la mitad de los disparos del faro y de las armas: los desvía del resto.', 'It attracts more than half the shots from the lighthouse and the weapons, pulling them away from everything else.'],
+    hurts: ['Todo. En la Costa es enjambre: Mortero y Luz.', 'Everything. On the Coast it counts as a swarm: Mortar and Light.'],
+    weak: ['Es la llave del combate: tócalos y apúntales primero.', 'It is the key to the fight: tap them and aim at them first.'] },
 ];
 
 export const BEAST_BY_ID: Record<string, BeastInfo> = Object.fromEntries(BEASTS.map(b => [b.id, b]));

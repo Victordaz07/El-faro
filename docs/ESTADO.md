@@ -55,9 +55,8 @@ _Última actualización: 28 nov 2026 (tarde, Bestiario y logo)._
 1. **App nativa al día** (la otra cuenta, desde el 1 dic): terminar Investigación en árbol, Arsenal y Colección (quedaron sin subir) y luego Logros, Bestiario y la pantalla de partida; después portar todo lo de `docs/PENDIENTE-NATIVA.md` (jefes épicos, Costa por mundos, menú nuevo, ajustes, ayuda…).
 2. **Play Store** (depende de Victor): página con la política de privacidad, crear la app en Play Console, huella SHA-1 de Play en Firebase, id definitivo de la app, branding de la pantalla de OAuth.
 3. **Peso del build web:** `dist/index.html` ya va en ~12 MB (arte incrustado en base64); revisar el arte más pesado o cargar parte aparte.
-4. **Jefes épicos, siguiente paso (ideas):** fichas del bestiario para los 5 jefes y sus piezas, sonido propio por jefe, que también salgan en el Infinito (cada 10 oleadas) y en las Pruebas; probarlos jugando en el teléfono (los golpes son % de la vida máxima: con poca armadura pegan fuerte).
-5. **Arte pendiente de Victor:** `cofre-faro.png` y `menu-coleccion.png` (prompts al final de `docs/interfaz-arte.md`).
-6. Detalles: en la campaña el Leviatán se ve muy oscuro (por la oscuridad del Abismo); los 7 faros por nivel siguen recoloreados (solo los 5 de las Pruebas tienen modelo propio).
+4. **Jefes épicos:** probarlos jugando en el teléfono (los golpes son % de la vida máxima: con poca armadura pegan fuerte). (Hecho 29 nov: fichas del Bestiario, sonido propio por jefe, salen en el Infinito cada 10 oleadas y en la Prueba de nivel 3; el Leviatán ya tiene luz propia.)
+5. **Arte pendiente de Victor:** `cofre-faro.png` y `menu-coleccion.png` (prompts al final de `docs/interfaz-arte.md`); los 6 faros por nivel en 3D (`faro-marino/esmeralda/nocturno/coral/aurora/solar.glb`, prompts 6-11 en `docs/faros-3d.md`; al llegar, `bake-faros.py` y el juego los toma solos).
 - (Hecho, se quita de la lista: balance de Escolta/Travesía/Asedio con investigación 3 y Arsenal fase B con cartas y fragmentos, 28 nov.)
 
 ## Notas para la próxima sesión

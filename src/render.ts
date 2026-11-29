@@ -1782,6 +1782,13 @@ function lighting(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, vw:
       if (e.type === 'angler') { const aa = Math.atan2(-e.y, -e.x); light(e.x + Math.cos(aa) * 16, e.y + Math.sin(aa) * 16 - 8, 34, '94,231,255', 0.55); }
       else if (e.type === 'firefish' || e.type === 'lavacrab' || e.type === 'volturtle') light(e.x, e.y, e.type === 'volturtle' ? 34 : 26, '255,120,40', 0.4);
       else if (e.type === 'seahorse') light(e.x, e.y, 22, '126,240,192', 0.3);
+      else if (e.kr && e.type === 'boss' && e.kr.sub <= 0) {
+        // Jefe épico: luz propia para que se vea entero (el Leviatán brilla como criatura del fondo; más fuerte en mundos oscuros)
+        const dark = zone.mech === 'dark', lev = e.kr.kind === 'leviatan';
+        const W = e.r * 3.5, cy = e.y - W * 0.28;
+        light(e.x, cy, W * (lev ? 0.95 : 0.75), lev ? '150,130,255' : '200,210,255', (lev ? 0.75 : 0.35) + (dark ? 0.2 : 0));
+        if (lev) { for (const sx of [-1, 1]) light(e.x + sx * W * 0.16, cy - W * 0.05, W * 0.22, '120,255,220', 0.6); }
+      } else if (e.type === 'bpart' && e.bp?.kind === 'lure') light(e.x, e.y - 14, 70, '140,255,230', 0.7);
     }
     for (const h of g.hazards) light(h.x, h.y, h.r * 2.2, '255,110,40', 0.35 + 0.35 * (1 - h.t / 1.3));
     for (const f of g.fx) {

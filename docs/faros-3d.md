@@ -1,6 +1,6 @@
 # Faro en la Tormenta: faros únicos de la Colección (3D)
 
-Hoy los 12 faros son el **mismo modelo recoloreado**. Los 7 primeros (se ganan por nivel de farero) pueden seguir así. Los **5 faros de las Pruebas del faro** merecen forma propia, porque son los premios difíciles de la Colección.
+Los **5 faros de las Pruebas** (1-5) ya tienen modelo propio. Faltan los **6 faros que se ganan por nivel de farero** (6-11): hoy son el faro clásico recoloreado. El clásico se queda como está (es el modelo base).
 
 | Archivo | Faro | Idea de forma |
 |---|---|---|
@@ -9,6 +9,12 @@ Hoy los 12 faros son el **mismo modelo recoloreado**. Los 7 primeros (se ganan p
 | `faro-arsenal.glb` | Faro arsenal | Torre de hierro oscuro con remaches, un cañoncito en la galería y blindaje. |
 | `faro-tormenta.glb` | Faro de la tormenta | Torre azul pizarra con pararrayos y un rayo pintado, olas talladas en la base. |
 | `faro-abisal.glb` | Faro abisal | Torre violeta oscura con tentáculos de piedra y coral, linterna que brilla azul. |
+| `faro-marino.glb` | Faro marino (nivel 2) | Franjas azul marino y blancas, ancla, salvavidas y barandilla de cuerda. |
+| `faro-esmeralda.glb` | Faro esmeralda (nivel 4) | Piedra verde con musgo y enredaderas, cristales color esmeralda. |
+| `faro-nocturno.glb` | Faro nocturno (nivel 6) | Pizarra casi negra con luna y estrellas plateadas, ventanitas encendidas. |
+| `faro-coral.glb` | Faro coral (nivel 9) | Hecho de coral rosa y conchas, estrellas de mar, techo de caracola. |
+| `faro-aurora.glb` | Faro aurora (nivel 12) | Torre de hielo pálido con bandas violeta y turquesa, carámbanos y nieve. |
+| `faro-solar.glb` | Faro solar (nivel 16) | Arenisca cálida y terracota con un sol tallado y rayos en el remate. |
 
 ## Cómo hacerlo
 
@@ -147,8 +153,94 @@ DESIGN: a lighthouse from the deep sea floor, grown from dark violet stone with 
 Extra nodes: Tentacles, Coral, Glow_Ring, Spots.
 ```
 
+
+## 6. Faro marino — `faro-marino.glb`
+
+```
+Now build the lighthouse "Mariner". File name: faro-marino.glb
+
+DESIGN: a proud navy lighthouse for sailors. Classic round tapered tower with wide alternating stripes of deep navy blue and clean white (4 navy, 4 white).
+- Tower: navy and white painted stripes with a little hand-painted wear; a big white anchor emblem painted on one navy stripe at the front (+Z), and two round portholes.
+- Base_Ring: a low white stone ring with a thick coiled rope lying around it.
+- Gallery: a balcony whose railing is made of rope strung between short white posts; a red-and-white life ring hanging on the front of the railing (separate node Life_Ring).
+- Roof: a navy blue cone with a small white star-shaped finial.
+- Palette: deep navy (#1f3d78), clean white, rope beige, a touch of soft red only on the life ring.
+Extra nodes: Anchor, Life_Ring, Rope.
+```
+
+## 7. Faro esmeralda — `faro-esmeralda.glb`
+
+```
+Now build the lighthouse "Emerald". File name: faro-esmeralda.glb
+
+DESIGN: an old lighthouse that nature has reclaimed. Round tower of pale sea-green stone, overgrown and friendly.
+- Tower: mossy green-grey stone blocks; thick ivy vines climb in two spirals around the tower (separate node Vines, chunky leaves, darker emerald green).
+- Base_Ring: a stone ring with small round bushes and a few ferns around it.
+- Gallery: stone balcony with moss on top and a few hanging vine strands.
+- Lamp_Glass: tinted pale emerald green glass (still warm light inside).
+- Roof: a rounded dome of dark green copper with patina, topped with a small leaf-shaped finial.
+- Palette: sea-green stone, emerald (#2fae73), moss green, dark green copper. No gold.
+Extra nodes: Vines, Bushes.
+```
+
+## 8. Faro nocturno — `faro-nocturno.glb`
+
+```
+Now build the lighthouse "Nocturne". File name: faro-nocturno.glb
+
+DESIGN: a night-watch lighthouse that blends into the dark sky. Slim round tower of almost-black blue slate, elegant and calm, so the warm lamp stands out strongly.
+- Tower: dark blue-black slate (#1c2333) with soft silver-grey painted details: a crescent moon and small stars scattered around the tower. Three tiny square windows with a warm lit glow (small emissive amber, separate node Windows).
+- Base_Ring: dark stone ring with a few small silver-blue crystals.
+- Gallery: thin dark iron railing (matte, metallic at most 0.5) with little star-shaped ornaments on the posts.
+- Roof: a tall pointed dark cone with a crescent-moon weathervane on top (node Moon_Vane).
+- Palette: blue-black slate, cool silver-grey, a little pale moon-white; warm light only from the lamp and windows.
+Extra nodes: Windows, Moon_Vane, Stars.
+```
+
+## 9. Faro coral — `faro-coral.glb`
+
+```
+Now build the lighthouse "Coral". File name: faro-coral.glb
+
+DESIGN: a lighthouse grown from a living reef, as if built by the sea itself. Round slightly wavy tower made of soft pink coral rock.
+- Tower: pink and peach coral texture (bumpy, porous, soft rounded forms), with two bands of small white and cream seashells pressed into the wall.
+- Base_Ring: a ring of branching coral (pink, orange and a little purple) with two orange starfish and a few round pearls.
+- Gallery: a balcony made of curved shell shapes, like a fan scallop.
+- Roof: a spiral conch shell (cream with pink inside) used as the roof, pointing up.
+- Palette: coral pink (#ff7f9e), peach, cream shell, orange starfish, a touch of lilac. No gold.
+Extra nodes: Shells, Starfish, Coral_Branches.
+```
+
+## 10. Faro aurora — `faro-aurora.glb`
+
+```
+Now build the lighthouse "Aurora". File name: faro-aurora.glb
+
+DESIGN: a lighthouse from the frozen north, under the northern lights. Round tower of pale icy white stone with soft painted bands of violet and turquoise, like an aurora wrapping around it.
+- Tower: frosty white stone with two flowing wavy bands painted in violet (#8a5cff) fading to turquoise (#3fd7c4).
+- Base_Ring: a ring of packed snow and a few chunky ice crystals.
+- Gallery: stone balcony with a layer of snow on top and short icicles hanging below (node Icicles).
+- Roof: a pointed roof with a cap of snow, and a small six-pointed ice-crystal finial (slightly translucent is fine only on the crystal, otherwise opaque).
+- Palette: snow white, pale ice blue, violet, turquoise.
+Extra nodes: Icicles, Snow, Crystal.
+```
+
+## 11. Faro solar — `faro-solar.glb`
+
+```
+Now build the lighthouse "Solar". File name: faro-solar.glb
+
+DESIGN: a warm desert-coast lighthouse dedicated to the sun. Round tower of warm sandstone with terracotta bands.
+- Tower: sandstone blocks (warm beige and light ochre) with two terracotta bands; a big round sun disc with carved rays at the front (+Z), painted in warm amber-orange matte paint (NOT shiny gold metal; metallicFactor 0.0).
+- Base_Ring: sandstone steps with two small clay pots.
+- Gallery: sandstone balcony with a carved zig-zag pattern.
+- Roof: a terracotta dome topped with a sunburst finial of short flat rays (matte amber-orange, metallic 0.0).
+- Palette: sandstone, ochre, terracotta (#c8643c), amber-orange (#ffb347) paint. No gold or shiny yellow metal.
+Extra nodes: Sun_Disc, Sunburst, Pots.
+```
+
 ---
 
 ## Cómo los integro yo
 
-Cuando me mandes los `.glb`: los coloco en `assets/models/`, los convierto en sprites con el mismo tamaño y ancla de luz que el faro actual (`faro-solo.glb`), y cada faro de la Colección usa su sprite propio en vez del recoloreado.
+Cuando me mandes los `.glb`: los coloco en `assets/models/`, los convierto en sprites con el mismo tamaño y ancla de luz que el faro actual (`faro-solo.glb`), y cada faro de la Colección usa su sprite propio en vez del recoloreado. El juego toma solo cualquier `faro-<id>.webp` horneado (no hay que tocar código): `python3 tools/glb-sprite/bake-faros.py` con `ONLY=marino,coral` para hornear solo los nuevos.

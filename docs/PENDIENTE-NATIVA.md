@@ -26,6 +26,11 @@ se pone al día **en tandas**, leyendo este archivo. Así no se pierde ningún c
 - **[lógica + pantalla + arte] Jefes épicos en campaña (nivel 10) y Costa** (29 nov): sistema `epicUpdate`/`partUpdate` (reemplaza `krakenUpdate`; el Kraken también sale ahora en la campaña), criatura `bpart`, `EPIC`, `EPX`, `TITAN_PLATES`, `epicDmg`, `lureFor`, `slot.ice`, hazards con `pw`, fx `breath`; hojas `assets/art/jefes/*.webp` (+ meta con filas por capa); dibujo `drawEpic`/`drawPart`. Ver la línea «Jefes épicos» en CLAUDE.md.
 - **[pantalla + datos] Costa con un mundo por jefe** (29 nov): selector de mundo en la tarjeta de la Costa, récords `costa-N`, `COSTA_WORLD` en `scale()`; textos nuevos de los jefes y tema de ayuda `jefes`.
 - **[solo web]** `#dev` expone `window.__faro` para capturas.
+- **[lógica + datos] Jefes épicos en el Infinito y las Pruebas** (29 nov): `epicHere` incluye `endless` (cada 10 oleadas) y `prueba` con `trial.boss === 'boss'`; vida del cuerpo ×`EPIC_END`/`EPIC_TRIAL` (1).
+- **[lógica + sonido] Sonido propio de cada jefe épico** (29 nov): evento `epic` con d = jefe × 10 + momento (`EPIC_KINDS`, `EPIC_SND`: sube, ruge, expuesto, golpe, pieza rota, muere, ataque especial); `sfx.epic` en audio.ts con una voz por jefe (`epicVoice`); main.ts vibra y marca `epic-<jefe>` en `save.seen`.
+- **[pantalla + datos] Bestiario: sección «Jefes épicos»** (29 nov): 5 jefes (retrato pintado) y 5 piezas (cuadro de su hoja) en bestiary.ts (`zone: -2`, `epic`, `part`, `bars`, `seenKey`); se descubren al verlos o si ya ganaste el nivel 10 de ese mundo.
+- **[arte] Leviatán con luz propia** (29 nov): luz del jefe épico y de los señuelos en el lightmap (render.ts), más fuerte en mundos oscuros.
+- **[solo web]** Faros con modelo propio por glob (`faro-<id>.webp`) y `bake-faros.py` hornea todos los `faro-*.glb` (`ONLY=`).
 
 ## Ya portado
 - Hasta `ed0c924`: ver `native/HANDOFF.md`.

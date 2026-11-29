@@ -6,14 +6,14 @@ import {
   researchTotal, zonesOpen, achCtx, challengeZone, challengeSeed, today, chestState,
   starsOf, levelUnlocked, nextLevel, endlessUnlocked, totalStars,
 } from './save';
-import { Game, GEvent, AIMS, TAP_MAX, Mode, P } from './game';
+import { Game, GEvent, AIMS, TAP_MAX, Mode, P, EPIC_KINDS } from './game';
 import '@fontsource/lilita-one/latin-400.css';
 import '@fontsource/nunito/latin-700.css';
 import '@fontsource/nunito/latin-800.css';
 import '@fontsource/nunito/latin-900.css';
 import { draw, camFocus, view, lastCam, setBeam, setSkin, skinnedFaro } from './render';
 import { ICONS, TAB_ICONS, PERM_ICONS, BRANCH_ICONS } from './icons';
-import { weaponArt as weaponArtOf, hasEvoArt, hasMaxArt, weaponIcon, hasWeaponIcon, menuArt, menuFaroArt, bossArt, BUTTON_ART, GEAR_ART, gearIcon, BLESS_ART, RES_ART, ACH_ART, BULB_ART, ELEM_ART, UI_ART, BEST_ART, UP_ART, sheetFor } from './art';
+import { weaponArt as weaponArtOf, hasEvoArt, hasMaxArt, weaponIcon, hasWeaponIcon, menuArt, menuFaroArt, bossArt, BUTTON_ART, GEAR_ART, gearIcon, BLESS_ART, RES_ART, ACH_ART, BULB_ART, ELEM_ART, UI_ART, BEST_ART, UP_ART, sheetFor, krakenSheet, jefeSheet } from './art';
 import { TRIAL_NAMES, FAROS, BULBS, ELEMENTS, FaroDef, ElemId, MAX_LV, elemDef, faroDef, bulbDef, faroFx, bulbFx, fxLines, collBonus, canPay, recipeFor, craftBulb, trialSpec, nextTier, addElems, winTrial } from './collection';
 import { GEAR, gearDef, RARITY, relicSlots, cardSlots, cardStart, TOOL_SLOTS, gearRewards, fragReward, forgeCost, forge, Drop, ToolId, GearKind } from './gear';
 import { initAudio, setMuted, sfx } from './audio';
@@ -185,6 +185,12 @@ function onEvent(e: GEvent, d?: number) {
     case 'megabreak': sfx.megabreak(); vibrate(35); break;
     case 'megaflee': sfx.megaflee(); vibrate(80); break;
     case 'megasunk': sfx.megasunk(); vibrate(260); break;
+    case 'epic': {
+      const m = (d || 0) % 10;
+      sfx.epic(d || 0); vibrate(m === 0 || m === 5 ? 260 : m === 3 ? 200 : m === 2 ? 150 : 30);
+      if (m === 0) markSeen('epic-' + EPIC_KINDS[Math.floor((d || 0) / 10)]);
+      break;
+    }
     case 'elite': sfx.elite(); break;
     case 'harpoon': sfx.harpoon(); break;
     case 'net': sfx.net(); break;
@@ -1491,31 +1497,50 @@ for (const [ov, ids] of Object.entries(SCREEN_HELP)) {
 
 /* ---------- Bestiario: qué es cada criatura, su poder, qué le afecta y su debilidad ---------- */
 const BEAST_COL = ['127,240,200', '255,120,100', '160,215,255', '255,160,70', '190,150,255', '255,200,110'];
-const beastCol = (b: BeastInfo) => BEAST_COL[b.zone < 0 ? 5 : b.zone] || BEAST_COL[0];
+const beastCol = (b: BeastInfo) => BEAST_COL[b.zone === -2 ? b.epicZone || 0 : b.zone < 0 ? 5 : b.zone] || BEAST_COL[0];
 const beastName = (b: BeastInfo) => b.name ? tx(b.name) : (CREATURES.find(c => c.id === b.id)?.name || b.id);
-const beastZone = (b: BeastInfo) => b.zone < 0 ? L('Asedio y Costa', 'Siege and Coast') : ZONES[b.zone].name;
-const beastSeen = (b: BeastInfo) => !b.discover || !!save.seen?.includes(b.id);
+const beastZone = (b: BeastInfo) => b.zone === -2 ? L(`el nivel 10 de ${ZONES[b.epicZone || 0].name}`, `level 10 of ${ZONES[b.epicZone || 0].name}`)
+  : b.zone < 0 ? L('Asedio y Costa', 'Siege and Coast') : ZONES[b.zone].name;
+const beastSeen = (b: BeastInfo) => !b.discover || !!save.seen?.includes(b.seenKey || b.id)
+  || (b.zone === -2 && (save.camp?.[(b.epicZone || 0) + '-' + LEVELS_PER_WORLD] || 0) > 0);
+const beastHasArt = (b: BeastInfo) => !!(b.epic ? bossArt[ZONES[b.epicZone || 0].id] : BEST_ART[b.id]);
+/** Recorta lo visible de un cuadro de una hoja y lo centra en un cuadro de 192 px. */
+function cropFrame(src: HTMLImageElement, sx: number, sy: number, px: number): string {
+  const t0 = document.createElement('canvas'); t0.width = t0.height = px;
+  const x0 = t0.getContext('2d')!; x0.drawImage(src, sx, sy, px, px, 0, 0, px, px);
+  const d = x0.getImageData(0, 0, px, px).data;
+  let x1 = px, y1 = px, x2 = 0, y2 = 0;
+  for (let y = 0; y < px; y++) for (let x = 0; x < px; x++) if (d[(y * px + x) * 4 + 3] > 40) { if (x < x1) x1 = x; if (x > x2) x2 = x; if (y < y1) y1 = y; if (y > y2) y2 = y; }
+  if (x2 <= x1 || y2 <= y1) { x1 = 0; y1 = 0; x2 = y2 = px - 1; }
+  const w = x2 - x1 + 1, h = y2 - y1 + 1, S = 192, k = Math.min(S / w, S / h) * 0.92;
+  const c = document.createElement('canvas'); c.width = c.height = S;
+  const cx = c.getContext('2d')!; cx.imageSmoothingQuality = 'high';
+  cx.drawImage(t0, x1, y1, w, h, (S - w * k) / 2, (S - h * k) / 2, w * k, h * k);
+  return c.toDataURL('image/png');
+}
+/** Pieza de un jefe: su cuadro de la hoja (espera a que cargue). */
+function partPic(b: BeastInfo): HTMLElement {
+  const im = document.createElement('img'); im.alt = ''; im.draggable = false;
+  const p = b.part!;
+  const draw = () => {
+    const kr = p.sheet === 'kraken-tent' ? krakenSheet('tent') : null, jf = kr ? null : jefeSheet(p.sheet);
+    const sh = kr || jf;
+    if (!sh) return false;
+    const row = jf ? (jf.rows[p.row] || [0, 1])[0] : 0;
+    im.src = cropFrame(sh.img, (p.frame || 0) * sh.px, row * sh.px, sh.px);
+    return true;
+  };
+  if (!draw()) setTimeout(draw, 600);
+  return im;
+}
 /** Retrato: la ilustración del catálogo, o un cuadro de la hoja de sprites mientras no hay ilustración. */
 function beastPic(b: BeastInfo): HTMLElement {
-  const url = BEST_ART[b.id];
+  if (b.part) return partPic(b);
+  const url = b.epic ? bossArt[ZONES[b.epicZone || 0].id] : BEST_ART[b.id];
   if (url) { const im = document.createElement('img'); im.src = url; im.alt = ''; im.loading = 'lazy'; im.draggable = false; return im; }
   const sh = sheetFor(b.id);
   const im = document.createElement('img'); im.alt = ''; im.draggable = false;
-  if (sh) {
-    // Un cuadro de la hoja (el mega barco, de frente), recortado a lo que se ve y centrado.
-    const dir = b.id === 'mega' ? Math.round(sh.dirs / 4) : 0;
-    const t0 = document.createElement('canvas'); t0.width = t0.height = sh.px;
-    const x0 = t0.getContext('2d')!; x0.drawImage(sh.img, 0, dir * sh.px, sh.px, sh.px, 0, 0, sh.px, sh.px);
-    const d = x0.getImageData(0, 0, sh.px, sh.px).data;
-    let x1 = sh.px, y1 = sh.px, x2 = 0, y2 = 0;
-    for (let y = 0; y < sh.px; y++) for (let x = 0; x < sh.px; x++) if (d[(y * sh.px + x) * 4 + 3] > 40) { if (x < x1) x1 = x; if (x > x2) x2 = x; if (y < y1) y1 = y; if (y > y2) y2 = y; }
-    if (x2 <= x1 || y2 <= y1) { x1 = 0; y1 = 0; x2 = y2 = sh.px - 1; }
-    const w = x2 - x1 + 1, h = y2 - y1 + 1, S = 192, k = Math.min(S / w, S / h) * 0.92;
-    const c = document.createElement('canvas'); c.width = c.height = S;
-    const cx = c.getContext('2d')!; cx.imageSmoothingQuality = 'high';
-    cx.drawImage(t0, x1, y1, w, h, (S - w * k) / 2, (S - h * k) / 2, w * k, h * k);
-    im.src = c.toDataURL('image/png');
-  }
+  if (sh) { im.src = cropFrame(sh.img, 0, (b.id === 'mega' ? Math.round(sh.dirs / 4) : 0) * sh.px, sh.px); return im; }
   return im;
 }
 function buildBestiary() {
@@ -1523,17 +1548,17 @@ function buildBestiary() {
   $('besthead').style.setProperty('--p', Math.round(seen / BEASTS.length * 100) + '%');
   $('besthead').innerHTML = `<b>${seen}/${BEASTS.length}</b><i></i><span>${t('DESCUBIERTAS')}</span>`;
   const list = $('bestlist'); list.innerHTML = '';
-  const groups: number[] = [0, 1, 2, 3, 4, -1];
+  const groups: number[] = [0, 1, 2, 3, 4, -1, -2];
   for (const z of groups) {
     const items = BEASTS.filter(b => b.zone === z);
     if (!items.length) continue;
     const sec = document.createElement('div');
     const nSeen = items.filter(beastSeen).length;
-    sec.innerHTML = `<div class="bzh" style="--zc:${BEAST_COL[z < 0 ? 5 : z]}">${z < 0 ? L('Asedio y Costa', 'Siege and Coast') : ZONES[z].name}<small>${nSeen}/${items.length}</small></div>`;
+    sec.innerHTML = `<div class="bzh" style="--zc:${z === -2 ? '255,154,213' : BEAST_COL[z < 0 ? 5 : z]}">${z === -2 ? L('Jefes épicos', 'Epic bosses') : z < 0 ? L('Asedio y Costa', 'Siege and Coast') : ZONES[z].name}<small>${nSeen}/${items.length}</small></div>`;
     const grid = document.createElement('div'); grid.className = 'bgrid';
     for (const b of items) {
       const ok = beastSeen(b);
-      const btn = document.createElement('button'); btn.className = 'bc' + (ok ? '' : ' lock') + (BEST_ART[b.id] ? '' : ' sprite');
+      const btn = document.createElement('button'); btn.className = 'bc' + (ok ? '' : ' lock') + (beastHasArt(b) ? '' : ' sprite') + (b.epic ? ' epic' : '');
       btn.style.setProperty('--zc', beastCol(b));
       const pic = document.createElement('span'); pic.className = 'pic'; pic.appendChild(beastPic(b));
       const nm = document.createElement('span'); nm.textContent = ok ? beastName(b) : '???';
@@ -1550,19 +1575,25 @@ function showBeast(i: number) {
   const b = BEASTS[beastIdx], ok = beastSeen(b), card = $('beastcard');
   card.style.setProperty('--zc', beastCol(b));
   card.innerHTML = '';
-  const pic = document.createElement('div'); pic.className = 'bpic' + (BEST_ART[b.id] ? '' : ' sprite'); pic.appendChild(beastPic(b));
+  const pic = document.createElement('div'); pic.className = 'bpic' + (beastHasArt(b) ? '' : ' sprite'); pic.appendChild(beastPic(b));
   if (!ok) (pic.firstElementChild as HTMLElement).style.filter = 'brightness(0) opacity(.5)';
   const head = document.createElement('div');
-  head.innerHTML = `<h3>${ok ? esc(beastName(b)) : '???'}</h3><div class="bz">${esc(beastZone(b).toUpperCase())}</div>`;
+  const boss = b.zone === -2 ? BEASTS.find(x => x.epic && x.epicZone === b.epicZone) : undefined;
+  const sub = b.zone !== -2 ? beastZone(b) : b.epic ? L(`Jefe de ${ZONES[b.epicZone || 0].name}`, `Boss of ${ZONES[b.epicZone || 0].name}`)
+    : L(`Pieza: ${boss ? beastName(boss) : ''}`, `Part: ${boss ? beastName(boss) : ''}`);
+  head.innerHTML = `<h3>${ok ? esc(beastName(b)) : '???'}</h3><div class="bz">${esc(sub.toUpperCase())}</div>`;
   card.append(pic, head);
   if (!ok) {
     const h = document.createElement('p'); h.className = 'bhint';
-    h.textContent = L(`Aún no la has visto. Aparece en ${beastZone(b)}.`, `You have not seen it yet. It appears in ${beastZone(b)}.`);
+    h.textContent = b.zone === -2
+      ? L(`Aún no lo has enfrentado. Aparece en ${beastZone(b)}, en la Costa de su mundo y en el Infinito.`, `You have not faced it yet. It appears in ${beastZone(b)}, on its world's Coast and in Endless.`)
+      : L(`Aún no la has visto. Aparece en ${beastZone(b)}.`, `You have not seen it yet. It appears in ${beastZone(b)}.`);
     card.appendChild(h);
   } else {
-    const pr = P[b.id];
+    const pr = P[b.id as keyof typeof P];
+    const bv = b.bars || [pr.hp / 90, pr.spd / 80, pr.dmg / 24];
     const bars: [string, number, string][] = [
-      [L('VIDA', 'HEALTH'), pr.hp / 90, '#5fe39a'], [L('VELOCIDAD', 'SPEED'), pr.spd / 80, '#7fd0ff'], [L('DAÑO', 'DAMAGE'), pr.dmg / 24, '#ff8f7a'],
+      [L('VIDA', 'HEALTH'), bv[0], '#5fe39a'], [L('VELOCIDAD', 'SPEED'), bv[1], '#7fd0ff'], [L('DAÑO', 'DAMAGE'), bv[2], '#ff8f7a'],
     ];
     const st = document.createElement('div'); st.className = 'bstats';
     st.innerHTML = bars.map(([k, v, c]) => `<div>${k}<i style="--p:${Math.round(Math.min(1, Math.max(0.04, v)) * 100)}%;--c:${c}"></i></div>`).join('');

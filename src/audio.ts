@@ -88,6 +88,36 @@ function ambient() {
   s.start();
 }
 
+
+/** Burbujas: chirridos cortos que suben. */
+function bubbles(n: number, base: number, delay = 0) {
+  for (let i = 0; i < n; i++) tone(base + Math.random() * base, 0.06, 'sine', 0.05, base * 2.4, delay + i * (0.05 + Math.random() * 0.07));
+}
+/** Chasquidos de pinza o placa. */
+function clicks(n: number, freq: number, delay = 0, gap = 0.07) {
+  for (let i = 0; i < n; i++) { noise(0.04, 0.2, freq, 'highpass', delay + i * gap); tone(freq / 3, 0.04, 'square', 0.04, freq / 6, delay + i * gap); }
+}
+/** Voz de cada jefe épico (0 Kraken, 1 Rey Cangrejo, 2 Serpiente, 3 Titán, 4 Leviatán): un rugido con su timbre. */
+function epicVoice(k: number, len: number, vol: number, delay = 0) {
+  switch (k) {
+    case 0: // Kraken: rugido grave y húmedo
+      tone(62, len, 'sawtooth', vol, 40, delay); tone(93, len * 0.9, 'sawtooth', vol * 0.5, 55, delay + 0.08);
+      noise(len, vol, 260, 'lowpass', delay); bubbles(6, 180, delay + len * 0.3); break;
+    case 1: // Rey Cangrejo: chirrido metálico y chasquidos
+      tone(180, len * 0.7, 'square', vol * 0.35, 95, delay); tone(240, len * 0.6, 'sawtooth', vol * 0.3, 120, delay + 0.05);
+      noise(len * 0.6, vol * 0.7, 1300, 'bandpass', delay); clicks(4, 2600, delay + len * 0.4); break;
+    case 2: // Serpiente de Hielo: siseo largo y campanitas de hielo
+      noise(len, vol * 0.9, 4200, 'highpass', delay); tone(140, len, 'sawtooth', vol * 0.4, 70, delay);
+      [1760, 2349, 2794].forEach((f, i) => tone(f, 0.35, 'sine', 0.05, f * 0.9, delay + len * 0.5 + i * 0.07)); break;
+    case 3: // Titán de Magma: retumbo de roca y crepitar
+      tone(42, len * 1.2, 'sine', vol * 1.4, 30, delay); tone(70, len, 'sawtooth', vol * 0.6, 38, delay);
+      noise(len * 1.2, vol * 1.1, 160, 'lowpass', delay); clicks(5, 1500, delay + 0.1, 0.11); break;
+    default: // Leviatán: lamento de ballena que sube y baja
+      tone(110, len, 'sine', vol, 220, delay); tone(220, len * 0.8, 'sine', vol * 0.6, 95, delay + len * 0.45);
+      tone(55, len * 1.1, 'triangle', vol * 0.6, 40, delay); noise(len, vol * 0.5, 220, 'lowpass', delay);
+  }
+}
+
 export const sfx = {
   shot() { if (gate('shot', 70)) tone(1100 + Math.random() * 200, 0.06, 'square', 0.025, 500); },
   crit() { if (gate('crit', 60)) tone(1500, 0.1, 'sawtooth', 0.05, 2600); },
@@ -145,6 +175,26 @@ export const sfx = {
     [0, 0.22, 0.5, 0.85].forEach((d, i) => { noise(0.7, 0.34 - i * 0.04, 380 - i * 50, 'lowpass', d); tone(120 - i * 18, 0.6, 'sawtooth', 0.14, 30, d); });
     noise(1.8, 0.16, 160, 'lowpass', 0.2);
     [392, 523, 659, 784, 1046, 1319].forEach((f, i) => tone(f, 0.28, 'triangle', 0.12, undefined, 1.0 + i * 0.09));
+  },
+  /** Jefe épico: d = jefe × 10 + momento (0 sube, 1 ruge, 2 expuesto, 3 golpe, 4 pieza rota, 5 muere, 6 ataque especial). */
+  epic(d: number) {
+    const k = Math.floor(d / 10), m = d % 10;
+    if (!gate('epic' + d, m === 4 || m === 6 ? 350 : 120)) return;
+    switch (m) {
+      case 0: noise(2.6, 0.18, 140, 'lowpass'); tone(38, 2.8, 'sine', 0.22, 52); bubbles(10, 120, 0.4); epicVoice(k, 1.4, 0.12, 1.6); break;
+      case 1: epicVoice(k, 1.3, 0.2); break;
+      case 2: epicVoice(k, 1.6, 0.22); [262, 311, 392].forEach((f, i) => tone(f, 0.3, 'triangle', 0.08, undefined, 0.4 + i * 0.1)); break;
+      case 3: noise(0.6, 0.35, 320); tone(70, 0.5, 'sine', 0.3, 34); epicVoice(k, 0.6, 0.1, 0.05); break;
+      case 4: epicVoice(k, 0.5, 0.12); noise(0.3, 0.2, 900); break;
+      case 5: epicVoice(k, 2.2, 0.22); noise(3.2, 0.2, 180, 'lowpass', 0.6); bubbles(14, 140, 1.2);
+        [392, 523, 659, 784, 1046, 1319].forEach((f, i) => tone(f, 0.3, 'triangle', 0.12, undefined, 2.4 + i * 0.09)); break;
+      default:
+        if (k === 0) { noise(0.25, 0.18, 600); tone(90, 0.25, 'sine', 0.14, 45); }
+        else if (k === 1) clicks(6, 3000, 0, 0.05);
+        else if (k === 2) { noise(0.9, 0.18, 5000, 'highpass'); tone(2637, 0.5, 'sine', 0.05, 1760); }
+        else if (k === 3) { tone(48, 0.8, 'sine', 0.28, 30); noise(0.9, 0.3, 200); }
+        else { tone(180, 1.2, 'sine', 0.12, 60); bubbles(8, 90, 0.3); }
+    }
   },
   elite() { if (gate('elite', 400)) [880, 660].forEach((f, i) => tone(f, 0.15, 'square', 0.05, undefined, i * 0.1)); },
 };
