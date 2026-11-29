@@ -16,6 +16,8 @@ const GLD = 'background:linear-gradient(180deg,#ffe3a1 0%,#ffc75c 45%,#e0a13a 10
 const parts = [
   ['card', '<div class="card" style="width:200px;height:110px;max-width:none;padding:0"></div>', 200, 110, 22],
   ['card-sel', '<div class="card sel" style="width:200px;height:110px;max-width:none;padding:0;border-color:#3fd7c4;box-shadow:0 0 14px rgba(63,215,196,.45),0 6px 16px rgba(0,0,0,.35)"></div>', 200, 110, 22],
+  ['card-purple', '<div class="card" style="width:200px;height:110px;max-width:none;padding:0;border-color:rgba(150,120,255,.75)"></div>', 200, 110, 22],
+  ['card-amber', '<div class="card" style="width:200px;height:110px;max-width:none;padding:0;border-color:rgba(214,160,90,.7)"></div>', 200, 110, 22],
   ['card-gold', '<div class="card dchest" style="width:200px;height:110px;max-width:none;padding:0"></div>', 200, 110, 22],
   ['big', '<button class="big" style="width:200px;height:52px;max-width:none;padding:0"></button>', 200, 52, 20],
   ['big-sec', '<button class="big sec" style="width:200px;height:48px;max-width:none;padding:0"></button>', 200, 48, 20],
@@ -56,6 +58,35 @@ for (const [name, html, w, h, c] of parts) {
   await p.screenshot({ path: OUT + name + '.png', omitBackground: true, clip: { x: 60 - M, y: y - M, width: w + 2 * M, height: h + 2 * M } });
   meta[name] = { w, h, m: M, c, s: S };
   y += h + 2 * M + 20;
+}
+// Piezas fotografiadas en su pantalla real: se oculta todo menos la caja del elemento (sin su contenido).
+// [nombre, botón que abre la pantalla (o null = menú), selector, esquina CSS]
+const live = [
+  ['mtile', null, '#mapbtn', 18], ['mtile-lock', null, '#endbtn', 18], ['mgrid', null, '.mgrid', 22],
+  ['lvlpill', null, '#lvl', 24], ['mchip', null, '#starchip', 16], ['chestchip', null, '#chest', 16],
+  ['daily-lock', null, '#daily', 18], ['play', null, '#play', 20],
+];
+await p.setViewport({ width: 405, height: 878, deviceScaleFactor: S, isMobile: true, hasTouch: true });
+await p.goto('file://' + ROOT + 'dist/index.html?kit=2#lang=es');
+await new Promise(r => setTimeout(r, 1800));
+for (const [name, open, sel, c] of live) {
+  const r = await p.evaluate((open, sel) => {
+    document.getAnimations().forEach(a => { try { a.cancel(); } catch {} });
+    if (open) document.querySelector(open)?.click();
+    document.documentElement.style.background = 'transparent'; document.body.style.background = 'transparent';
+    document.querySelectorAll('[data-kv]').forEach(e => { e.style.visibility = ''; e.removeAttribute('data-kv'); });
+    document.body.style.visibility = 'hidden';
+    const el = document.querySelector(sel); if (!el) return null;
+    el.style.visibility = 'visible'; el.style.color = 'transparent'; el.style.textShadow = 'none'; el.style.animation = 'none'; el.style.transform = 'none';
+    el.querySelectorAll('*').forEach(e => { e.style.visibility = 'hidden'; });
+    const b = el.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height };
+  }, open, sel);
+  if (!r) { console.log('falta', sel); continue; }
+  await new Promise(res => setTimeout(res, 120));
+  const w = Math.round(r.w), h = Math.round(r.h);
+  await p.screenshot({ path: OUT + name + '.png', omitBackground: true, clip: { x: r.x - M, y: r.y - M, width: w + 2 * M, height: h + 2 * M } });
+  meta[name] = { w, h, m: M, c, s: S };
+  await p.evaluate(sel => { const el = document.querySelector(sel); el.style.visibility = ''; el.style.color = ''; el.querySelectorAll('*').forEach(e => { e.style.visibility = ''; }); document.body.style.visibility = ''; }, sel);
 }
 fs.writeFileSync(OUT + 'kit.json', JSON.stringify(meta, null, 1));
 console.log('kit:', Object.keys(meta).join(' '));

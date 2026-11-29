@@ -468,6 +468,8 @@ open class FaroGame(private val platform: Platform? = null) : ApplicationAdapter
             id == "coll" -> go(Screen.COLL)
             id == "achs" -> go(Screen.ACHS)
             id == "market" -> go(Screen.MARKET)
+            id == "trials" -> { hud.collTab = 0; go(Screen.COLL) }
+            id == "lvl" -> { }
             id == "bestiary" -> go(Screen.BESTIARY)
             id == "missions" -> go(Screen.MISSIONS)
             id == "settings" -> go(Screen.SETTINGS)

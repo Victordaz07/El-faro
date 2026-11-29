@@ -79,12 +79,12 @@ fun Hud.btn(id: String, label: String, x: Float, y: Float, w: Float, h: Float, c
 }
 fun Hud.tabs(prefix: String, names: List<String>, sel: Int, y: Float) {
     // .seg de la web: canal oscuro y la pestaña elegida en relieve
-    val x0 = 16 * ui; val tw = (vw - 32 * ui) / names.size; val h = 36 * ui
-    if (!kit("seg", x0, y, vw - 32 * ui, h)) panel(x0, y, vw - 32 * ui, h, Color(0.08f, 0.17f, 0.24f, 1f))
+    val x0 = (vw - 405 * ui) / 2 + 29 * ui; val tw = 348 * ui / names.size; val h = 38 * ui
+    if (!kit("seg", x0, y, 348 * ui, h)) panel(x0, y, 348 * ui, h, Color(0.08f, 0.17f, 0.24f, 1f))
     for ((i, n) in names.withIndex()) {
         val x = x0 + i * tw
         if (i == sel) kit("seg-on", x + 3 * ui, y + 3 * ui, tw - 6 * ui, h - 6 * ui)
-        text("title", n, x + tw / 2, y + h / 2, if (names.size > 4) 9f else 11.5f, if (i == sel) WHITE else Color(0.62f, 0.72f, 0.8f, 1f), 1, false)
+        text("title", n, x + tw / 2, y + h / 2, if (names.size > 4) 8.5f else 12.5f, if (i == sel) WHITE else Color(0.62f, 0.72f, 0.8f, 1f), 1, false)
         btns.add(Hud.Btn("$prefix$i", x, y, tw, h))
     }
 }
@@ -94,7 +94,7 @@ fun Hud.listEnd(contentH: Float) { scene.batch.flush(); Gdx.gl.glDisable(GL20.GL
 /** Botón dentro de la lista: solo cuenta si se ve. */
 fun Hud.lbtn(id: String, x: Float, y: Float, w: Float, h: Float) { if (y + h > listTop) btns.add(Hud.Btn(id, x, max(y, listTop), w, h - max(0f, listTop - y))) }
 fun Hud.helpBtn(screen: String) {
-    val s = 40 * ui; val x = vw - s - 10 * ui; val y = 12 * ui
+    val s = 36 * ui; val x = vw - s - 12 * ui; val y = 13 * ui
     val img = a.img("art/ui/boton-ayuda.png")
     if (img != null) tex(img, x, y, s, s) else { panel(x, y, s, s, GLASS); text("title", "?", x + s / 2, y + s / 2, 18f, WHITE, 1) }
     btns.add(Hud.Btn("help:$screen", x, y, s, s))
@@ -368,52 +368,88 @@ fun Hud.drawMarket(sv: Save) {
     rect(0f, 0f, vw, vh, BG)
     val c = sv.coll; val worlds = (0 until 5).count { it == 0 || sv.levelUnlocked(it, 1) }
     val m = sv.market; if (m.date != today()) { m.date = today(); m.bought.clear() }
-    val top = 100 * ui
+    val ox = (vw - 405 * ui) / 2
+    fun X(v: Float) = ox + v * ui
+    val top = 84 * ui
     listBegin(top)
-    var y = top + 6 * ui - vscroll
+    var y = 92 * ui - vscroll
     fun elIcon(id: String) = if (id in setOf("cofre", "sacos", "llama", "brea")) a.img("art/arsenal/gear-$id.png") else a.img("art/coleccion/el-$id.png")
+    // cabecera: puesto del mercado, explicación y chip de coral
+    tex(a.img("art/ui/mercado.png"), X(29f), y, 54 * ui, 54 * ui)
+    para("body", L("Cambia coral por elementos y provisiones, o vende lo que te sobra.", "Trade coral for elements and supplies, or sell what you don't need."), X(92f), y + 12 * ui, 215 * ui, 12.5f, Color(0.8f, 0.86f, 0.92f, 1f))
+    kit("cchip", X(317f), y + 13 * ui, 60 * ui, 34 * ui); tex(a.coralIcon, X(322f), y + 16 * ui, 26 * ui, 26 * ui)
+    text("title", sv.coral.toString(), X(352f), y + 30 * ui, 15f, Color(1f, 0.84f, 0.66f, 1f))
+    y += 72 * ui
+    tabs("mkt", listOf(L("OFERTAS", "OFFERS"), L("VENDER", "SELL"), L("TRUEQUE", "TRADE")), mktTab, y)
+    btns.removeAll { it.id.startsWith("mkt") && it.y < top }
+    y += 50 * ui
+    val dim = Color(0.62f, 0.7f, 0.78f, 1f)
+    // tarjeta de la rejilla 2×2 (como .mkgrid de la web)
+    fun gridCard(i: Int, y0: Float, h: Float, border: String): Pair<Float, Float> { val x = X(29f + (i % 2) * 179f); kit(border, x, y0, 169 * ui, h); return x to y0 }
     when (mktTab) {
         0 -> {
-            for (o in dailyOffers(today(), worlds)) {
-                val bought = o.id in m.bought; val nm = if (o.kind == "el") elemDef(o.item)!!.name else gearDef(o.item)!!.name
-                panel(10 * ui, y, vw - 20 * ui, 70 * ui, if (bought) Color(0.07f, 0.1f, 0.13f, 0.9f) else ROW)
-                tex(elIcon(o.item), 18 * ui, y + 11 * ui, 48 * ui, 48 * ui)
-                text("bold", "$nm ×${o.n}", 76 * ui, y + 26 * ui, 12f, WHITE)
-                text("body", if (o.kind == "el") L("Elemento", "Element") else L("Provisión", "Supply"), 76 * ui, y + 46 * ui, 10f, DIM)
-                if (bought) text("bold", L("COMPRADO", "BOUGHT"), vw - 68 * ui, y + 35 * ui, 10f, GOOD, 1)
-                else { val can = sv.coral >= o.price; btn("", o.price.toString(), vw - 116 * ui, y + 18 * ui, 98 * ui, 34 * ui, CORALC, can, a.coralIcon); if (can) lbtn("offer:${o.id}", vw - 116 * ui, y + 18 * ui, 98 * ui, 34 * ui) }
-                y += 78 * ui
+            val now = java.time.LocalDateTime.now(); val mins = 24 * 60 - (now.hour * 60 + now.minute)
+            y += para("body", L("Nuevas ofertas en ${mins / 60}h ${mins % 60}m · cada una se compra una vez al día", "New offers in ${mins / 60}h ${mins % 60}m · each can be bought once a day"), X(40f), y, 326 * ui, 13f, dim, 1) + 10 * ui
+            var rowY = y; var rowH = 0f
+            for ((i, o) in dailyOffers(today(), worlds).withIndex()) {
+                if (i % 2 == 0 && i > 0) { rowY += rowH + 10 * ui }
+                val bought = o.id in m.bought; val el = o.kind == "el"
+                val nm = if (el) elemDef(o.item)!!.name else gearDef(o.item)!!.name
+                val rare = el && elemDef(o.item)!!.rare
+                val sub = if (el) (if (rare) L("Elemento raro", "Rare element") else L("Elemento", "Element")) else gearDef(o.item)!!.desc
+                val subH = measure("body", sub, 150 * ui, 11.5f)
+                val h = 146 * ui + subH
+                rowH = max(rowH, h)
+                val (x, y0) = gridCard(i, rowY, rowH.coerceAtLeast(h), if (!el) "card-amber" else if (rare) "card-purple" else "card")
+                tex(elIcon(o.item), x + 84.5f * ui - 26 * ui, y0 + 20 * ui, 52 * ui, 52 * ui, if (bought) 0.45f else 1f)
+                if (o.n > 1) text("title", "×${o.n}", x + 112 * ui, y0 + 68 * ui, 13f, WHITE, 1)
+                text("title", nm, x + 84.5f * ui, y0 + 88 * ui, 14f, WHITE, 1)
+                para("body", sub, x + 9.5f * ui, y0 + 100 * ui, 150 * ui, 11.5f, dim, 1)
+                val by = y0 + 108 * ui + subH
+                if (bought) text("title", L("COMPRADO", "BOUGHT"), x + 84.5f * ui, by + 16 * ui, 12f, GOOD, 1)
+                else { val can = sv.coral >= o.price; cardButton(null, x + 9 * ui, by, 151 * ui, 32 * ui, can); coralPrice(o.price, x + 9 * ui, by, 151 * ui, 32 * ui, can); if (can) lbtn("offer:${o.id}", x + 9 * ui, by, 151 * ui, 32 * ui) }
             }
-            y += para("body", L("Ofertas nuevas cada día. Cada una se compra una vez.", "New offers every day. Each one can be bought once."), 14 * ui, y, vw - 28 * ui, 10.5f, DIM) + 8 * ui
+            y = rowY + rowH
         }
-        1 -> for (e in ELEMENTS) {
-            val n = c.el[e.id] ?: 0; if (n <= 0) continue
-            panel(10 * ui, y, vw - 20 * ui, 60 * ui, ROW)
-            tex(elIcon(e.id), 18 * ui, y + 10 * ui, 40 * ui, 40 * ui)
-            text("bold", "${e.name} ×$n", 66 * ui, y + 30 * ui, 12f, WHITE)
-            btn("", "+${sellPrice(e.id)}", vw - 116 * ui, y + 13 * ui, 98 * ui, 34 * ui, CORALC, true, a.coralIcon); lbtn("sell:${e.id}", vw - 116 * ui, y + 13 * ui, 98 * ui, 34 * ui)
-            y += 66 * ui
-        }
-        else -> for (e in ELEMENTS.filter { !it.rare && it.zi < worlds }) {
-            val n = c.el[e.id] ?: 0
-            panel(10 * ui, y, vw - 20 * ui, 92 * ui, ROW)
-            tex(elIcon(e.id), 18 * ui, y + 10 * ui, 36 * ui, 36 * ui)
-            text("bold", "${e.name} ×$n", 62 * ui, y + 26 * ui, 11.5f, WHITE)
-            var bx = 18 * ui; val by = y + 54 * ui
-            for (to in ELEMENTS.filter { (!it.rare && it.zi < worlds && it.id != e.id) || (it.rare && it.zi == e.zi) }) {
-                val need = if (to.rare) 10 else 5; val can = n >= need
-                panel(bx, by, 64 * ui, 30 * ui, if (can) Color(0.15f, 0.4f, 0.42f, 1f) else OFF)
-                tex(elIcon(to.id), bx + 3 * ui, by + 3 * ui, 24 * ui, 24 * ui, if (can) 1f else 0.4f)
-                text("bold", "$need→${if (to.rare) 1 else 3}", bx + 46 * ui, by + 15 * ui, 8.5f, if (can) WHITE else DIM, 1, false)
-                if (can) lbtn("trade:${e.id}:${to.id}", bx, by, 64 * ui, 30 * ui)
-                bx += 68 * ui
+        1 -> {
+            val have = ELEMENTS.filter { (c.el[it.id] ?: 0) > 0 }
+            if (have.isEmpty()) y += para("body", L("No tienes elementos para vender. Caen de las criaturas en la campaña, el infinito y las pruebas.", "You have no elements to sell. Creatures drop them in the campaign, endless and trials."), X(40f), y, 326 * ui, 13f, dim, 1)
+            for ((i, e) in have.withIndex()) {
+                val y0 = y + (i / 2) * 150 * ui
+                val (x, _) = gridCard(i, y0, 140 * ui, if (e.rare) "card-purple" else "card")
+                tex(elIcon(e.id), x + 84.5f * ui - 26 * ui, y0 + 14 * ui, 52 * ui, 52 * ui)
+                text("title", "×${c.el[e.id] ?: 0}", x + 112 * ui, y0 + 62 * ui, 13f, WHITE, 1)
+                text("title", e.name, x + 84.5f * ui, y0 + 82 * ui, 13.5f, WHITE, 1)
+                cardButton(null, x + 9 * ui, y0 + 98 * ui, 151 * ui, 32 * ui, true); text("title", L("VENDER +", "SELL +") + sellPrice(e.id), x + 84.5f * ui, y0 + 114 * ui, 12.5f, INK, 1, false)
+                lbtn("sell:${e.id}", x + 9 * ui, y0 + 98 * ui, 151 * ui, 32 * ui)
             }
-            y += 100 * ui
+            y += ((have.size + 1) / 2) * 150 * ui
+        }
+        else -> {
+            y += para("body", L("Cambia 5 comunes por 3 de otro tipo, o 10 comunes por el raro de su mundo.", "Swap 5 commons for 3 of another kind, or 10 commons for their world's rare."), X(40f), y, 326 * ui, 13f, dim, 1) + 10 * ui
+            for (e in ELEMENTS.filter { !it.rare && it.zi < worlds }) {
+                val n = c.el[e.id] ?: 0
+                val outs = ELEMENTS.filter { (!it.rare && it.zi < worlds && it.id != e.id) || (it.rare && it.zi == e.zi) }
+                val rows = (outs.size + 3) / 4
+                val h = 58 * ui + rows * 40 * ui
+                kit("card", X(29f), y, 348 * ui, h)
+                tex(elIcon(e.id), X(41f), y + 10 * ui, 38 * ui, 38 * ui)
+                text("title", "${e.name} ×$n", X(87f), y + 29 * ui, 14f, WHITE)
+                for ((k, to) in outs.withIndex()) {
+                    val need = if (to.rare) 10 else 5; val can = n >= need
+                    val bx = X(41f + (k % 4) * 82f); val by = y + 54 * ui + (k / 4) * 40 * ui
+                    cardButton(null, bx, by, 76 * ui, 32 * ui, can)
+                    tex(elIcon(to.id), bx + 4 * ui, by + 3 * ui, 26 * ui, 26 * ui, if (can) 1f else 0.45f)
+                    text("title", "$need→${if (to.rare) 1 else 3}", bx + 52 * ui, by + 16 * ui, 10.5f, if (can) INK else Color(0.08f, 0.16f, 0.2f, 0.9f), 1, false)
+                    if (can) lbtn("trade:${e.id}:${to.id}", bx, by, 76 * ui, 32 * ui)
+                }
+                y += h + 10 * ui
+            }
         }
     }
     listEnd(y + vscroll - top)
+    backY = y
     topBar(sv, L("MERCADO", "MARKET")); helpBtn("market")
-    tabs("mkt", listOf(L("OFERTAS", "OFFERS"), L("VENDER", "SELL"), L("TRUEQUE", "TRADE")), mktTab, 58 * ui)
 }
 
 /* ---------- Ayuda ---------- */

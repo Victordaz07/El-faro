@@ -38,7 +38,7 @@ fun main() {
     step(10) { it.press("dailyclaim"); null }
     val tour = System.getenv("ACTION") == null
     if (tour) step(60) { "01-menu" }
-    if (tour) step(5) { it.testProgress(); null }
+    if (tour && System.getenv("FRESH") == null) step(5) { it.testProgress(); null }
     if (tour) {
     step(30) { "02-menu-progreso" }
     for ((id, name) in listOf("map" to "03-mapa", "shop" to "04-investigar", "modes" to "05-modos", "arsenal" to "06-arsenal", "coll" to "07-coleccion", "achs" to "08-logros", "bestiary" to "09-bestiario", "market" to "10-mercado", "missions" to "11-misiones", "settings" to "12-ajustes")) {

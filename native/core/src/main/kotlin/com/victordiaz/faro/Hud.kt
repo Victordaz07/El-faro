@@ -107,7 +107,7 @@ class Hud(val a: Assets, val scene: Scene) {
     /** Cinta de título de la web (.ov h2.rib): 3 piezas pintadas y el texto encima. */
     fun ribbon(title: String, rc: String, cx: Float, y: Float) {
         val h = 50f * ui; val sw = h * 1.865f
-        val f = a.font("title", fontPx(min(21f, 18.5f)))
+        val f = a.font("title", fontPx(20f))
         gl.setText(f, title)
         val w = gl.width + sw * 2 - 10 * ui
         val x = cx - w / 2
@@ -117,20 +117,27 @@ class Hud(val a: Assets, val scene: Scene) {
             tex(c, x + sw - 3 * ui, y + 4 * ui, w - 2 * sw + 6 * ui, h); tex(l, x, y + 4 * ui, sw, h); tex(r, x + w - sw, y + 4 * ui, sw, h)
             tex(c, x + sw - 3 * ui, y, w - 2 * sw + 6 * ui, h); tex(l, x, y, sw, h); tex(r, x + w - sw, y, sw, h)
         }
-        text("title", title, cx, y + h * 0.44f, 18.5f, WHITE, 1)
+        text("title", title, cx, y + h * 0.44f, 20f, WHITE, 1)
     }
     var ribbonColor = "teal"
     var backWanted = false
     /** Botón VOLVER fijo abajo, como en la web (.big.sec.back). */
+    /** Donde termina el contenido de la pantalla: VOLVER va justo debajo, como en la web (0 = abajo fijo). */
+    var backY = 0f
     fun backBar() {
         if (!backWanted) return
-        for (i in 0 until 12) rect(0f, vh - 96 * ui + i * 4 * ui, vw, 4 * ui, Color(0.016f, 0.04f, 0.07f, i / 12f * 0.95f))
-        rect(0f, vh - 48 * ui, vw, 48 * ui, Color(0.016f, 0.04f, 0.07f, 0.95f))
-        bigButton("back", L("VOLVER", "BACK"), vw / 2 - 103 * ui, vh - 62 * ui, 206 * ui, 44 * ui, Color(0.1f, 0.2f, 0.3f, 1f))
-        backWanted = false
+        val bw = 308 * ui; val bh = 45 * ui
+        if (backY > 0f && backY + bh + 20 * ui < vh) {
+            bigButton("back", L("VOLVER", "BACK"), vw / 2 - bw / 2, backY + 12 * ui, bw, bh, Color(0.1f, 0.2f, 0.3f, 1f))
+        } else {
+            for (i in 0 until 12) rect(0f, vh - 96 * ui + i * 4 * ui, vw, 4 * ui, Color(0.016f, 0.04f, 0.07f, i / 12f * 0.95f))
+            rect(0f, vh - 48 * ui, vw, 48 * ui, Color(0.016f, 0.04f, 0.07f, 0.95f))
+            bigButton("back", L("VOLVER", "BACK"), vw / 2 - bw / 2, vh - 60 * ui, bw, bh, Color(0.1f, 0.2f, 0.3f, 1f))
+        }
+        backWanted = false; backY = 0f
     }
     fun topBar(sv: Save, title: String, back: Boolean = true) {
-        rect(0f, 0f, vw, 64 * ui, Color(4 / 255f, 10 / 255f, 18 / 255f, 0.975f))
+        rect(0f, 0f, vw, 84 * ui, Color(4 / 255f, 10 / 255f, 18 / 255f, 0.975f))
         val rc = when (title) {
             L("ARSENAL", "ARSENAL") -> "red"; L("INVESTIGACIÓN", "RESEARCH"), L("RANKING", "LEADERBOARD") -> "blue"
             L("MODOS DE JUEGO", "GAME MODES"), L("MISIONES DIARIAS", "DAILY MISSIONS"), L("MERCADO", "MARKET") -> "green"
@@ -138,7 +145,7 @@ class Hud(val a: Assets, val scene: Scene) {
             L("AJUSTES", "SETTINGS") -> "slate"
             else -> "teal"
         }
-        ribbon(title, rc, vw / 2, 10 * ui)
+        ribbon(title, rc, vw / 2, 28 * ui)
         backWanted = back
     }
 
@@ -156,69 +163,84 @@ class Hud(val a: Assets, val scene: Scene) {
         }
         b.setColor(Color.WHITE)
     }
-    fun chip(id: String, icon: com.badlogic.gdx.graphics.Texture?, label: String, x: Float, y: Float, w: Float, c: Color, glow: Boolean = false) {
-        panel(x, y, w, 34 * ui, if (glow) Color(0.35f, 0.25f, 0.06f, 0.95f) else GLASS)
-        tex(icon, x + 5 * ui, y + 4 * ui, 26 * ui, 26 * ui)
-        text("title", label, x + 35 * ui, y + 17 * ui, 14f, c)
-        btns.add(Btn(id, x, y, w, 34 * ui))
+    // Menú principal, copiado de la web (405×878 px CSS): el arriba se mide desde arriba y lo demás desde abajo
+    private fun cx(v: Float) = (vw - 405 * ui) / 2 + v * ui
+    private fun by(v: Float) = vh - (878 - v) * ui
+    fun chip(id: String, icon: com.badlogic.gdx.graphics.Texture?, label: String, x: Float, y: Float, w: Float, h: Float, c: Color, plus: Boolean = false, glow: Boolean = false) {
+        if (!kit(if (glow) "chestchip" else "mchip", x, y, w, h)) panel(x, y, w, h, GLASS)
+        val isz = h * 0.72f
+        tex(icon, x + 4 * ui, y + (h - isz) / 2, isz, isz)
+        text("title", label, x + 8 * ui + isz, y + h / 2, 13.5f, c)
+        if (plus) { val d = 18 * ui; scene.batch.setColor(0.24f, 0.84f, 0.6f, 1f); scene.batch.draw(a.disc, x + w - d - 5 * ui, y + (h - d) / 2, d, d); scene.batch.setColor(Color.WHITE); text("title", "+", x + w - d / 2 - 5 * ui, y + h / 2 - 1 * ui, 14f, Color(0.02f, 0.15f, 0.1f, 1f), 1, false) }
+        btns.add(Btn(id, x, y, w, h))
     }
     fun tile(id: String, icon: com.badlogic.gdx.graphics.Texture?, label: String, x: Float, y: Float, w: Float, h: Float, badge: Int = 0, enabled: Boolean = true) {
-        panel(x, y + 3 * ui, w, h, Color(0f, 0.02f, 0.05f, 0.6f))
-        panel(x, y, w, h, if (enabled) Color(0.06f, 0.17f, 0.25f, 0.92f) else Color(0.08f, 0.1f, 0.13f, 0.9f))
-        tex(icon, x + w / 2 - 22 * ui, y + 6 * ui, 44 * ui, 44 * ui, if (enabled) 1f else 0.35f)
-        text("bold", label, x + w / 2, y + h - 13 * ui, 9.5f, if (enabled) WHITE else Color(0.45f, 0.5f, 0.55f, 1f), 1, false)
-        if (badge > 0) { scene.batch.setColor(1f, 0.35f, 0.35f, 1f); scene.batch.draw(a.disc, x + w - 20 * ui, y - 4 * ui, 20 * ui, 20 * ui); scene.batch.setColor(Color.WHITE); text("title", badge.toString(), x + w - 10 * ui, y + 6 * ui, 10f, WHITE, 1, false) }
+        if (!kit(if (enabled) "mtile" else "mtile-lock", x, y, w, h)) panel(x, y, w, h, Color(0.06f, 0.17f, 0.25f, 0.92f))
+        tex(icon, x + w / 2 - 23 * ui, y + 4 * ui, 46 * ui, 46 * ui, if (enabled) 1f else 0.4f)
+        text("title", label, x + w / 2, y + h - 13 * ui, if (label.length > 10) 9.5f else 11.5f, if (enabled) Color(0.9f, 0.95f, 0.98f, 1f) else Color(0.55f, 0.6f, 0.65f, 1f), 1)
+        if (badge > 0) { scene.batch.setColor(1f, 0.33f, 0.33f, 1f); scene.batch.draw(a.disc, x + w - 14 * ui, y - 6 * ui, 19 * ui, 19 * ui); scene.batch.setColor(Color.WHITE); text("title", badge.toString(), x + w - 4.5f * ui, y + 3.5f * ui, 10f, WHITE, 1, false) }
         if (enabled) btns.add(Btn(id, x, y, w, h))
     }
 
     fun drawMenu(sv: Save, now: Float, dt: Float) {
         btns.clear()
         fx.draw(scene.batch, vw, vh, now, dt)
-        // Barra de arriba: nivel de farero (anillo) y ajustes
+        // Insignia de nivel de farero (#lvl)
         val li = levelOf(sv.xp)
-        val rc = 26f * ui
-        scene.batch.setColor(0f, 0.04f, 0.08f, 0.75f); scene.batch.draw(a.disc, 10 * ui, 10 * ui, rc * 2, rc * 2); scene.batch.setColor(Color.WHITE)
-        ring(10 * ui + rc, 10 * ui + rc, rc - 3 * ui, li.rest / li.need.toFloat(), TEAL)
-        text("title", li.lv.toString(), 10 * ui + rc, 10 * ui + rc - 1 * ui, 18f, WHITE, 1)
-        text("bold", L("FARERO", "KEEPER"), 10 * ui + rc * 2 + 8 * ui, 22 * ui, 10f, DIM)
-        text("bold", "${li.rest}/${li.need} XP", 10 * ui + rc * 2 + 8 * ui, 40 * ui, 10f, WHITE)
-        Achs.list.firstOrNull { it.id == sv.coll.title }?.title?.let { text("bold", it, 10 * ui + rc * 2 + 8 * ui, 56 * ui, 9.5f, Color(1f, 0.85f, 0.45f, 1f)) }
-        val gs = 46f * ui
-        val gear = a.img("art/ui/boton-ajustes.png")
-        if (gear != null) tex(gear, vw - gs - 10 * ui, 12 * ui, gs, gs) else { panel(vw - gs - 10 * ui, 12 * ui, gs, gs, GLASS); text("title", "⚙", vw - gs / 2 - 10 * ui, 12 * ui + gs / 2, 20f, WHITE, 1) }
-        btns.add(Btn("settings", vw - gs - 10 * ui, 12 * ui, gs, gs))
-        val bk = a.img("art/ui/boton-bestiario.png"); tex(bk, vw - gs * 2 - 16 * ui, 12 * ui, gs, gs); btns.add(Btn("bestiary", vw - gs * 2 - 16 * ui, 12 * ui, gs, gs))
-        val hp = a.img("art/ui/boton-ayuda.png"); tex(hp, vw - gs * 3 - 22 * ui, 12 * ui, gs, gs); btns.add(Btn("help:menu", vw - gs * 3 - 22 * ui, 12 * ui, gs, gs))
+        kit("big-sec", cx(19f), 11 * ui, 141 * ui, 54 * ui)
+        val rc = 22f * ui; val rx = cx(46f); val ry = 38 * ui
+        scene.batch.setColor(0.03f, 0.08f, 0.14f, 1f); scene.batch.draw(a.disc, rx - rc, ry - rc, rc * 2, rc * 2); scene.batch.setColor(Color.WHITE)
+        ring(rx, ry, rc - 3 * ui, li.rest / li.need.toFloat(), TEAL)
+        text("title", li.lv.toString(), rx, ry - 1 * ui, 19f, WHITE, 1)
+        text("title", L("NIVEL ${li.lv}", "LEVEL ${li.lv}"), cx(80f), 29 * ui, 9.5f, TEAL, 0, false)
+        val title = Achs.list.firstOrNull { it.id == sv.coll.title }?.title
+        text("title", title ?: L("FARERO", "KEEPER"), cx(80f), 46 * ui, if ((title ?: "").length > 10) 10f else 14.5f, WHITE)
+        btns.add(Btn("lvl", cx(19f), 11 * ui, 141 * ui, 54 * ui))
+        // Botones redondos: ayuda, bestiario, ajustes
+        val gs = 47f * ui
+        for ((i, pair) in listOf("help:menu" to "art/ui/boton-ayuda.png", "bestiary" to "art/ui/boton-bestiario.png", "settings" to "art/ui/boton-ajustes.png").withIndex()) {
+            val x = cx(232f + i * 54f); tex(a.img(pair.second), x, 15 * ui, gs, gs); btns.add(Btn(pair.first, x, 15 * ui, gs, gs))
+        }
         // Logo
         val logo = a.img(if (Lang.code == "en") "art/ui/logo-en.png" else "art/ui/logo.png")
-        if (logo != null) { val lw = min(vw * 0.86f, 360 * ui); val lh = lw * logo.height / logo.width; tex(logo, vw / 2 - lw / 2, vh * 0.085f, lw, lh) }
-        else { text("title", L("FARO EN LA", "LIGHTHOUSE IN THE"), vw / 2, vh * 0.12f, 34f, Color(0.97f, 0.93f, 0.8f, 1f), 1); text("title", L("TORMENTA", "STORM"), vw / 2, vh * 0.12f + 44 * ui, 44f, TEAL, 1) }
-
-        // Parte de abajo
-        val gw = (vw - 30 * ui) / 4; val th = 72 * ui
-        val gy2 = vh - th - 12 * ui; val gy = gy2 - th - 8 * ui
-        fun tx(i: Int) = 9 * ui + i * (gw + 4 * ui)
-        tile("map", a.img("art/ui/menu-niveles.png"), L("NIVELES", "LEVELS"), tx(0), gy, gw - 3 * ui, th)
-        tile("modes", a.img("art/ui/menu-modos.png"), L("MODOS", "MODES"), tx(1), gy, gw - 3 * ui, th, 0, sv.unlocked("0-2"))
-        tile("shop", a.img("art/ui/menu-investigar.png"), L("INVESTIGAR", "RESEARCH"), tx(2), gy, gw - 3 * ui, th)
-        tile("arsenal", a.img("art/ui/menu-arsenal.png"), L("ARSENAL", "ARSENAL"), tx(3), gy, gw - 3 * ui, th)
-        tile("coll", a.img("art/coleccion/bulb-calida.png"), L("COLECCIÓN", "COLLECTION"), tx(0), gy2, gw - 3 * ui, th)
-        tile("missions", a.img("art/ui/menu-misiones.png"), L("MISIONES", "MISSIONS"), tx(1), gy2, gw - 3 * ui, th, sv.readyMissions())
-        tile("achs", a.img("art/ui/menu-logros.png"), L("LOGROS", "AWARDS"), tx(2), gy2, gw - 3 * ui, th, Achs.list.count { it.id !in sv.ach && achProg(it.id, sv).let { p -> p.first >= p.second } })
-        tile("market", a.img("art/ui/mercado.png"), L("MERCADO", "MARKET"), tx(3), gy2, gw - 3 * ui, th)
-        val dy = gy - 52 * ui
-        if (sv.dailyPending()) bigButton("daily", L("PREMIO DIARIO · DÍA ${sv.streakDay + 1}", "DAILY REWARD · DAY ${sv.streakDay + 1}"), vw / 2 - 120 * ui, dy, 240 * ui, 40 * ui, Color(1f, 0.8f, 0.4f, 1f))
-        val nl = sv.nextLevel()
-        val py = dy - 86 * ui
-        val pulse = 1f + 0.03f * sin(now * 3)
-        val pw = 230 * ui * pulse; val ph = 70 * ui
-        bigButton("campaign", L("JUGAR", "PLAY"), vw / 2 - pw / 2, py, pw, ph, TEAL)
-        text("bold", L("Nivel ${nl.first + 1}-${nl.second} · ", "Level ${nl.first + 1}-${nl.second} · ") + L(ZONES[nl.first].name, ZONES[nl.first].nameEn), vw / 2, py + ph - 12 * ui, 10.5f, Color(0.02f, 0.18f, 0.2f, 1f), 1, false)
+        if (logo != null) { val lw = 340 * ui; val lh = lw * logo.height / logo.width; tex(logo, vw / 2 - lw / 2, 86 * ui, lw, lh) }
+        else { text("title", L("FARO EN LA", "LIGHTHOUSE IN THE"), vw / 2, 120 * ui, 34f, Color(0.97f, 0.93f, 0.8f, 1f), 1); text("title", L("TORMENTA", "STORM"), vw / 2, 165 * ui, 44f, TEAL, 1) }
+        // Fila de monedas (estrellas, coral → mercado, cofre del faro)
         val (cc, full) = sv.chest()
-        val cy = py - 46 * ui; val cw = (vw - 32 * ui) / 3
-        chip("stars", a.img("art/ui/estrella.png"), sv.totalStars().toString(), 10 * ui, cy, cw, Color(1f, 0.85f, 0.4f, 1f))
-        chip("coral", a.coralIcon, sv.coral.toString(), 16 * ui + cw, cy, cw, Color(1f, 0.62f, 0.55f, 1f))
-        chip("chest", a.img("art/ui/cofre-dia.png"), if (cc > 0) "+$cc" else "…", 22 * ui + 2 * cw, cy, cw, if (full) Color(1f, 0.9f, 0.5f, 1f) else WHITE, full)
+        chip("stars", a.img("art/ui/estrella.png"), sv.totalStars().toString(), cx(90f), by(490f), 53 * ui, 34 * ui, WHITE)
+        chip("market", a.coralIcon, sv.coral.toString(), cx(150f), by(490f), 76 * ui, 34 * ui, WHITE, plus = true)
+        chip("chest", a.img("art/ui/cofre-dia.png"), if (cc > 0) "+$cc" else "0", cx(232f), by(486f), 82 * ui, 40 * ui, if (full) Color(1f, 0.85f, 0.4f, 1f) else Color(1f, 0.75f, 0.45f, 1f), glow = true)
+        // JUGAR
+        val nl = sv.nextLevel()
+        val pulse = 0.5f + 0.5f * sin(now * 2.2f)
+        val px = cx(48f); val py = by(536f); val pw = 310 * ui; val ph = 75 * ui
+        if (!kit("play", px, py, pw, ph)) bigButton("campaign", "", px, py, pw, ph, TEAL)
+        scene.batch.setColor(0.5f, 1f, 0.9f, 0.10f * pulse); scene.batch.draw(a.glow, px - 20 * ui, py - 20 * ui, pw + 40 * ui, ph + 40 * ui); scene.batch.setColor(Color.WHITE)
+        text("title", L("JUGAR", "PLAY"), vw / 2, py + 29 * ui, 24f, INK, 1, false)
+        text("title", L("NIVEL ${nl.first + 1}-${nl.second} · ", "LEVEL ${nl.first + 1}-${nl.second} · ") + L(ZONES[nl.first].name, ZONES[nl.first].nameEn), vw / 2, py + 52 * ui, 12f, Color(0.06f, 0.26f, 0.24f, 1f), 1, false)
+        btns.add(Btn("campaign", px, py, pw, ph))
+        // Desafío diario (se abre con el nivel 1-10, como en la web)
+        val open = sv.endlessUnlocked(); val done = sv.chDate == today()
+        val dyy = by(621f)
+        kit(if (open && !done) "big-gold" else "daily-lock", px, dyy, pw, 53 * ui)
+        val dc = if (open && !done) WHITE else Color(0.5f, 0.55f, 0.6f, 1f)
+        text("title", L("DESAFÍO DIARIO", "DAILY CHALLENGE"), vw / 2, dyy + 18 * ui, 13.5f, dc, 1)
+        text("bold", if (!open) L("Se desbloquea al superar el nivel 1-10", "Unlocks after beating level 1-10") else if (done) L("Hoy: oleada ${sv.chWave} · ${sv.chScore} puntos", "Today: wave ${sv.chWave} · ${sv.chScore} points") else L("Una partida al día, igual para todos", "One run a day, the same for everyone"), vw / 2, dyy + 36 * ui, 10f, if (open && !done) Color(1f, 0.85f, 0.63f, 1f) else Color(0.45f, 0.5f, 0.55f, 1f), 1, false)
+        if (open && !done) btns.add(Btn("daily-ch", px, dyy, pw, 53 * ui))
+        // Bandeja con 8 fichas
+        kit("mgrid", cx(33f), by(684f), 340 * ui, 170 * ui)
+        val th = 72 * ui; val tw = 75 * ui
+        fun tx(i: Int) = cx(42f + i * 83f)
+        val r1 = by(693f); val r2 = by(773f)
+        tile("map", a.img("art/ui/menu-niveles.png"), L("NIVELES", "LEVELS"), tx(0), r1, tw, th)
+        tile("modes", a.img("art/ui/menu-modos.png"), L("MODOS", "MODES"), tx(1), r1, tw, th, 0, sv.unlocked("0-2"))
+        tile("trials", a.img("art/ui/menu-pruebas.png"), L("PRUEBAS", "TRIALS"), tx(2), r1, tw, th, 0, sv.levelUnlocked(0, 3))
+        tile("arsenal", a.img("art/ui/menu-arsenal.png"), L("ARSENAL", "ARSENAL"), tx(3), r1, tw, th)
+        tile("shop", a.img("art/ui/menu-investigar.png"), L("INVESTIGAR", "RESEARCH"), tx(0), r2, tw, th)
+        tile("coll", a.img("art/coleccion/bulb-calida.png"), L("COLECCIÓN", "COLLECTION"), tx(1), r2, tw, th)
+        tile("achs", a.img("art/ui/menu-logros.png"), L("LOGROS", "AWARDS"), tx(2), r2, tw, th, Achs.list.count { it.id !in sv.ach && achProg(it.id, sv).let { p -> p.first >= p.second } })
+        tile("missions", a.img("art/ui/menu-misiones.png"), L("MISIONES", "MISSIONS"), tx(3), r2, tw, th, sv.readyMissions())
+        if (sv.dailyPending()) bigButton("daily", L("PREMIO DIARIO · DÍA ${sv.streakDay + 1}", "DAILY REWARD · DAY ${sv.streakDay + 1}"), vw / 2 - 120 * ui, by(440f), 240 * ui, 40 * ui, Color(1f, 0.8f, 0.4f, 1f))
     }
 
     fun drawToast(now: Float) {
@@ -231,44 +253,50 @@ class Hud(val a: Assets, val scene: Scene) {
     fun say(s: String) { toast = s; toastT = 2.6f }
 
     /* ---------- Misiones del día ---------- */
+    /** Botón chico de las tarjetas de la web (.card button): turquesa, o apagado al 35 %. */
+    fun cardButton(id: String?, x: Float, y: Float, w: Float, h: Float, on: Boolean, c: Color = TEAL) {
+        if (on) kit(if (c == TEAL) "big" else "big-amber", x, y, w, h) else { scene.batch.setColor(0.22f, 0.36f, 0.42f, 0.75f); a.rounded(scene.batch, x, y, w, h, 10f * ui); scene.batch.setColor(Color.WHITE) }
+        if (on && id != null) btns.add(Btn(id, x, y, w, h))
+    }
+    fun coralPrice(n: Int, x: Float, y: Float, w: Float, h: Float, on: Boolean) {
+        val isz = 22 * ui; val tw = isz + 6 * ui + n.toString().length * 9 * ui
+        tex(a.coralIcon, x + w / 2 - tw / 2, y + (h - isz) / 2, isz, isz, if (on) 1f else 0.45f)
+        text("title", n.toString(), x + w / 2 - tw / 2 + isz + 4 * ui, y + h / 2, 14f, if (on) INK else Color(0.08f, 0.16f, 0.2f, 0.9f), 0, false)
+    }
     fun drawMissions(sv: Save) {
         btns.clear()
         rect(0f, 0f, vw, vh, BG)
-        topBar(sv, L("MISIONES DIARIAS", "DAILY MISSIONS"))
+        topBar(sv, L("MISIONES DIARIAS", "DAILY MISSIONS")); helpBtn("missions")
         sv.ensureDaily()
-        var y = 70 * ui
+        val ox = (vw - 405 * ui) / 2
+        fun X(v: Float) = ox + v * ui
+        val now = java.time.LocalDateTime.now(); val mins = 24 * 60 - (now.hour * 60 + now.minute)
+        val info = L("Nuevas misiones en ${mins / 60}h ${mins % 60}m · Coral: ", "New missions in ${mins / 60}h ${mins % 60}m · Coral: ")
+        gl.setText(a.font("body", fontPx(13.5f)), info)
+        val iw = gl.width + 30 * ui
+        text("body", info, vw / 2 - iw / 2, 101 * ui, 13.5f, Color(0.66f, 0.74f, 0.82f, 1f), 0, false)
+        text("title", "${sv.coral} ◆", vw / 2 - iw / 2 + gl.width + 4 * ui, 101 * ui, 13.5f, Color(1f, 0.7f, 0.36f, 1f), 0, false)
+        var y = 125 * ui
         for ((i, m) in sv.missions.withIndex()) {
-            panel(10 * ui, y, vw - 20 * ui, 80 * ui, Color(0.06f, 0.16f, 0.24f, 0.95f))
-            text("bold", m.text, 22 * ui, y + 20 * ui, 13f, WHITE, 0, false)
-            val bw = vw - 150 * ui
-            panel(22 * ui, y + 44 * ui, bw, 12 * ui, Color(0f, 0f, 0f, 0.5f))
+            kit("card", X(29f), y, 348 * ui, 76 * ui)
+            text("title", m.text, X(41f), y + 20 * ui, 14.5f, WHITE)
+            text("body", "${min(m.prog, m.goal)} / ${m.goal}", X(41f), y + 40 * ui, 12f, Color(0.66f, 0.74f, 0.82f, 1f), 0, false)
             val p = min(1f, m.prog / m.goal.toFloat())
-            if (p > 0.02f) panel(22 * ui, y + 44 * ui, max(12 * ui, bw * p), 12 * ui, TEAL)
-            text("bold", "${min(m.prog, m.goal)}/${m.goal}", 22 * ui + bw / 2, y + 50 * ui, 9f, WHITE, 1, false)
-            val bx = vw - 116 * ui
-            if (m.claimed) text("title", "✓", bx + 48 * ui, y + 40 * ui, 22f, TEAL, 1)
-            else {
-                panel(bx, y + 22 * ui, 96 * ui, 38 * ui, if (m.done) Color(1f, 0.62f, 0.5f, 1f) else Color(0.16f, 0.24f, 0.3f, 1f))
-                tex(a.coralIcon, bx + 8 * ui, y + 29 * ui, 24 * ui, 24 * ui)
-                text("title", m.reward.toString(), bx + 62 * ui, y + 41 * ui, 15f, if (m.done) Color(0.2f, 0.05f, 0.03f, 1f) else DIM, 1, false)
-                if (m.done) btns.add(Btn("claim$i", bx, y + 22 * ui, 96 * ui, 38 * ui))
-            }
-            y += 90 * ui
+            kit("prog", X(41f), y + 56 * ui, 230 * ui, 7 * ui); if (p > 0.02f) kit("prog-fill", X(41f), y + 56 * ui, 230 * ui * p, 7 * ui)
+            if (m.claimed) text("title", "✓", X(323f), y + 38 * ui, 22f, TEAL, 1)
+            else { cardButton("claim$i", X(282f), y + 19 * ui, 83 * ui, 36 * ui, m.done); coralPrice(m.reward, X(282f), y + 19 * ui, 83 * ui, 36 * ui, m.done) }
+            y += 85 * ui
         }
-        val all = sv.missions.all { it.claimed }
-        panel(10 * ui, y + 6 * ui, vw - 20 * ui, 86 * ui, if (all && !sv.dailyBonus) Color(0.35f, 0.25f, 0.06f, 0.95f) else Color(0.06f, 0.16f, 0.24f, 0.95f))
-        tex(a.img("art/ui/cofre-dia.png"), 20 * ui, y + 16 * ui, 66 * ui, 66 * ui)
-        text("bold", L("Cofre del día", "Daily chest"), 96 * ui, y + 34 * ui, 14f, WHITE, 0, false)
-        text("body", L("Completa las 3 misiones", "Complete all 3 missions"), 96 * ui, y + 58 * ui, 11f, DIM, 0, false)
-        val bx = vw - 116 * ui
-        if (sv.dailyBonus) text("title", "✓", bx + 48 * ui, y + 48 * ui, 22f, TEAL, 1)
-        else {
-            panel(bx, y + 30 * ui, 96 * ui, 38 * ui, if (all) Color(1f, 0.8f, 0.4f, 1f) else Color(0.16f, 0.24f, 0.3f, 1f))
-            tex(a.coralIcon, bx + 8 * ui, y + 37 * ui, 24 * ui, 24 * ui)
-            text("title", DAILY_BONUS.toString(), bx + 62 * ui, y + 49 * ui, 15f, if (all) Color(0.2f, 0.1f, 0f, 1f) else DIM, 1, false)
-            if (all) btns.add(Btn("bonus", bx, y + 30 * ui, 96 * ui, 38 * ui))
-        }
-        text("body", L("Las misiones cambian cada día.", "Missions change every day."), vw / 2, y + 116 * ui, 11f, DIM, 1)
+        val all = sv.missions.all { it.claimed }; val nDone = sv.missions.count { it.claimed }
+        kit("card-gold", X(29f), y, 348 * ui, 85 * ui)
+        tex(a.img("art/ui/cofre-dia.png"), X(41f), y + 12 * ui, 62 * ui, 62 * ui, if (all || sv.dailyBonus) 1f else 0.75f)
+        text("title", L("Cofre del día", "Daily chest"), X(113f), y + 22 * ui, 14.5f, WHITE)
+        text("body", L("Completa las 3 misiones", "Complete all 3 missions"), X(113f), y + 43 * ui, 12.5f, Color(0.66f, 0.74f, 0.82f, 1f), 0, false)
+        for (k in 0 until 3) { kit("prog", X(113f + k * 30f), y + 62 * ui, 26 * ui, 7 * ui); if (k < nDone) kit("prog-fill", X(113f + k * 30f), y + 62 * ui, 26 * ui, 7 * ui) }
+        text("title", "$nDone/3", X(207f), y + 65 * ui, 11.5f, Color(1f, 0.75f, 0.45f, 1f), 0, false)
+        if (sv.dailyBonus) text("title", "✓", X(323f), y + 42 * ui, 22f, TEAL, 1)
+        else { cardButton("bonus", X(282f), y + 24 * ui, 83 * ui, 36 * ui, all, Color(1f, 0.8f, 0.4f, 1f)); coralPrice(DAILY_BONUS, X(282f), y + 24 * ui, 83 * ui, 36 * ui, all) }
+        backY = y + 85 * ui
     }
 
     /* ---------- Premio diario ---------- */
@@ -299,48 +327,55 @@ class Hud(val a: Assets, val scene: Scene) {
         btns.clear()
         rect(0f, 0f, vw, vh, BG)
         topBar(sv, L("AJUSTES", "SETTINGS"))
-        var y = 80 * ui
-        fun row(label: String, value: String, id: String, on: Boolean) {
-            panel(12 * ui, y, vw - 24 * ui, 60 * ui, Color(0.06f, 0.16f, 0.24f, 0.95f))
-            text("bold", label, 26 * ui, y + 30 * ui, 14f, WHITE, 0, false)
-            panel(vw - 130 * ui, y + 12 * ui, 104 * ui, 36 * ui, if (on) TEAL else Color(0.25f, 0.33f, 0.4f, 1f))
-            text("title", value, vw - 78 * ui, y + 30 * ui, 13f, if (on) Color(0.02f, 0.1f, 0.14f, 1f) else WHITE, 1, false)
-            btns.add(Btn(id, vw - 130 * ui, y + 12 * ui, 104 * ui, 36 * ui))
-            y += 70 * ui
+        val ox = (vw - 405 * ui) / 2
+        fun X(v: Float) = ox + v * ui
+        var y = 93 * ui
+        kit("card", X(29f), y, 348 * ui, 167 * ui)
+        // Idioma: selector de dos botones (.seg)
+        text("title", L("IDIOMA", "LANGUAGE"), X(45f), y + 35 * ui, 15f, WHITE)
+        kit("seg", X(195f), y + 17 * ui, 166 * ui, 38 * ui)
+        val en = Lang.code == "en"
+        kit("seg-on", X(if (en) 279f else 199f), y + 21 * ui, 78 * ui, 30 * ui)
+        text("title", "ESPAÑOL", X(237f), y + 36 * ui, 11.5f, if (!en) WHITE else Color(0.6f, 0.68f, 0.76f, 1f), 1, false)
+        text("title", "ENGLISH", X(318f), y + 36 * ui, 11.5f, if (en) WHITE else Color(0.6f, 0.68f, 0.76f, 1f), 1, false)
+        if (en) btns.add(Btn("lang", X(195f), y + 17 * ui, 83 * ui, 38 * ui)) else btns.add(Btn("lang", X(278f), y + 17 * ui, 83 * ui, 38 * ui))
+        // Música y sonido: interruptores
+        for ((k, row) in listOf(Triple(L("MÚSICA", "MUSIC"), sv.music, "music"), Triple(L("SONIDO", "SOUND"), sv.sound, "sound")).withIndex()) {
+            val ry = y + (86 + k * 48) * ui
+            text("title", row.first, X(45f), ry, 15f, WHITE)
+            kit(if (row.second) "sw-on" else "sw-off", X(299f), ry - 17 * ui, 62 * ui, 34 * ui)
+            btns.add(Btn(row.third, X(290f), ry - 22 * ui, 80 * ui, 44 * ui))
         }
-        row(L("Idioma", "Language"), if (Lang.code == "en") "ENGLISH" else "ESPAÑOL", "lang", true)
-        row(L("Música", "Music"), if (sv.music) L("SÍ", "ON") else "NO", "music", sv.music)
-        row(L("Sonido", "Sound"), if (sv.sound) L("SÍ", "ON") else "NO", "sound", sv.sound)
-        // Cuenta
-        y += 6 * ui
-        text("title", L("CUENTA", "ACCOUNT"), 22 * ui, y + 8 * ui, 13f, TEAL, 0, false)
+        y += 167 * ui + 12 * ui
+        // Cuenta (solo en la app nativa)
+        text("title", L("CUENTA", "ACCOUNT"), X(41f), y + 8 * ui, 13f, TEAL, 0, false)
         y += 22 * ui
         val signed = sv.authProv.isNotEmpty()
         val ph = if (signed) 150 * ui else 132 * ui
-        panel(12 * ui, y, vw - 24 * ui, ph, Color(0.06f, 0.16f, 0.24f, 0.95f))
+        kit("card", X(29f), y, 348 * ui, ph)
         if (signed) {
-            text("bold", sv.authName.ifBlank { L("Cuenta de Google", "Google account") }, 26 * ui, y + 22 * ui, 14f, WHITE, 0, false)
-            text("body", sv.authEmail, 26 * ui, y + 42 * ui, 10.5f, DIM, 0, false)
+            text("bold", sv.authName.ifBlank { L("Cuenta de Google", "Google account") }, X(45f), y + 22 * ui, 14f, WHITE, 0, false)
+            text("body", sv.authEmail, X(45f), y + 42 * ui, 10.5f, DIM, 0, false)
             val ago = if (sv.syncAt > 0) ((System.currentTimeMillis() - sv.syncAt) / 60000).toInt() else -1
             val st = Cloud.status.ifBlank { if (ago < 0) L("Sin respaldo todavía", "Not backed up yet") else if (ago < 1) L("Respaldado hace un momento", "Backed up just now") else L("Último respaldo: hace $ago min", "Last backup: $ago min ago") }
-            text("body", st, 26 * ui, y + 62 * ui, 10.5f, Color(0.6f, 0.95f, 0.88f, 1f), 0, false)
-            val bw = (vw - 60 * ui) / 3
-            bigButton("acc-up", L("RESPALDAR", "BACK UP"), 22 * ui, y + 86 * ui, bw, 36 * ui, TEAL, !Cloud.busy)
-            bigButton("acc-check", L("RECUPERAR", "RESTORE"), 30 * ui + bw, y + 86 * ui, bw, 36 * ui, Color(0.55f, 0.7f, 0.85f, 1f), !Cloud.busy)
-            bigButton("acc-out", L("SALIR", "SIGN OUT"), 38 * ui + 2 * bw, y + 86 * ui, bw, 36 * ui, Color(0.85f, 0.45f, 0.4f, 1f))
-            text("body", L("Se respalda solo al terminar cada partida.", "Backs up automatically after every run."), vw / 2, y + 136 * ui, 9.5f, DIM, 1)
+            text("body", st, X(45f), y + 62 * ui, 10.5f, Color(0.6f, 0.95f, 0.88f, 1f), 0, false)
+            val bw = 100 * ui
+            bigButton("acc-up", L("RESPALDAR", "BACK UP"), X(45f), y + 86 * ui, bw, 36 * ui, TEAL, !Cloud.busy)
+            bigButton("acc-check", L("RECUPERAR", "RESTORE"), X(45f) + bw + 8 * ui, y + 86 * ui, bw, 36 * ui, Color(0.55f, 0.7f, 0.85f, 1f), !Cloud.busy)
+            bigButton("acc-out", L("SALIR", "SIGN OUT"), X(45f) + 2 * bw + 16 * ui, y + 86 * ui, bw, 36 * ui, Color(0.85f, 0.45f, 0.4f, 1f))
+            text("body", L("Se respalda solo al terminar cada partida.", "Backs up automatically after every run."), X(203f), y + 136 * ui, 9.5f, DIM, 1)
         } else {
-            para("body", L("Entra con Google para respaldar tu progreso en la nube y recuperarlo en otro teléfono. Es opcional.", "Sign in with Google to back up your progress and restore it on another phone. It's optional."), 26 * ui, y + 14 * ui, vw - 52 * ui, 11f, WHITE)
-            bigButton("acc-google", if (Cloud.busy) L("CONECTANDO…", "CONNECTING…") else L("ENTRAR CON GOOGLE", "SIGN IN WITH GOOGLE"), 22 * ui, y + 78 * ui, vw - 44 * ui, 40 * ui, WHITE, !Cloud.busy)
+            para("body", L("Entra con Google para respaldar tu progreso en la nube y recuperarlo en otro teléfono. Es opcional.", "Sign in with Google to back up your progress and restore it on another phone. It's optional."), X(45f), y + 14 * ui, 316 * ui, 11f, WHITE)
+            bigButton("acc-google", if (Cloud.busy) L("CONECTANDO…", "CONNECTING…") else L("ENTRAR CON GOOGLE", "SIGN IN WITH GOOGLE"), X(45f), y + 78 * ui, 316 * ui, 42 * ui, TEAL, !Cloud.busy)
         }
         y += ph + 10 * ui
         if (platform?.playGamesReady == true) {
-            panel(12 * ui, y, vw - 24 * ui, 56 * ui, Color(0.06f, 0.16f, 0.24f, 0.95f))
-            text("bold", L("Google Play Juegos", "Google Play Games"), 26 * ui, y + 20 * ui, 13f, WHITE, 0, false)
-            text("body", if (sv.pgName.isNotBlank()) L("Conectado: ", "Connected: ") + sv.pgName else L("Sin conectar", "Not connected"), 26 * ui, y + 40 * ui, 10f, DIM, 0, false)
-            if (sv.pgName.isBlank()) bigButton("acc-pg", L("CONECTAR", "CONNECT"), vw - 130 * ui, y + 10 * ui, 106 * ui, 36 * ui, TEAL)
+            kit("card", X(29f), y, 348 * ui, 56 * ui)
+            text("bold", L("Google Play Juegos", "Google Play Games"), X(45f), y + 20 * ui, 13f, WHITE, 0, false)
+            text("body", if (sv.pgName.isNotBlank()) L("Conectado: ", "Connected: ") + sv.pgName else L("Sin conectar", "Not connected"), X(45f), y + 40 * ui, 10f, DIM, 0, false)
+            if (sv.pgName.isBlank()) bigButton("acc-pg", L("CONECTAR", "CONNECT"), X(255f), y + 10 * ui, 106 * ui, 36 * ui, TEAL)
         }
-        text("body", "Faro en la Tormenta · Android nativo", vw / 2, vh - 30 * ui, 10f, DIM, 1)
+        backY = y + (if (platform?.playGamesReady == true) 56 * ui else -10 * ui)
     }
 
     /** Al entrar: la nube y el teléfono tienen progresos distintos; el jugador elige cuál queda. */
@@ -364,60 +399,78 @@ class Hud(val a: Assets, val scene: Scene) {
     }
 
     /* ---------- Mapa de niveles ---------- */
+    /* ---------- Niveles (como #map de la web) ---------- */
+    private val WORLD_RING = listOf(Color(0.55f, 0.75f, 1f, 1f), Color(0.62f, 0.38f, 0.36f, 1f), Color(0.42f, 0.53f, 0.6f, 1f), Color(0.66f, 0.45f, 0.24f, 1f), Color(0.45f, 0.32f, 0.62f, 1f))
+    private val BOSS_RING = listOf(Color(0.55f, 0.24f, 0.4f, 1f), Color(0.7f, 0.25f, 0.2f, 1f), Color(0.4f, 0.6f, 0.75f, 1f), Color(0.8f, 0.4f, 0.15f, 1f), Color(0.45f, 0.3f, 0.7f, 1f))
+    val ZONE_DESC = mapOf("bahia" to "Donde empieza todo.", "arrecife" to "Criaturas más duras. Coral ×1.8", "helado" to "La escarcha congela tu faro. Coral ×2.4", "volcan" to "Erupciones que dañan a todos. Coral ×2.8", "abismo" to "Solo ves lo que alumbra tu faro. Coral ×3.5")
+    private fun disc(cx: Float, cy: Float, r: Float, c: Color) { scene.batch.setColor(c); scene.batch.draw(a.disc, cx - r, cy - r, r * 2, r * 2); scene.batch.setColor(Color.WHITE) }
+    private fun lockIcon(cx: Float, cy: Float, s: Float, c: Color) { scene.batch.setColor(c); a.img("ui/kit/lock.png")?.let { scene.batch.draw(it, cx - s / 2, cy - s / 2, s, s, 0, 0, it.width, it.height, false, true) }; scene.batch.setColor(Color.WHITE) }
+    private fun dots(x0: Float, y0: Float, x1: Float, y1: Float, on: Boolean) {
+        val n = (hypot(x1 - x0, y1 - y0) / (7 * ui)).toInt()
+        for (k in 1 until n) { val f = k / n.toFloat(); disc(x0 + (x1 - x0) * f, y0 + (y1 - y0) * f, 2.4f * ui, if (on) Color(0.35f, 0.9f, 0.82f, 0.7f) else Color(0.3f, 0.36f, 0.42f, 0.8f)) }
+    }
     fun drawMap(sv: Save) {
         btns.clear()
         rect(0f, 0f, vw, vh, BG)
-        topBar(sv, L("NIVELES", "LEVELS"))
-        val tw = (vw - 12 * ui) / 5
+        topBar(sv, L("NIVELES", "LEVELS")); helpBtn("map")
+        val ox = (vw - 405 * ui) / 2
+        fun X(v: Float) = ox + v * ui
+        // estrellas totales
+        val tot = sv.totalStars()
+        tex(a.img("art/ui/estrella.png"), X(166f), 92 * ui, 22 * ui, 22 * ui)
+        text("title", "$tot", X(192f), 104 * ui, 19f, Color(1f, 0.82f, 0.35f, 1f))
+        text("title", "/ 150", X(192f + 13f * "$tot".length), 105 * ui, 14f, Color(0.62f, 0.7f, 0.78f, 1f))
+        // medallones de los mundos
         for (i in 0 until 5) {
-            val x = 6 * ui + i * tw; val sel = i == mapWorld; val open = sv.levelUnlocked(i, 1)
-            val md = min(tw - 8 * ui, 58 * ui); val mx = x + tw / 2 - md / 2
-            scene.batch.setColor(if (sel) TEAL else Color(0.2f, 0.3f, 0.38f, 1f)); scene.batch.draw(a.disc, mx - 3 * ui, 58 * ui - 3 * ui, md + 6 * ui, md + 6 * ui); scene.batch.setColor(Color.WHITE)
-            tex(a.portraitRound(ZONES[i].id), mx, 58 * ui, md, md, if (open) 1f else 0.3f)
-            if (!open) text("title", "×", mx + md / 2, 58 * ui + md / 2, 18f, DIM, 1)
-            btns.add(Btn("world$i", x, 56 * ui, tw, md + 6 * ui))
+            val cxw = X(75f + i * 64f); val cyw = 156 * ui; val r = 24 * ui
+            val open = sv.levelUnlocked(i, 1); val sel = i == mapWorld
+            if (sel) disc(cxw, cyw, r + 8 * ui, Color(0.45f, 0.7f, 1f, 0.25f))
+            disc(cxw, cyw, r + 2.5f * ui, if (sel) Color(0.55f, 0.8f, 1f, 1f) else WORLD_RING[i])
+            tex(a.portraitRound(ZONES[i].id), cxw - r, cyw - r, r * 2, r * 2, if (open) 1f else 0.28f)
+            if (!open) { disc(cxw, cyw, r, Color(0.05f, 0.06f, 0.08f, 0.55f)); lockIcon(cxw, cyw, 26 * ui, Color(0.85f, 0.88f, 0.9f, 0.9f)) }
+            text("title", "${i + 1}", cxw, cyw + r + 11 * ui, 11f, Color(0.85f, 0.9f, 0.95f, 1f), 1)
+            btns.add(Btn("world$i", cxw - r - 4 * ui, cyw - r - 4 * ui, 2 * r + 8 * ui, 2 * r + 26 * ui))
         }
+        // tarjeta del mundo
         val z = mapWorld; var stars = 0; for (n in 1..10) stars += sv.stars(z, n)
-        text("title", L(ZONES[z].name, ZONES[z].nameEn) + "   ★ $stars/30", vw / 2, 136 * ui, 15f, Color(1f, 0.85f, 0.4f, 1f), 1)
-        // camino en S de arriba abajo: 1-5 baja en zigzag, 6-9 vuelve y el jefe cierra abajo
-        val top = 178 * ui; val bottom = vh - 182 * ui
-        val pts = (1..10).map { n ->
-            val t = (n - 1) / 9f
-            val x = vw / 2 + sin(t * PI.toFloat() * 2.2f) * vw * 0.30f
-            Pair(x, top + t * (bottom - top))
-        }
-        // línea del camino (puntos), iluminada hasta el último nivel abierto
+        kit("card", X(29f), 209 * ui, 348 * ui, 62 * ui)
+        text("title", L(ZONES[z].name, ZONES[z].nameEn), X(41f), 229 * ui, 16f, WHITE, 0, true)
+        text("body", t(ZONE_DESC[ZONES[z].id] ?: ""), X(41f), 251 * ui, 11.5f, Color(0.68f, 0.76f, 0.84f, 1f), 0, false)
+        text("title", "★ $stars/30", X(364f), 234 * ui, 12.5f, Color(1f, 0.82f, 0.35f, 1f), 2, false)
+        kit("prog", X(288f), 250 * ui, 76 * ui, 6 * ui); if (stars > 0) kit("prog-fill", X(288f), 250 * ui, 76 * ui * stars / 30f, 6 * ui)
+        // camino de niveles: 1-5 arriba, 6-9 vuelve abajo y el jefe cierra a la izquierda
+        val pos = (1..10).map { n -> if (n <= 5) Pair(X(67f + (n - 1) * 68f), 309 * ui) else Pair(X(339f - (n - 6) * 68f), 401 * ui) }
         for (n in 1 until 10) {
-            val (x0, y0) = pts[n - 1]; val (x1, y1) = pts[n]
-            val on = sv.levelUnlocked(z, n + 1)
-            val steps = 14
-            for (k in 1 until steps) { val f = k / steps.toFloat(); val px = x0 + (x1 - x0) * f; val py = y0 + (y1 - y0) * f
-                scene.batch.setColor(if (on) Color(0.35f, 0.95f, 0.85f, 0.8f) else Color(1f, 1f, 1f, 0.15f)); scene.batch.draw(a.disc, px - 2.5f * ui, py - 2.5f * ui, 5 * ui, 5 * ui) }
+            val (x0, y0) = pos[n - 1]; val (x1, y1) = pos[n]; val on = sv.levelUnlocked(z, n + 1)
+            if (n == 5) { // curva a la derecha
+                for (k in 1 until 14) { val an = -PI / 2 + PI * k / 14; disc((x0 + 22 * ui + cos(an) * 8 * ui).toFloat(), (355 * ui + sin(an) * 46 * ui).toFloat(), 2.4f * ui, if (on) Color(0.35f, 0.9f, 0.82f, 0.7f) else Color(0.3f, 0.36f, 0.42f, 0.8f)) }
+            } else dots(x0, y0, x1, y1, on)
         }
-        scene.batch.setColor(Color.WHITE)
         val nxt = sv.nextLevel()
         if (mapSel < 1 || !sv.levelUnlocked(z, mapSel)) mapSel = if (nxt.first == z) nxt.second else (1..10).lastOrNull { sv.levelUnlocked(z, it) } ?: 1
         for (n in 1..10) {
-            val (x, y) = pts[n - 1]; val open = sv.levelUnlocked(z, n); val st = sv.stars(z, n)
-            val boss = n == 10; val r = (if (boss) 34 else 22) * ui; val sel = n == mapSel && open
-            if (sel) { scene.batch.setColor(Color(0.35f, 0.95f, 0.85f, 0.35f + 0.2f * sin(System.currentTimeMillis() / 250.0).toFloat())); scene.batch.draw(a.disc, x - r - 9 * ui, y - r - 9 * ui, 2 * r + 18 * ui, 2 * r + 18 * ui) }
-            scene.batch.setColor(if (!open) Color(0.2f, 0.24f, 0.28f, 1f) else if (st > 0) Color(1f, 0.8f, 0.35f, 1f) else TEAL)
-            scene.batch.draw(a.disc, x - r - 3 * ui, y - r - 3 * ui, 2 * r + 6 * ui, 2 * r + 6 * ui)
-            scene.batch.setColor(if (open) Color(0.05f, 0.16f, 0.24f, 1f) else Color(0.08f, 0.1f, 0.12f, 1f)); scene.batch.draw(a.disc, x - r, y - r, 2 * r, 2 * r); scene.batch.setColor(Color.WHITE)
-            if (boss) tex(a.portraitRound(ZONES[z].id), x - r + 3 * ui, y - r + 3 * ui, 2 * r - 6 * ui, 2 * r - 6 * ui, if (open) 1f else 0.3f)
-            else text("title", "$n", x, y, 17f, if (open) WHITE else Color(0.4f, 0.45f, 0.5f, 1f), 1, false)
-            if (open && st >= 0) text("title", "★".repeat(st) + "☆".repeat(3 - st), x, y + r + 11 * ui, 11f, Color(1f, 0.85f, 0.4f, 1f), 1, false)
-            if (open) btns.add(Btn("lvl$n", x - r - 8 * ui, y - r - 8 * ui, 2 * r + 16 * ui, 2 * r + 16 * ui))
+            val (x, y) = pos[n - 1]; val open = sv.levelUnlocked(z, n); val st = sv.stars(z, n); val boss = n == 10
+            val r = (if (boss) 28 else 25) * ui; val sel = n == mapSel && open
+            if (sel) { disc(x, y, r + 9 * ui, Color(0.25f, 0.95f, 0.85f, 0.18f)); disc(x, y, r + 5 * ui, Color(0.25f, 0.95f, 0.85f, 0.25f)) }
+            disc(x, y, r, if (boss) BOSS_RING[z] else if (sel) TEAL else if (open) Color(0.35f, 0.55f, 0.62f, 1f) else Color(0.13f, 0.17f, 0.21f, 1f))
+            if (boss) {
+                tex(a.portraitRound(ZONES[z].id), x - r + 3 * ui, y - r + 3 * ui, 2 * r - 6 * ui, 2 * r - 6 * ui, if (open) 1f else 0.35f)
+                if (!open) { disc(x, y, r - 3 * ui, Color(0.05f, 0.05f, 0.07f, 0.5f)); lockIcon(x, y, 28 * ui, Color(1f, 0.82f, 0.9f, 0.95f)) }
+            } else {
+                disc(x, y, r - 3 * ui, if (open) Color(0.09f, 0.2f, 0.3f, 1f) else Color(0.07f, 0.1f, 0.13f, 1f))
+                if (open) text("title", "$n", x, y - 1 * ui, 22f, WHITE, 1) else lockIcon(x, y, 24 * ui, Color(0.55f, 0.62f, 0.7f, 0.9f))
+            }
+            if (open && !boss) text("title", "★".repeat(st) + "★".repeat(3 - st), x, y + r + 9 * ui, 10f, Color(0.4f, 0.45f, 0.5f, 1f), 1, false)
+            if (open && st > 0 && !boss) text("title", "★".repeat(st), x - (3 - st) * 5f * ui, y + r + 9 * ui, 10f, Color(1f, 0.82f, 0.35f, 1f), 1, false)
+            if (open) btns.add(Btn("lvl$n", x - r - 6 * ui, y - r - 6 * ui, 2 * r + 12 * ui, 2 * r + 12 * ui))
         }
         // ficha del nivel elegido
-        val n = mapSel; val dy = vh - 128 * ui
-        panel(10 * ui, dy, vw - 20 * ui, 118 * ui, Color(0.04f, 0.15f, 0.22f, 0.97f))
-        val ttl = if (n == 10) L("JEFE ", "BOSS ") + "${z + 1}-10 · " + t(ZONES[z].boss) else L("NIVEL ", "LEVEL ") + "${z + 1}-$n"
-        text("title", ttl, 26 * ui, dy + 22 * ui, 15f, WHITE, 0, false)
-        val st = sv.stars(z, n)
-        text("body", L("${LEVEL_WAVES[n - 1]} oleadas · ", "${LEVEL_WAVES[n - 1]} waves · ") + "★".repeat(st) + "☆".repeat(3 - st), 26 * ui, dy + 46 * ui, 11f, DIM, 0, false)
-        text("body", L("Estrellas según la vida que le quede al faro.", "Stars depend on the lighthouse's remaining health."), 26 * ui, dy + 64 * ui, 9.5f, DIM, 0, false)
-        bigButton("play-lvl", L("JUGAR", "PLAY"), vw - 150 * ui, dy + 70 * ui, 132 * ui, 38 * ui, TEAL)
+        val n = mapSel; val dy = 460 * ui
+        kit("card", X(29f), dy, 348 * ui, 65 * ui)
+        text("title", if (n == 10) L("Jefe", "Boss") + " · " + t(ZONES[z].boss).lowercase().replaceFirstChar { it.uppercase() } else L("Nivel $n", "Level $n"), X(43f), dy + 23 * ui, 17f, WHITE)
+        text("body", L("${LEVEL_WAVES[n - 1]} oleadas", "${LEVEL_WAVES[n - 1]} waves"), X(43f), dy + 45 * ui, 12f, Color(0.68f, 0.76f, 0.84f, 1f), 0, false)
+        bigButton("play-lvl", L("JUGAR", "PLAY"), X(270f), dy + 12 * ui, 96 * ui, 42 * ui, TEAL)
+        backY = dy + 65 * ui
     }
 
     /* ---------- Investigación ---------- */
