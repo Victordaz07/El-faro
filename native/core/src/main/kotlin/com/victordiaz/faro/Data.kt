@@ -59,7 +59,12 @@ val MODS = listOf(
 )
 
 /** Investigación permanente. En la versión nativa se guarda en `Save.perm`. */
-class PermDef(val id: String, val branch: Int, val name: String, val base: Int, val max: Int, val req: String? = null, val big: Boolean = false)
+class PermDef(val id: String, val branch: Int, val name: String, val base: Int, val max: Int, val req: String? = null, val big: Boolean = false) {
+    val desc get() = t(PERM_DESC[id] ?: "")
+}
+val PERM_DESC = mapOf("dmg" to "+10% daño", "spd" to "+5% cadencia", "pcrit" to "+2% crítico", "twin" to "+5% de disparar doble", "turret" to "Empiezas con un Arponero construido",
+    "hull" to "+10% integridad", "prep" to "+0.3 reparación/s", "pbar" to "+15 barrera", "flash" to "−8% recarga del Destello", "revive" to "Una vez por partida, el faro revive al 40%",
+    "pearl" to "+10% perlas", "coral" to "+10% coral", "start" to "+25 perlas al empezar", "interest" to "+1% interés por oleada", "cards" to "Eliges entre 4 cartas en vez de 3", "reroll" to "+1 re-tirada de cartas por partida")
 val PERM = listOf(
     PermDef("dmg", 0, "Lente pulida", 8, 15), PermDef("spd", 0, "Engranaje ligero", 10, 15),
     PermDef("pcrit", 0, "Prisma de cuarzo", 14, 10, "dmg"), PermDef("twin", 0, "Haz gemelo", 30, 5, "spd"),

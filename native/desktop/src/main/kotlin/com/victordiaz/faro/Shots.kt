@@ -32,27 +32,39 @@ fun main() {
     java.io.File("/tmp/shots").mkdirs()
     val S = ArrayList<Pair<Int, (FaroGame) -> String?>>()
     fun step(wait: Int, f: (FaroGame) -> String?) { S.add(wait to f) }
-    step(2) { "00a-diario-f1" }; step(60) { "00b-diario-f3" }; step(30) { "00-diario" }
+    step(30) { "00-diario" }
+    if (System.getenv("ACTION") != null) { step(5) { it.press("dailyclaim"); it.testRich(3); null } }
     if (System.getenv("QUICK") != null) { step(10) { it.press("dailyclaim"); null }; step(60) { "01-menu" }; step(1) { Gdx.app.exit(); null } }
     step(10) { it.press("dailyclaim"); null }
-    step(60) { "01-menu" }
-    step(5) { it.testProgress(); null }
+    val tour = System.getenv("ACTION") == null
+    if (tour) step(60) { "01-menu" }
+    if (tour) step(5) { it.testProgress(); null }
+    if (tour) {
     step(30) { "02-menu-progreso" }
     for ((id, name) in listOf("map" to "03-mapa", "shop" to "04-investigar", "modes" to "05-modos", "arsenal" to "06-arsenal", "coll" to "07-coleccion", "achs" to "08-logros", "bestiary" to "09-bestiario", "market" to "10-mercado", "missions" to "11-misiones", "settings" to "12-ajustes")) {
         step(20) { it.press(id); null }; step(10) { name }; step(5) { it.press("back"); null }
     }
     step(5) { it.press("coll"); null }; step(5) { it.press("coll1"); null }; step(10) { "13-bombillas" }; step(5) { it.press("help:coll"); null }; step(10) { "14-ayuda" }; step(5) { it.press("closehelp"); it.press("back"); null }
     step(5) { it.press("bestiary"); null }; step(5) { it.press("beast:3"); null }; step(10) { "15-ficha" }; step(5) { it.press("closebeast"); it.press("back"); null }
-    step(5) { it.press("campaign"); null }; step(240) { "16-campana-inicio" }; step(5) { it.press("ready"); null }; repeat(3) { step(300) { g -> g.press("closebeastnew"); null } }; step(5) { "17-campana-juego" }
-    step(5) { it.press("pause"); null }; step(10) { "18-pausa" }; step(5) { it.press("abandon"); null }; step(40) { "19-final" }; step(5) { it.press("menu"); null }
-    for ((m, name) in listOf("costa" to "20-costa", "escolta" to "21-escolta", "travesia" to "22-travesia", "asedio" to "23-asedio", "aguante" to "24-aguante")) {
-        step(5) { it.press("mode:$m"); null }; repeat(5) { step(300) { g -> g.press("closebeastnew"); null } }; step(5) { name }
-        if (m == "costa") { step(5) { it.press("wpick:1"); null }; step(10) { "20b-costa-armas" }; step(5) { it.press("closepick"); null } }
-        step(5) { it.press("pause"); it.press("abandon"); null }; step(30) { it.press("menu"); null }
+    step(5) { it.press("endless"); null }; step(10) { null }; step(5) { "16-infinito-desafio" }; step(5) { it.press("back"); null }
+    step(5) { it.testTut(); it.begin(0 to 1, 0); null }; step(5) { it.press("ready"); null }; step(120) { null }; step(5) { "17-tutorial" }; step(5) { it.press("tipok"); null }; step(900) { null }; step(5) { "18-tutorial-2" }
     }
-    step(5) { it.press("mode:costa"); null }; step(5) { it.testSkipTo(8); null }; repeat(6) { step(300) { g -> g.press("closebeastnew"); null } }; step(5) { "25-megabarco" }
-    step(5) { it.press("pause"); it.press("abandon"); null }; step(30) { it.press("menu"); null }
-    step(5) { it.press("trial:marino:1"); null }; repeat(4) { step(300) { g -> g.press("closebeastnew"); null } }; step(5) { "26-prueba" }; step(5) { it.press("pause"); it.press("abandon"); null }; step(30) { it.press("menu"); null }; step(120) { "27-menu-final" }
+    fun play(frames: Int) { repeat(frames / 30) { step(30) { g -> g.testBot(); null } } }
+    fun shot(n: String) = step(2) { n }
+    fun quit() { step(5) { it.press("pause"); it.press("abandon"); null }; step(20) { it.press("menu"); null } }
+    if (!tour) {
+    if (System.getenv("PERM") != null) step(2) { g -> g.testRich(System.getenv("PERM").toInt()); null }
+    step(5) { it.begin(0 to 10, 0); null }; play(1500); shot("30-jefe-kraken"); play(900); shot("31-jefe-kraken-b"); quit()
+    step(5) { it.begin(2 to 6, 2); null }; play(900); shot("32-helado"); quit()
+    step(5) { it.begin(3 to 6, 3); null }; play(900); shot("33-volcan"); quit()
+    step(5) { it.begin(4 to 6, 4); null }; play(900); shot("34-abismo"); quit()
+    step(5) { it.begin(null, 0, Mode.COSTA); null }; play(2400); shot("35-costa-armas"); play(1500); shot("36-costa-mas"); step(5) { it.press("tab3"); it.press("wpick:6"); null }; step(5) { "36b-costa-wpick" }; step(5) { it.press("closepick"); null }; quit()
+    step(5) { it.begin(null, 0, Mode.COSTA); null }; step(5) { it.testSkipTo(8); null }; play(600); shot("37-mega-llega"); play(900); shot("38-mega-pelea"); quit()
+    step(5) { it.begin(null, 0, Mode.ESCOLTA); null }; play(1500); shot("39-escolta"); quit()
+    step(5) { it.begin(null, 0, Mode.TRAVESIA); null }; play(1500); shot("40-travesia"); quit()
+    step(5) { it.begin(null, 0, Mode.ASEDIO); null }; play(1800); shot("41-asedio"); quit()
+    step(5) { it.begin(null, 0, Mode.ENDLESS); null }; play(2400); shot("42-infinito"); quit()
+    }
     val cfg = Lwjgl3ApplicationConfiguration()
     cfg.setWindowedMode(540, 1170); cfg.setForegroundFPS(60); cfg.useVsync(false); cfg.setTitle("Faro")
     cfg.setOpenGLEmulation(Lwjgl3ApplicationConfiguration.GLEmulation.GL20, 2, 0)

@@ -67,3 +67,18 @@ fun Save.chest(now: Long = System.currentTimeMillis()): Pair<Int, Boolean> {
     val h = max(0.0, (now - chestFrom) / 3.6e6)
     return floor(min(h, CHEST_HOURS) * chestRate(bestWave)).toInt() to (h >= CHEST_HOURS)
 }
+
+/** Desafío diario: zona (rota entre las 3 primeras) y semilla iguales para todos ese día (como save.ts). */
+fun challengeZone(date: String = today()): Int { var h = 0L; for (c in date) h = (h * 31 + c.code) and 0xffffffffL; return (h % 3).toInt() }
+fun challengeSeed(date: String = today()): Long { var h = 7L; for (c in date) h = (h * 131 + c.code) and 0xffffffffL; return h }
+
+/** Pasos del tutorial (los mismos de la web): oleada en que aparecen, título y texto. */
+class TutStep(val at: Int, val title: String, val text: String)
+val TUT = listOf(
+    TutStep(0, "Las perlas ● compran mejoras", "Tu faro dispara solo. Toca una mejora para comprarla; mantén presionado para comprar varias."),
+    TutStep(1, "¡Toca a las criaturas!", "Tú también puedes golpear: toca una criatura. Los puntos sobre OBJETIVO son tus toques; se recargan solos."),
+    TutStep(2, "El Destello ⚡", "Aturde y daña a todo lo que esté cerca. Guárdalo para cuando te rodeen o para el jefe."),
+    TutStep(3, "Elige a quién disparar", "Toca OBJETIVO para cambiar. PELIGRO prioriza peces globo, anguilas, élites y jefes."),
+    TutStep(5, "Bendiciones", "Cada 5 oleadas eliges una carta que dura toda la partida. Combínalas con tus mejoras."),
+    TutStep(6, "Torretas en la isla", "En la pestaña ISLA construyes un Arponero, un Lanzarredes y un Ancla que disparan solos."),
+)

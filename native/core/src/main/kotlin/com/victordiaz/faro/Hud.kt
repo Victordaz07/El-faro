@@ -23,6 +23,7 @@ class Hud(val a: Assets, val scene: Scene) {
     var pendingTool: String? = null; var wpick = -1; var bpick = -1; var paused = false; var newBeast: String? = null
     var banner = ""; var bannerT = 0f; var bannerMax = 1f
     var helpScreen: String? = null; var beastSel = -1
+    var tip: TutStep? = null
     var overTitle = ""; var overLines: List<Pair<String, Color>> = emptyList(); var overNext = false; var overAgain = ""
     fun showBanner(s: String, tt: Float = 1.8f) { banner = s; bannerT = tt; bannerMax = tt }
     var vw = 1f; var vh = 1f; var ui = 1f
@@ -123,6 +124,7 @@ class Hud(val a: Assets, val scene: Scene) {
         text("title", li.lv.toString(), 10 * ui + rc, 10 * ui + rc - 1 * ui, 18f, WHITE, 1)
         text("bold", L("FARERO", "KEEPER"), 10 * ui + rc * 2 + 8 * ui, 22 * ui, 10f, DIM)
         text("bold", "${li.rest}/${li.need} XP", 10 * ui + rc * 2 + 8 * ui, 40 * ui, 10f, WHITE)
+        Achs.list.firstOrNull { it.id == sv.coll.title }?.title?.let { text("bold", it, 10 * ui + rc * 2 + 8 * ui, 56 * ui, 9.5f, Color(1f, 0.85f, 0.45f, 1f)) }
         val gs = 46f * ui
         val gear = a.img("art/ui/boton-ajustes.png")
         if (gear != null) tex(gear, vw - gs - 10 * ui, 12 * ui, gs, gs) else { panel(vw - gs - 10 * ui, 12 * ui, gs, gs, GLASS); text("title", "⚙", vw - gs / 2 - 10 * ui, 12 * ui + gs / 2, 20f, WHITE, 1) }
@@ -297,24 +299,33 @@ class Hud(val a: Assets, val scene: Scene) {
             text("title", names[i], x + tw / 2, 77 * ui, 12f, if (sel) WHITE else DIM, 1, false)
             btns.add(Btn("branch$i", x, 60 * ui, tw, 34 * ui))
         }
-        var y = 104 * ui; val rh = 68 * ui
+        tex(a.img("art/investigacion/rama-$shopBranch.png"), vw / 2 - 18 * ui, 100 * ui, 36 * ui, 36 * ui)
+        var y = 142 * ui; val rh = 78 * ui
         for (d in PERM.filter { it.branch == shopBranch }) {
             val lv = sv.perm[d.id] ?: 0; val maxed = lv >= d.max
             val locked = d.req != null && (sv.perm[d.req] ?: 0) == 0
             val cost = permCost(d, lv); val can = !maxed && !locked && sv.coral >= cost
-            panel(8 * ui, y, vw - 16 * ui, rh - 6 * ui, if (d.big) Color(0.25f, 0.2f, 0.08f, 0.95f) else Color(0.06f, 0.15f, 0.22f, 0.95f))
-            text("bold", d.name, 18 * ui, y + 18 * ui, 13f, if (locked) Color(0.45f, 0.5f, 0.55f, 1f) else WHITE, 0, false)
-            val req = if (locked) L("Requiere: ", "Requires: ") + (PERM.first { it.id == d.req }.name) else "Nv $lv/${d.max}"
-            text("body", req, 18 * ui, y + 40 * ui, 10.5f, DIM, 0, false)
-            if (maxed) text("title", "MAX", vw - 50 * ui, y + 28 * ui, 14f, TEAL, 1, false)
+            panel(8 * ui, y, vw - 16 * ui, rh - 6 * ui, if (d.big) Color(0.28f, 0.22f, 0.08f, 0.95f) else Color(0.06f, 0.15f, 0.22f, 0.95f))
+            val cx = 40 * ui; val cy = y + (rh - 6 * ui) / 2
+            // anillo de progreso alrededor del ícono
+            val n = 28
+            for (i in 0 until n) { val on = i < (lv.toFloat() / d.max * n).roundToInt(); scene.batch.setColor(if (on) (if (d.big) Color(1f, 0.75f, 0.3f, 1f) else TEAL) else Color(1f, 1f, 1f, 0.15f)); val an = -PI / 2 + i * 2 * PI / n; scene.batch.draw(a.disc, (cx + cos(an) * 27 * ui).toFloat() - 2 * ui, (cy + sin(an) * 27 * ui).toFloat() - 2 * ui, 4 * ui, 4 * ui) }
+            scene.batch.setColor(Color.WHITE)
+            tex(a.img("art/investigacion/perm-${d.id}.png"), cx - 22 * ui, cy - 22 * ui, 44 * ui, 44 * ui, if (locked) 0.3f else 1f)
+            text("bold", t(d.name), 76 * ui, y + 17 * ui, 12.5f, if (locked) Color(0.45f, 0.5f, 0.55f, 1f) else WHITE, 0, false)
+            text("body", d.desc, 76 * ui, y + 35 * ui, 10f, if (locked) DIM else Color(0.6f, 0.95f, 0.88f, 1f), 0, false)
+            val req = if (locked) L("Requiere: ", "Requires: ") + t(PERM.first { it.id == d.req }.name) else L("Nivel $lv/${d.max}", "Level $lv/${d.max}")
+            text("body", req, 76 * ui, y + 53 * ui, 9.5f, DIM, 0, false)
+            if (maxed) text("title", "MAX", vw - 50 * ui, y + 34 * ui, 14f, TEAL, 1, false)
             else if (!locked) {
-                val bx = vw - 104 * ui; panel(bx, y + 10 * ui, 90 * ui, 40 * ui, if (can) Color(1f, 0.62f, 0.5f, 1f) else Color(0.16f, 0.24f, 0.3f, 1f))
-                tex(a.coralIcon, bx + 6 * ui, y + 18 * ui, 24 * ui, 24 * ui)
-                text("title", cost.toString(), bx + 62 * ui, y + 30 * ui, 14f, if (can) Color(0.2f, 0.05f, 0.03f, 1f) else DIM, 1, false)
-                if (can) btns.add(Btn("perm:${d.id}", bx, y + 10 * ui, 90 * ui, 40 * ui))
+                val bx = vw - 104 * ui; panel(bx, y + 16 * ui, 90 * ui, 40 * ui, if (can) Color(1f, 0.62f, 0.5f, 1f) else Color(0.16f, 0.24f, 0.3f, 1f))
+                tex(a.coralIcon, bx + 6 * ui, y + 24 * ui, 24 * ui, 24 * ui)
+                text("title", cost.toString(), bx + 62 * ui, y + 36 * ui, 14f, if (can) Color(0.2f, 0.05f, 0.03f, 1f) else DIM, 1, false)
+                if (can) btns.add(Btn("perm:${d.id}", bx, y + 16 * ui, 90 * ui, 40 * ui))
             }
             y += rh
         }
+        text("body", L("Lo que investigas vale para siempre, en todos los modos.", "Research lasts forever, in every mode."), vw / 2, y + 14 * ui, 10f, DIM, 1)
     }
 
     /* ---------- Infinito: elegir zona ---------- */
@@ -323,6 +334,13 @@ class Hud(val a: Assets, val scene: Scene) {
         rect(0f, 0f, vw, vh, Color(0f, 0.03f, 0.07f, 0.88f))
         topBar(sv, L("MODO INFINITO", "ENDLESS"))
         var y = 70 * ui
+        val cz = ZONES[challengeZone()]; val done = sv.chDate == today()
+        panel(14 * ui, y, vw - 28 * ui, 78 * ui, Color(0.3f, 0.22f, 0.06f, 0.95f))
+        text("title", L("DESAFÍO DIARIO", "DAILY CHALLENGE"), 28 * ui, y + 22 * ui, 16f, Color(1f, 0.85f, 0.45f, 1f))
+        text("body", if (done) L("Hoy: oleada ${sv.chWave} · ${sv.chScore} puntos · mañana hay otro", "Today: wave ${sv.chWave} · ${sv.chScore} points · new one tomorrow") else L("Una partida al día, igual para todos · ", "One run a day, the same for everyone · ") + L(cz.name, cz.nameEn), 28 * ui, y + 48 * ui, 10.5f, DIM)
+        text("body", L("Sin equipo ni investigación", "No gear or research"), 28 * ui, y + 64 * ui, 9.5f, DIM)
+        if (!done) btns.add(Btn("daily-ch", 14 * ui, y, vw - 28 * ui, 78 * ui))
+        y += 88 * ui
         for ((i, z) in ZONES.withIndex()) {
             val open = i == 0 || sv.levelUnlocked(i, 1)
             panel(14 * ui, y, vw - 28 * ui, 64 * ui, if (open) Color(0.08f, 0.22f, 0.32f, 0.95f) else Color(0.1f, 0.13f, 0.16f, 0.9f))

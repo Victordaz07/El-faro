@@ -213,7 +213,7 @@ class Assets : Disposable {
             val g = gens.getOrPut(file) { FreeTypeFontGenerator(Gdx.files.internal(file)) }
             val p = FreeTypeFontGenerator.FreeTypeFontParameter()
             p.size = px; p.flip = true; p.minFilter = Texture.TextureFilter.Linear; p.magFilter = Texture.TextureFilter.Linear
-            p.characters = FreeTypeFontGenerator.DEFAULT_CHARS + "¡¿áéíóúüñÁÉÍÓÚÜÑ←→↑↓×−✦◆●"
+            p.characters = FreeTypeFontGenerator.DEFAULT_CHARS + "¡¿áéíóúüñÁÉÍÓÚÜÑ←→↑↓×−✦◆●★☆✓✝⚡♾‹›…–—’“”•·"
             p.borderWidth = 0f
             g.generateFont(p)
         }

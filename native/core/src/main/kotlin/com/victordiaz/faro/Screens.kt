@@ -290,6 +290,7 @@ fun Hud.drawAchs(sv: Save) {
         tex(a.coralIcon, vw - 100 * ui, y + 36 * ui, 20 * ui, 20 * ui)
         text("title", a2.reward.toString(), vw - 76 * ui, y + 46 * ui, 12f, CORALC)
         if (done) text("title", "✓", vw - 30 * ui, y + 20 * ui, 18f, GOOD, 1)
+        if (done && a2.titleEs != null) { val on = sv.coll.title == a2.id; text("bold", if (on) L("TÍTULO PUESTO", "TITLE ON") else L("USAR TÍTULO", "USE TITLE"), vw - 30 * ui, y + 70 * ui, 8.5f, if (on) GOOD else TEAL, 2); lbtn("title:${a2.id}", vw - 120 * ui, y + 58 * ui, 110 * ui, 26 * ui) }
         y += h + 6 * ui
     }
     listEnd(y + vscroll - top)
@@ -586,6 +587,18 @@ fun Hud.overlays(g: Game, now: Float) {
         if (bl.isNotEmpty()) { y += 6 * ui; y += para("body", L("Bendiciones: ", "Blessings: ") + bl.joinToString(", ") { L(it.name, it.nameEn) + " ×" + g.bl[it.id] }, 24 * ui, y, vw - 48 * ui, 10.5f, GOLD, Align.center) + 10 * ui }
         bigButton("resume", L("SEGUIR", "RESUME"), vw / 2 - 90 * ui, y + 10 * ui, 180 * ui, 50 * ui, TEAL)
         bigButton("abandon", L("ABANDONAR", "QUIT"), vw / 2 - 70 * ui, y + 76 * ui, 140 * ui, 42 * ui, Color(1f, 0.55f, 0.55f, 1f))
+    }
+    val tp = tip
+    if (tp != null) {
+        rect(0f, 0f, vw, vh, Color(0f, 0.02f, 0.05f, 0.55f))
+        val x = 24 * ui; val w = vw - 48 * ui; val y0 = vh * 0.3f
+        val th = measure("body", t(tp.text), w - 32 * ui, 12f)
+        panel(x, y0, w, 96 * ui + th, Color(0.05f, 0.2f, 0.26f, 0.98f))
+        text("title", t(tp.title).replace("⚡", "").replace("●", "").trim(), vw / 2, y0 + 22 * ui, 17f, TEAL, 1)
+        para("body", t(tp.text), x + 16 * ui, y0 + 40 * ui, w - 32 * ui, 12f, WHITE)
+        btns.clear()
+        bigButton("tipok", L("ENTENDIDO", "GOT IT"), vw / 2 - 70 * ui, y0 + 50 * ui + th, 140 * ui, 38 * ui, TEAL)
+        return
     }
     val nb = newBeast
     if (nb != null) {

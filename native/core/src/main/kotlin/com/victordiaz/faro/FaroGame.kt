@@ -80,14 +80,17 @@ open class FaroGame : ApplicationAdapter() {
     private fun toMenu() { game = null; screen = Screen.MENU; hud.paused = false; Audio.setMusic(0) }
 
     /* ---------- Empezar una partida ---------- */
-    fun begin(level: Pair<Int, Int>?, zi: Int, mode: Mode = if (level != null) Mode.CAMPAIGN else Mode.ENDLESS, trial: Pair<String, Int>? = null) {
-        curLevel = level; curZone = zi; curMode = mode; curTrial = trial
+    private var curDaily = false
+    fun begin(level: Pair<Int, Int>?, zi: Int, mode: Mode = if (level != null) Mode.CAMPAIGN else Mode.ENDLESS, trial: Pair<String, Int>? = null, daily: Boolean = false) {
+        curLevel = level; curZone = zi; curMode = mode; curTrial = trial; curDaily = daily
+        hud.tip = null
         val sc = min(w, h) / 400.0
         val costa = mode == Mode.COSTA
         hud.showPanel = mode != Mode.AGUANTE && mode != Mode.TRAVESIA
         val spawn = { if (costa) max(260.0, (h - hud.panelH - 128 * hud.ui) / sc + 40) else hypot(w / 2.0, h / 2.0) / sc + 24 }
         val zone = if (trial != null) ZONES[faroDef(trial.first)!!.trial!!.zi] else if (mode == Mode.CAMPAIGN || mode == Mode.ENDLESS) ZONES[zi] else ZONES[0]
-        val g = Game(save, zone, ::onEvent, spawn, if (mode == Mode.CAMPAIGN) level else null, mode = mode, trial = trial)
+        val g = Game(save, zone, ::onEvent, spawn, if (mode == Mode.CAMPAIGN) level else null, seed = if (daily) challengeSeed() else null, daily = daily, mode = mode, trial = trial)
+        if (daily) { save.chDate = today(); save.chScore = 0; save.chWave = 0; SaveIO.save(save) }
         game = g
         // La provisión puesta se gasta al empezar
         g.gear.prov?.let { pv -> save.gear.prov[pv] = max(0, (save.gear.prov[pv] ?: 0) - 1); if ((save.gear.prov[pv] ?: 0) == 0) save.gear.use = null; SaveIO.save(save); hud.say(gearDef(pv)!!.name) }
@@ -97,7 +100,8 @@ open class FaroGame : ApplicationAdapter() {
         val title = when {
             trial != null -> L("PRUEBA", "TRIAL") + " · " + (faroDef(trial.first)?.name ?: "") + "\n" + g.trial!!.let { T -> L("Hunde ${T.n} ", "Sink ${T.n} ") + (TRIAL_NAMES[T.type]?.let { L(it.first, it.second) } ?: "") }
             level != null -> L("NIVEL", "LEVEL") + " ${level.first + 1}-${level.second}\n" + (if (level.second == 10) L("¡JEFE!", "BOSS!") else L("${g.totalWaves} oleadas", "${g.totalWaves} waves"))
-            mode == Mode.ENDLESS -> t(ZONES[zi].name.let { L(it, ZONES[zi].nameEn) })
+            daily -> L("DESAFÍO DIARIO", "DAILY CHALLENGE") + "\n" + L(ZONES[zi].name, ZONES[zi].nameEn)
+            mode == Mode.ENDLESS -> L(ZONES[zi].name, ZONES[zi].nameEn)
             else -> t(MODES.first { it.id == mode.key }.name).uppercase() + "\n" + when (mode) {
                 Mode.AGUANTE -> t("Sin tienda: aguanta todo lo que puedas"); Mode.TRAVESIA -> t("Toca lo que flota para mejorar el barco")
                 Mode.ESCOLTA -> t("Protege los barcos de suministros"); Mode.COSTA -> t("Arma tu muralla y resiste 15 oleadas"); else -> t("Resiste 12 oleadas") }
@@ -111,7 +115,7 @@ open class FaroGame : ApplicationAdapter() {
         when (e) {
             GEvent.SHOT -> Audio.play("shot"); GEvent.CRIT -> Audio.play("crit"); GEvent.KILL -> Audio.play("kill")
             GEvent.HURT -> { Audio.play("hurt"); vib(15) }
-            GEvent.WAVE -> { Audio.play("wave"); if (g != null) hud.showBanner(L("OLEADA", "WAVE") + " " + (if (g.level != null || g.totalWaves > 0) "${g.shownWave}/${g.totalWaves}" else "$d") + (g.mod?.let { "\n" + L(it.name, it.nameEn) } ?: "")) }
+            GEvent.WAVE -> { tutorialFor(d); Audio.play("wave"); if (g != null) hud.showBanner(L("OLEADA", "WAVE") + " " + (if (g.level != null || g.totalWaves > 0) "${g.shownWave}/${g.totalWaves}" else "$d") + (g.mod?.let { "\n" + L(it.name, it.nameEn) } ?: "")) }
             GEvent.BOSS -> { Audio.play("boss"); vib(150); Audio.setMusic(2); if (g != null) hud.showBanner(L("¡JEFE!", "BOSS!") + "\n" + (if (g.mode == Mode.ASEDIO) t("CAPITÁN PIRATA") else g.zone.boss)) }
             GEvent.BOSSDOWN -> { Audio.play("bossdown"); vib(80); Audio.setMusic(1); hud.showBanner(L("¡JEFE DERROTADO!", "BOSS DEFEATED!")) }
             GEvent.FLASH -> { Audio.play("flash"); vib(40) }; GEvent.BUY -> Audio.play("buy")
@@ -134,10 +138,18 @@ open class FaroGame : ApplicationAdapter() {
             GEvent.NEWTYPE -> { val k = CREATURES.getOrNull(d)?.key; if (k != null && k !in save.seen) { see(k); hud.newBeast = k; Audio.play("newtype") } }
             GEvent.FROSTWARN -> Audio.play("warn"); GEvent.FROST -> { Audio.play("frost"); vib(60) }; GEvent.ERUPT -> { Audio.play("erupt"); vib(30) }
             GEvent.REVIVE -> { Audio.play("revive"); vib(200); hud.showBanner(t("¡SEGUNDA LLAMA!")) }
-            GEvent.CARDS -> Audio.play("card")
+            GEvent.CARDS -> { Audio.play("card"); if (!curDaily && save.tut < TUT.size && TUT[save.tut].at == 5) hud.tip = TUT[save.tut] }
             GEvent.ELEM -> Audio.play("coin")
             GEvent.OVER, GEvent.WIN -> {}
         }
+    }
+    /** Tutorial: un consejo por oleada mientras queden (no en el desafío diario ni en modos sin tienda). */
+    private fun tutorialFor(wave: Int) {
+        val g = game ?: return
+        if (curDaily || save.tut >= TUT.size || g.mode == Mode.COSTA || !hud.showPanel) return
+        val st = TUT[save.tut]
+        if (st.at > wave || st.at == 5) return
+        hud.tip = st
     }
     private fun see(k: String) { if (save.seen.add(k)) SaveIO.save(save) }
 
@@ -163,7 +175,7 @@ open class FaroGame : ApplicationAdapter() {
         }
         val S = save.stats
         S.runs++; S.kills += g.kills; S.bosses += g.bosses; S.elites += g.elites; S.puffers += g.puffers; S.crits += g.crits; S.cards += g.cards; S.flashes += g.flashes; S.time += g.t
-        if (g.mode == Mode.ENDLESS) { save.bestWave = max(save.bestWave, g.wave); if (g.wave > 10 && g.hpLost10 == 0.0) S.noScratch10 = true }
+        if (g.mode == Mode.ENDLESS && !curDaily) { save.bestWave = max(save.bestWave, g.wave); if (g.wave > 10 && g.hpLost10 == 0.0) S.noScratch10 = true }
         if (g.allTurrets) S.allTurrets = true
         for ((k, v) in g.killsBy) S.by[k.key] = (S.by[k.key] ?: 0) + v
         save.track("kills", g.kills); save.track("boss", g.bosses); save.track("buys", g.buys); save.track("crits", g.crits); save.track("flash", g.flashes); save.track("runs", 1); save.track("wave", g.wave, true)
@@ -173,7 +185,7 @@ open class FaroGame : ApplicationAdapter() {
         if (T != null && g.won) trialNew = winTrial(save.coll, T.id, T.tier)
         val drops = gearRewards(save.gear, g.mode.key, g.won, g.wave, g.missionProgress, g.deliveries, g.chests, if (g.mode == Mode.CAMPAIGN && g.level?.boss == true) g.level!!.zi else -1, firstClear)
         var frag = 0
-        if (g.mode == Mode.ENDLESS) { frag = fragReward(g.wave); save.gear.frag += frag }
+        if (g.mode == Mode.ENDLESS && !curDaily) { frag = fragReward(g.wave); save.gear.frag += frag }
 
         // Texto de la pantalla final
         when {
@@ -223,6 +235,14 @@ open class FaroGame : ApplicationAdapter() {
                     lines.add(L(z.name, z.nameEn) + " · " + nm + " · " + L("oleada ${g.shownWave}/${g.totalWaves}", "wave ${g.shownWave}/${g.totalWaves}") to WHITE)
                     lines.add(L("Usa tu coral en INVESTIGAR para volver más fuerte", "Spend your coral in RESEARCH to come back stronger") to TEAL)
                 }
+            }
+            curDaily -> {
+                save.chScore = g.score; save.chWave = g.wave; S.dailyDone++
+                hud.overTitle = L("DESAFÍO TERMINADO", "CHALLENGE OVER")
+                lines.add(L(z.name, z.nameEn) + " · " + L("oleada ${g.wave} · ${g.kills} criaturas", "wave ${g.wave} · ${g.kills} creatures") to WHITE)
+                lines.add(L("Puntuación: ${g.score}", "Score: ${g.score}") to GOLD)
+                lines.add(L("Mañana hay un desafío nuevo.", "A new challenge comes tomorrow.") to TEAL)
+                hud.overAgain = L("MENÚ", "MENU")
             }
             else -> {
                 val prev = save.zoneBest[z.id] ?: 0
@@ -287,6 +307,7 @@ open class FaroGame : ApplicationAdapter() {
     }
 
     /** Solo para pruebas: progreso de ejemplo (mundos, equipo y colección). */
+    fun testTut() { save.tut = 0 }
     fun testProgress() {
         for (zi in 0..1) for (n in 1..10) save.camp["$zi-$n"] = 3
         for (n in 1..4) save.camp["2-$n"] = 2
@@ -296,6 +317,34 @@ open class FaroGame : ApplicationAdapter() {
         save.coll.faros["marino"] = 1; save.seen.addAll(listOf("seahorse", "star", "lobster"))
         checkAchs(save); SaveIO.save(save)
     }
+    val current get() = game
+    /** Solo para pruebas: investigación y equipo de un jugador avanzado. */
+    fun testRich(perm: Int) {
+        testProgress()
+        for (k in listOf("dmg", "spd", "hull", "flash", "pearl", "coral", "start", "pcrit", "prep", "pbar")) save.perm[k] = perm * 2
+        save.perm["turret"] = 1
+        for (id in listOf("lente", "caracola", "buque", "andanada", "barril", "p-canon", "p-ballesta", "p-luz")) { grant(save.gear, id); grant(save.gear, id) }
+        save.gear.relics.clear(); save.gear.relics.addAll(listOf("lente", "caracola")); save.gear.tools.clear(); save.gear.tools.addAll(listOf("buque", "barril"))
+        SaveIO.save(save)
+    }
+    /** Solo para pruebas: juega como el bot (compra, abre huecos, usa el Destello y las herramientas, cierra fichas). */
+    fun testBot() {
+        val g = game ?: return
+        hud.newBeast = null
+        if (hud.tip != null) press("tipok")
+        if (g.state == State.CARDS && g.cardOpts.isNotEmpty()) g.pickCard(g.cardOpts[0].id)
+        g.skipPrep(); g.useFlash(); if (g.enemies.size > 4) g.callFleet()
+        val near = g.enemies.filter { !it.dead && !g.hidden(it) }.minByOrNull { if (g.mode == Mode.COSTA) -it.y else hypot(it.x, it.y) }
+        if (near != null) { for (id in g.toolList) if (id != "buque") g.useTool(id, near.x, near.y); if (g.mode == Mode.COSTA) g.volley(near.x, near.y) }
+        val order = listOf(Wpn.CANON, Wpn.BALLESTA, Wpn.MORTERO, Wpn.LUZ, Wpn.CANON, Wpn.BALLESTA, Wpn.MORTERO)
+        repeat(10) {
+            for (i in g.slots.indices) if (g.slotAvail(i)) g.openSlot(i, order[i])
+            for (i in g.slots.indices) if (g.slots[i].open) g.upSlot(i, if (g.needsBranch(i)) 1 + i % 2 else 0)
+            val ids = g.lv.keys.filter { it != "tap" && g.isOpen(it) && g.cost(it) <= g.pearls }
+            ids.minByOrNull { g.cost(it).toDouble() / (mapOf("dmg" to 3.0, "spd" to 3.0, "hp" to 2.0, "tA" to 1.5, "tN" to 1.2, "pk" to 2.0)[it] ?: 1.0) }?.let { g.buy(it) }
+        }
+        for (p in g.pickups) { g.tapAt(p.x, p.y); break }
+    }
     fun testSkipTo(w: Int) { val g = game ?: return; g.wave = w - 1; g.pauseT = 0.2; for (s in g.slots) { s.open = true; s.w = Wpn.entries[s.x.toInt().mod(4)]; s.lv = 3 } }
 
     fun press(id: String) {
@@ -304,6 +353,9 @@ open class FaroGame : ApplicationAdapter() {
         when {
             // superposiciones
             id == "closehelp" -> hud.helpScreen = null
+            id == "tipok" -> { hud.tip = null; save.tut++; SaveIO.save(save) }
+            id == "daily-ch" -> if (save.chDate != today()) begin(null, challengeZone(), Mode.ENDLESS, daily = true)
+            id.startsWith("title:") -> { save.coll.title = if (save.coll.title == parts[1]) "" else parts[1]; SaveIO.save(save) }
             id.startsWith("help:") -> { hud.helpScreen = id.substring(5); hud.vscroll = 0f; Audio.play("click") }
             id == "closebeast" -> hud.beastSel = -1
             id.startsWith("beast:") -> hud.beastSel = parts[1].toInt()
@@ -373,7 +425,7 @@ open class FaroGame : ApplicationAdapter() {
             id.startsWith("sell:") -> { val c = sellElem(save.coll, parts[1]); if (c > 0) { save.coral += c; SaveIO.save(save); Audio.play("coin") } }
             id.startsWith("trade:") -> if (trade(save.coll, parts[1], parts[2])) { SaveIO.save(save); Audio.play("card") }
             // partida
-            id == "again" -> if (curTrial != null && curMode == Mode.PRUEBA) begin(null, 0, Mode.PRUEBA, curTrial) else begin(curLevel, curZone, curMode)
+            id == "again" -> if (curDaily) toMenu() else if (curTrial != null && curMode == Mode.PRUEBA) begin(null, 0, Mode.PRUEBA, curTrial) else begin(curLevel, curZone, curMode)
             id == "next" -> { val n = save.nextLevel(); begin(n, n.first) }
             id == "menu" -> toMenu()
             id == "pause" -> { hud.paused = true; Audio.pause() }
@@ -410,7 +462,7 @@ open class FaroGame : ApplicationAdapter() {
                 downT += dt
                 if (downT > 0.38f) { holdT += dt; if (holdT > 0.09f) { holdT = 0f; if (!g.buy(id.substring(4))) downId = null else holdedBuy = true } }
             }
-            if (!hud.paused && hud.newBeast == null) {
+            if (!hud.paused && hud.newBeast == null && hud.tip == null) {
                 acc += dt
                 var steps = 0
                 while (acc > 1.0 / 120 && steps < 8) { val s = min(acc, 1.0 / 60); g.update(s); acc -= s; steps++ }
