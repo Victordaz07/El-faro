@@ -19,6 +19,8 @@ se pone al día **en tandas**, leyendo este archivo. Así no se pierde ningún c
 - **[lógica] Mega barco reforzado** (29 nov): `MEGA_POWER` (vida/daño de armas y casco, 2.ª aparición), `MEGA_KIND` + `weakMul()` (las armas del barco ya tienen debilidad por arma).
 - **[pantalla] Dibujo** (29 nov): `drawTentacle` (tentáculo por código), Kraken grande con remolino al emerger (`drawFromSheet`, `rising`), `BASE_R.tentacle`.
 - **[datos/texto]** 5 textos nuevos (¡ALGO SUBE DE LAS PROFUNDIDADES!, ¡EL KRAKEN ATACA LA MURALLA!, ¡VA A EMBESTIR!, ¡EMBESTIDA DETENIDA!, ¡EMBESTIDA!) → volver a exportar con `export_data.ts`.
+- **[arte + pantalla] Modelos del Mega Kraken** (29 nov): hojas `assets/art/kraken/kraken-mega.webp` y `kraken-tentaculo.webp` (+ meta.json, una fila de poses) → pasar con `prepare_assets.py`; dibujo como `drawKraken`/`drawTentacleArt` (recorte en la línea del agua, cuadros según estado).
+- **[lógica] Tentáculos** (29 nov): golpe con animación (`tentAnim`, `tentSlam` al caer), se hunden tras `tentHits` golpes y reaparecen en otro punto (`tentDive`), `tentY` −62, `hidden()` mientras suben/se hunden; `KTD` 1.7.
 - **[solo web]** `#dev` expone `window.__faro` para capturas.
 
 ## Ya portado

@@ -174,6 +174,18 @@ const BARCOS: Record<string, Sheet> = {
   mega: mkB(bMegaUrl, 'barco-mega', 230, 1),
 };
 /** Hoja de un barco u objeto, o null (dibujo por código) mientras la imagen no cargue. */
+/* ---------- Mega Kraken de la Costa (assets/models/kraken-*.glb → tools/glb-sprite/bake-kraken.py) ---------- */
+import krakenMeta from '../assets/art/kraken/meta.json';
+import krBodyUrl from '../assets/art/kraken/kraken-mega.webp';
+import krTentUrl from '../assets/art/kraken/kraken-tentaculo.webp';
+/** Hoja de una fila (cada cuadro una pose). Cuerpo: 0-7 reposo, 8-13 rugido/embestida. Tentáculo: 0-5 vaivén, 6-11 golpe. */
+export interface PoseSheet { img: HTMLImageElement; px: number; frames: number; ox: number; oy: number; ppu: number }
+const KRAKEN_ART: Record<'body' | 'tent', PoseSheet> = {
+  body: { img: img(krBodyUrl), ...krakenMeta['kraken-mega'] },
+  tent: { img: img(krTentUrl), ...krakenMeta['kraken-tentaculo'] },
+};
+export function krakenSheet(k: 'body' | 'tent'): PoseSheet | null { const s = KRAKEN_ART[k]; return s && ready(s.img) ? s : null; }
+
 export function boatSheet(k: string): Sheet | null {
   const s = BARCOS[k];
   return s && ready(s.img) ? s : null;

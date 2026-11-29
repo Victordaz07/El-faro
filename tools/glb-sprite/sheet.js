@@ -148,3 +148,50 @@ window.makeSheet = async (url, kind, px, dirs = 16, frames = 4, elevDeg = 32, ha
     meta: { px, dirs, frames, half, ox: (o.x + 1) / 2 * px, oy: (1 - o.y) / 2 * px, ppu: px / (2 * half) },
   };
 };
+
+/* ---------- Poses (una sola dirección, cuadros con pose propia) — Mega Kraken de la Costa ---------- */
+/** Cada función recibe el modelo y un objeto de pose `q` (lo arma bake-kraken.py, un cuadro por pose). */
+const POSE = {
+  // Cuerpo: q.t = fase del ciclo de reposo (0..1), q.roar = 0..1 (abre la mandíbula, alza los brazos, ojos más fuertes)
+  'kraken-mega'(o, q) {
+    const s = Math.sin(q.t * TAU), r = q.roar || 0;
+    ['Arm_L1', 'Arm_L2', 'Arm_L3'].forEach((n, i) => { rot(o, n, 'y', 0.13 * Math.sin(q.t * TAU + i * 1.3)); rot(o, n, 'z', -0.05 * Math.sin(q.t * TAU + i) - 0.32 * r); });
+    ['Arm_R1', 'Arm_R2', 'Arm_R3'].forEach((n, i) => { rot(o, n, 'y', -0.13 * Math.sin(q.t * TAU + i * 1.3 + 0.7)); rot(o, n, 'z', 0.05 * Math.sin(q.t * TAU + i + 0.7) + 0.32 * r); });
+    rot(o, 'Jaw', 'x', 0.05 * (1 + s) + 0.5 * r);
+    for (const n of ['Mantle', 'Spikes', 'Barnacles', 'Harpoons']) scl(o, n, 1 + 0.018 * s + 0.04 * r, 1 + 0.025 * s + 0.06 * r, 1 + 0.018 * s + 0.04 * r);
+    for (const n of ['Eye_L', 'Eye_R', 'Eye_Glow_L', 'Eye_Glow_R']) { const e = o.getObjectByName(n); if (e) e.traverse(m => { if (m.material) m.material.emissiveIntensity = 1 + 0.35 * s + 1.2 * r; }); }
+    scl(o, 'Foam_Ring', 1 + 0.04 * Math.sin(q.t * TAU * 2), 1, 1 + 0.04 * Math.sin(q.t * TAU * 2));
+  },
+  // Tentáculo: q.t = fase del vaivén; q.curl = curva por segmento (rad, + hacia la muralla = +Z); q.sway = amplitud del vaivén
+  'kraken-tentaculo'(o, q) {
+    for (let i = 1; i <= 10; i++) {
+      const n = 'Seg_' + String(i).padStart(2, '0'), f = i / 10;
+      // q.base dobla los 3 primeros segmentos (el "hombro": cae sobre la muralla como un brazo); q.curl el resto
+      rot(o, n, 'x', (i <= 3 ? (q.base || 0) : 0) + q.curl * (0.6 + 0.8 * f) + q.sway * 0.4 * Math.sin(q.t * TAU - i * 0.55));
+      rot(o, n, 'z', q.sway * Math.sin(q.t * TAU - i * 0.45));
+    }
+    rot(o, 'Club', 'x', q.curl * 1.4);
+    scl(o, 'Splash', 1 + 0.08 * Math.sin(q.t * TAU * 2), 1, 1 + 0.08 * Math.sin(q.t * TAU * 2));
+  },
+};
+/** Hoja de una fila: el modelo mira hacia la cámara (+Z = la muralla, abajo en el juego) y cada cuadro es una pose. */
+window.makePoses = async (url, kind, px, poses, elevDeg = 32, half = 0.6, lookY = 0.15) => {
+  base.clear();
+  const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  r.setPixelRatio(1); r.setSize(px, px); r.outputColorSpace = THREE.SRGBColorSpace; r.setClearColor(0, 0);
+  const scene = new THREE.Scene();
+  const model = (await new GLTFLoader().loadAsync(url)).scene;
+  scene.add(model);
+  scene.add(new THREE.HemisphereLight(0xe6eeff, 0x40485a, 1.5));
+  const key = new THREE.DirectionalLight(0xfff4e6, 1.7); key.position.set(-3, 6, 4); scene.add(key);
+  const rim = new THREE.DirectionalLight(0xa8c4ff, 0.7); rim.position.set(3, 2.5, -4); scene.add(rim);
+  const cam = new THREE.OrthographicCamera(-half, half, half, -half, 0.01, 50);
+  const e = elevDeg * Math.PI / 180;
+  cam.position.set(0, Math.sin(e) * 10 + lookY, Math.cos(e) * 10);
+  cam.lookAt(0, lookY, 0); cam.updateMatrixWorld();
+  const sheet = document.createElement('canvas'); sheet.width = px * poses.length; sheet.height = px;
+  const g = sheet.getContext('2d');
+  poses.forEach((q, f) => { POSE[kind](model, q); r.render(scene, cam); g.drawImage(r.domElement, f * px, 0); });
+  const o = new THREE.Vector3(0, 0, 0).project(cam);
+  return { png: sheet.toDataURL('image/png'), meta: { px, frames: poses.length, half, ox: (o.x + 1) / 2 * px, oy: (1 - o.y) / 2 * px, ppu: px / (2 * half) } };
+};

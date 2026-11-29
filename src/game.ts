@@ -47,7 +47,7 @@ export interface Enemy {
   mega?: MegaState; gun?: MegaGun;
   /** Kraken de la Costa: estado de su pelea; tentáculo: a qué Kraken pertenece y cuánto le falta para salir. */
   kr?: { st: 'enter' | 'fight' | 'wind' | 'ram' | 'back'; t: number; tent: number; ram: number; hp0: number };
-  tn?: { hull: Enemy; wind: number };
+  tn?: { hull: Enemy; wind: number; hits: number; dive: number; hit: boolean };
 }
 /** Estado del casco del mega barco pirata (mini jefe de la Costa). */
 export interface MegaState { ph: number; wait: number; dead: boolean[]; lvl: number; exit: number; said: number; }
@@ -196,7 +196,7 @@ export const MEGA_POWER = { gunHp: +(globalThis.process?.env?.MGHP ?? 10), gunDm
 export const KRAKEN = {
   r: 80, stopY: -185, enterSpd: 24, emerge: 3.2,
   hp: +(globalThis.process?.env?.KHP ?? 40),
-  tentHp: +(globalThis.process?.env?.KTHP ?? 2.5), tentEvery: 5.5, tentMax: 4, tentWind: 1.6, tentRate: 3.4, tentDmg: +(globalThis.process?.env?.KTD ?? 1.4), tentBody: 0.025,
+  tentHp: +(globalThis.process?.env?.KTHP ?? 2.5), tentEvery: 5.5, tentMax: 4, tentWind: 1.6, tentRate: 3.4, tentY: -62, tentAnim: 0.7, tentHits: 3, tentDive: 0.8, tentDmg: +(globalThis.process?.env?.KTD ?? 1.7), tentBody: 0.025,
   ramEvery: 18, ramWind: 3.2, ramBreak: 0.05, ramDmg: +(globalThis.process?.env?.KRAM ?? 0.14),
 };
 /** Clase de cada arma del mega barco (para la debilidad por arma de la Costa). */
@@ -946,7 +946,7 @@ export class Game {
   }
 
   /** La foca bajo el agua y la medusa fantasma intangible no se pueden apuntar. */
-  hidden(e: Enemy) { return (e.type === 'boss' && e.kr?.st === 'enter') || (e.type === 'seal' && e.under) || this.phased(e) || (e.type === 'megagun' && !e.gun!.on) || (e.type === 'mega' && !this.megaOpen(e)); }
+  hidden(e: Enemy) { return (e.type === 'boss' && e.kr?.st === 'enter') || (e.type === 'tentacle' && !!e.tn && (e.tn.dive > 0 || e.tn.wind > KRAKEN.tentWind * 0.5)) || (e.type === 'seal' && e.under) || this.phased(e) || (e.type === 'megagun' && !e.gun!.on) || (e.type === 'mega' && !this.megaOpen(e)); }
   /** El casco solo se puede dañar cuando ya no le quedan armas y huye. */
   megaOpen(e: Enemy) { return !!e.mega && MEGA.phases[e.mega.ph].t === 'flee'; }
   phased(e: Enemy) { return e.type === 'ghost' && e.phase % 3 > 1.8; }
@@ -1155,10 +1155,10 @@ export class Game {
         // Sale en un punto de la muralla que no tenga ya un tentáculo cerca
         let x = 0;
         for (let i = 0; i < 8; i++) { x = (this.wr() * 2 - 1) * (COSTA.half - 20); if (mine.every(o => Math.abs(o.x - x) > 46)) break; }
-        const tn = this.make('tentacle', x, -42);
+        const tn = this.make('tentacle', x, K.tentY);
         const { hs } = this.scale();
         tn.hp = tn.max = P.tentacle.hp * hs * K.tentHp; tn.hd = -Math.PI / 2; tn.atk = 0;
-        tn.tn = { hull: e, wind: K.tentWind };
+        tn.tn = { hull: e, wind: K.tentWind, hits: 0, dive: 0, hit: true };
         this.waveTotal++;
         this.emit('charge');
       }
@@ -1201,17 +1201,38 @@ export class Game {
   }
   /** Tentáculo: sale del agua (`wind` s, se le ve venir) y golpea la muralla cada `tentRate` s. */
   private tentUpdate(e: Enemy, dt: number) {
-    const tn = e.tn!;
+    const tn = e.tn!, K = KRAKEN;
     if (tn.hull.dead) { e.dead = true; return; }
+    // Se hunde tras `tentHits` golpes y vuelve a salir en otro punto de la muralla
+    if (tn.dive > 0) {
+      tn.dive -= dt;
+      if (tn.dive <= 0) {
+        const others = this.enemies.filter(o => o !== e && o.tn && o.tn.hull === tn.hull && !o.dead);
+        for (let i = 0; i < 8; i++) { e.x = (this.wr() * 2 - 1) * (COSTA.half - 20); if (others.every(o => Math.abs(o.x - e.x) > 46)) break; }
+        tn.wind = K.tentWind; tn.hits = 0; e.atk = 0.6; this.emit('charge');
+      }
+      return;
+    }
     if (tn.wind > 0) { tn.wind -= dt; return; }
-    if (e.lungeT > 0) e.lungeT -= dt;
-    e.atk -= dt * (e.slowT > 0 ? 0.6 : 1) * (e.stun > 0 ? 0 : 1);
     if (e.stun > 0) e.stun -= dt;
+    // Animación del golpe: se echa atrás, se alza y cae sobre la muralla; el daño llega cuando cae
+    if (e.lungeT > 0) {
+      e.lungeT -= dt;
+      if (!tn.hit && e.lungeT <= K.tentAnim * 0.34) { tn.hit = true; this.tentSlam(e); }
+      if (e.lungeT <= 0 && tn.hits >= K.tentHits) { tn.dive = K.tentDive; this.fx.push({ kind: 'splash', x: e.x, y: e.y, vx: 0, vy: 0, t: 0.6, max: 0.6, c: '#bfe8ff', r: 18 }); }
+      return;
+    }
+    e.atk -= dt * (e.slowT > 0 ? 0.6 : 1) * (e.stun > 0 ? 0 : 1);
     if (e.atk > 0) return;
-    e.atk = KRAKEN.tentRate * (0.9 + Math.random() * 0.2);
-    e.lungeT = 0.24;
+    e.atk = K.tentRate * (0.9 + Math.random() * 0.2) - K.tentAnim;
+    e.lungeT = K.tentAnim; tn.hit = false;
+  }
+  /** El tentáculo cae sobre la muralla. */
+  private tentSlam(e: Enemy) {
+    e.tn!.hits++;
     this.strike({ ship: false }, e.dmg * KRAKEN.tentDmg, e);
     this.fx.push({ kind: 'bash', x: e.x, y: -6, vx: 0, vy: 0, t: 0.45, max: 0.45, c: '', r: 26 });
+    this.burst(e.x, -8, '#d7c8b0', 10, 90);
     this.fx.push({ kind: 'splash', x: e.x, y: -12, vx: 0, vy: 0, t: 0.5, max: 0.5, c: '#bfe8ff', r: 20 });
     this.shake = Math.max(this.shake, 0.25);
     this.emit('bite');

@@ -4,7 +4,7 @@ import type { Zone, SkinDef } from './data';
 import { MODE_RULES, COSTA, WEAPONS, WBRANCHES, WBRANCH_COL } from './data';
 import { L } from './i18n';
 import { Water } from './water';
-import { ready, sheetFor, Sheet, islaArt, faroArt, faroOwn, redArt, arponArt, turretArt, bossSheet, boatSheet, decoSheet, costaPiece, costaPaint, weaponArt, hasEvoArt, hasMaxArt, Still } from './art';
+import { ready, sheetFor, Sheet, islaArt, faroArt, faroOwn, redArt, arponArt, turretArt, bossSheet, boatSheet, decoSheet, costaPiece, costaPaint, weaponArt, hasEvoArt, hasMaxArt, Still, krakenSheet, type PoseSheet } from './art';
 
 let water: Water | null | undefined;
 
@@ -205,6 +205,7 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, 
   // Criaturas hundiéndose al morir
   if (g) for (const f of g.fx) {
     if (f.kind !== 'sink' || !f.et) continue;
+    if (f.et === 'tentacle') { const ts = krakenSheet('tent'); if (ts) { ctx.save(); ctx.translate(f.x, f.y); ctx.globalAlpha = Math.min(1, f.t / f.max * 1.5); drawPose(ctx, ts, 0, 108, (1 - f.t / f.max) * 108, 0); ctx.restore(); } continue; }
     const sh = sheetFor(f.et);
     if (!sh) continue;
     const k = f.t / f.max, sc2 = (f.r || 10) * sh.len * 1.18 / sh.ppu * (0.55 + 0.45 * k);
@@ -817,9 +818,74 @@ function drawMega(ctx: CanvasRenderingContext2D, e: Enemy, time: number, g: Game
   ctx.restore();
 }
 
-/** Tentáculo del Kraken de la Costa (dibujo por código): sale del agua, se alza y se dobla para golpear la muralla. */
+/** Dibuja un cuadro de una hoja de poses, recortado en la línea del agua (y local 0) y hundido `sink` px. */
+function drawPose(ctx: CanvasRenderingContext2D, sh: PoseSheet, f: number, size: number, sink: number, flash: number) {
+  const k = size / sh.ppu, w = sh.px * k;
+  ctx.save();
+  if (sink > 0) { ctx.beginPath(); ctx.rect(-w, -w * 2, w * 2, w * 2); ctx.clip(); }
+  ctx.translate(0, sink);
+  ctx.drawImage(sh.img, f * sh.px, 0, sh.px, sh.px, -sh.ox * k, -sh.oy * k, w, w);
+  if (flash > 0) {
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, flash);
+    ctx.drawImage(sh.img, f * sh.px, 0, sh.px, sh.px, -sh.ox * k, -sh.oy * k, w, w);
+  }
+  ctx.restore();
+}
+/** Espuma y remolino donde algo rompe la superficie. */
+function surfaceFoam(ctx: CanvasRenderingContext2D, rx: number, ry: number, t: number, a: number) {
+  ctx.fillStyle = `rgba(0,10,25,${0.35 * a})`;
+  ctx.beginPath(); ctx.ellipse(0, 2, rx, ry, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = `rgba(225,242,255,${0.55 * a})`; ctx.lineWidth = 1.6;
+  for (let i = 0; i < 2; i++) { ctx.beginPath(); ctx.ellipse(0, 2, rx * (0.9 + i * 0.25 + 0.05 * Math.sin(t * 3 + i)), ry * (0.9 + i * 0.25), 0, 0.15 + i, Math.PI - 0.15 + i); ctx.stroke(); }
+}
+/** Mega Kraken de la Costa con su modelo: reposo, rugido al preparar la embestida; asoma desde el fondo al aparecer. */
+function drawKraken(ctx: CanvasRenderingContext2D, e: Enemy, time: number, sh: PoseSheet) {
+  const k = e.kr!, t = time + e.wob, W = e.r * 3.5;
+  const rising = k.st === 'enter', born = rising ? Math.min(1, k.t / KRAKEN.emerge) : 1;
+  let f = Math.floor(t * 6) % 8;
+  if (k.st === 'wind') f = 8 + Math.min(4, Math.floor((1 - k.t / KRAKEN.ramWind) * 5));
+  else if (k.st === 'ram') f = 12 + (Math.floor(t * 10) % 2);
+  else if (rising && born > 0.75) f = 8 + Math.floor((born - 0.75) * 16);
+  ctx.save();
+  ctx.translate(e.x, e.y + Math.sin(t * 1.3) * 1.5);
+  // Remolino mientras sube; espuma alrededor siempre
+  if (rising) {
+    ctx.strokeStyle = `rgba(200,235,255,${0.55 * (1 - born) + 0.15})`; ctx.lineWidth = 2;
+    for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.ellipse(0, 0, W * (0.25 + i * 0.13), W * (0.08 + i * 0.045), 0, t * (1.2 + i * 0.3), t * (1.2 + i * 0.3) + 4.4); ctx.stroke(); }
+  }
+  surfaceFoam(ctx, W * 0.5, W * 0.16, t, born);
+  drawPose(ctx, sh, f, W, (1 - born) * W * 0.42, e.hitT > 0 ? e.hitT * 5 : 0);
+  ctx.restore();
+}
+/** Tentáculo con su modelo: sube del agua, se mece, se alza y cae sobre la muralla; tras varios golpes se hunde. */
+function drawTentacleArt(ctx: CanvasRenderingContext2D, e: Enemy, time: number, sh: PoseSheet) {
+  const tn = e.tn!, t = time + e.wob, H = 108;
+  let sink = 0, f = Math.floor(t * 5) % 6;
+  if (tn.dive > 0) sink = (1 - tn.dive / KRAKEN.tentDive) * H;
+  else if (tn.wind > 0) sink = (tn.wind / KRAKEN.tentWind) * H;
+  else if (e.lungeT > 0) f = 6 + Math.min(5, Math.floor((1 - e.lungeT / KRAKEN.tentAnim) * 6));
+  ctx.save();
+  ctx.translate(e.x, e.y);
+  if (tn.wind > 0) { // aviso en la muralla donde va a golpear
+    ctx.fillStyle = `rgba(255,70,110,${0.25 + 0.25 * Math.sin(t * 14)})`;
+    ctx.beginPath(); ctx.ellipse(0, -e.y - 4, 24, 7, 0, 0, TAU); ctx.fill();
+  }
+  surfaceFoam(ctx, 20, 7, t, 1);
+  drawPose(ctx, sh, f, H, sink, e.hitT > 0 ? e.hitT * 5 : 0);
+  if (e.hp < e.max && sink < H * 0.5) {
+    const w = 32, fr = Math.max(0, e.hp / e.max), y = -H * 0.95 + sink;
+    ctx.fillStyle = 'rgba(8,14,24,.85)'; ctx.fillRect(-w / 2 - 1, y, w + 2, 5);
+    ctx.fillStyle = '#ff9ad5'; ctx.fillRect(-w / 2, y + 1, w * fr, 3);
+  }
+  ctx.restore();
+}
+
+/** Tentáculo del Kraken de la Costa (dibujo por código, si no carga el modelo). */
 function drawTentacle(ctx: CanvasRenderingContext2D, e: Enemy, time: number) {
+  const sh = krakenSheet('tent');
+  if (sh) { drawTentacleArt(ctx, e, time, sh); return; }
   const tn = e.tn!, t = time + e.wob;
+  if (tn.dive > 0) return;
   const rise = tn.wind > 0 ? 1 - tn.wind / KRAKEN.tentWind : 1;
   const slam = e.lungeT > 0 ? Math.sin((1 - e.lungeT / 0.24) * Math.PI) : 0;
   const H = 70 * (0.25 + 0.75 * rise), Wd = 13;
@@ -873,6 +939,7 @@ function drawTentacle(ctx: CanvasRenderingContext2D, e: Enemy, time: number) {
 function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, time: number, zone: Zone, g: Game) {
   if (e.type === 'megagun') return; // se dibujan junto al casco
   if (e.type === 'tentacle') { drawTentacle(ctx, e, time); return; }
+  if (e.type === 'boss' && e.kr) { const ks = krakenSheet('body'); if (ks) { drawKraken(ctx, e, time, ks); return; } }
   if (e.type === 'mega') { drawMega(ctx, e, time, g); return; }
   const a = e.hd, t = time + e.wob, k = e.r / BASE_R[e.type];
   const dist = Math.hypot(e.x, e.y);
