@@ -56,7 +56,7 @@ _Última actualización: 28 nov 2026 (tarde, Bestiario y logo)._
 2. **Play Store** (depende de Victor): página con la política de privacidad, crear la app en Play Console, huella SHA-1 de Play en Firebase, id definitivo de la app, branding de la pantalla de OAuth.
 3. **Peso del build web:** `dist/index.html` ya va en ~12 MB (arte incrustado en base64); revisar el arte más pesado o cargar parte aparte.
 4. **Jefes épicos:** probarlos jugando en el teléfono (los golpes son % de la vida máxima: con poca armadura pegan fuerte). (Hecho 29 nov: fichas del Bestiario, sonido propio por jefe, salen en el Infinito cada 10 oleadas y en la Prueba de nivel 3; el Leviatán ya tiene luz propia.)
-5. **Arte pendiente de Victor:** `cofre-faro.png` y `menu-coleccion.png` (prompts al final de `docs/interfaz-arte.md`); los 6 faros por nivel en 3D (`faro-marino/esmeralda/nocturno/coral/aurora/solar.glb`, prompts 6-11 en `docs/faros-3d.md`; al llegar, `bake-faros.py` y el juego los toma solos).
+5. (Hecho 29 nov: llegaron e integrados el cofre del faro, el ícono de Colección y los 6 faros por nivel en 3D; originales en `assets/art/originales/faros-nivel/` y `originales/ui/`. Ya no queda ningún faro recoloreado salvo el clásico.)
 - (Hecho, se quita de la lista: balance de Escolta/Travesía/Asedio con investigación 3 y Arsenal fase B con cartas y fragmentos, 28 nov.)
 
 ## Notas para la próxima sesión

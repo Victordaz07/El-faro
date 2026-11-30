@@ -31,6 +31,7 @@ se pone al día **en tandas**, leyendo este archivo. Así no se pierde ningún c
 - **[pantalla + datos] Bestiario: sección «Jefes épicos»** (29 nov): 5 jefes (retrato pintado) y 5 piezas (cuadro de su hoja) en bestiary.ts (`zone: -2`, `epic`, `part`, `bars`, `seenKey`); se descubren al verlos o si ya ganaste el nivel 10 de ese mundo.
 - **[arte] Leviatán con luz propia** (29 nov): luz del jefe épico y de los señuelos en el lightmap (render.ts), más fuerte en mundos oscuros.
 - **[solo web]** Faros con modelo propio por glob (`faro-<id>.webp`) y `bake-faros.py` hornea todos los `faro-*.glb` (`ONLY=`).
+- **[arte] 6 faros por nivel en 3D** (29 nov): `faro-marino/esmeralda/nocturno/coral/aurora/solar.glb` horneados a `assets/art/fase2/faro-<id>.webp` (+ meta.json); íconos `ui/cofre-faro.webp` y `ui/menu-coleccion.webp`.
 
 ## Ya portado
 - Hasta `ed0c924`: ver `native/HANDOFF.md`.
