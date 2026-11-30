@@ -32,6 +32,7 @@ se pone al día **en tandas**, leyendo este archivo. Así no se pierde ningún c
 - **[arte] Leviatán con luz propia** (29 nov): luz del jefe épico y de los señuelos en el lightmap (render.ts), más fuerte en mundos oscuros.
 - **[solo web]** Faros con modelo propio por glob (`faro-<id>.webp`) y `bake-faros.py` hornea todos los `faro-*.glb` (`ONLY=`).
 - **[arte] 6 faros por nivel en 3D** (29 nov): `faro-marino/esmeralda/nocturno/coral/aurora/solar.glb` horneados a `assets/art/fase2/faro-<id>.webp` (+ meta.json); íconos `ui/cofre-faro.webp` y `ui/menu-coleccion.webp`.
+- **[arte] Íconos nuevos de las 4 provisiones** (29 nov): `assets/art/arsenal/gear-{cofre,sacos,llama,brea}.webp` (originales en `originales/arsenal/`, prompts en `docs/provisiones-arte-v2.md`).
 
 ## Ya portado
 - Hasta `ed0c924`: ver `native/HANDOFF.md`.
