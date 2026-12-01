@@ -132,8 +132,7 @@ class Hud(val a: Assets, val scene: Scene) {
         if (backY > 0f && backY + bh + 20 * ui < vh) {
             bigButton("back", L("VOLVER", "BACK"), vw / 2 - bw / 2, backY + 12 * ui, bw, bh, Color(0.1f, 0.2f, 0.3f, 1f))
         } else {
-            for (i in 0 until 12) rect(0f, vh - 96 * ui + i * 4 * ui, vw, 4 * ui, Color(0.016f, 0.04f, 0.07f, i / 12f * 0.95f))
-            rect(0f, vh - 48 * ui, vw, 48 * ui, Color(0.016f, 0.04f, 0.07f, 0.95f))
+            rect(0f, vh - 72 * ui, vw, 72 * ui, Color(4 / 255f, 10 / 255f, 18 / 255f, 0.96f))
             bigButton("back", L("VOLVER", "BACK"), vw / 2 - bw / 2, vh - 60 * ui, bw, bh, Color(0.1f, 0.2f, 0.3f, 1f))
         }
         backWanted = false; backY = 0f
@@ -603,25 +602,33 @@ class Hud(val a: Assets, val scene: Scene) {
     fun drawEndless(sv: Save) {
         btns.clear()
         rect(0f, 0f, vw, vh, BG)
-        topBar(sv, L("MODO INFINITO", "ENDLESS"))
-        var y = 70 * ui
+        topBar(sv, L("MODO INFINITO", "ENDLESS")); helpBtn("endless")
+        val ox = (vw - 405 * ui) / 2
+        fun X(v: Float) = ox + v * ui
+        val dim = Color(0.66f, 0.74f, 0.82f, 1f)
+        var y = 92 * ui
+        y += para("body", L("Oleadas sin fin en cada mundo. Tu récord sube al ranking.", "Endless waves in every world. Your best goes to the leaderboard."), X(40f), y, 326 * ui, 13.5f, Color(0.8f, 0.86f, 0.92f, 1f), 1) + 12 * ui
         val cz = ZONES[challengeZone()]; val done = sv.chDate == today()
-        panel(14 * ui, y, vw - 28 * ui, 78 * ui, Color(0.3f, 0.22f, 0.06f, 0.95f))
-        text("title", L("DESAFÍO DIARIO", "DAILY CHALLENGE"), 28 * ui, y + 22 * ui, 16f, Color(1f, 0.85f, 0.45f, 1f))
-        text("body", if (done) L("Hoy: oleada ${sv.chWave} · ${sv.chScore} puntos · mañana hay otro", "Today: wave ${sv.chWave} · ${sv.chScore} points · new one tomorrow") else L("Una partida al día, igual para todos · ", "One run a day, the same for everyone · ") + L(cz.name, cz.nameEn), 28 * ui, y + 48 * ui, 10.5f, DIM)
-        text("body", L("Sin equipo ni investigación", "No gear or research"), 28 * ui, y + 64 * ui, 9.5f, DIM)
-        if (!done) btns.add(Btn("daily-ch", 14 * ui, y, vw - 28 * ui, 78 * ui))
-        y += 88 * ui
-        bigButton("rank", L("RANKING", "LEADERBOARD"), 14 * ui, y, vw - 28 * ui, 40 * ui, Color(0.55f, 0.7f, 0.85f, 1f))
-        y += 52 * ui
+        kit("card-amber", X(29f), y, 348 * ui, 76 * ui)
+        text("title", L("DESAFÍO DIARIO", "DAILY CHALLENGE"), X(43f), y + 20 * ui, 15f, Color(1f, 0.82f, 0.45f, 1f))
+        text("body", if (done) L("Hoy: oleada ${sv.chWave} · ${sv.chScore} puntos", "Today: wave ${sv.chWave} · ${sv.chScore} points") else L("Hoy en ", "Today in ") + L(cz.name, cz.nameEn), X(43f), y + 42 * ui, 12f, Color(0.85f, 0.9f, 0.95f, 1f), 0, false)
+        text("body", L("Igual para todos · sin equipo ni investigación", "Same for everyone · no gear or research"), X(43f), y + 60 * ui, 10.5f, dim, 0, false)
+        if (!done) bigButton("daily-ch", L("JUGAR", "PLAY"), X(296f), y + 19 * ui, 68 * ui, 38 * ui, Color(1f, 0.8f, 0.4f, 1f))
+        else text("title", "✓", X(330f), y + 38 * ui, 22f, TEAL, 1)
+        y += 86 * ui
+        bigButton("rank", L("RANKING", "LEADERBOARD"), X(29f), y, 348 * ui, 44 * ui, Color(0.55f, 0.7f, 0.85f, 1f))
+        y += 56 * ui
         for ((i, z) in ZONES.withIndex()) {
             val open = i == 0 || sv.levelUnlocked(i, 1)
-            panel(14 * ui, y, vw - 28 * ui, 64 * ui, if (open) Color(0.08f, 0.22f, 0.32f, 0.95f) else Color(0.1f, 0.13f, 0.16f, 0.9f))
-            text("title", L(z.name, z.nameEn), 28 * ui, y + 24 * ui, 17f, if (open) WHITE else Color(0.4f, 0.45f, 0.5f, 1f), 0, false)
-            text("body", L("Récord: oleada ${sv.zoneBest[z.id] ?: 0}", "Best: wave ${sv.zoneBest[z.id] ?: 0}"), 28 * ui, y + 46 * ui, 11f, DIM, 0, false)
-            if (open) btns.add(Btn("ezone$i", 14 * ui, y, vw - 28 * ui, 64 * ui))
-            y += 74 * ui
+            kit("card", X(29f), y, 348 * ui, 64 * ui, if (open) 1f else 0.5f)
+            tex(a.portraitRound(z.id), X(41f), y + 10 * ui, 44 * ui, 44 * ui, if (open) 1f else 0.3f)
+            text("title", L(z.name, z.nameEn), X(97f), y + 24 * ui, 15f, if (open) WHITE else dim)
+            text("body", L("Récord: oleada ${sv.zoneBest[z.id] ?: 0}", "Best: wave ${sv.zoneBest[z.id] ?: 0}"), X(97f), y + 45 * ui, 12f, dim, 0, false)
+            if (open) bigButton("ezone$i", L("JUGAR", "PLAY"), X(296f), y + 13 * ui, 68 * ui, 38 * ui, TEAL)
+            else lockIcon(X(330f), y + 32 * ui, 20 * ui, dim)
+            y += 72 * ui
         }
+        backY = y - 8 * ui
     }
 
     /* ---------- Estrellas (#stars de la web) ---------- */
@@ -681,20 +688,20 @@ class Hud(val a: Assets, val scene: Scene) {
         val tw = (vw - 28 * ui) / 2
         for ((i, lb) in listOf(L("RÉCORD", "BEST"), L("DESAFÍO DE HOY", "TODAY'S CHALLENGE")).withIndex()) {
             val x = 14 * ui + i * tw
-            panel(x + 2 * ui, 60 * ui, tw - 4 * ui, 34 * ui, if (i == rankTab) Color(0.12f, 0.5f, 0.5f, 1f) else Color(0.08f, 0.17f, 0.24f, 1f))
-            text("title", lb, x + tw / 2, 77 * ui, 12f, if (i == rankTab) WHITE else DIM, 1, false)
-            btns.add(Btn("rtab$i", x, 60 * ui, tw, 34 * ui))
+            if (i == 0) kit("seg", 14 * ui, 92 * ui, vw - 28 * ui, 34 * ui); if (i == rankTab) kit("seg-on", x + 3 * ui, 95 * ui, tw - 6 * ui, 28 * ui)
+            text("title", lb, x + tw / 2, 109 * ui, 12f, if (i == rankTab) WHITE else DIM, 1, false)
+            btns.add(Btn("rtab$i", x, 92 * ui, tw, 34 * ui))
         }
         // nombre
-        panel(14 * ui, 102 * ui, vw - 28 * ui, 40 * ui, Color(0.06f, 0.15f, 0.22f, 0.95f))
-        text("body", L("Tu nombre: ", "Your name: ") + sv.name.ifBlank { L("(sin nombre)", "(no name)") }, 26 * ui, 122 * ui, 12f, WHITE, 0, false)
-        text("bold", L("CAMBIAR", "CHANGE"), vw - 30 * ui, 122 * ui, 11f, TEAL, 2, false)
-        btns.add(Btn("rname", 14 * ui, 102 * ui, vw - 28 * ui, 40 * ui))
-        text("body", Rank.status, vw / 2, 158 * ui, 10f, DIM, 1)
+        panel(14 * ui, 134 * ui, vw - 28 * ui, 40 * ui, Color(0.06f, 0.15f, 0.22f, 0.95f))
+        text("body", L("Tu nombre: ", "Your name: ") + sv.name.ifBlank { L("(sin nombre)", "(no name)") }, 26 * ui, 154 * ui, 12f, WHITE, 0, false)
+        text("bold", L("CAMBIAR", "CHANGE"), vw - 30 * ui, 154 * ui, 11f, TEAL, 2, false)
+        btns.add(Btn("rname", 14 * ui, 134 * ui, vw - 28 * ui, 40 * ui))
+        text("body", Rank.status, vw / 2, 190 * ui, 10f, DIM, 1)
         val d = today()
         val shown = if (rankTab == 0) Rank.rows.filter { it.best > 0 }.sortedByDescending { it.best }
             else Rank.rows.filter { it.dailyDate == d && it.daily > 0 }.sortedByDescending { it.daily }
-        var y = 172 * ui
+        var y = 206 * ui
         if (shown.isEmpty() && !Rank.loading) text("body", t(if (rankTab == 1) "Nadie ha jugado el desafío de hoy todavía." else "Aún no hay puntuaciones."), vw / 2, y + 20 * ui, 11.5f, DIM, 1)
         for ((i, r) in shown.take(30).withIndex()) {
             if (y > vh - 50 * ui) break
@@ -703,10 +710,11 @@ class Hud(val a: Assets, val scene: Scene) {
             text("title", "${i + 1}", 36 * ui, y + 21 * ui, 15f, medal ?: DIM, 1, false)
             val zn = ZONES.firstOrNull { it.id == r.zone }?.let { L(it.name, it.nameEn) } ?: ""
             val nm = (if (r.me) "${r.name} " + L("(tú)", "(you)") else r.name) + if (rankTab == 0 && zn.isNotEmpty()) " · $zn" else ""
-            text("bold", nm, 60 * ui, y + 21 * ui, 11.5f, WHITE, 0, false)
+            text("bold", nm, 92 * ui, y + 21 * ui, 11.5f, WHITE, 0, false)
             text("title", if (rankTab == 0) L("Oleada ${r.best}", "Wave ${r.best}") else "${r.daily} pts", vw - 26 * ui, y + 21 * ui, 13f, Color(1f, 0.85f, 0.45f, 1f), 2, false)
             y += 48 * ui
         }
+        backY = y
     }
 
     /* ---------- Fin de partida ---------- */

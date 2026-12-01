@@ -6,7 +6,7 @@ se pone al día **en tandas**, leyendo este archivo. Así no se pierde ningún c
 ## Punto de partida (la nativa está al día hasta aquí)
 - **Commit base de la web que la nativa ya tiene: `ed0c924`** (28 nov 2026, «Nativo: menú, niveles, misiones, ajustes y mercado con la distribución de la web»).
 - Todo lo que se haga en la web **después** de ese commit se anota abajo, en «Cambios pendientes».
-- La otra sesión dejó **sin subir** (solo en su sandbox, parada por límite de uso hasta el 1 dic 4:00 a.m.): Investigación como árbol, Arsenal y Colección (3 columnas) de la nativa. Antes de rehacerlas, revisar si ya llegaron al repo (`git log origin/main -- native/`).
+- **Ya subido (1 dic):** todas las pantallas de menú de la nativa con el diseño de la web: menú, niveles, investigación (árbol), arsenal, colección (3 columnas + ficha), logros, bestiario, misiones, ajustes, mercado, premio diario, estrellas, pruebas del faro, modos, infinito, ranking, pausa, fin de partida y globo del tutorial. Lo que sigue en la nativa: el **HUD en partida** (barra de mejoras 2×2 + fila, chips de arriba) y los cambios web de esta lista.
 
 ## Cómo usar este archivo
 1. **Al cambiar algo en la web, añadir una línea abajo** (en la misma tanda, junto con el commit): qué cambió, en qué archivos y qué parte de la nativa lo toca.

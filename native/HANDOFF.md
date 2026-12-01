@@ -77,7 +77,8 @@ Además:
 - **Referencias:**
   - `docs/capturas/web/*.jpg`: la web, sacadas con `native/tools/webshots.mjs`.
   - Para comparar: `xvfb-run -a ./gradlew :desktop:shots` y pegar lado a lado.
-- **Lo que sigue: la distribución de cada pantalla**, que todavía no es la de la web aunque ya tenga su estilo:
+- **1 dic: todas las pantallas de menú ya tienen la distribución de la web** (comparadas lado a lado con `docs/capturas/web/` y las de `native/tools/webshots-rich.mjs`, que abre la web con un guardado avanzado). Nuevas en la nativa: `Screen.STARS` (`drawStars`), `Screen.TRIALS` (`drawTrials`), VOLVER que sigue al contenido (`backY`), `cardButton`/`coralPrice`, `arc()` (anillo lleno), `dashedBox`, `measureW`. Falta el **HUD en partida**.
+- **(histórico) Lo que seguía: la distribución de cada pantalla**, que todavía no es la de la web aunque ya tenga su estilo:
   - Mercado: rejilla 2×2 con cabecera y chip de coral.
   - Investigación: árbol con nodos y ficha abajo.
   - Arsenal: ranuras arriba y texto de origen.
