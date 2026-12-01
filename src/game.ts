@@ -15,7 +15,7 @@ export interface Stats {
 }
 export type EType = 'crab' | 'jelly' | 'mini' | 'sardine' | 'eel' | 'puffer' | 'turtle' | 'hermit' | 'boss'
   | 'seahorse' | 'star' | 'starlet' | 'lobster' | 'lionfish' | 'narwhal' | 'seal' | 'firefish' | 'volturtle' | 'lavacrab' | 'angler' | 'ghost'
-  | 'pirate' | 'raider' | 'captain' | 'mega' | 'megagun' | 'tentacle' | 'bpart';
+  | 'pirate' | 'raider' | 'captain' | 'mega' | 'megagun' | 'tentacle' | 'bpart' | 'capgun';
 export type Aim = 'cerca' | 'peligro' | 'fuerte' | 'debil';
 export const AIMS: { id: Aim; name: string }[] = [
   { id: 'cerca', name: 'CERCANO' }, { id: 'peligro', name: 'PELIGRO' },
@@ -23,6 +23,10 @@ export const AIMS: { id: Aim; name: string }[] = [
 ];
 localize(AIMS, ['name']);
 
+/** Ruta fija (Asedio): puntos a recorrer en orden; al terminarla, el barco escapa. */
+export interface Route { pts: [number, number][]; i: number; }
+/** Capitán pirata del Asedio: pasa por un lado distinto en cada vuelta. */
+export interface CapState { side: number; gap: number; passes: number; guns: number; }
 export interface Enemy {
   id: number; x: number; y: number; type: EType; hp: number; max: number; spd: number; r: number;
   dmg: number; rew: number; stop: number; atkRate: number; atk: number; armor: number;
@@ -31,6 +35,11 @@ export interface Enemy {
   slowT: number; burn: number; burnT: number;
   /** Mini jefe de una Prueba del faro. */
   mini?: boolean;
+  /** Asedio: ruta en L (barcos piratas) o pasadas por los lados (capitán). */
+  route?: Route;
+  cap?: CapState;
+  /** Cañón del capitán: barco al que va pegado y su posición en la cubierta. */
+  cg?: { hull: Enemy; i: number };
   /** Carga de la descarga (anguila) y embestida al atacar (resto). */
   chargeT: number; lungeT: number;
   /** Caparazón de la langosta (se rompe antes de dañar la vida). */
@@ -107,6 +116,8 @@ export type GEvent = 'shot' | 'elem' | 'crit' | 'kill' | 'hurt' | 'wave' | 'boss
   | 'thunder' | 'boom' | 'enrage' | 'elite' | 'cards' | 'revive' | 'frostwarn' | 'frost' | 'erupt' | 'harpoon' | 'net' | 'slam'
   | 'zap' | 'charge' | 'bite' | 'combo' | 'reveal' | 'win' | 'delivery' | 'sunk' | 'pickup' | 'cannon' | 'tap' | 'tapmiss' | 'heal' | 'crack' | 'fire' | 'poison' | 'newtype' | 'early' | 'volley' | 'blind' | 'fleet'
   | 'megahorn' | 'megaturn' | 'megashot' | 'megabreak' | 'megaflee' | 'megasunk'
+  /** Asedio: un barco pirata escapó (volverá) y el capitán vuelve a pasar. */
+  | 'escape' | 'caphorn'
   /** Jefe épico: d = índice del jefe (EPIC_KINDS) × 10 + momento (EPIC_SND). */
   | 'epic';
 /** Orden de los jefes épicos (también el mundo que custodian). */
@@ -142,6 +153,7 @@ export const P: Record<EType, Proto> = {
   pirate: { hp: 60, spd: 20, r: 16, dmg: 11, rew: 8, stop: 180, atk: 3.4, armor: 0 },
   raider: { hp: 13, spd: 58, r: 8, dmg: 4, rew: 3, stop: 34, atk: 0.9, armor: 0 },
   captain: { hp: 150, spd: 13, r: 26, dmg: 16, rew: 60, stop: 190, atk: 2.4, armor: 0 },
+  capgun: { hp: 1, spd: 0, r: 8, dmg: 0, rew: 10, stop: 0, atk: 99, armor: 0 },
   // Mega barco pirata (Costa): el casco solo recibe daño al final; cada arma tiene su vida y su daño (ver MEGA)
   mega: { hp: 70, spd: 28, r: 40, dmg: 0, rew: 140, stop: 0, atk: 99, armor: 0 },
   megagun: { hp: 10, spd: 0, r: 15, dmg: 5, rew: 14, stop: 0, atk: 2.6, armor: 0 },
@@ -168,7 +180,7 @@ export const COLORS: Record<EType, string> = {
   puffer: '#ffd166', turtle: '#9be15d', hermit: '#e8c39e', boss: '#ffd27a',
   seahorse: '#7ef0c0', star: '#ff9f6b', starlet: '#ffbe8f', lobster: '#e0442e', lionfish: '#ff8c6b',
   narwhal: '#cfe6f5', seal: '#9fb3c4', firefish: '#ff8a3d', volturtle: '#6b5a4e', lavacrab: '#ff7a2e',
-  angler: '#5ee7ff', ghost: '#e8e6ff', pirate: '#6b4a2c', raider: '#a0764a', captain: '#3b2a20', mega: '#3b2a20', megagun: '#ff7a2e', tentacle: '#b04a8a', bpart: '#ff9ad5',
+  angler: '#5ee7ff', ghost: '#e8e6ff', pirate: '#6b4a2c', raider: '#a0764a', captain: '#3b2a20', capgun: '#ff7a2e', mega: '#3b2a20', megagun: '#ff7a2e', tentacle: '#b04a8a', bpart: '#ff9ad5',
 };
 export const LAMP_Y = -48;
 
@@ -214,6 +226,20 @@ const ev = (k: string, d: number) => +(globalThis.process?.env?.[k] ?? d);
 const COSTA_WORLD = ev('CWK', 0.5);
 /** Peso de los golpes de los jefes épicos en la campaña (el faro aguanta menos que la muralla). */
 const EPIC_CAMP_DMG = ev('ECD', 0.4);
+/** Asedio pirata (30 nov): los barcos pasan rodeando el faro en L y, si escapan, vuelven con otro; el capitán pasa por un lado distinto en cada vuelta. */
+export const SIEGE = {
+  shipHp: ev('SPHP', 2.7), shipDmg: ev('SPDMG', 1.1), shipSpd: ev('SPSPD', 1.35), shipRate: ev('SPRATE', 2),
+  /** Carril de paso de los barcos (distancia al faro). */
+  lane: [125, 170] as const,
+  /** Segundos hasta que un barco que escapó vuelve con otro, y máximo de barcos a la vez. */
+  back: 6, maxShips: 7,
+  /** Capitán: vida (× la de antes), carril, velocidad, pausa fuera de la pantalla entre pasadas. */
+  capHp: ev('CAPHP', 25), capLane: 138, capSpd: ev('CAPSPD', 46), capGap: 3,
+  /** Cañones del costado (cada uno con esta fracción de la vida del capitán) y daño de cada bala. */
+  guns: 4, gunHp: ev('CGHP', 0.09), capBall: ev('CAPBALL', 0.11), capRate: ev('CAPRATE', 1.6),
+  /** Posición de cada cañón en la cubierta (adelante, costado) en radios del barco. */
+  gunAt: [[0.45, 0.42], [-0.25, 0.42], [0.45, -0.42], [-0.25, -0.42]] as [number, number][],
+};
 /** Vida del cuerpo del jefe épico en el Infinito y en las Pruebas (× la de la campaña). */
 const EPIC_END = ev('EEND', 1), EPIC_TRIAL = ev('ETRI', 1);
 /** Refuerzo del mega barco: vida y daño de sus armas, y del casco (balance: npm run sim:costa con MGHP / MGDMG / MHULL). */
@@ -337,6 +363,12 @@ export class Game {
   spawnT = 0;
   waveTotal = 1;
   waveDone = 0;
+  /** Asedio: barcos que escaparon y vuelven (con uno más) dentro de t segundos. */
+  siegeBack: { t: number; n: number }[] = [];
+  /** Barcos piratas que escaparon en la partida. */
+  escaped = 0;
+  /** Mitad del ancho y del alto visibles (en unidades del juego); el Asedio la usa para que los barcos entren y salgan justo por el borde. */
+  viewHalf: () => [number, number] = () => [this.spawnR(), this.spawnR()];
   current = 0;
   flashCd = 4;
   lightning = 0;
@@ -831,7 +863,7 @@ export class Game {
     }
     let best: Enemy | null = null, bd = Infinity;
     for (const e of this.enemies) {
-      if (e.dead || ((e.type === 'megagun' || e.type === 'mega' || e.type === 'tentacle' || e.type === 'bpart' || !!e.kr) && this.hidden(e))) continue;
+      if (e.dead || ((e.type === 'megagun' || e.type === 'mega' || e.type === 'tentacle' || e.type === 'bpart' || e.type === 'capgun' || !!e.cap || !!e.kr) && this.hidden(e))) continue;
       const d = Math.hypot(e.x - x, e.y - y);
       if (d < e.r + (e.type === 'boss' ? 8 : 16) && d < bd) { bd = d; best = e; }
     }
@@ -975,7 +1007,22 @@ export class Game {
       hd: this.mode === 'costa' ? Math.PI / 2 : Math.atan2(-y, -x), toShip: this.mode === 'escolta' && type !== 'boss' && Math.random() < MODE_RULES.escolta.aggro,
     };
     if (type === 'lobster') e.shell = e.shellMax = e.max * 0.7;
-    if (type === 'captain') { e.hp = e.max = p.hp * Math.pow(1.15, w) * this.zone.hp; }
+    if (type === 'captain') { e.hp = e.max = p.hp * Math.pow(1.15, w) * this.zone.hp * (this.mode === 'asedio' ? SIEGE.capHp : 1); }
+    if (this.mode === 'asedio' && type === 'pirate') {
+      e.hp = e.max = e.max * SIEGE.shipHp; e.dmg *= SIEGE.shipDmg; e.spd *= SIEGE.shipSpd; e.atkRate *= SIEGE.shipRate;
+      e.route = this.lRoute(); [e.x, e.y] = e.route.pts[0];
+      const [nx, ny] = e.route.pts[1]; e.hd = Math.atan2(ny - e.y, nx - e.x);
+    }
+    if (this.mode === 'asedio' && type === 'captain') {
+      e.dmg *= SIEGE.capBall; e.atkRate *= SIEGE.capRate;
+      e.cap = { side: 0, gap: 0, passes: 0, guns: SIEGE.guns };
+      this.capPass(e);
+      for (let i = 0; i < SIEGE.guns; i++) {
+        const gn = this.make('capgun', e.x, e.y);
+        gn.hp = gn.max = e.max * SIEGE.gunHp; gn.cg = { hull: e, i };
+      }
+      this.waveTotal += SIEGE.guns;
+    }
     if (type === 'boss' && this.epicHere) {
       // Jefe épico: emerge frente a la muralla (Costa) o frente al faro (campaña), al norte
       const kind = this.epicKind(), costa = this.mode === 'costa';
@@ -995,6 +1042,110 @@ export class Game {
     this.enemies.push(e);
     this.fx.push({ kind: 'splash', x, y, vx: 0, vy: 0, t: 0.45, max: 0.45, c: '#bfe8ff', r: e.r * 0.8 });
     return e;
+  }
+
+  /** Ruta en L alrededor del faro: entra por un borde, pasa por un costado, dobla en la esquina y sale por otro borde. */
+  private lRoute(): Route {
+    const [hw, hh] = this.viewHalf(), Rx = hw + 45, Ry = hh + 45, D = SIEGE.lane[0] + this.wr() * (SIEGE.lane[1] - SIEGE.lane[0]);
+    const sx = this.wr() < 0.5 ? -1 : 1, sy = this.wr() < 0.5 ? -1 : 1;
+    const a: [number, number] = [sx * D, -sy * Ry], c: [number, number] = [sx * D, sy * D], b: [number, number] = [-sx * Rx, sy * D];
+    // la mitad entra por arriba/abajo y la otra mitad por los lados (la misma L al revés)
+    return { pts: this.wr() < 0.5 ? [a, c, b] : [b, c, a], i: 1 };
+  }
+  /** Siguiente pasada del capitán: izquierda (abajo → arriba), arriba (izq. → der.), derecha (arriba → abajo), abajo (der. → izq.)… */
+  private capPass(e: Enemy) {
+    const [hw, hh] = this.viewHalf(), X = hw + 55, Y = hh + 55, D = SIEGE.capLane, k = e.cap!.side % 4;
+    const P2: [number, number][][] = [[[-D, Y], [-D, -Y]], [[-X, -D], [X, -D]], [[D, -Y], [D, Y]], [[X, D], [-X, D]]];
+    e.route = { pts: P2[k], i: 1 };
+    [e.x, e.y] = P2[k][0];
+    e.hd = Math.atan2(P2[k][1][1] - e.y, P2[k][1][0] - e.x);
+  }
+  /** Avanza por su ruta; devuelve true cuando la terminó. */
+  private followRoute(e: Enemy, dt: number) {
+    const r = e.route!, [tx, ty] = r.pts[r.i];
+    const dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy) || 1;
+    const s = e.spd * dt * (e.slowT > 0 ? 0.5 : 1);
+    if (d <= s) { e.x = tx; e.y = ty; r.i++; return r.i >= r.pts.length; }
+    e.x += dx / d * s; e.y += dy / d * s;
+    // gira de a poco hacia su rumbo
+    const want = Math.atan2(dy, dx); let dh = want - e.hd;
+    while (dh > Math.PI) dh -= Math.PI * 2; while (dh < -Math.PI) dh += Math.PI * 2;
+    e.hd += dh * Math.min(1, dt * 3);
+    e.wakeT -= dt;
+    if (e.wakeT <= 0) { e.wakeT = 0.35; this.fx.push({ kind: 'wake', x: e.x, y: e.y, vx: 0, vy: 0, t: 0.9, max: 0.9, c: '', r: e.r }); }
+    return false;
+  }
+  /** Cañonazo hacia el faro desde un barco que pasa (solo si está al alcance del faro: así siempre se le puede responder). */
+  private broadside(e: Enemy, shots: number) {
+    const tg = this.goal(e);
+    if (Math.hypot(e.x - tg.x, e.y - tg.y) > Math.max(200, this.range) + 10) return false;
+    for (let i = 0; i < shots; i++) {
+      const sp = (i - (shots - 1) / 2) * 16;
+      this.fireballs.push({ sx: e.x, sy: e.y, tx: tg.x + sp, ty: tg.y - 10 + Math.abs(sp) * 0.3, t: -i * 0.12, max: 1.6, d: e.dmg, ball: true, toShip: false });
+    }
+    this.fx.push({ kind: 'cannon', x: e.x, y: e.y, vx: 0, vy: 0, t: 0.5, max: 0.5, c: '', r: e.r, h: Math.atan2(tg.y - e.y, tg.x - e.x) });
+    this.emit('cannon');
+    e.lungeT = 0.24;
+    return true;
+  }
+  /** Barco pirata del Asedio: recorre su L disparando; si sale de la pantalla, escapa y vuelve con otro. */
+  private siegeShip(e: Enemy, dt: number) {
+    e.atk -= dt * (e.slowT > 0 ? 0.6 : 1); e.lungeT = Math.max(0, e.lungeT - dt);
+    if (e.atk <= 0 && this.broadside(e, 1)) e.atk = e.atkRate;
+    if (!this.followRoute(e, dt)) return;
+    e.dead = true; this.escaped++;
+    this.siegeBack.push({ t: SIEGE.back, n: 2 });
+    this.waveTotal++;
+    this.text(0, -120, t('¡UN BARCO ESCAPÓ!'), '#ffb35c', true, 1.4);
+    this.text(0, -98, t('Volverá con refuerzos'), '#ffd9a0', false, 1.4);
+    this.emit('escape');
+  }
+  /** Barcos que escaparon: vuelven (con uno más) por otra ruta. */
+  private siegeReturns(dt: number) {
+    for (const b of this.siegeBack) b.t -= dt;
+    const ready = this.siegeBack.filter(b => b.t <= 0);
+    if (!ready.length) return;
+    let alive = this.enemies.filter(e => !e.dead && e.type === 'pirate').length;
+    for (const b of ready) {
+      while (b.n > 0 && alive < SIEGE.maxShips) { this.make('pirate', 0, 0); b.n--; alive++; b.t = 1.2; }
+      if (b.n > 0) b.t = 2;
+    }
+    this.siegeBack = this.siegeBack.filter(b => b.n > 0);
+  }
+  /** Capitán del Asedio: pasa por un lado cerca del faro disparando, desaparece y vuelve por el siguiente lado. */
+  private captainUpdate(e: Enemy, dt: number) {
+    const c = e.cap!;
+    if (c.gap > 0) { c.gap -= dt; if (c.gap <= 0) { this.capPass(e); this.text(0, -140, t('¡VUELVE EL CAPITÁN!'), '#ff8a5c', true, 1.2); this.emit('caphorn'); } return; }
+    e.atk -= dt * (e.slowT > 0 ? 0.6 : 1); e.lungeT = Math.max(0, e.lungeT - dt);
+    // el cañón de proa no se puede destruir; los del costado suman una bala cada uno
+    if (e.atk <= 0 && this.broadside(e, 1 + c.guns)) {
+      e.atk = e.atkRate;
+      if (this.wr() < 0.3) { this.make('raider', e.x, e.y); this.waveTotal++; }
+    }
+    if (this.followRoute(e, dt)) {
+      c.passes++; c.side++; c.gap = SIEGE.capGap;
+      e.x = e.y = 99999;
+    }
+  }
+  private capGunUpdate(e: Enemy) {
+    const h = e.cg!.hull;
+    if (h.dead) { e.dead = true; this.waveDone++; return; }
+    const [f, sd] = SIEGE.gunAt[e.cg!.i], c = Math.cos(h.hd), sn = Math.sin(h.hd);
+    e.x = h.x + (c * f - sn * sd) * h.r; e.y = h.y + (sn * f + c * sd) * h.r;
+    e.hd = h.hd + (sd > 0 ? Math.PI / 2 : -Math.PI / 2);
+  }
+  private killCapGun(e: Enemy) {
+    const h = e.cg!.hull;
+    if (h.cap) h.cap.guns = Math.max(0, h.cap.guns - 1);
+    this.waveDone++;
+    const pr = Math.max(1, Math.round(e.rew * this.st.pk * (1 + 0.06 * (this.wave - 1))));
+    this.gain(pr); this.kills++;
+    this.text(e.x, e.y - 10, '+' + pr, '#8fe9ff');
+    this.fx.push({ kind: 'boom', x: e.x, y: e.y, vx: 0, vy: 0, t: 0.6, max: 0.6, c: '#ffb35c', r: 30 });
+    this.burst(e.x, e.y, '#ff9a3d', 14, 120); this.burst(e.x, e.y, '#3a3a40', 8, 70);
+    this.shake = Math.max(this.shake, 0.2);
+    this.emit('megabreak');
+    this.text(h.x, h.y - h.r - 26, h.cap?.guns ? t('¡CAÑÓN DESTRUIDO!') : t('¡Solo le queda el cañón de proa!'), '#ffe27a', true, 1.3);
   }
 
   private spawn(type: EType) {
@@ -1042,7 +1193,7 @@ export class Game {
     if (!k || k.st === 'enter' || k.sub > 0 || k.cut < this.epicTotal(e)) return false;
     return k.kind !== 'titan' || k.cov > 0;
   }
-  hidden(e: Enemy) { return (e.type === 'boss' && !!e.kr && !this.krakenOpen(e)) || (e.type === 'bpart' && !!e.bp && (e.bp.dive > 0 || e.bp.wind > 0.5 || e.bp.hull.kr?.st === 'enter')) || (e.type === 'tentacle' && !!e.tn && (e.tn.dive > 0 || e.tn.wind > KRAKEN.tentWind * 0.5)) || (e.type === 'seal' && e.under) || this.phased(e) || (e.type === 'megagun' && !e.gun!.on) || (e.type === 'mega' && !this.megaOpen(e)); }
+  hidden(e: Enemy) { return (e.type === 'boss' && !!e.kr && !this.krakenOpen(e)) || (e.type === 'bpart' && !!e.bp && (e.bp.dive > 0 || e.bp.wind > 0.5 || e.bp.hull.kr?.st === 'enter')) || (e.type === 'tentacle' && !!e.tn && (e.tn.dive > 0 || e.tn.wind > KRAKEN.tentWind * 0.5)) || (e.type === 'seal' && e.under) || this.phased(e) || (e.type === 'megagun' && !e.gun!.on) || (e.type === 'mega' && !this.megaOpen(e)) || (!!e.cap && e.cap.gap > 0) || (e.type === 'capgun' && !!e.cg && !!e.cg.hull.cap && e.cg.hull.cap.gap > 0); }
   /** El casco solo se puede dañar cuando ya no le quedan armas y huye. */
   megaOpen(e: Enemy) { return !!e.mega && MEGA.phases[e.mega.ph].t === 'flee'; }
   phased(e: Enemy) { return e.type === 'ghost' && e.phase % 3 > 1.8; }
@@ -1052,7 +1203,7 @@ export class Game {
   private damage(e: Enemy, d: number, pierce = false, src: 'beam' | 'turret' | 'tap' | 'area' = 'beam') {
     if (e.dead) return 0;
     if (this.phased(e) && src !== 'tap' && src !== 'area') return 0;
-    if ((e.type === 'megagun' || e.type === 'mega' || e.type === 'tentacle' || e.type === 'bpart' || !!e.kr) && this.hidden(e)) return 0;
+    if ((e.type === 'megagun' || e.type === 'mega' || e.type === 'tentacle' || e.type === 'bpart' || e.type === 'capgun' || !!e.cap || !!e.kr) && this.hidden(e)) return 0;
     {
       const h = e.kr ? e : e.bp?.hull;
       if (h?.kr?.kind === 'cangrejo' && h.kr.shell > 0 && src !== 'tap') d *= EPX.shell.mul; // encerrado en el caparazón
@@ -1087,6 +1238,7 @@ export class Game {
     if (e.dead) return;
     e.dead = true;
     if (e.type === 'megagun') { this.killMegaGun(e); return; }
+    if (e.type === 'capgun') { this.killCapGun(e); return; }
     this.waveDone++;
     if (!reward) return;
     this.kills++;
@@ -2194,6 +2346,7 @@ export class Game {
     if (this.bl.escudo && this.state !== 'pause') this.shield = Math.min(st.bar, this.shield + 3 * this.bl.escudo * dt);
 
     // Oleadas
+    if (this.siegeBack.length) this.siegeReturns(dt);
     if (this.state === 'spawn') {
       this.spawnT -= dt;
       if (this.spawnT <= 0 && this.queue.length) {
@@ -2203,7 +2356,7 @@ export class Game {
       if (!this.queue.length) this.state = 'clear';
     } else if (this.state === 'clear') {
       // (el Kraken de la Costa termina de hundirse antes de dar la oleada por ganada)
-      if (!this.enemies.some(e => !e.dead) && !this.fx.some(f => f.kind === 'krdie' && f.t > 0.3)) {
+      if (!this.enemies.some(e => !e.dead) && !this.siegeBack.length && !this.fx.some(f => f.kind === 'krdie' && f.t > 0.3)) {
         this.state = 'pause';
         this.pauseT = 1.6;
         let pw = Math.round(st.pw) + 3 + this.wave;
@@ -2357,6 +2510,9 @@ export class Game {
       e.phase += dt;
       if (e.type === 'mega') { this.megaUpdate(e, dt); continue; }
       if (e.type === 'megagun') { this.megaGunUpdate(e, dt); if (this.over) return; continue; }
+      if (e.type === 'capgun') { this.capGunUpdate(e); continue; }
+      if (e.stun <= 0 && e.cap) { this.captainUpdate(e, dt); if (this.over) return; continue; }
+      if (e.stun <= 0 && e.route) { this.siegeShip(e, dt); if (this.over) return; continue; }
       if (e.type === 'tentacle') { this.tentUpdate(e, dt); if (this.over) return; continue; }
       if (e.type === 'bpart') { this.partUpdate(e, dt); if (this.over) return; continue; }
       if (e.type === 'boss' && e.kr) { this.epicUpdate(e, dt); if (this.over) return; continue; }
@@ -2529,6 +2685,12 @@ export class Game {
     if (left <= 0) return L('¡CUERPO AL DESCUBIERTO!', 'BODY EXPOSED');
     const [es, en] = ({ kraken: ['TENTÁCULOS', 'TENTACLES'], cangrejo: ['PINZAS', 'CLAWS'], serpiente: ['ANILLOS', 'COILS'], titan: ['PLACAS', 'PLATES'], leviatan: ['SEÑUELOS', 'LURES'] } as const)[k.kind];
     return L(`${es} ${left}/${total}`, `${en} ${left}/${total}`);
+  }
+  /** Nombre de la barra del capitán del Asedio: cañones que le quedan, o si está fuera de vista. */
+  capLabel(b: Enemy) {
+    const c = b.cap!;
+    if (c.gap > 0) return L('FUERA DE VISTA', 'OUT OF SIGHT');
+    return c.guns ? L(`CAÑONES ${c.guns} + PROA`, `CANNONS ${c.guns} + BOW`) : L('SOLO PROA', 'BOW ONLY');
   }
   /** Qué parte del mega barco se ataca ahora (para el nombre de la barra). */
   megaLabel(b: Enemy) {

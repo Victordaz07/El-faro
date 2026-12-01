@@ -154,7 +154,7 @@ export const MODES: ModeInfo[] = [
   { id: 'aguante', icon: '⏳', name: 'Aguante', desc: 'Sin comprar nada: juegas con tu investigación y tu nivel de farero. ¿Cuántas oleadas aguantas?' },
   { id: 'escolta', icon: '⚓', name: 'Escolta', desc: 'Llegan barcos con comida y suministros. Protégelos hasta que descarguen: si hunden uno, pierdes. Gana con 6 entregas.' },
   { id: 'travesia', icon: '⛵', name: 'Travesía', desc: 'Navega hasta una isla lejana. No hay tienda: mejora tu barco tocando barriles, restos y cofres a la deriva.' },
-  { id: 'asedio', icon: '🏴', name: 'Asedio pirata', desc: 'Barcos piratas cañonean la bahía y sus botes intentan abordar, junto con monstruos. Resiste 12 oleadas y al capitán.' },
+  { id: 'asedio', icon: '🏴', name: 'Asedio pirata', desc: 'Barcos piratas rodean el faro cañoneando: los que escapan vuelven con refuerzos. Resiste 12 oleadas y al capitán, que pasa una y otra vez.' },
   { id: 'endless', icon: '♾️', name: 'Infinito', desc: 'Oleadas sin fin, con todas las mejoras desde el principio. Llega lo más lejos que puedas.' },
 ];
 
@@ -310,7 +310,7 @@ export const CREATURES: CreatureInfo[] = [
   { id: 'volturtle', zone: 3, name: 'Tortuga volcánica', desc: 'Muy resistente. Al hundirse suelta cuatro cangrejitos de lava.' },
   { id: 'angler', zone: 4, name: 'Rape abisal', desc: 'Su farolillo debilita tu luz: el faro dispara más lento mientras esté cerca.' },
   { id: 'ghost', zone: 4, name: 'Medusa fantasma', desc: 'A ratos se vuelve intangible y la luz la atraviesa. Tus toques sí la alcanzan.' },
-  { id: 'pirate', zone: 0, name: 'Barco pirata', desc: 'Se queda lejos y dispara cañonazos en arco. Toca las balas en el aire para desviarlas.' },
+  { id: 'pirate', zone: 0, name: 'Barco pirata', desc: 'Pasa rodeando el faro y dispara cañonazos en arco. Si se escapa, vuelve con otro barco: húndelo antes de que salga. Toca las balas para desviarlas.' },
   { id: 'raider', zone: 0, name: 'Bote de abordaje', desc: 'Rápido y frágil: rema directo a tu isla. Que no se junten muchos.' },
 ];
 

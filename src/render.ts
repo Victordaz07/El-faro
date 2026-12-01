@@ -268,7 +268,7 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, 
   if (g?.ship && g.ship.phase !== 'gap') { const sh = g.ship; layers.push({ y: sh.y, draw: () => drawSupplyShip(ctx, sh, t) }); }
   if (g?.fleet) { const fl = g.fleet; layers.push({ y: fl.y, draw: () => drawWarship(ctx, fl, t) }); }
   if (g) {
-    for (const e of g.enemies) layers.push({ y: e.y, draw: () => drawEnemy(ctx, e, t, zone, g) });
+    for (const e of g.enemies) layers.push({ y: e.cg ? e.cg.hull.y + 0.01 : e.y, draw: () => drawEnemy(ctx, e, t, zone, g) });
     for (const k of ['tA', 'tR', 'tN'] as const) if (g.lv[k] > 0) layers.push({ y: TURRET_POS[k].y + 0.5, draw: () => drawTurret(ctx, g, k, t) });
   }
   layers.sort((a, b) => a.y - b.y);
@@ -769,7 +769,7 @@ const BASE_R: Record<EType, number> = {
   crab: 10, jelly: 9, mini: 9, sardine: 5, eel: 9, puffer: 11, turtle: 13, hermit: 11, boss: 32,
   seahorse: 9, star: 10, starlet: 10, lobster: 12, lionfish: 9, narwhal: 12, seal: 10, firefish: 9,
   volturtle: 14, lavacrab: 10, angler: 11, ghost: 9, pirate: 16, raider: 8, captain: 26,
-  mega: 40, megagun: 15, tentacle: 14, bpart: 16,
+  mega: 40, megagun: 15, tentacle: 14, bpart: 16, capgun: 8,
 };
 /** Criaturas nuevas que, mientras llegan sus modelos, usan la hoja de otra con un tinte propio. */
 /** Criaturas con modelo propio: ya traen su paleta, no se les aplica el tinte de la zona. */
@@ -1065,7 +1065,25 @@ function drawTentacle(ctx: CanvasRenderingContext2D, e: Enemy, time: number) {
   ctx.restore();
 }
 
+/** Cañón del costado del capitán pirata (Asedio): tubo oscuro apuntando hacia afuera, con su barrita de vida. */
+function drawCapGun(ctx: CanvasRenderingContext2D, e: Enemy, time: number, g: Game) {
+  if (e.dead || g.hidden(e)) return;
+  ctx.save(); ctx.translate(e.x, e.y);
+  const c = Math.cos(e.hd), s = Math.sin(e.hd) * 0.6;
+  const flash = e.hitT > 0;
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(0, 2, 7, 4, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = flash ? '#fff' : '#26262c'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(0, -2); ctx.lineTo(c * 9, -2 + s * 9); ctx.stroke();
+  ctx.fillStyle = flash ? '#fff' : '#3a3a42'; ctx.beginPath(); ctx.arc(0, -2, 4.5, 0, TAU); ctx.fill();
+  ctx.fillStyle = `rgba(255,${140 + 60 * Math.sin(time * 6 + e.id)},60,.9)`; ctx.beginPath(); ctx.arc(c * 9, -2 + s * 9, 1.6, 0, TAU); ctx.fill();
+  const w = 16, fr = Math.max(0, e.hp / e.max);
+  ctx.fillStyle = 'rgba(8,14,24,.85)'; ctx.fillRect(-w / 2 - 1, -13, w + 2, 4);
+  ctx.fillStyle = '#ffb35c'; ctx.fillRect(-w / 2, -12, w * fr, 2);
+  ctx.restore();
+}
+
 function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, time: number, zone: Zone, g: Game) {
+  if (e.type === 'capgun') { drawCapGun(ctx, e, time, g); return; }
   if (e.type === 'megagun') return; // se dibujan junto al casco
   if (e.type === 'tentacle') { drawTentacle(ctx, e, time); return; }
   if (e.type === 'bpart') { drawPart(ctx, e, time); return; }

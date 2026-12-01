@@ -13,9 +13,10 @@ function play(mode: Mode, perm: number, xp: number) {
   botGear(save, perm);
   const g = new Game(save, ZONES[0], () => {}, () => 260, { mode });
   g.aim = 'peligro';
-  let steps = 0, minShip = 1;
+  let steps = 0, minShip = 1, capT = 0;
   while (!g.over && steps < 60 * 60 * 20) {
     g.update(1 / 60); steps++;
+    if (g.boss?.type === 'captain') capT += 1 / 60;
     if (g.ship && g.ship.phase !== 'gap') minShip = Math.min(minShip, g.ship.hp / g.ship.max);
     if (g.state === 'cards') g.pickCard(g.cardOpts[0].id);
     if (steps % 20 === 0) for (const p of g.pickups) if (Math.abs(p.y) < 220) { g.tapAt(p.x, p.y); break; }
@@ -28,7 +29,7 @@ function play(mode: Mode, perm: number, xp: number) {
       }
     }
   }
-  return g.mode === 'aguante' ? `ola ${g.wave}` : g.mode === 'escolta' ? `${g.won ? 'GANA' : 'pierde'} (${g.deliveries} entregas, barco mín ${Math.round(minShip * 100)}%, ola ${g.wave})` : g.mode === 'travesia' ? `${g.won ? 'GANA' : 'pierde'} (${Math.floor(g.missionProgress * 100)}%, ${g.found} mejoras)` : `${g.won ? 'GANA' : 'pierde'} (ola ${g.wave})`;
+  return g.mode === 'aguante' ? `ola ${g.wave}` : g.mode === 'escolta' ? `${g.won ? 'GANA' : 'pierde'} (${g.deliveries} entregas, barco mín ${Math.round(minShip * 100)}%, ola ${g.wave})` : g.mode === 'travesia' ? `${g.won ? 'GANA' : 'pierde'} (${Math.floor(g.missionProgress * 100)}%, ${g.found} mejoras)` : `${g.won ? 'GANA' : 'pierde'} (ola ${g.wave}, escaparon ${g.escaped}${g.mode === 'asedio' && g.wave === 12 ? ', capitán ' + Math.round(capT) + ' s' : ''})`;
 }
 const MODOS = (process.env.MODOS || 'aguante,escolta,travesia,asedio').split(',') as Mode[];
 const NIV = process.env.NIV ? process.env.NIV.split(',').map(v => v.split(':').map(Number)) : [[0, 300], [3, 1500]];

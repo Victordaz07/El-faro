@@ -33,6 +33,7 @@ se pone al día **en tandas**, leyendo este archivo. Así no se pierde ningún c
 - **[solo web]** Faros con modelo propio por glob (`faro-<id>.webp`) y `bake-faros.py` hornea todos los `faro-*.glb` (`ONLY=`).
 - **[arte] 6 faros por nivel en 3D** (29 nov): `faro-marino/esmeralda/nocturno/coral/aurora/solar.glb` horneados a `assets/art/fase2/faro-<id>.webp` (+ meta.json); íconos `ui/cofre-faro.webp` y `ui/menu-coleccion.webp`.
 - **[arte] Íconos nuevos de las 4 provisiones** (29 nov): `assets/art/arsenal/gear-{cofre,sacos,llama,brea}.webp` (originales en `originales/arsenal/`, prompts en `docs/provisiones-arte-v2.md`).
+- **[lógica + datos + pantalla] Asedio pirata rediseñado** (30 nov): `SIEGE` en game.ts. Barcos en ruta en L (`lRoute`/`followRoute`/`broadside`, ×2.7 vida, ×1.1 daño, mitad de cadencia), los que escapan vuelven con otro (`siegeBack`/`siegeReturns`, evento `escape`), capitán que pasa por los 4 lados (`captainUpdate`/`capPass`, ×25 vida, evento `caphorn`) con 4 cañones `capgun` destruibles (`capGunUpdate`/`killCapGun`, `drawCapGun`) y el de proa indestructible; `g.viewHalf` desde main.ts; barra `capLabel`; textos del Bestiario, ficha y descripción del modo.
 
 ## Ya portado
 - Hasta `ed0c924`: ver `native/HANDOFF.md`.

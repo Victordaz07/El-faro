@@ -58,6 +58,8 @@ function resize() {
 // Modo Costa: las criaturas nacen justo arriba de la pantalla (la muralla está abajo)
 /** Altura de la muralla antes del rediseño (el spawn se calcula con ella para no cambiar el balance). */
 const costaOldY = () => vh - $('dock').getBoundingClientRect().height - 128;
+/** Mitad del ancho y del alto visibles, en unidades del juego (el faro puede no estar justo al centro: `view.offY`). */
+const viewHalf = (): [number, number] => { const k = Math.min(vw, vh) / 400; return [vw / 2 / k, (vh / 2 + Math.abs(view.offY)) / k]; };
 const spawnR = () => runMode === 'costa' ? Math.max(260, (costaOldY() || vh * 0.7) / (Math.min(vw, vh) / 400) + 40) : Math.hypot(vw, vh) / 2 / (Math.min(vw, vh) / 400) + 16;
 
 /** Traduce los textos fijos de index.html (escritos en español). */
@@ -180,6 +182,8 @@ function onEvent(e: GEvent, d?: number) {
     case 'pickup': sfx.card(); vibrate(20); break;
     case 'cannon': sfx.slam(); break;
     case 'megahorn': markSeen('mega'); sfx.megahorn(); vibrate(200); break;
+    case 'caphorn': sfx.megahorn(); vibrate(120); break;
+    case 'escape': sfx.warn(); vibrate(60); break;
     case 'megaturn': sfx.megaturn(); vibrate(40); break;
     case 'megashot': sfx.megashot(d || 0); vibrate(18); break;
     case 'megabreak': sfx.megabreak(); vibrate(35); break;
@@ -232,7 +236,7 @@ function onEvent(e: GEvent, d?: number) {
 let runLevel: { zi: number; n: number } | null = null;
 let runMode: Mode = 'campaign';
 let runTrial: { id: string; tier: number } | null = null;
-const bossName = () => (g?.boss?.type === 'captain' ? t('CAPITÁN PIRATA') : g?.boss?.type === 'mega' ? t('MEGA BARCO PIRATA') + ' · ' + g.megaLabel(g.boss) : g?.boss?.kr ? runZone.boss + ' · ' + g.krakenLabel(g.boss) : runZone.boss);
+const bossName = () => (g?.boss?.type === 'captain' ? t('CAPITÁN PIRATA') + (g.boss.cap ? ' · ' + g.capLabel(g.boss) : '') : g?.boss?.type === 'mega' ? t('MEGA BARCO PIRATA') + ' · ' + g.megaLabel(g.boss) : g?.boss?.kr ? runZone.boss + ' · ' + g.krakenLabel(g.boss) : runZone.boss);
 /** Un modo está abierto si se superó su nivel de campaña. */
 const modeOpen = (id: keyof typeof MODE_RULES) => { const [zi, n] = MODE_RULES[id].unlock.split('-').map(Number); return starsOf(save, zi, n) > 0; };
 const lvName = (zi: number, n: number) => `${zi + 1}-${n}`;
@@ -282,6 +286,7 @@ function start(daily = false, level: { zi: number; n: number } | null = null, mo
     recordFrom = 0;
     runZone = ZONES[mode === 'costa' ? costaZi : 0];
     g = new Game(save, runZone, onEvent, spawnR, { mode });
+    g.viewHalf = viewHalf;
     const info = MODES.find(m => m.id === mode)!;
     setTimeout(() => banner(info.icon + ' ' + info.name.toUpperCase() + (mode === 'costa' && costaZi ? ' · ' + runZone.name.toUpperCase() : '') + '\n' + (mode === 'aguante' ? t('Sin tienda: aguanta todo lo que puedas') : mode === 'travesia' ? t('Toca lo que flota para mejorar el barco') : mode === 'escolta' ? t('Protege los barcos de suministros') : mode === 'costa' ? t('Arma tu muralla y resiste 15 oleadas') : t('Resiste 12 oleadas')), 2.4), 300);
   } else {
