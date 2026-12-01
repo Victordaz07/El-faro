@@ -46,8 +46,11 @@ fun main() {
     }
     step(5) { it.press("coll"); null }; step(5) { it.press("coll1"); null }; step(10) { "13-bombillas" }; step(5) { it.press("help:coll"); null }; step(10) { "14-ayuda" }; step(5) { it.press("closehelp"); it.press("back"); null }
     step(5) { it.press("bestiary"); null }; step(5) { it.press("beast:3"); null }; step(10) { "15-ficha" }; step(5) { it.press("closebeast"); it.press("back"); null }
+    step(5) { it.press("stars"); null }; step(10) { null }; step(5) { "19-estrellas" }; step(5) { it.press("back"); null }
+    step(5) { it.press("trials"); null }; step(10) { null }; step(5) { "19b-pruebas" }; step(5) { it.press("back"); null }
+    step(5) { it.press("modes"); null }; step(10) { null }; step(5) { "19c-modos" }; step(5) { it.press("back"); null }
     step(5) { it.press("endless"); null }; step(10) { null }; step(5) { "16-infinito-desafio" }; step(5) { it.press("back"); null }
-    step(5) { it.testTut(); it.begin(0 to 1, 0); null }; step(5) { it.press("ready"); null }; step(120) { null }; step(5) { "17-tutorial" }; step(5) { it.press("tipok"); null }; step(900) { null }; step(5) { "18-tutorial-2" }
+    step(5) { it.testTut(); it.begin(0 to 1, 0); null }; step(5) { it.press("ready"); null }; step(120) { null }; step(5) { "17-tutorial" }; step(5) { it.press("tipok"); null }; step(900) { null }; step(5) { "18-tutorial-2" }; step(5) { it.press("tipok"); it.press("pause"); null }; step(10) { null }; step(5) { "18b-pausa" }; step(5) { it.press("abandon"); null }; step(60) { null }; step(5) { "18c-fin" }; step(5) { it.press("menu"); null }
     }
     fun play(frames: Int) { repeat(frames / 30) { step(30) { g -> g.testBot(); null } } }
     fun shot(n: String) = step(2) { n }

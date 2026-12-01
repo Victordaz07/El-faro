@@ -123,24 +123,31 @@ private fun gearIcon(a: Assets, id: String): Texture? = if (id.startsWith("c-"))
 fun Hud.drawModes(sv: Save) {
     btns.clear()
     rect(0f, 0f, vw, vh, BG)
-    val top = 58 * ui; listBegin(top)
-    var y = top + 6 * ui - vscroll
+    val ox = (vw - 405 * ui) / 2
+    fun X(v: Float) = ox + v * ui
+    val dim = Color(0.66f, 0.74f, 0.82f, 1f)
+    val top = 84 * ui; listBegin(top)
+    var y = 92 * ui - vscroll
+    y += para("body", L("Aventuras distintas que se abren a medida que avanzas en la campaña.", "Different adventures that open up as you progress in the campaign."), X(40f), y, 326 * ui, 13.5f, Color(0.8f, 0.86f, 0.92f, 1f), 1) + 12 * ui
     for (m in MODES) {
         val open = sv.unlocked(m.unlock)
-        val dh = measure("body", t(m.desc), vw - 110 * ui, 10f)
-        val h = max(96 * ui, 54 * ui + dh)
-        panel(10 * ui, y, vw - 20 * ui, h, if (open) ROW else Color(0.08f, 0.1f, 0.13f, 0.92f))
-        tex(a.img("art/ui/modo-${m.id}.png"), 18 * ui, y + 12 * ui, 64 * ui, 64 * ui, if (open) 1f else 0.35f)
-        text("title", (if (open) "" else "× ") + t(m.name), 92 * ui, y + 16 * ui, 15f, if (open) WHITE else DIM)
+        val desc = if (open) t(m.desc) else L("Supera el nivel ", "Beat level ") + m.unlock.split("-").let { "${it[0].toInt() + 1}-${it[1]}" } + L(" para abrirlo", " to unlock it")
         val rec = sv.modes[m.id] ?: if (m.id == "endless") sv.zoneBest.values.maxOrNull() ?: 0 else 0
-        if (rec > 0) text("bold", L("Récord: ", "Best: ") + (if (m.id == "travesia") "$rec%" else rec.toString()), vw - 22 * ui, y + 16 * ui, 10f, GOLD, 2)
-        MODE_GEAR[m.id]?.let { text("bold", L("Fabrica: ", "Makes: ") + t(it), 92 * ui, y + 34 * ui, 10f, Color(0.5f, 0.95f, 0.88f, 1f)) }
-        if (open) para("body", t(m.desc), 92 * ui, y + 44 * ui, vw - 110 * ui, 10f, DIM)
-        else para("body", L("Supera el nivel ", "Beat level ") + m.unlock.split("-").let { "${it[0].toInt() + 1}-${it[1]}" } + L(" para abrirlo", " to unlock it"), 92 * ui, y + 44 * ui, vw - 110 * ui, 10f, DIM)
-        if (open) lbtn("mode:${m.id}", 10 * ui, y, vw - 20 * ui, h)
-        y += h + 8 * ui
+        val dh = measure("body", desc, 190 * ui, 12f)
+        val h = max(92 * ui, 52 * ui + dh + (if (rec > 0) 18 * ui else 0f))
+        kit("card", X(29f), y, 348 * ui, h, if (open) 1f else 0.55f)
+        tex(a.img("art/ui/modo-${m.id}.png"), X(39f), y + h / 2 - 28 * ui, 56 * ui, 56 * ui, if (open) 1f else 0.35f)
+        text("title", t(m.name), X(103f), y + 18 * ui, 15f, if (open) WHITE else dim)
+        MODE_GEAR[m.id]?.let { text("bold", L("Fabrica: ", "Makes: ") + t(it), X(103f), y + 36 * ui, 11.5f, Color(0.4f, 0.9f, 0.82f, 1f), 0, false) }
+        para("body", desc, X(103f), y + 46 * ui, 190 * ui, 12f, dim)
+        if (rec > 0) text("bold", L("Récord: ", "Best: ") + (if (m.id == "travesia") "$rec%" else rec.toString()), X(103f), y + 54 * ui + dh, 11f, Color(1f, 0.82f, 0.4f, 1f), 0, false)
+        if (open) { bigButton("", L("JUGAR", "PLAY"), X(303f), y + h / 2 - 19 * ui, 64 * ui, 38 * ui, TEAL); lbtn("mode:${m.id}", X(29f), y, 348 * ui, h) }
+        else lockIcon(X(335f), y + h / 2, 22 * ui, dim)
+        y += h + 9 * ui
     }
+    btns.removeAll { it.id.isEmpty() }
     listEnd(y + vscroll - top)
+    backY = y
     topBar(sv, L("MODOS DE JUEGO", "GAME MODES")); helpBtn("modes")
 }
 
@@ -809,27 +816,48 @@ fun Hud.overlays(g: Game, now: Float) {
         }
     }
     if (paused) {
-        rect(0f, 0f, vw, vh, Color(0f, 0.02f, 0.05f, 0.8f))
-        text("title", L("PAUSA", "PAUSED"), vw / 2, vh * 0.22f, 32f, TEAL, 1)
-        var y = vh * 0.3f
-        val info = listOf(L("Oleada", "Wave") + " ${g.shownWave}", L("Criaturas hundidas: ", "Creatures sunk: ") + g.kills, L("Perlas: ", "Pearls: ") + g.pearls,
-            L("Daño ", "Damage ") + Math.round(g.st.dmg) + " · " + L("Cadencia ", "Rate ") + String.format(java.util.Locale.US, "%.2f", g.st.spd) + " · " + L("Vida ", "Health ") + Math.round(g.st.hp))
-        for (s in info) { text("bold", s, vw / 2, y, 13f, WHITE, 1); y += 22 * ui }
+        // como #pauseov de la web: cinta, resumen, CONTINUAR, sonido/música y terminar
+        rect(0f, 0f, vw, vh, BG)
+        val ox = (vw - 405 * ui) / 2
+        fun X(v: Float) = ox + v * ui
+        val info = listOf(L("Oleada", "Wave") to "${g.shownWave}", L("Hundidas", "Sunk") to "${g.kills}", L("Perlas", "Pearls") to "${g.pearls}",
+            L("Daño", "Damage") to "${Math.round(g.st.dmg)}", L("Cadencia", "Rate") to String.format(java.util.Locale.US, "%.2f", g.st.spd), L("Vida", "Health") to "${Math.round(g.st.hp)}")
         val bl = BLESSINGS.filter { (g.bl[it.id] ?: 0) > 0 }
-        if (bl.isNotEmpty()) { y += 6 * ui; y += para("body", L("Bendiciones: ", "Blessings: ") + bl.joinToString(", ") { L(it.name, it.nameEn) + " ×" + g.bl[it.id] }, 24 * ui, y, vw - 48 * ui, 10.5f, GOLD, Align.center) + 10 * ui }
-        bigButton("resume", L("SEGUIR", "RESUME"), vw / 2 - 90 * ui, y + 10 * ui, 180 * ui, 50 * ui, TEAL)
-        bigButton("abandon", L("ABANDONAR", "QUIT"), vw / 2 - 70 * ui, y + 76 * ui, 140 * ui, 42 * ui, Color(1f, 0.55f, 0.55f, 1f))
+        val blTxt = if (bl.isEmpty()) "" else L("Bendiciones: ", "Blessings: ") + bl.joinToString(", ") { L(it.name, it.nameEn) + " ×" + g.bl[it.id] }
+        val blH = if (blTxt.isEmpty()) 0f else measure("body", blTxt, 316 * ui, 12f) + 12 * ui
+        val cardH = 112 * ui + blH
+        val total = 60 * ui + cardH + 16 * ui + 52 * ui + 10 * ui + 48 * ui + 10 * ui + 48 * ui
+        var y = max(20 * ui, (vh - total) / 2)
+        ribbon(L("PAUSA", "PAUSED"), "slate", vw / 2, y); y += 62 * ui
+        kit("card", X(29f), y, 348 * ui, cardH)
+        for ((k, it) in info.withIndex()) {
+            val cx = X(29f + 58f + (k % 3) * 116f); val cy = y + 14 * ui + (k / 3) * 48 * ui
+            text("title", it.second, cx, cy + 12 * ui, 17f, WHITE, 1)
+            text("body", it.first, cx, cy + 32 * ui, 10.5f, Color(0.66f, 0.74f, 0.82f, 1f), 1, false)
+        }
+        if (blTxt.isNotEmpty()) para("body", blTxt, X(45f), y + 110 * ui, 316 * ui, 12f, Color(1f, 0.82f, 0.45f, 1f), Align.center)
+        y += cardH + 16 * ui
+        bigButton("resume", L("CONTINUAR", "RESUME"), X(48f), y, 309 * ui, 52 * ui, TEAL); y += 62 * ui
+        bigButton("sound", L("SONIDO", "SOUND") + if (save.sound) " ✓" else " ✕", X(48f), y, 150 * ui, 48 * ui, Color(0.1f, 0.2f, 0.3f, 1f))
+        bigButton("music", L("MÚSICA", "MUSIC") + if (save.music) " ✓" else " ✕", X(207f), y, 150 * ui, 48 * ui, Color(0.1f, 0.2f, 0.3f, 1f)); y += 58 * ui
+        bigButton("abandon", L("TERMINAR PARTIDA", "END RUN"), X(48f), y, 309 * ui, 48 * ui, Color(0.1f, 0.2f, 0.3f, 1f))
     }
     val tp = tip
     if (tp != null) {
-        rect(0f, 0f, vw, vh, Color(0f, 0.02f, 0.05f, 0.55f))
-        val x = 24 * ui; val w = vw - 48 * ui; val y0 = vh * 0.3f
-        val th = measure("body", t(tp.text), w - 32 * ui, 12f)
-        panel(x, y0, w, 96 * ui + th, Color(0.05f, 0.2f, 0.26f, 0.98f))
-        text("title", t(tp.title), vw / 2, y0 + 22 * ui, 17f, TEAL, 1)
-        para("body", t(tp.text), x + 16 * ui, y0 + 40 * ui, w - 32 * ui, 12f, WHITE)
+        // globo blanco del tutorial de la web, encima de la barra de mejoras
+        val x = 10 * ui; val w = 262 * ui + (vw - 300 * ui).coerceAtMost(0f) + 0f
+        val ww = min(vw - 20 * ui, 270 * ui)
+        val th = measure("body", t(tp.text), ww - 24 * ui, 12f)
+        val h = 78 * ui + th
+        val y0 = vh - 250 * ui - h
+        scene.batch.setColor(0f, 0f, 0f, 0.3f); a.rounded(scene.batch, x + 2 * ui, y0 + 4 * ui, ww, h, 16 * ui)
+        scene.batch.setColor(1f, 1f, 1f, 1f); a.rounded(scene.batch, x, y0, ww, h, 16 * ui); scene.batch.setColor(Color.WHITE)
+        text("title", t(tp.title), x + 12 * ui, y0 + 18 * ui, 13.5f, Color(0.04f, 0.1f, 0.16f, 1f), 0, false)
+        para("body", t(tp.text), x + 12 * ui, y0 + 30 * ui, ww - 24 * ui, 12f, Color(0.12f, 0.18f, 0.24f, 1f))
         btns.clear()
-        bigButton("tipok", L("ENTENDIDO", "GOT IT"), vw / 2 - 70 * ui, y0 + 50 * ui + th, 140 * ui, 38 * ui, TEAL)
+        scene.batch.setColor(0.06f, 0.12f, 0.2f, 1f); a.rounded(scene.batch, x + 12 * ui, y0 + h - 42 * ui, 92 * ui, 30 * ui, 8 * ui); scene.batch.setColor(Color.WHITE)
+        text("title", L("ENTENDIDO", "GOT IT"), x + 58 * ui, y0 + h - 27 * ui, 11f, WHITE, 1, false)
+        btns.add(Hud.Btn("tipok", x + 12 * ui, y0 + h - 42 * ui, 92 * ui, 30 * ui))
         return
     }
     val nb = newBeast
@@ -850,4 +878,62 @@ fun Hud.overlays(g: Game, now: Float) {
         }
         btns.add(Hud.Btn("closebeastnew", 0f, 0f, vw, vh))
     }
+}
+
+/** Pruebas del faro (#trials de la web): una por faro, agrupadas por mundo. */
+fun Hud.drawTrials(sv: Save) {
+    btns.clear()
+    rect(0f, 0f, vw, vh, BG)
+    val c = sv.coll
+    val ox = (vw - 405 * ui) / 2
+    fun X(v: Float) = ox + v * ui
+    val dim = Color(0.66f, 0.74f, 0.82f, 1f)
+    val top = 84 * ui
+    listBegin(top)
+    var y = 92 * ui - vscroll
+    y += para("body", L("Cada faro se gana en su prueba: cumple la meta y vence al jefe del final. Repítela en nivel 2 y 3 para mejorarlo.", "Each lighthouse is won in its trial: meet the goal and beat the boss at the end. Replay it at level 2 and 3 to upgrade it."), X(40f), y, 326 * ui, 13.5f, Color(0.8f, 0.86f, 0.92f, 1f), 1) + 14 * ui
+    for (zi in 0 until 5) {
+        val fs = FAROS.filter { it.trial?.zi == zi }; if (fs.isEmpty()) continue
+        val op = sv.levelUnlocked(zi, 3)
+        text("title", L(ZONES[zi].name, ZONES[zi].nameEn) + (if (op) "" else L(" · nivel ${zi + 1}-3", " · level ${zi + 1}-3")), X(29f), y + 10 * ui, 14f, if (op) Color(0.6f, 0.95f, 0.85f, 1f) else dim, 0, true)
+        if (!op) lockIcon(X(29f) + measureW("title", L(ZONES[zi].name, ZONES[zi].nameEn), 14f) + 10 * ui, y + 10 * ui, 13 * ui, dim)
+        y += 26 * ui
+        for (f in fs) {
+            val tr = c.trials[f.id] ?: 0; val tier = min(3, tr + 1); val sp = trialSpec(f, tier)
+            val nm = TRIAL_NAMES[f.trial!!.type]?.let { L(it.first, it.second) } ?: ""
+            val txt = if (tr >= 3) L("Las 3 pruebas superadas", "All 3 trials cleared") else
+                L("Hunde ${sp.n} $nm en ${ZONES[zi].name} · ${sp.waves} oleadas · ${if (sp.bossMini) "mini jefe" else "jefe del mundo"} al final", "Sink ${sp.n} $nm in ${ZONES[zi].nameEn} · ${sp.waves} waves · ${if (sp.bossMini) "mini boss" else "world boss"} at the end") +
+                (if (sp.hpMin > 0) L(" · termina con ${Math.round(sp.hpMin * 100)}% de vida", " · finish with ${Math.round(sp.hpMin * 100)}% health") else "")
+            val lines = fxLines(fxOf(f.good, f.bad, max(1, tr)))
+            val th = measure("body", txt, 192 * ui, 12f)
+            val chipRows = if (lines.size > 2) 2 else 1
+            val h = 50 * ui + th + chipRows * 26 * ui
+            kit("card", X(29f), y, 348 * ui, h, if (op) 1f else 0.55f)
+            val fw = 26 * ui; val fh = fw * 223f / 78f
+            tex(a.faroOwn[f.id]?.tex ?: scene.skinTex(f.id) ?: a.faro.tex, X(54f) - fw / 2, y + h / 2 - fh / 2, fw, fh, if (op) 1f else 0.4f)
+            text("title", f.name, X(98f), y + 18 * ui, 14.5f, WHITE)
+            for (k in 0 until 3) { scene.batch.setColor(if (k < tr) Color(1f, 0.7f, 0.36f, 1f) else Color(1f, 1f, 1f, 0.15f)); a.rounded(scene.batch, X(98f + k * 17f), y + 30 * ui, 14 * ui, 5 * ui, 2.5f * ui) }
+            scene.batch.setColor(Color.WHITE)
+            para("body", txt, X(98f), y + 40 * ui, 192 * ui, 12f, Color(0.85f, 0.9f, 0.95f, 1f))
+            var cx = X(98f); var cy = y + 46 * ui + th
+            for ((s2, good) in lines) {
+                val w = measureW("bold", s2, 10.5f) + 14 * ui
+                if (cx + w > X(300f)) { cx = X(98f); cy += 24 * ui }
+                scene.batch.setColor(if (good) Color(0.3f, 0.85f, 0.6f, 0.16f) else Color(1f, 0.45f, 0.4f, 0.16f)); a.rounded(scene.batch, cx, cy, w, 20 * ui, 10 * ui); scene.batch.setColor(Color.WHITE)
+                text("bold", s2, cx + 7 * ui, cy + 10 * ui, 10.5f, if (good) GOOD else BAD, 0, false); cx += w + 6 * ui
+            }
+            if (op && tr < 3) {
+                val bx = X(305f); val by = y + h / 2 - 25 * ui
+                kit("big", bx, by, 62 * ui, 50 * ui)
+                text("title", L("JUGAR", "PLAY"), bx + 31 * ui, by + 19 * ui, 13f, INK, 1, false)
+                text("bold", L("Nv $tier", "Lv $tier"), bx + 31 * ui, by + 35 * ui, 9.5f, INK, 1, false)
+                lbtn("trial:${f.id}:$tier", bx, by, 62 * ui, 50 * ui)
+            }
+            y += h + 9 * ui
+        }
+        y += 6 * ui
+    }
+    listEnd(y + vscroll - top)
+    backY = y
+    topBar(sv, L("PRUEBAS DEL FARO", "LIGHTHOUSE TRIALS")); helpBtn("trials")
 }

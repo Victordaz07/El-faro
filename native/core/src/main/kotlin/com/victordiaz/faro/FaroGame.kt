@@ -35,7 +35,7 @@ open class FaroGame(private val platform: Platform? = null) : ApplicationAdapter
     private var downX = 0f; private var downY = 0f; private var lastX = 0f; private var lastY = 0f
     private var dragged = false; private var downT = 0f; private var holdT = 0f; private var holdedBuy = false
 
-    private val listScreens = setOf(Screen.SHOP, Screen.MARKET, Screen.MODES, Screen.ARSENAL, Screen.COLL, Screen.ACHS, Screen.BESTIARY, Screen.MARKET)
+    private val listScreens = setOf(Screen.STARS, Screen.TRIALS, Screen.SHOP, Screen.MARKET, Screen.MODES, Screen.ARSENAL, Screen.COLL, Screen.ACHS, Screen.BESTIARY, Screen.MARKET)
 
     override fun create() {
         Texts.load()
@@ -468,7 +468,7 @@ open class FaroGame(private val platform: Platform? = null) : ApplicationAdapter
             id == "coll" -> go(Screen.COLL)
             id == "achs" -> go(Screen.ACHS)
             id == "market" -> go(Screen.MARKET)
-            id == "trials" -> { hud.collTab = 0; go(Screen.COLL) }
+            id == "trials" -> go(Screen.TRIALS)
             id == "lvl" -> { }
             id == "bestiary" -> go(Screen.BESTIARY)
             id == "missions" -> go(Screen.MISSIONS)
@@ -489,7 +489,8 @@ open class FaroGame(private val platform: Platform? = null) : ApplicationAdapter
             id == "lang" -> { Lang.code = if (Lang.code == "en") "es" else "en"; save.lang = Lang.code; SaveIO.save(save) }
             id == "music" -> { save.music = !save.music; Audio.music = save.music; Audio.applySettings(); SaveIO.save(save) }
             id == "sound" -> { save.sound = !save.sound; Audio.sound = save.sound; Audio.applySettings(); SaveIO.save(save) }
-            id == "stars" -> { hud.mapWorld = save.nextLevel().first; go(Screen.MAP) }
+            id == "stars" -> go(Screen.STARS)
+            id.startsWith("lvjump:") -> { hud.mapWorld = parts[1].toInt(); hud.mapSel = parts[2].toInt(); go(Screen.MAP) }
             id == "coral" -> go(Screen.SHOP)
             id.startsWith("world") -> { hud.mapWorld = id.substring(5).toInt(); hud.mapSel = 0 }
             id.startsWith("lvl") -> { val n = id.substring(3).toInt(); if (save.levelUnlocked(hud.mapWorld, n)) { if (hud.mapSel == n) begin(hud.mapWorld to n, hud.mapWorld) else hud.mapSel = n } }
@@ -602,6 +603,8 @@ open class FaroGame(private val platform: Platform? = null) : ApplicationAdapter
             Screen.SHOP -> hud.drawShop(save)
             Screen.ENDLESS -> hud.drawEndless(save)
             Screen.RANK -> hud.drawRank(save)
+            Screen.STARS -> hud.drawStars(save)
+            Screen.TRIALS -> hud.drawTrials(save)
             Screen.MODES -> hud.drawModes(save)
             Screen.ARSENAL -> hud.drawArsenal(save)
             Screen.COLL -> hud.drawColl(save)

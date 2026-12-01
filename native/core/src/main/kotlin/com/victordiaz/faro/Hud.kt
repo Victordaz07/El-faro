@@ -8,7 +8,7 @@ import kotlin.math.*
 /** Pantallas del prototipo N1. */
 class SyncChoice(val snap: Cloud.Snap, val localLv: Int, val localStars: Int, val cloudLv: Int, val cloudStars: Int)
 
-enum class Screen { MENU, MAP, SHOP, ENDLESS, MISSIONS, SETTINGS, DAILY, MODES, ARSENAL, COLL, ACHS, BESTIARY, MARKET, RANK, PLAY, OVER }
+enum class Screen { MENU, MAP, SHOP, ENDLESS, MISSIONS, SETTINGS, DAILY, MODES, ARSENAL, COLL, ACHS, BESTIARY, MARKET, RANK, STARS, TRIALS, PLAY, OVER }
 
 /** Valor actual de una mejora a partir de las estadísticas. */
 fun statVal(s: Stats, id: String): Double = when (id) {
@@ -92,7 +92,9 @@ class Hud(val a: Assets, val scene: Scene) {
         val k = if (!enabled) "big-sec" else if (k0.startsWith("big")) k0 else "big-sec"
         val dark = k == "big-sec" || k == "big-gold"
         if (!kit(k, x, y, w, h, if (enabled) 1f else 0.6f)) { panel(x, y, w, h, c) }
-        text("title", label, x + w / 2, y + h / 2 - 1.5f * ui, min(19f, h / ui * 0.4f), if (!enabled) DIM else if (dark) Color(0.9f, 0.95f, 0.98f, 1f) else INK, 1, dark)
+        var px = min(19f, h / ui * 0.4f)
+        gl.setText(a.font("title", fontPx(px)), label); if (gl.width > w - 14 * ui) px *= (w - 14 * ui) / gl.width
+        text("title", label, x + w / 2, y + h / 2 - 1.5f * ui, px, if (!enabled) DIM else if (dark) Color(0.9f, 0.95f, 0.98f, 1f) else INK, 1, dark)
         if (enabled) btns.add(Btn(id, x, y, w, h))
     }
 
@@ -139,7 +141,7 @@ class Hud(val a: Assets, val scene: Scene) {
     fun topBar(sv: Save, title: String, back: Boolean = true) {
         rect(0f, 0f, vw, 84 * ui, Color(4 / 255f, 10 / 255f, 18 / 255f, 0.975f))
         val rc = when (title) {
-            L("ARSENAL", "ARSENAL") -> "red"; L("INVESTIGACIÓN", "RESEARCH"), L("RANKING", "LEADERBOARD") -> "blue"
+            L("ARSENAL", "ARSENAL") -> "red"; L("INVESTIGACIÓN", "RESEARCH"), L("RANKING", "LEADERBOARD"), L("ESTRELLAS", "STARS") -> "blue"
             L("MODOS DE JUEGO", "GAME MODES"), L("MISIONES DIARIAS", "DAILY MISSIONS"), L("MERCADO", "MARKET") -> "green"
             L("MODO INFINITO", "ENDLESS"), L("LOGROS", "ACHIEVEMENTS"), L("COLECCIÓN", "COLLECTION") -> "purple"
             L("AJUSTES", "SETTINGS") -> "slate"
@@ -303,23 +305,22 @@ class Hud(val a: Assets, val scene: Scene) {
     fun drawDaily(sv: Save) {
         btns.clear()
         rect(0f, 0f, vw, vh, BG)
-        text("title", L("PREMIO DIARIO", "DAILY REWARD"), vw / 2, vh * 0.16f, 28f, Color(1f, 0.85f, 0.45f, 1f), 1)
-        val cw = (vw - 50 * ui) / 4; val ch = 76 * ui
+        val ox = (vw - 405 * ui) / 2
+        fun X(v: Float) = ox + v * ui
+        ribbon(L("PREMIO DIARIO", "DAILY REWARD"), "green", vw / 2, 28 * ui)
+        para("body", L("Vuelve cada día: el premio crece hasta el día 7. Si faltas un día no pierdes tu avance.", "Come back every day: the reward grows until day 7. Missing a day does not reset your progress."), X(40f), 92 * ui, 326 * ui, 13.5f, Color(0.8f, 0.86f, 0.92f, 1f), 1)
+        val gold = Color(1f, 0.7f, 0.36f, 1f)
         for (i in 0 until 7) {
-            val big = i == 6
-            val col = if (big) 0 else i % 4; val row = if (big) 2 else i / 4
-            val x = 10 * ui + col * (cw + 10 * ui); val y = vh * 0.24f + row * (ch + 10 * ui)
-            val w = if (big) vw - 20 * ui else cw
+            val col = if (i < 4) i else i - 4; val row = if (i < 4) 0 else 1
+            val x = X(43f + col * 82f); val y = 145 * ui + row * 62 * ui
+            val w = (if (i == 6) 156f else 74f) * ui; val h = 54 * ui
             val st = if (i < sv.streakDay) 0 else if (i == sv.streakDay) 1 else 2
-            panel(x, y, w, ch, when (st) { 0 -> Color(0.1f, 0.3f, 0.3f, 0.9f); 1 -> Color(0.45f, 0.33f, 0.08f, 0.97f); else -> Color(0.06f, 0.15f, 0.22f, 0.95f) })
-            text("bold", L("DÍA ${i + 1}", "DAY ${i + 1}"), x + w / 2, y + 18 * ui, 11f, DIM, 1, false)
-            tex(a.coralIcon, x + w / 2 - 30 * ui, y + 34 * ui, 26 * ui, 26 * ui)
-            text("title", STREAK[i].toString(), x + w / 2 + 10 * ui, y + 47 * ui, 17f, if (st == 0) DIM else WHITE, 1, false)
-            if (st == 0) text("title", "✓", x + w - 14 * ui, y + 16 * ui, 14f, TEAL, 1, false)
+            kit(if (st == 1) "card-sel" else "card", x, y, w, h, if (st == 0) 0.55f else 1f)
+            text("title", L("DÍA ${i + 1}", "DAY ${i + 1}"), x + w / 2, y + 16 * ui, 9.5f, if (st == 1) TEAL else Color(0.66f, 0.74f, 0.82f, 1f), 1, false)
+            text("title", "${STREAK[i]} ◆", x + w / 2, y + 36 * ui, 16f, if (st == 0) Color(0.6f, 0.5f, 0.4f, 1f) else gold, 1, false)
+            if (st == 0) { disc(x + w - 10 * ui, y + 10 * ui, 8 * ui, TEAL); text("title", "✓", x + w - 10 * ui, y + 9.5f * ui, 10f, INK, 1, false) }
         }
-        text("body", L("Vuelve cada día: el premio crece hasta el día 7.", "Come back every day: the reward grows until day 7."), vw / 2, vh * 0.24f + 3 * (ch + 10 * ui) + 10 * ui, 11f, DIM, 1)
-        text("body", L("Si faltas un día no pierdes tu avance.", "Missing a day does not reset your progress."), vw / 2, vh * 0.24f + 3 * (ch + 10 * ui) + 28 * ui, 11f, DIM, 1)
-        bigButton("dailyclaim", L("¡COBRAR!", "CLAIM!"), vw / 2 - 90 * ui, vh * 0.24f + 3 * (ch + 10 * ui) + 52 * ui, 180 * ui, 54 * ui, Color(1f, 0.8f, 0.4f, 1f))
+        bigButton("dailyclaim", L("RECLAMAR", "CLAIM"), X(48f), 272 * ui, 309 * ui, 50 * ui, TEAL)
     }
 
     /* ---------- Ajustes ---------- */
@@ -623,6 +624,55 @@ class Hud(val a: Assets, val scene: Scene) {
         }
     }
 
+    /* ---------- Estrellas (#stars de la web) ---------- */
+    fun drawStars(sv: Save) {
+        btns.clear()
+        rect(0f, 0f, vw, vh, BG)
+        val ox = (vw - 405 * ui) / 2
+        fun X(v: Float) = ox + v * ui
+        val dim = Color(0.66f, 0.74f, 0.82f, 1f); val gold = Color(1f, 0.82f, 0.35f, 1f)
+        val top = 84 * ui
+        listBegin(top)
+        var y = 92 * ui - vscroll
+        val tot = sv.totalStars()
+        var missing = 0
+        for (z in 0 until 5) for (n in 1..10) if (sv.levelUnlocked(z, n)) missing += 3 - sv.stars(z, n)
+        kit("card", X(29f), y, 348 * ui, 208 * ui)
+        tex(a.img("art/ui/estrella.png"), X(126f), y + 12 * ui, 48 * ui, 48 * ui)
+        text("title", "$tot", X(180f), y + 36 * ui, 30f, gold, 0, true)
+        text("title", "/ 150", X(180f) + measureW("title", "$tot", 30f) + 8 * ui, y + 39 * ui, 17f, dim, 0, false)
+        kit("prog", X(45f), y + 70 * ui, 316 * ui, 8 * ui); if (tot > 0) kit("prog-fill", X(45f), y + 70 * ui, 316 * ui * tot / 150f, 8 * ui)
+        para("body", L("Cada nivel da hasta 3 estrellas según la vida que le quede al faro al ganar:", "Each level gives up to 3 stars depending on the lighthouse's health when you win:"), X(45f), y + 86 * ui, 316 * ui, 12.5f, Color(0.8f, 0.86f, 0.92f, 1f), 1)
+        val pills = listOf("★ " + L("ganar", "win"), "★★ " + L("35% de vida", "35% health"), "★★★ " + L("70% de vida", "70% health"))
+        var px = X(45f); val pw = pills.map { measureW("bold", it, 11f) + 16 * ui }; px = vw / 2 - (pw.sum() + 12 * ui) / 2
+        for ((k, pl) in pills.withIndex()) { scene.batch.setColor(1f, 1f, 1f, 0.07f); a.rounded(scene.batch, px, y + 130 * ui, pw[k], 22 * ui, 11 * ui); scene.batch.setColor(Color.WHITE); text("bold", pl, px + 8 * ui, y + 141 * ui, 11f, Color(0.9f, 0.92f, 0.95f, 1f), 0, false); px += pw[k] + 6 * ui }
+        para("body", L("Te faltan $missing estrellas en niveles que ya abriste. Toca uno marcado para repetirlo.", "You're missing $missing stars in levels you've opened. Tap a marked one to replay it."), X(45f), y + 162 * ui, 316 * ui, 12.5f, Color(0.8f, 0.86f, 0.92f, 1f), 1)
+        y += 218 * ui
+        for (z in 0 until 5) {
+            val open = sv.levelUnlocked(z, 1); var st = 0; for (n in 1..10) st += sv.stars(z, n)
+            kit("card", X(29f), y, 348 * ui, 100 * ui, if (open) 1f else 0.5f)
+            tex(a.portraitRound(ZONES[z].id), X(41f), y + 10 * ui, 38 * ui, 38 * ui, if (open) 1f else 0.3f)
+            text("title", (if (open) "" else "") + L(ZONES[z].name, ZONES[z].nameEn), X(89f), y + 22 * ui, 15f, if (open) WHITE else dim)
+            kit("prog", X(89f), y + 38 * ui, 205 * ui, 6 * ui); if (st > 0) kit("prog-fill", X(89f), y + 38 * ui, 205 * ui * st / 30f, 6 * ui)
+            text("title", "★ $st/30", X(365f), y + 26 * ui, 13.5f, gold, 2, false)
+            for (n in 1..10) {
+                val cx = X(41f + (n - 1) * 33f); val cy = y + 58 * ui; val lo = sv.levelUnlocked(z, n); val s2 = sv.stars(z, n)
+                val col = if (!lo) Color(1f, 1f, 1f, 0.04f) else if (s2 == 3) Color(0.12f, 0.36f, 0.36f, 1f) else Color(0.1f, 0.16f, 0.22f, 1f)
+                if (lo && s2 < 3) { scene.batch.setColor(1f, 0.7f, 0.3f, 0.85f); a.rounded(scene.batch, cx - 1.2f * ui, cy - 1.2f * ui, 30.4f * ui, 32.4f * ui, 7 * ui) }
+                scene.batch.setColor(col); a.rounded(scene.batch, cx, cy, 28 * ui, 30 * ui, 6 * ui); scene.batch.setColor(Color.WHITE)
+                if (n == 10) tex(a.portraitRound(ZONES[z].id), cx + 5 * ui, cy + 2 * ui, 18 * ui, 18 * ui, if (lo) 1f else 0.3f)
+                else text("title", "$n", cx + 14 * ui, cy + 11 * ui, 12f, if (lo) WHITE else Color(0.4f, 0.45f, 0.5f, 1f), 1, false)
+                if (lo) text("title", "★".repeat(s2) + "★".repeat(3 - s2), cx + 14 * ui, cy + 24 * ui, 6.5f, Color(1f, 1f, 1f, 0.18f), 1, false)
+                if (lo && s2 > 0) text("title", "★".repeat(s2), cx + 14 * ui - (3 - s2) * 2.2f * ui, cy + 24 * ui, 6.5f, gold, 1, false)
+                if (lo) lbtn("lvjump:$z:$n", cx, cy, 28 * ui, 30 * ui)
+            }
+            y += 110 * ui
+        }
+        listEnd(y + vscroll - top)
+        backY = y
+        topBar(sv, L("ESTRELLAS", "STARS")); helpBtn("stars")
+    }
+
     /* ---------- Ranking ---------- */
     fun drawRank(sv: Save) {
         btns.clear()
@@ -661,21 +711,33 @@ class Hud(val a: Assets, val scene: Scene) {
 
     /* ---------- Fin de partida ---------- */
     fun drawOver(g: Game, now: Float, stars: Int, coralGain: Int, campaign: Boolean) {
+        // como #over de la web: cinta del color del resultado, resumen y botones
         btns.clear()
-        rect(0f, 0f, vw, vh, Color(0f, 0.03f, 0.07f, 0.78f))
-        text("title", overTitle, vw / 2, vh * 0.12f, 28f, if (g.won) TEAL else Color(1f, 0.45f, 0.45f, 1f), 1)
-        var y = vh * 0.12f + 30 * ui
-        if (stars > 0) { text("title", "★".repeat(stars) + "☆".repeat(3 - stars), vw / 2, y + 12 * ui, 30f, Color(1f, 0.85f, 0.4f, 1f), 1); y += 38 * ui }
-        for ((s2, c) in overLines) { y += para("bold", s2, 20 * ui, y, vw - 40 * ui, 11.5f, c, com.badlogic.gdx.utils.Align.center) + 6 * ui }
-        text("title", "+$coralGain " + L("coral", "coral"), vw / 2, y + 12 * ui, 17f, Color(1f, 0.62f, 0.55f, 1f), 1); y += 28 * ui
+        rect(0f, 0f, vw, vh, BG)
+        val ox = (vw - 405 * ui) / 2
+        fun X(v: Float) = ox + v * ui
+        val lineH = overLines.sumOf { (measure("bold", it.first, 316 * ui, 12.5f) + 6 * ui).toDouble() }.toFloat()
         val li = levelOf(save.xp)
-        text("bold", L("Farero nivel ${li.lv} · +$resXp XP", "Keeper level ${li.lv} · +$resXp XP"), vw / 2, y + 8 * ui, 11.5f, TEAL, 1); y += 20 * ui
-        if (resLevelUp > 0) { text("title", L("¡SUBISTE AL NIVEL $resLevelUp!", "LEVEL UP: $resLevelUp!"), vw / 2, y + 8 * ui, 15f, Color(1f, 0.85f, 0.4f, 1f), 1); y += 22 * ui }
-        val by = max(y + 14 * ui, vh - 190 * ui)
-        if (overNext) bigButton("next", L("SIGUIENTE NIVEL", "NEXT LEVEL"), vw / 2 - 100 * ui, by, 200 * ui, 50 * ui, TEAL)
-        else bigButton("again", overAgain, vw / 2 - 90 * ui, by, 180 * ui, 50 * ui, TEAL)
-        bigButton("menu", L("MENÚ", "MENU"), vw / 2 - 128 * ui, by + 64 * ui, 120 * ui, 44 * ui, Color(0.55f, 0.7f, 0.85f, 1f))
-        bigButton("arsenal", L("ARSENAL", "ARSENAL"), vw / 2 + 8 * ui, by + 64 * ui, 120 * ui, 44 * ui, Color(0.75f, 0.6f, 1f, 1f))
+        val cardH = 24 * ui + (if (stars > 0) 44 * ui else 0f) + lineH + 60 * ui + (if (resLevelUp > 0) 24 * ui else 0f)
+        val total = 62 * ui + cardH + 16 * ui + 52 * ui + 10 * ui + 44 * ui
+        var y = max(20 * ui, (vh - total) / 2)
+        val rc = if (overTitle == L("DESAFÍO TERMINADO", "CHALLENGE OVER")) "blue" else if (g.won) "green" else "red"
+        ribbon(overTitle, rc, vw / 2, y); y += 62 * ui
+        kit("card", X(29f), y, 348 * ui, cardH)
+        var cy = y + 16 * ui
+        if (stars > 0) { text("title", "★".repeat(stars) + "★".repeat(3 - stars), vw / 2, cy + 18 * ui, 32f, Color(1f, 1f, 1f, 0.15f), 1); text("title", "★".repeat(stars), vw / 2 - (3 - stars) * 11 * ui, cy + 18 * ui, 32f, Color(1f, 0.82f, 0.35f, 1f), 1); cy += 44 * ui }
+        for ((s2, c) in overLines) cy += para("bold", s2, X(45f), cy, 316 * ui, 12.5f, c, com.badlogic.gdx.utils.Align.center) + 6 * ui
+        tex(a.coralIcon, vw / 2 - 52 * ui, cy + 6 * ui, 26 * ui, 26 * ui)
+        text("title", "+$coralGain " + L("coral", "coral"), vw / 2 - 22 * ui, cy + 19 * ui, 17f, Color(1f, 0.7f, 0.55f, 1f), 0)
+        cy += 34 * ui
+        text("bold", L("Farero nivel ${li.lv} · +$resXp XP", "Keeper level ${li.lv} · +$resXp XP"), vw / 2, cy + 6 * ui, 12f, TEAL, 1); cy += 20 * ui
+        if (resLevelUp > 0) text("title", L("¡SUBISTE AL NIVEL $resLevelUp!", "LEVEL UP: $resLevelUp!"), vw / 2, cy + 8 * ui, 15f, Color(1f, 0.85f, 0.4f, 1f), 1)
+        y += cardH + 16 * ui
+        if (overNext) bigButton("next", L("SIGUIENTE NIVEL", "NEXT LEVEL"), X(48f), y, 309 * ui, 52 * ui, TEAL)
+        else bigButton("again", overAgain, X(48f), y, 309 * ui, 52 * ui, TEAL)
+        y += 62 * ui
+        val ids = listOf("shop" to L("INVESTIGAR", "RESEARCH"), "arsenal" to L("ARSENAL", "ARSENAL"), "missions" to L("MISIONES", "MISSIONS"), "menu" to L("MENÚ", "MENU"))
+        for ((k, p) in ids.withIndex()) bigButton(p.first, p.second, X(29f + k * 88f), y, 84 * ui, 44 * ui, Color(0.1f, 0.2f, 0.3f, 1f))
     }
     lateinit var save: Save
     var platform: Platform? = null
