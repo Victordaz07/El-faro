@@ -114,7 +114,9 @@ fun Hud.abil(id: String, path: String, label: String, x: Float, y: Float, s: Flo
         panel(x, y, s, s, Color(0.05f, 0.12f, 0.18f, 0.85f))
         if (p > 0f) { b.setColor(1f, 0.85f, 0.35f, if (ready) 1f else 0.7f); a.rounded(b, x, y + s * (1 - p), s, s * p, 10f * ui); b.setColor(Color.WHITE) }
     }
-    text("title", label, x + s / 2, y + s + 6 * ui, 8f, if (ready) WHITE else DIM, 1)
+    val lw = measureW("title", label, 8f) + 14 * ui
+    pill(x + s / 2 - lw / 2, y + s + 0 * ui, lw, 13 * ui, Color(0.04f, 0.06f, 0.09f, 0.92f), Color(1f, 1f, 1f, 0.14f))
+    text("title", label, x + s / 2, y + s + 6.5f * ui, 8f, if (ready) WHITE else DIM, 1)
     btns.add(Hud.Btn(id, x, y, s, s + 10 * ui))
 }
 private fun gearIcon(a: Assets, id: String): Texture? = if (id.startsWith("c-")) a.img("art/bendiciones/bless-${id.substring(2)}.png") else a.img("art/arsenal/gear-$id.png")
@@ -694,9 +696,7 @@ fun Hud.drawHelp(screen: String) {
 fun Hud.playExtras(g: Game, now: Float) {
     val b = scene.batch
     val by = 58 * ui
-    var y = by + 32 * ui
-    // pausa
-    panel(vw - 44 * ui, by + 18 * ui, 34 * ui, 30 * ui, GLASS); text("title", "II", vw - 27 * ui, by + 33 * ui, 13f, WHITE, 1, false); btns.add(Hud.Btn("pause", vw - 48 * ui, by + 14 * ui, 42 * ui, 38 * ui))
+    var y = by + 22 * ui
     // jefe
     g.boss?.let { bo ->
         val nm = when (bo.type) { EType.CAPTAIN -> t("CAPITÁN PIRATA"); EType.MEGA -> t("MEGA BARCO PIRATA") + " · " + g.megaLabel(bo); else -> L(g.zone.boss, g.zone.boss) }
@@ -722,18 +722,18 @@ fun Hud.playExtras(g: Game, now: Float) {
         g.costaPreview()?.let { pv ->
             val s = L("Próxima: ", "Next: ") + pv.entries.joinToString("  ") { (k, n) -> t(KIND_INFO[k]!!.name) + " $n" }
             text("bold", s, vw / 2, y + 6 * ui, 10f, Color(1f, 0.86f, 0.6f, 1f), 1); y += 18 * ui
-            if (g.wave >= 1 && g.pauseT > 0.3) bigButton("early", L("¡QUE VENGAN! +${g.earlyBonus}", "BRING THEM! +${g.earlyBonus}"), vw / 2 - 90 * ui, panelTop - 120 * ui, 180 * ui, 40 * ui, Color(1f, 0.85f, 0.45f, 1f))
+            if (g.wave >= 1 && g.pauseT > 0.3) bigButton("early", L("¡QUE VENGAN! +${g.earlyBonus}", "BRING THEM! +${g.earlyBonus}"), vw / 2 - 90 * ui, barTop - 150 * ui, 180 * ui, 40 * ui, Color(1f, 0.85f, 0.45f, 1f))
         }
-        abil("volley", "art/botones/boton-andanada.png", L("ANDANADA", "VOLLEY"), 12 * ui, panelTop - 132 * ui, 54 * ui, (1 - g.volleyCd / COSTA.volleyCd).toFloat(), now, armed = pendingTool == "volley")
+        abil("volley", "art/botones/boton-andanada.png", L("ANDANADA", "VOLLEY"), 12 * ui, barTop - 170 * ui, 54 * ui, (1 - g.volleyCd / COSTA.volleyCd).toFloat(), now, armed = pendingTool == "volley")
     }
     // herramientas del Arsenal
     for ((i, id) in g.toolList.withIndex()) {
         val cd = if (id == "buque") g.fleetCd else g.toolCds[id] ?: 0.0
         val mx = if (id == "buque") g.toolMax("buque") else g.toolMax(id)
         val busy = id == "buque" && (g.fleet != null || g.fleetAt >= 0)
-        abil("tool:$id", "art/botones/boton-$id.png", gearDef(id)?.name ?: id, 12 * ui, panelTop - 132 * ui - i * 72 * ui, 54 * ui, if (busy) 0f else (1 - cd / mx).toFloat(), now, armed = pendingTool == id)
+        abil("tool:$id", "art/botones/boton-$id.png", gearDef(id)?.name ?: id, 12 * ui, barTop - 170 * ui - i * 72 * ui, 54 * ui, if (busy) 0f else (1 - cd / mx).toFloat(), now, armed = pendingTool == id)
     }
-    if (pendingTool != null) text("title", L("Toca el mar", "Tap the sea"), vw / 2, panelTop - 150 * ui, 14f, Color(0.5f, 1f, 0.9f, 1f), 1)
+    if (pendingTool != null) text("title", L("Toca el mar", "Tap the sea"), vw / 2, barTop - 190 * ui, 14f, Color(0.5f, 1f, 0.9f, 1f), 1)
     // banner
     if (bannerT > 0) {
         bannerT -= Gdx.graphics.deltaTime
@@ -747,9 +747,9 @@ fun Hud.playExtras(g: Game, now: Float) {
 /** Tarjetas de los huecos de la muralla (pestaña ARMAS de la Costa). */
 fun Hud.costaCards(g: Game, y: Float) {
     for ((i, s) in g.slots.withIndex()) {
-        val x = gapC + i * (cardW + gapC) - scroll
+        val x = listX + i * (cardW + gapC) - scroll
         if (x > vw || x + cardW < 0) continue
-        panel(x, y, cardW, cardH, Color(0.06f, 0.15f, 0.22f, 0.96f))
+        pill(x, y, cardW, cardH, Color(0.11f, 0.15f, 0.2f, 1f), Color(1f, 1f, 1f, 0.07f), 16 * ui)
         val w = s.w
         if (s.open && w != null) {
             val fin = s.br > 0 && s.lv >= COSTA.maxLv

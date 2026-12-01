@@ -88,6 +88,37 @@ for (const [name, open, sel, c] of live) {
   meta[name] = { w, h, m: M, c, s: S };
   await p.evaluate(sel => { const el = document.querySelector(sel); el.style.visibility = ''; el.style.color = ''; el.querySelectorAll('*').forEach(e => { e.style.visibility = ''; }); document.body.style.visibility = ''; }, sel);
 }
+// Piezas del HUD en partida: se empieza a jugar y se fotografían con su caja (sin contenido)
+const hud = [
+  ['hchip', '.chip.p', 15], ['ibtn', '#spd', 10], ['aimbox', '#aim', 14], ['bar', '#bar', 22],
+  ['tab-on', '.tab.on', 12], ['tab', '.tab:not(.on):not(.hid)', 12], ['up-ready', '.up.ready', 18], ['up', '.up:not(.ready)', 18],
+  ['k-on', '.up.ready .k', 12], ['k-off', '.up:not(.ready) .k', 12], ['hptrack', '#hpbar', 4],
+];
+await p.goto('file://' + ROOT + 'dist/index.html?kit=3#lang=es');
+await new Promise(r => setTimeout(r, 1800));
+await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('faro_tormenta_v2')); s.tut = 99; s.runs = 3; localStorage.setItem('faro_tormenta_v2', JSON.stringify(s)); });
+await p.goto('file://' + ROOT + 'dist/index.html?kit=4#lang=es');
+await new Promise(r => setTimeout(r, 1800));
+await p.evaluate(() => { document.querySelectorAll('.ov.on').forEach(o => { if (o.id !== 'menu') o.classList.remove('on'); }); document.querySelector('#play').click(); });
+await new Promise(r => setTimeout(r, 3500));
+await new Promise(r => setTimeout(r, 800));
+for (const [name, sel, c] of hud) {
+  const r = await p.evaluate(sel => {
+    document.getAnimations().forEach(a => { try { a.cancel(); } catch {} });
+    document.documentElement.style.background = 'transparent'; document.body.style.background = 'transparent';
+    document.body.style.visibility = 'hidden';
+    const el = document.querySelector(sel); if (!el) return null;
+    el.style.visibility = 'visible'; el.style.color = 'transparent'; el.style.textShadow = 'none'; el.style.transform = 'none';
+    el.querySelectorAll('*').forEach(e => { e.style.visibility = 'hidden'; });
+    const b = el.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height };
+  }, sel);
+  if (!r || !r.w) { console.log('falta', sel); continue; }
+  await new Promise(res => setTimeout(res, 120));
+  const w = Math.round(r.w), h = Math.round(r.h);
+  await p.screenshot({ path: OUT + name + '.png', omitBackground: true, clip: { x: r.x - M, y: r.y - M, width: w + 2 * M, height: h + 2 * M } });
+  meta[name] = { w, h, m: M, c, s: S };
+  await p.evaluate(sel => { const el = document.querySelector(sel); el.style.visibility = ''; el.style.color = ''; el.querySelectorAll('*').forEach(e => { e.style.visibility = ''; }); document.body.style.visibility = ''; }, sel);
+}
 fs.writeFileSync(OUT + 'kit.json', JSON.stringify(meta, null, 1));
 console.log('kit:', Object.keys(meta).join(' '));
 await b.close();

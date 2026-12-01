@@ -89,7 +89,7 @@ open class FaroGame(private val platform: Platform? = null) : ApplicationAdapter
         val sc = min(w, h) / 400.0
         val costa = mode == Mode.COSTA
         hud.showPanel = mode != Mode.AGUANTE && mode != Mode.TRAVESIA
-        val spawn = { if (costa) max(260.0, (h - hud.panelH - 128 * hud.ui) / sc + 40) else hypot(w / 2.0, h / 2.0) / sc + 24 }
+        val spawn = { if (costa) max(260.0, (h - (h - hud.barTop) - 128 * hud.ui) / sc + 40) else hypot(w / 2.0, h / 2.0) / sc + 24 }
         val zone = if (trial != null) ZONES[faroDef(trial.first)!!.trial!!.zi] else if (mode == Mode.CAMPAIGN || mode == Mode.ENDLESS) ZONES[zi] else ZONES[0]
         val g = Game(save, zone, ::onEvent, spawn, if (mode == Mode.CAMPAIGN) level else null, seed = if (daily) challengeSeed() else null, daily = daily, mode = mode, trial = trial)
         if (daily) { save.chDate = today(); save.chScore = 0; save.chWave = 0; SaveIO.save(save) }
@@ -582,7 +582,7 @@ open class FaroGame(private val platform: Platform? = null) : ApplicationAdapter
         val menuLike = screen in setOf(Screen.MENU, Screen.DAILY, Screen.SETTINGS, Screen.MISSIONS) || screen in listScreens
         if (gg != null && (screen == Screen.PLAY || screen == Screen.OVER)) {
             val sc = min(w, h) / 400f
-            val offY = if (gg.mode == Mode.COSTA) { val tgt = max(h - hud.panelH - 136 * hud.ui, 70 * hud.ui + 320 * sc); costaY = if (costaY == 0f) tgt else costaY + (tgt - costaY) * min(1f, dt * 8); costaY } else (h - hud.panelH) / 2f + 10f * hud.ui
+            val offY = if (gg.mode == Mode.COSTA) { val tgt = max(hud.barTop - 136 * hud.ui, 70 * hud.ui + 320 * sc); costaY = if (costaY == 0f) tgt else costaY + (tgt - costaY) * min(1f, dt * 8); costaY } else (hud.barTop + 75f * hud.ui) / 2f
             scene.draw(gg, gg.zone, w, h, now, offY, screen != Screen.PLAY || hud.paused)
         } else if (!menuLike) {
             val zi = if (screen == Screen.MAP) hud.mapWorld else 0

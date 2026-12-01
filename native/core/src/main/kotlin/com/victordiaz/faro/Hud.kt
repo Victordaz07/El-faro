@@ -39,6 +39,9 @@ class Hud(val a: Assets, val scene: Scene) {
     var showPanel = true
     val panelH get() = if (showPanel) 150f * ui else 0f
     val panelTop get() = vh - panelH
+    /** Arriba de la barra de mejoras visible (#bar de la web, ~108 px). */
+    val barTop get() = if (showPanel) vh - 112f * ui else vh - 8f * ui
+    fun pill(x: Float, y: Float, w: Float, h: Float, fill: Color, border: Color, r: Float = h / 2) { scene.batch.setColor(border); a.rounded(scene.batch, x - 1 * ui, y - 1 * ui, w + 2 * ui, h + 2 * ui, r + 1 * ui); scene.batch.setColor(fill); a.rounded(scene.batch, x, y, w, h, r); scene.batch.setColor(Color.WHITE) }
 
     fun layout(w: Int, h: Int) { vw = w.toFloat(); vh = h.toFloat(); ui = min(w / 400f, h / 700f * 1.15f) }
 
@@ -755,48 +758,58 @@ class Hud(val a: Assets, val scene: Scene) {
     fun drawPlay(g: Game, now: Float) {
         btns.clear()
         val b = scene.batch
-        val top = 10f * ui
-        // Perlas
-        panel(8 * ui, top, 104 * ui, 30 * ui, GLASS)
-        tex(a.perla, 12 * ui, top + 3 * ui, 24 * ui, 24 * ui)
-        text("title", g.pearls.toString(), 40 * ui, top + 15 * ui, 18f, WHITE)
-        // Oleada
+        // Barra de arriba de la web (#hud): oleada a la izquierda, perlas, coral y pausa a la derecha
+        val ox = (vw - 405 * ui) / 2
+        fun X(v: Float) = ox + v * ui
         val wl = if (g.mode == Mode.CAMPAIGN) L("OLEADA ${g.shownWave}/${g.totalWaves}", "WAVE ${g.shownWave}/${g.totalWaves}") else L("OLEADA ${g.wave}", "WAVE ${g.wave}")
-        panel(vw / 2 - 52 * ui, top, 104 * ui, 30 * ui, GLASS)
-        text("title", wl, vw / 2, top + 15 * ui, 15f, WHITE, 1)
-        // Coral
-        panel(vw - 112 * ui, top, 104 * ui, 30 * ui, GLASS)
-        tex(a.coralIcon, vw - 108 * ui, top + 3 * ui, 24 * ui, 24 * ui)
-        text("title", g.coral.toInt().toString(), vw - 80 * ui, top + 15 * ui, 18f, Color(1f, 0.62f, 0.55f, 1f))
-        // Vida
-        val bw = vw - 16 * ui; val by = top + 38 * ui
-        panel(8 * ui, by, bw, 11 * ui, Color(0f, 0f, 0f, 0.55f))
+        text("title", wl, X(8f), 17 * ui, 17.5f, WHITE, 0, true)
+        val sub = L(g.zone.name, g.zone.nameEn) + (if (g.mode == Mode.CAMPAIGN && g.level != null) " · " + L("NIVEL ${g.level!!.zi + 1}-${g.level!!.n}", "LEVEL ${g.level!!.zi + 1}-${g.level!!.n}") else "")
+        text("bold", sub, X(8f), 33 * ui, 10.5f, Color(0.7f, 0.78f, 0.85f, 1f), 0, true)
+        val wp = if (g.mode == Mode.CAMPAIGN && g.totalWaves > 0) (g.shownWave / g.totalWaves.toFloat()).coerceIn(0f, 1f) else 0f
+        scene.batch.setColor(1f, 1f, 1f, 0.1f); a.rounded(b, X(8f), 41.5f * ui, 195 * ui, 2.5f * ui, 1.2f * ui)
+        if (wp > 0f) { scene.batch.setColor(TEAL); a.rounded(b, X(8f), 41.5f * ui, 195 * ui * wp, 2.5f * ui, 1.2f * ui) }
+        scene.batch.setColor(Color.WHITE)
+        fun hchip(x: Float, w: Float, icon: com.badlogic.gdx.graphics.Texture?, v: String, c: Color) {
+            pill(x, 11 * ui, w * ui, 27 * ui, Color(0.04f, 0.07f, 0.12f, 0.88f), Color(1f, 1f, 1f, 0.1f))
+            tex(icon, x + 4 * ui, 14.5f * ui, 20 * ui, 20 * ui)
+            text("title", v, x + 27 * ui, 24.5f * ui, 15f, c, 0, false)
+        }
+        hchip(X(209f), 60f, a.perla, g.pearls.toString(), WHITE)
+        hchip(X(276f), 46f, a.coralIcon, g.coral.toInt().toString(), WHITE)
+        pill(X(329f), 9 * ui, 30 * ui, 31 * ui, Color(0.04f, 0.07f, 0.12f, 0.88f), Color(1f, 1f, 1f, 0.1f), 8 * ui)
+        text("title", "×1", X(344f), 24.5f * ui, 12.5f, WHITE, 1, false)
+        pill(X(366f), 9 * ui, 30 * ui, 31 * ui, Color(0.04f, 0.07f, 0.12f, 0.88f), Color(1f, 1f, 1f, 0.1f), 8 * ui)
+        text("title", "II", X(381f), 24.5f * ui, 13f, WHITE, 1, false)
+        btns.add(Btn("pause", X(360f), 4 * ui, 44 * ui, 42 * ui))
+        // Vida del faro
+        val bw = 389 * ui; val by = 49 * ui
+        scene.batch.setColor(1f, 1f, 1f, 0.1f); a.rounded(b, X(8f), by, bw, 7 * ui, 3.5f * ui)
         val fr = (g.hp / g.st.hp).toFloat().coerceIn(0f, 1f)
-        if (fr > 0.01f) panel(8 * ui, by, max(10 * ui, bw * fr), 11 * ui, if (fr > 0.35f) Color(0.3f, 0.85f, 0.55f, 1f) else Color(1f, 0.35f, 0.35f, 1f))
-        if (g.shield > 0) panel(8 * ui, by - 3 * ui, bw * (g.shield / max(1.0, g.st.bar)).toFloat().coerceIn(0f, 1f), 4 * ui, Color(0.5f, 0.82f, 1f, 0.95f))
-        text("bold", "${g.hp.roundToInt()}/${g.st.hp.roundToInt()}", vw / 2, by + 5.5f * ui, 9f, WHITE, 1)
+        if (fr > 0.01f) { scene.batch.setColor(if (fr > 0.35f) Color(0.31f, 0.85f, 0.6f, 1f) else Color(1f, 0.38f, 0.36f, 1f)); a.rounded(b, X(8f), by, max(7 * ui, bw * fr), 7 * ui, 3.5f * ui) }
+        if (g.shield > 0) { scene.batch.setColor(0.5f, 0.82f, 1f, 0.95f); a.rounded(b, X(8f), by - 3 * ui, bw * (g.shield / max(1.0, g.st.bar)).toFloat().coerceIn(0f, 1f), 3 * ui, 1.5f * ui) }
+        scene.batch.setColor(Color.WHITE)
+        text("bold", L("Faro ${g.hp.roundToInt()} / ${g.st.hp.roundToInt()}", "Lighthouse ${g.hp.roundToInt()} / ${g.st.hp.roundToInt()}") + (if (g.shield > 0) L(" · barrera ${g.shield.roundToInt()}", " · barrier ${g.shield.roundToInt()}") else ""), X(8f), 65 * ui, 10.5f, Color(0.85f, 0.9f, 0.95f, 1f), 0, true)
+        val top = 10f * ui
         // Modificador de oleada
         g.mod?.let { m -> text("bold", L(m.name, m.nameEn) + " · " + L(m.desc, m.descEn), vw / 2, by + 24 * ui, 11f, if (m.good) Color(0.55f, 1f, 0.7f, 1f) else Color(1f, 0.7f, 0.4f, 1f), 1) }
         // Combo
         if (g.combo >= 3) text("title", "x${g.combo}", vw / 2, by + 44 * ui, 20f, Color(1f, 0.85f, 0.4f, 1f), 1)
         // Preparación
-        if (g.state == State.PAUSE && g.pauseT > 0.4 && g.wave == 0) bigButton("ready", L("¡LISTO!", "READY!"), vw / 2 - 64 * ui, panelTop - 130 * ui, 128 * ui, 44 * ui, TEAL)
+        if (g.state == State.PAUSE && g.pauseT > 0.4 && g.wave == 0) bigButton("ready", L("¡LISTO!", "READY!"), vw / 2 - 64 * ui, barTop - 150 * ui, 128 * ui, 44 * ui, TEAL)
 
-        // Botones laterales: Destello y objetivo
-        val fy = panelTop - 64 * ui; val fs = 54 * ui
-        abil("flash", "art/botones/boton-destello.png", L("DESTELLO", "FLASH"), vw - fs - 12 * ui, fy - 6 * ui, fs + 6 * ui, (1 - g.flashCd / g.flashMax).toFloat(), now)
-        panel(10 * ui, fy, fs + 10 * ui, fs, Color(0.05f, 0.12f, 0.18f, 0.85f))
-        text("bold", L("OBJETIVO", "TARGET"), 10 * ui + (fs + 10 * ui) / 2, fy + 16 * ui, 8.5f, DIM, 1, false)
-        text("title", L(g.aim.es, g.aim.en), 10 * ui + (fs + 10 * ui) / 2, fy + 36 * ui, 10f, TEAL, 1, false)
-        btns.add(Btn("aim", 10 * ui, fy, fs + 10 * ui, fs))
-        // Cargas de toque
+        // Encima de la barra (#floaters): cargas de toque, OBJETIVO y Destello
+        val fb = barTop
         for (i in 0 until TAP_MAX) {
             val ch = g.taps - i
             val al = if (ch >= 1) 1f else if (ch > 0) 0.35f + 0.5f * ch.toFloat() else 0.2f
-            b.setColor(0.5f, 0.95f, 0.9f, al); b.draw(a.disc, vw / 2 - (TAP_MAX - 1) * 7 * ui + i * 14 * ui - 4 * ui, panelTop - 16 * ui, 8 * ui, 8 * ui)
+            b.setColor(0.92f, 0.97f, 1f, al); b.draw(a.disc, X(12f + i * 13f), fb - 63 * ui, 9 * ui, 9 * ui)
         }
         b.setColor(Color.WHITE)
-
+        pill(X(8f), fb - 48 * ui, 74 * ui, 39 * ui, Color(0.04f, 0.07f, 0.12f, 0.9f), Color(1f, 1f, 1f, 0.12f), 12 * ui)
+        text("title", L("OBJETIVO", "TARGET"), X(45f), fb - 38 * ui, 8.5f, Color(0.66f, 0.74f, 0.82f, 1f), 1, false)
+        text("title", L(g.aim.es, g.aim.en), X(45f), fb - 22 * ui, 12f, WHITE, 1, false)
+        btns.add(Btn("aim", X(8f), fb - 48 * ui, 74 * ui, 39 * ui))
+        abil("flash", "art/botones/boton-destello.png", L("DESTELLO", "FLASH"), X(336f), fb - 96 * ui, 60 * ui, (1 - g.flashCd / g.flashMax).toFloat(), now)
         playExtras(g, now)
         if (showPanel) drawPanel(g)
         overlays(g, now)
@@ -804,51 +817,57 @@ class Hud(val a: Assets, val scene: Scene) {
     }
 
     /* ---------- Panel de mejoras ---------- */
-    val cardW get() = 112f * ui
-    val cardH get() = 98f * ui
-    val gapC get() = 6f * ui
+    val cardW get() = 120f * ui
+    val cardH get() = 89f * ui
+    val gapC get() = 7f * ui
+    val listX get() = (vw - 405 * ui) / 2 + 109 * ui
     private fun visible(g: Game) = DEFS.filter { it.tab == tab && g.isOpen(it.id) }
-    fun maxScroll(g: Game) = max(0f, (if (g.mode == Mode.COSTA && tab == 3) g.slots.size else visible(g).size) * (cardW + gapC) + gapC - vw)
+    fun maxScroll(g: Game) = max(0f, (if (g.mode == Mode.COSTA && tab == 3) g.slots.size else visible(g).size) * (cardW + gapC) + listX + 10 * ui - vw)
 
     private fun drawPanel(g: Game) {
-        val top = panelTop
-        panel(0f, top, vw, panelH + 20 * ui, Color(0.02f, 0.07f, 0.11f, 0.9f))
-        // pestañas
-        val tw = (vw - 12 * ui) / 4
+        // #bar de la web: caja oscura, 4 pestañas con ícono en 2×2 y la fila de tarjetas .up
+        val ox = (vw - 405 * ui) / 2
+        fun X(v: Float) = ox + v * ui
+        val top = barTop
+        pill(X(6f), top, 392 * ui, 104 * ui, Color(0.08f, 0.1f, 0.13f, 0.94f), Color(1f, 1f, 1f, 0.08f), 18 * ui)
         for (i in 0 until 4) {
-            val x = 6 * ui + i * tw; val sel = i == tab
-            panel(x + 2 * ui, top + 4 * ui, tw - 4 * ui, 30 * ui, if (sel) Color(0.12f, 0.5f, 0.5f, 1f) else Color(0.08f, 0.17f, 0.24f, 1f))
-            text("title", if (i == 3 && g.mode == Mode.COSTA) L("ARMAS", "WEAPONS") else L(TABS[i].first, TABS[i].second), x + tw / 2, top + 19 * ui, 11.5f, if (sel) WHITE else DIM, 1, false)
-            btns.add(Btn("tab$i", x, top, tw, 36 * ui))
+            val x = X(13f + (i % 2) * 47f); val y = top + 6 * ui + (i / 2) * 47 * ui; val sel = i == tab
+            if (sel) { pill(x, y, 42 * ui, 42 * ui, Color(0.35f, 0.33f, 0.24f, 0.55f), Color(0.98f, 0.84f, 0.25f, 0.95f), 11 * ui) }
+            else pill(x, y, 42 * ui, 42 * ui, Color(0.13f, 0.2f, 0.28f, 1f), Color(1f, 1f, 1f, 0.06f), 11 * ui)
+            val ic = if (i == 3 && g.mode == Mode.COSTA) a.img("art/armas/wi-canon.png") else a.tabIcons.getOrNull(i)
+            tex(ic, x + 5 * ui, y + 5 * ui, 32 * ui, 32 * ui)
+            if (!sel && DEFS.any { it.tab == i && g.isOpen(it.id) && g.pearls >= g.cost(it.id) }) { disc(x + 37 * ui, y + 5 * ui, 5 * ui, TEAL) }
+            btns.add(Btn("tab$i", x, y, 42 * ui, 42 * ui))
         }
         scroll = scroll.coerceIn(0f, maxScroll(g))
         val list = if (g.mode == Mode.COSTA && tab == 3) emptyList() else visible(g)
-        val b = scene.batch
-        // recorte horizontal con tijera
-        b.flush()
-        val sy = (vh - (top + 38 * ui - 0f) - (panelH - 38 * ui + 20 * ui)).coerceAtLeast(0f)
-        com.badlogic.gdx.graphics.glutils.HdpiUtils.glScissor(0, 0, vw.toInt(), (vh - (top + 38 * ui)).toInt())
+        val bt = scene.batch
+        bt.flush()
+        val clipX = X(105f).toInt()
+        com.badlogic.gdx.graphics.glutils.HdpiUtils.glScissor(clipX, 0, (X(395f) - clipX).toInt(), (vh - top).toInt())
         com.badlogic.gdx.Gdx.gl.glEnable(com.badlogic.gdx.graphics.GL20.GL_SCISSOR_TEST)
-        @Suppress("UNUSED_VARIABLE") val unusedSy = sy
         for ((i, d) in list.withIndex()) {
-            val x = gapC + i * (cardW + gapC) - scroll; val y = top + 40 * ui
+            val x = listX + i * (cardW + gapC) - scroll; val y = top + 6 * ui
             if (x > vw || x + cardW < 0) continue
             val cost = g.cost(d.id); val can = g.pearls >= cost
-            panel(x, y, cardW, cardH, Color(0.06f, 0.15f, 0.22f, 0.96f))
-            val ic = a.upIcons[d.id]
-            tex(ic, x + 5 * ui, y + 5 * ui, 30 * ui, 30 * ui)
-            text("bold", d.label, x + 38 * ui, y + 13 * ui, 10.5f, WHITE, 0, false)
+            // tarjeta .up: verde azulado si alcanza, gris azulado si no
+            if (can) { pill(x, y, cardW, cardH, Color(0.11f, 0.3f, 0.33f, 1f), Color(0.2f, 0.55f, 0.55f, 0.9f), 16 * ui); bt.setColor(0.06f, 0.2f, 0.24f, 0.6f); a.rounded(bt, x, y + cardH * 0.5f, cardW, cardH * 0.5f, 16 * ui); bt.setColor(Color.WHITE) }
+            else pill(x, y, cardW, cardH, Color(0.11f, 0.15f, 0.2f, 1f), Color(1f, 1f, 1f, 0.07f), 16 * ui)
+            tex(a.upIcons[d.id], x + 10 * ui, y + 8 * ui, 28 * ui, 28 * ui, if (can) 1f else 0.7f)
+            text("title", d.label, x + 44 * ui, y + 22 * ui, if (d.label.length > 10) 11f else 13.5f, WHITE, 0, true)
             val cur = d.fmt(statVal(g.st, d.id)); val nxt = d.fmt(statVal(g.preview(d.id), d.id))
-            text("body", "Nv ${g.lv[d.id]}", x + 38 * ui, y + 27 * ui, 9f, DIM, 0, false)
-            text("bold", "$cur → $nxt", x + cardW / 2, y + 47 * ui, 10f, Color(0.75f, 0.95f, 0.9f, 1f), 1, false)
-            val bx = x + 5 * ui; val bw2 = cardW - 10 * ui; val by2 = y + cardH - 34 * ui
-            panel(bx, by2, bw2, 29 * ui, if (can) Color(0.2f, 0.78f, 0.72f, 1f) else Color(0.16f, 0.24f, 0.3f, 1f))
-            tex(a.perla, bx + 6 * ui, by2 + 5 * ui, 19 * ui, 19 * ui)
-            text("title", cost.toString(), bx + bw2 / 2 + 8 * ui, by2 + 14 * ui, 14f, if (can) Color(0.02f, 0.1f, 0.14f, 1f) else DIM, 1, false)
+            text("title", cur, x + 10 * ui, y + 50 * ui, 12.5f, WHITE, 0, false)
+            val cw = measureW("title", cur, 12.5f)
+            text("title", " → $nxt", x + 10 * ui + cw, y + 50 * ui, 11f, Color(0.7f, 0.8f, 0.85f, 1f), 0, false)
+            val bx = x + 9 * ui; val by2 = y + 61 * ui; val bw2 = 50 * ui + measureW("title", cost.toString(), 14f)
+            if (can) pill(bx, by2, bw2, 22 * ui, Color(0.25f, 0.85f, 0.78f, 1f), Color(0.15f, 0.6f, 0.55f, 1f)) else pill(bx, by2, bw2, 22 * ui, Color(0.2f, 0.26f, 0.32f, 1f), Color(1f, 1f, 1f, 0.05f))
+            tex(a.perla, bx + 4 * ui, by2 + 3 * ui, 16 * ui, 16 * ui)
+            text("title", cost.toString(), bx + 26 * ui, by2 + 11 * ui, 14f, if (can) INK else Color(0.75f, 0.8f, 0.85f, 1f), 0, false)
+            if (g.lv[d.id] ?: 0 > 0) text("title", L("Nv ${g.lv[d.id]}", "Lv ${g.lv[d.id]}"), x + cardW - 8 * ui, by2 + 11 * ui, 9.5f, Color(0.7f, 0.8f, 0.85f, 1f), 2, false)
             btns.add(Btn("buy:${d.id}", x, y, cardW, cardH))
         }
-        if (g.mode == Mode.COSTA && tab == 3) costaCards(g, top + 40 * ui)
-        b.flush()
+        if (g.mode == Mode.COSTA && tab == 3) costaCards(g, top + 6 * ui)
+        bt.flush()
         com.badlogic.gdx.Gdx.gl.glDisable(com.badlogic.gdx.graphics.GL20.GL_SCISSOR_TEST)
     }
 

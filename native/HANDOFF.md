@@ -161,3 +161,9 @@ xvfb-run -a ./gradlew :desktop:shots           # capturas en /tmp/shots
 | 0.6 | Ranking local, permisos (vibración), íconos, firma, ficha de Play |
 | 0.7 | Ranking en línea |
 | 0.8 | Google + respaldo en la nube (probado por Victor en su teléfono) |
+
+## 1 dic (tarde) — HUD de la partida como la web
+- Arriba: «OLEADA n/m» + zona y nivel, línea de avance de la oleada, fichas de perlas y coral, ×1 y pausa en cuadros, barra de vida a todo el ancho y «Faro x / y» (`Hud.drawPlay`). Referencia 405 css: `X(v) = ox + v*ui`.
+- Abajo: caja `#bar` (392×104) con las 4 pestañas de ícono en 2×2 (la elegida con borde dorado, punto turquesa si hay algo que comprar) y tarjetas `.up` de 120×89 (ícono, nombre, actual → siguiente, botón de precio turquesa o gris) que se deslizan recortadas (`drawPanel`, `listX`, `barTop`).
+- Encima: cargas de toque, cuadro OBJETIVO y Destello con su etiqueta en píldora (`abil`).
+- Captura rápida: `ACTION=1 HUD=1 xvfb-run -a ./gradlew :desktop:shots` → `/tmp/shots/20-partida.png`.

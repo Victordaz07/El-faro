@@ -55,6 +55,7 @@ fun main() {
     fun play(frames: Int) { repeat(frames / 30) { step(30) { g -> g.testBot(); null } } }
     fun shot(n: String) = step(2) { n }
     fun quit() { step(5) { it.press("pause"); it.press("abandon"); null }; step(20) { it.press("menu"); null } }
+    if (System.getenv("HUD") != null) { step(5) { it.begin(0 to 1, 0); null }; step(5) { it.press("ready"); null }; play(600); shot("20-partida"); step(5) { it.press("tab1"); null }; step(5) { "20b-pestana" }; step(1) { Gdx.app.exit(); null } }
     if (!tour) {
     if (System.getenv("PERM") != null) step(2) { g -> g.testRich(System.getenv("PERM").toInt()); null }
     step(5) { it.begin(0 to 10, 0); null }; play(1500); shot("30-jefe-kraken"); play(900); shot("31-jefe-kraken-b"); quit()
