@@ -1,43 +1,43 @@
-# Faro en la Tormenta: música para Suno
+# Faro en la Tormenta: música lo-fi retro para Suno
 
-Todo lo necesario para generar la música del juego en Suno: el inventario de lo que hace falta y la lista de prompts en el orden en que conviene hacerlos. La misma lista está en [`musica-suno.json`](musica-suno.json) para que el bot la lea.
+Todo lo necesario para generar la música del juego en Suno. **Toda la banda sonora es lo-fi retro** (cinta, vinilo suave, sintes de 16 bits) con mezcla limpia y profesional, en 3 ánimos. Aquí está el inventario de lo que hace falta y la lista de prompts en el orden en que conviene hacerlos. La misma lista está en [`musica-suno.json`](musica-suno.json) para que el bot la lea.
 
 ## Cómo va a funcionar en el juego
 
-- En **Ajustes** aparece un selector de música con 3 estilos, más la música actual (hecha por código) como cuarta opción mientras llegan las pistas:
-  - **Calma** (indie suave): Juego indie acogedor: arpa, kalimba, marimba, piano suave, cuerdas cálidas y mar de fondo.
-  - **Puerto** (urbano marino): Ritmos urbanos (lo-fi hip hop, reggaetón suave, dembow, afrobeat, trap) con sabor a mar: steel pan, marimba, guitarra de nylon, bajo profundo, olas y gaviotas.
-  - **Tormenta** (rock suave y rock power): Rock: suave (guitarras limpias, bajo cálido, batería con escobillas) en menús y mares tranquilos; power (guitarras distorsionadas, doble bombo, orquesta) en jefes y batallas.
-- Cada estilo tiene **las mismas 21 pistas**. Al cambiar de estilo, cambian todas a la vez.
+- En **Ajustes** aparece un selector de música con 3 ánimos, más la música actual (hecha por código) como cuarta opción mientras llegan las pistas:
+  - **Calma** (lo-fi indie suave): Lo-fi retro tranquilo y acogedor: teclados cálidos en cinta, melodías de 16 bits suaves, kalimba, arpa y mar de fondo.
+  - **Puerto** (lo-fi urbano marino): Lo-fi retro con ritmos urbanos (boom bap, chill trap, reggaetón y dembow lentos) y sabor a mar: steel pan, marimba, guitarra de nylon, bajo profundo, olas y gaviotas.
+  - **Tormenta** (lo-fi rock suave y power): Lo-fi retro con guitarras: rock suave (guitarras limpias saturadas en cinta) en menús y mares tranquilos; rock power retro (guitarras con fuerza y sintes de 16 bits) en jefes y batallas.
+- Cada ánimo tiene **las mismas 21 pistas**. Al cambiarlo, cambian todas a la vez.
 - Cada mundo, cada modo y cada jefe tiene su propia pista. Las pantallas de ganar, perder y pausa también.
 - Las 3 versiones de una misma pista comparten **tempo y tono**, así suenan a la misma banda sonora tocada de 3 maneras distintas.
 - Yo recorto las pistas para que se repitan sin cortes, las comprimo y las cargo solo cuando se necesitan (si las meto todas dentro del juego, pesaría cientos de MB).
 
-## Inventario (21 pistas × 3 estilos = 63)
+## Inventario (21 pistas × 3 ánimos = 63)
 
 | # | Pista | Tipo | Dónde suena | Tempo y tono | Rock |
 |---|---|---|---|---|---|
-| 1 | **Menú principal** (`menu`) | bucle | Menú principal y pantalla de carga | 84 BPM, A minor | soft rock |
-| 2 | **Mapa y pantallas** (`taller`) | bucle | Mapa de niveles, Arsenal, Colección, Investigación, Mercado, Logros, Bestiario | 78 BPM, D major | soft rock |
-| 3 | **Pausa** (`pausa`) | bucle suave | Menú de pausa (suena bajito encima de la partida) | 64 BPM, F major | soft rock |
-| 4 | **Victoria** (`victoria`) | jingle corto | Pantalla de ganar (nivel, modo o récord) | 120 BPM, C major | power rock / metal |
-| 5 | **Derrota** (`derrota`) | jingle corto | Pantalla de perder | 70 BPM, D minor | soft rock |
-| 6 | **Bahía Tranquila** (`bahia`) | bucle | Mundo 1 en campaña, Infinito, Pruebas y Aguante | 96 BPM, D major | soft rock |
-| 7 | **Arrecife Rojo** (`arrecife`) | bucle | Mundo 2 | 104 BPM, E dorian | melodic rock |
-| 8 | **Mar Helado** (`helado`) | bucle | Mundo 3 | 90 BPM, F# minor | soft rock |
-| 9 | **Volcán Submarino** (`volcan`) | bucle | Mundo 4 | 112 BPM, D phrygian | power rock / metal |
-| 10 | **El Abismo** (`abismo`) | bucle | Mundo 5 | 82 BPM, B minor | soft rock |
-| 11 | **Modo Costa** (`costa`) | bucle | Modo Costa | 128 BPM, G minor | power rock / metal |
-| 12 | **Asedio pirata** (`asedio`) | bucle | Asedio pirata | 138 BPM, A minor | power rock / metal |
-| 13 | **Travesía** (`travesia`) | bucle | Travesía | 110 BPM, E major | melodic rock |
-| 14 | **Escolta** (`escolta`) | bucle | Escolta | 100 BPM, B flat major | melodic rock |
-| 15 | **Kraken** (`kraken`) | bucle de jefe | Jefe del mundo 1 (nivel 10, Costa e Infinito) | 140 BPM, D minor | power rock / metal |
-| 16 | **Rey Cangrejo** (`cangrejo`) | bucle de jefe | Jefe del mundo 2 | 150 BPM, E minor | power rock / metal |
-| 17 | **Serpiente de Hielo** (`serpiente`) | bucle de jefe | Jefe del mundo 3 | 135 BPM, F# minor | power rock / metal |
-| 18 | **Titán de Magma** (`titan`) | bucle de jefe | Jefe del mundo 4 | 120 BPM, C minor | power rock / metal |
-| 19 | **Leviatán** (`leviatan`) | bucle de jefe | Jefe del mundo 5 | 110 BPM, B minor | power rock / metal |
-| 20 | **Mega barco pirata** (`megabarco`) | bucle de jefe | Mini jefe de la Costa (oleadas 8 y 12) | 145 BPM, G minor | power rock / metal |
-| 21 | **Capitán pirata** (`capitan`) | bucle de jefe | Jefe del Asedio pirata | 160 BPM, A minor | power rock / metal |
+| 1 | **Menú principal** (`menu`) | bucle | Menú principal y pantalla de carga | 78 BPM, A minor | lo-fi rock suave |
+| 2 | **Mapa y pantallas** (`taller`) | bucle | Mapa de niveles, Arsenal, Colección, Investigación, Mercado, Logros, Bestiario | 72 BPM, D major | lo-fi rock suave |
+| 3 | **Pausa** (`pausa`) | bucle suave | Menú de pausa (suena bajito encima de la partida) | 60 BPM, F major | lo-fi rock suave |
+| 4 | **Victoria** (`victoria`) | jingle corto | Pantalla de ganar (nivel, modo o récord) | 100 BPM, C major | lo-fi rock power |
+| 5 | **Derrota** (`derrota`) | jingle corto | Pantalla de perder | 66 BPM, D minor | lo-fi rock suave |
+| 6 | **Bahía Tranquila** (`bahia`) | bucle | Mundo 1 en campaña, Infinito, Pruebas y Aguante | 86 BPM, D major | lo-fi rock suave |
+| 7 | **Arrecife Rojo** (`arrecife`) | bucle | Mundo 2 | 90 BPM, E dorian | lo-fi rock melódico |
+| 8 | **Mar Helado** (`helado`) | bucle | Mundo 3 | 80 BPM, F# minor | lo-fi rock suave |
+| 9 | **Volcán Submarino** (`volcan`) | bucle | Mundo 4 | 96 BPM, D phrygian | lo-fi rock power |
+| 10 | **El Abismo** (`abismo`) | bucle | Mundo 5 | 70 BPM, B minor | lo-fi rock suave |
+| 11 | **Modo Costa** (`costa`) | bucle | Modo Costa | 104 BPM, G minor | lo-fi rock power |
+| 12 | **Asedio pirata** (`asedio`) | bucle | Asedio pirata | 110 BPM, A minor | lo-fi rock power |
+| 13 | **Travesía** (`travesia`) | bucle | Travesía | 92 BPM, E major | lo-fi rock melódico |
+| 14 | **Escolta** (`escolta`) | bucle | Escolta | 88 BPM, B flat major | lo-fi rock melódico |
+| 15 | **Kraken** (`kraken`) | bucle de jefe | Jefe del mundo 1 (nivel 10, Costa e Infinito) | 128 BPM, D minor | lo-fi rock power |
+| 16 | **Rey Cangrejo** (`cangrejo`) | bucle de jefe | Jefe del mundo 2 | 136 BPM, E minor | lo-fi rock power |
+| 17 | **Serpiente de Hielo** (`serpiente`) | bucle de jefe | Jefe del mundo 3 | 124 BPM, F# minor | lo-fi rock power |
+| 18 | **Titán de Magma** (`titan`) | bucle de jefe | Jefe del mundo 4 | 100 BPM, C minor | lo-fi rock power |
+| 19 | **Leviatán** (`leviatan`) | bucle de jefe | Jefe del mundo 5 | 110 BPM, B minor | lo-fi rock power |
+| 20 | **Mega barco pirata** (`megabarco`) | bucle de jefe | Mini jefe de la Costa (oleadas 8 y 12) | 132 BPM, G minor | lo-fi rock power |
+| 21 | **Capitán pirata** (`capitan`) | bucle de jefe | Jefe del Asedio pirata | 140 BPM, A minor | lo-fi rock power |
 
 No llevan pista propia (usan la de su mundo): Infinito, Aguante, Pruebas del faro y Desafío diario. El tutorial usa la del Menú.
 
@@ -45,13 +45,13 @@ No llevan pista propia (usan la de su mundo): Infinito, Aguante, Pruebas del far
 
 1. Modo **Custom**, con **Instrumental** activado.
 2. **Style of Music:** pega el texto de *Style*.
-3. **Exclude Styles** (si tu versión lo tiene): `vocals, singing, lyrics, rap verses, spoken word, fade out`.
+3. **Exclude Styles** (si tu versión lo tiene): `vocals, singing, lyrics, rap verses, spoken word, fade out, harsh noise, muffled low quality, modern EDM drop`.
 4. **Lyrics:** pega el bloque de *Lyrics* (son solo marcas de estructura, no tiene letra).
 5. **Título:** el que indica cada pista.
 6. Escucha las 2 versiones y descarga **la mejor en MP3**, con el **nombre exacto del archivo** (por ejemplo `calma-menu.mp3`).
 7. Cuando termines una fase, mándame los MP3 en un zip. Puedes mandar también la segunda versión con `-b` al final (por ejemplo `calma-menu-b.mp3`) si dudas entre las dos.
 
-**Qué revisar al escuchar:** que no tenga voces, que no se desvanezca al final y que la energía se mantenga pareja. Los jingles de ganar y perder pueden salir largos: yo corto los primeros 15-20 segundos. Si a una pista le sale voz, regenérala.
+**Qué revisar al escuchar:** que suene lo-fi retro pero nítido (no apagado ni con ruido fuerte), que no tenga voces, que no se desvanezca al final y que la energía se mantenga pareja. Los jingles de ganar y perder pueden salir largos: yo corto los primeros 15-20 segundos. Si a una pista le sale voz, regenérala.
 
 **Orden recomendado:** haz primero la Fase 1 completa (18 pistas) y mándamela. Así la pongo en el juego, la pruebas en el celular y corregimos el estilo antes de generar las otras 45.
 
@@ -66,7 +66,7 @@ Archivo: `calma-menu.mp3` · bucle · Menú principal y pantalla de carga
 
 Style:
 ```
-cozy indie game main theme, celtic harp, kalimba, felt piano melody, warm strings, soft hand percussion, distant waves, hopeful and a little mysterious, a lighthouse glowing on a stormy night sea, inviting, main theme of the game with a memorable rising melody, 84 BPM, A minor, instrumental, seamless loopable game music, consistent energy, no vocals
+lo-fi retro chill game music, warm tape-saturated keys, soft 16-bit synth melody, dusty mellow drums, cozy indie game main theme, celtic harp, kalimba, felt piano melody, warm strings, soft hand percussion, distant waves, hopeful and a little mysterious, a lighthouse glowing on a stormy night sea, inviting, main theme of the game with a memorable rising melody, 78 BPM, A minor, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, seamless loopable game music, consistent energy, no vocals
 ```
 Lyrics:
 ```
@@ -85,7 +85,7 @@ Archivo: `puerto-menu.mp3` · bucle · Menú principal y pantalla de carga
 
 Style:
 ```
-chill lo-fi hip hop beat, dusty drums, steel pan melody, nylon guitar, warm sub bass, vinyl crackle, ocean waves and distant seagulls, hopeful and a little mysterious, a lighthouse glowing on a stormy night sea, inviting, main theme of the game with a memorable rising melody, 84 BPM, A minor, instrumental, seamless loopable game music, consistent energy, no vocals
+lo-fi retro urban beat, dusty cassette drums, retro synth melody, chill lo-fi hip hop beat, dusty drums, steel pan melody, nylon guitar, warm sub bass, vinyl crackle, ocean waves and distant seagulls, hopeful and a little mysterious, a lighthouse glowing on a stormy night sea, inviting, main theme of the game with a memorable rising melody, 78 BPM, A minor, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, seamless loopable game music, consistent energy, no vocals
 ```
 Lyrics:
 ```
@@ -104,7 +104,7 @@ Archivo: `tormenta-menu.mp3` · bucle · Menú principal y pantalla de carga
 
 Style:
 ```
-soft rock instrumental, clean electric guitar arpeggios with chorus, warm bass, brushed drums, memorable lead guitar melody, gentle strings, hopeful and a little mysterious, a lighthouse glowing on a stormy night sea, inviting, main theme of the game with a memorable rising melody, 84 BPM, A minor, instrumental, seamless loopable game music, consistent energy, no vocals
+lo-fi retro rock, tape-saturated guitars, retro 16-bit synth lead layered with guitar, soft rock instrumental, clean electric guitar arpeggios with chorus, warm bass, brushed drums, memorable lead guitar melody, gentle strings, hopeful and a little mysterious, a lighthouse glowing on a stormy night sea, inviting, main theme of the game with a memorable rising melody, 78 BPM, A minor, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, seamless loopable game music, consistent energy, no vocals
 ```
 Lyrics:
 ```
@@ -123,7 +123,7 @@ Archivo: `calma-bahia.mp3` · bucle · Mundo 1 en campaña, Infinito, Pruebas y 
 
 Style:
 ```
-upbeat indie adventure, kalimba and marimba riff, plucked strings, light toms, flute melody, adventurous but friendly, first waves of sea monsters, hopeful, gentle tension, seagulls and calm bay, 96 BPM, D major, instrumental, seamless loopable game music, consistent energy, no vocals
+lo-fi retro chill game music, warm tape-saturated keys, soft 16-bit synth melody, dusty mellow drums, upbeat indie adventure, kalimba and marimba riff, plucked strings, light toms, flute melody, adventurous but friendly, first waves of sea monsters, hopeful, gentle tension, seagulls and calm bay, 86 BPM, D major, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, seamless loopable game music, consistent energy, no vocals
 ```
 Lyrics:
 ```
@@ -142,7 +142,7 @@ Archivo: `puerto-bahia.mp3` · bucle · Mundo 1 en campaña, Infinito, Pruebas y
 
 Style:
 ```
-tropical urban beat, soft reggaeton rhythm, steel pan riff, marimba, nylon guitar, round bass, adventurous but friendly, first waves of sea monsters, hopeful, gentle tension, seagulls and calm bay, 96 BPM, D major, instrumental, seamless loopable game music, consistent energy, no vocals
+lo-fi retro urban beat, dusty cassette drums, retro synth melody, tropical urban beat, soft reggaeton rhythm, steel pan riff, marimba, nylon guitar, round bass, adventurous but friendly, first waves of sea monsters, hopeful, gentle tension, seagulls and calm bay, 86 BPM, D major, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, seamless loopable game music, consistent energy, no vocals
 ```
 Lyrics:
 ```
@@ -161,7 +161,7 @@ Archivo: `tormenta-bahia.mp3` · bucle · Mundo 1 en campaña, Infinito, Pruebas
 
 Style:
 ```
-upbeat soft rock, clean crunchy guitar riff, driving bass, steady drums, catchy lead guitar, adventurous but friendly, first waves of sea monsters, hopeful, gentle tension, seagulls and calm bay, 96 BPM, D major, instrumental, seamless loopable game music, consistent energy, no vocals
+lo-fi retro rock, tape-saturated guitars, retro 16-bit synth lead layered with guitar, upbeat soft rock, clean crunchy guitar riff, driving bass, steady drums, catchy lead guitar, adventurous but friendly, first waves of sea monsters, hopeful, gentle tension, seagulls and calm bay, 86 BPM, D major, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, seamless loopable game music, consistent energy, no vocals
 ```
 Lyrics:
 ```
@@ -180,7 +180,7 @@ Archivo: `calma-victoria.mp3` · jingle corto · Pantalla de ganar (nivel, modo 
 
 Style:
 ```
-short indie victory fanfare, bright strings, glockenspiel, harp glissando, warm brass swell, triumphant short fanfare, the storm clears and the lighthouse wins, joyful and bright, 120 BPM, C major, instrumental, short 20 second jingle, clear ending, no vocals
+lo-fi retro chill game music, warm tape-saturated keys, soft 16-bit synth melody, dusty mellow drums, short indie victory fanfare, bright strings, glockenspiel, harp glissando, warm brass swell, triumphant short fanfare, the storm clears and the lighthouse wins, joyful and bright, 100 BPM, C major, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, short 20 second jingle, clear ending, no vocals
 ```
 Lyrics:
 ```
@@ -197,7 +197,7 @@ Archivo: `puerto-victoria.mp3` · jingle corto · Pantalla de ganar (nivel, modo
 
 Style:
 ```
-short celebratory urban fanfare, punchy dembow drums, steel pan hook, brass stabs, festive, triumphant short fanfare, the storm clears and the lighthouse wins, joyful and bright, 120 BPM, C major, instrumental, short 20 second jingle, clear ending, no vocals
+lo-fi retro urban beat, dusty cassette drums, retro synth melody, short celebratory urban fanfare, punchy dembow drums, steel pan hook, brass stabs, festive, triumphant short fanfare, the storm clears and the lighthouse wins, joyful and bright, 100 BPM, C major, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, short 20 second jingle, clear ending, no vocals
 ```
 Lyrics:
 ```
@@ -214,7 +214,7 @@ Archivo: `tormenta-victoria.mp3` · jingle corto · Pantalla de ganar (nivel, mo
 
 Style:
 ```
-short power rock victory anthem, big distorted guitar chords, cymbal crashes, heroic lead guitar, triumphant short fanfare, the storm clears and the lighthouse wins, joyful and bright, 120 BPM, C major, instrumental, short 20 second jingle, clear ending, no vocals
+lo-fi retro rock, tape-saturated guitars, retro 16-bit synth lead layered with guitar, short power rock victory anthem, big distorted guitar chords, cymbal crashes, heroic lead guitar, triumphant short fanfare, the storm clears and the lighthouse wins, joyful and bright, 100 BPM, C major, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, short 20 second jingle, clear ending, no vocals
 ```
 Lyrics:
 ```
@@ -231,7 +231,7 @@ Archivo: `calma-derrota.mp3` · jingle corto · Pantalla de perder
 
 Style:
 ```
-short sad indie piano and cello phrase, soft harp, fading waves, short sad defeat theme, the light goes out, melancholic but encouraging to try again, 70 BPM, D minor, instrumental, short 20 second jingle, clear ending, no vocals
+lo-fi retro chill game music, warm tape-saturated keys, soft 16-bit synth melody, dusty mellow drums, short sad indie piano and cello phrase, soft harp, fading waves, short sad defeat theme, the light goes out, melancholic but encouraging to try again, 66 BPM, D minor, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, short 20 second jingle, clear ending, no vocals
 ```
 Lyrics:
 ```
@@ -248,7 +248,7 @@ Archivo: `puerto-derrota.mp3` · jingle corto · Pantalla de perder
 
 Style:
 ```
-short melancholic lo-fi phrase, detuned electric piano, slow sub bass, soft rain, short sad defeat theme, the light goes out, melancholic but encouraging to try again, 70 BPM, D minor, instrumental, short 20 second jingle, clear ending, no vocals
+lo-fi retro urban beat, dusty cassette drums, retro synth melody, short melancholic lo-fi phrase, detuned electric piano, slow sub bass, soft rain, short sad defeat theme, the light goes out, melancholic but encouraging to try again, 66 BPM, D minor, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, short 20 second jingle, clear ending, no vocals
 ```
 Lyrics:
 ```
@@ -265,7 +265,7 @@ Archivo: `tormenta-derrota.mp3` · jingle corto · Pantalla de perder
 
 Style:
 ```
-short slow rock ballad phrase, clean guitar and soft distorted guitar swell, slow drums, short sad defeat theme, the light goes out, melancholic but encouraging to try again, 70 BPM, D minor, instrumental, short 20 second jingle, clear ending, no vocals
+lo-fi retro rock, tape-saturated guitars, retro 16-bit synth lead layered with guitar, short slow rock ballad phrase, clean guitar and soft distorted guitar swell, slow drums, short sad defeat theme, the light goes out, melancholic but encouraging to try again, 66 BPM, D minor, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, short 20 second jingle, clear ending, no vocals
 ```
 Lyrics:
 ```
@@ -282,7 +282,7 @@ Archivo: `calma-pausa.mp3` · bucle suave · Menú de pausa (suena bajito encima
 
 Style:
 ```
-minimal ambient indie, slow felt piano notes, soft harp, airy pads, gentle sea ambience, suspended, breathing, time stopped, very soft and minimal, no drums, 64 BPM, F major, instrumental, very soft, loopable, no vocals
+lo-fi retro chill game music, warm tape-saturated keys, soft 16-bit synth melody, dusty mellow drums, minimal ambient indie, slow felt piano notes, soft harp, airy pads, gentle sea ambience, suspended, breathing, time stopped, very soft and minimal, no drums, 60 BPM, F major, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, very soft, loopable, no vocals
 ```
 Lyrics:
 ```
@@ -300,7 +300,7 @@ Archivo: `puerto-pausa.mp3` · bucle suave · Menú de pausa (suena bajito encim
 
 Style:
 ```
-minimal lo-fi ambient, soft electric piano chords, filtered pads, no drums, faint ocean waves, suspended, breathing, time stopped, very soft and minimal, no drums, 64 BPM, F major, instrumental, very soft, loopable, no vocals
+lo-fi retro urban beat, dusty cassette drums, retro synth melody, minimal lo-fi ambient, soft electric piano chords, filtered pads, no drums, faint ocean waves, suspended, breathing, time stopped, very soft and minimal, no drums, 60 BPM, F major, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, very soft, loopable, no vocals
 ```
 Lyrics:
 ```
@@ -318,7 +318,7 @@ Archivo: `tormenta-pausa.mp3` · bucle suave · Menú de pausa (suena bajito enc
 
 Style:
 ```
-ambient clean guitar with long reverb and volume swells, soft bass notes, no drums, suspended, breathing, time stopped, very soft and minimal, no drums, 64 BPM, F major, instrumental, very soft, loopable, no vocals
+lo-fi retro rock, tape-saturated guitars, retro 16-bit synth lead layered with guitar, ambient clean guitar with long reverb and volume swells, soft bass notes, no drums, suspended, breathing, time stopped, very soft and minimal, no drums, 60 BPM, F major, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, very soft, loopable, no vocals
 ```
 Lyrics:
 ```
@@ -336,7 +336,7 @@ Archivo: `calma-kraken.mp3` · bucle de jefe · Jefe del mundo 1 (nivel 10, Cost
 
 Style:
 ```
-epic indie orchestral boss battle, taiko drums, low brass, fast staccato strings, cello ostinato, dramatic harp runs, giant kraken rises from the depths, tentacles smashing, epic and terrifying, huge low brass, 140 BPM, D minor, instrumental, epic boss battle game music, loopable, no vocals
+lo-fi retro epic boss music, warm tape saturation, 16-bit synth arpeggios layered with epic indie orchestral boss battle, taiko drums, low brass, fast staccato strings, cello ostinato, dramatic harp runs, giant kraken rises from the depths, tentacles smashing, epic and terrifying, huge low brass, 128 BPM, D minor, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, epic boss battle game music, loopable, no vocals
 ```
 Lyrics:
 ```
@@ -355,7 +355,7 @@ Archivo: `puerto-kraken.mp3` · bucle de jefe · Jefe del mundo 1 (nivel 10, Cos
 
 Style:
 ```
-epic dark trap boss beat, heavy 808s, fast hi-hats, cinematic low brass stabs, deep distorted sub, giant kraken rises from the depths, tentacles smashing, epic and terrifying, huge low brass, 140 BPM, D minor, instrumental, epic boss battle game music, loopable, no vocals
+lo-fi retro hard urban boss beat, crunchy cassette drums, aggressive 16-bit synth lead layered with epic dark trap boss beat, heavy 808s, fast hi-hats, cinematic low brass stabs, deep distorted sub, giant kraken rises from the depths, tentacles smashing, epic and terrifying, huge low brass, 128 BPM, D minor, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, epic boss battle game music, loopable, no vocals
 ```
 Lyrics:
 ```
@@ -374,7 +374,7 @@ Archivo: `tormenta-kraken.mp3` · bucle de jefe · Jefe del mundo 1 (nivel 10, C
 
 Style:
 ```
-epic power metal boss battle, fast double kick, heavy distorted riffs, orchestral brass, shred guitar solo, giant kraken rises from the depths, tentacles smashing, epic and terrifying, huge low brass, 140 BPM, D minor, instrumental, epic boss battle game music, loopable, no vocals
+lo-fi retro power rock boss battle, tape-saturated guitars and 16-bit synth arpeggios layered with epic power metal boss battle, fast double kick, heavy distorted riffs, orchestral brass, shred guitar solo, giant kraken rises from the depths, tentacles smashing, epic and terrifying, huge low brass, 128 BPM, D minor, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, epic boss battle game music, loopable, no vocals
 ```
 Lyrics:
 ```
@@ -398,7 +398,7 @@ Archivo: `calma-taller.mp3` · bucle · Mapa de niveles, Arsenal, Colección, In
 
 Style:
 ```
-cozy indie game shop music, marimba, pizzicato strings, music box, light woodblock, soft accordion pads, calm, curious, light and cozy, browsing and planning, workshop of a lighthouse keeper, low energy so it does not tire, 78 BPM, D major, instrumental, seamless loopable game music, consistent energy, no vocals
+lo-fi retro chill game music, warm tape-saturated keys, soft 16-bit synth melody, dusty mellow drums, cozy indie game shop music, marimba, pizzicato strings, music box, light woodblock, soft accordion pads, calm, curious, light and cozy, browsing and planning, workshop of a lighthouse keeper, low energy so it does not tire, 72 BPM, D major, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, seamless loopable game music, consistent energy, no vocals
 ```
 Lyrics:
 ```
@@ -417,7 +417,7 @@ Archivo: `puerto-taller.mp3` · bucle · Mapa de niveles, Arsenal, Colección, I
 
 Style:
 ```
-relaxed lo-fi chillhop, soft swung drums, marimba chords, jazzy electric piano, deep warm bass, light shaker, calm, curious, light and cozy, browsing and planning, workshop of a lighthouse keeper, low energy so it does not tire, 78 BPM, D major, instrumental, seamless loopable game music, consistent energy, no vocals
+lo-fi retro urban beat, dusty cassette drums, retro synth melody, relaxed lo-fi chillhop, soft swung drums, marimba chords, jazzy electric piano, deep warm bass, light shaker, calm, curious, light and cozy, browsing and planning, workshop of a lighthouse keeper, low energy so it does not tire, 72 BPM, D major, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, seamless loopable game music, consistent energy, no vocals
 ```
 Lyrics:
 ```
@@ -436,7 +436,7 @@ Archivo: `tormenta-taller.mp3` · bucle · Mapa de niveles, Arsenal, Colección,
 
 Style:
 ```
-acoustic soft rock, fingerpicked acoustic guitar, light clean electric guitar, soft bass, rim-click drums, calm, curious, light and cozy, browsing and planning, workshop of a lighthouse keeper, low energy so it does not tire, 78 BPM, D major, instrumental, seamless loopable game music, consistent energy, no vocals
+lo-fi retro rock, tape-saturated guitars, retro 16-bit synth lead layered with guitar, acoustic soft rock, fingerpicked acoustic guitar, light clean electric guitar, soft bass, rim-click drums, calm, curious, light and cozy, browsing and planning, workshop of a lighthouse keeper, low energy so it does not tire, 72 BPM, D major, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, seamless loopable game music, consistent energy, no vocals
 ```
 Lyrics:
 ```
@@ -455,7 +455,7 @@ Archivo: `calma-arrecife.mp3` · bucle · Mundo 2
 
 Style:
 ```
-playful indie, marimba runs, pizzicato strings, bongos, woodblocks, bright flute, colorful coral reef, playful but tense, clicking crabs, warm tropical water, 104 BPM, E dorian, instrumental, seamless loopable game music, consistent energy, no vocals
+lo-fi retro chill game music, warm tape-saturated keys, soft 16-bit synth melody, dusty mellow drums, playful indie, marimba runs, pizzicato strings, bongos, woodblocks, bright flute, colorful coral reef, playful but tense, clicking crabs, warm tropical water, 90 BPM, E dorian, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, seamless loopable game music, consistent energy, no vocals
 ```
 Lyrics:
 ```
@@ -474,7 +474,7 @@ Archivo: `puerto-arrecife.mp3` · bucle · Mundo 2
 
 Style:
 ```
-afrobeat and dembow groove, log drums, marimba, steel pan, plucked synth, shakers, colorful coral reef, playful but tense, clicking crabs, warm tropical water, 104 BPM, E dorian, instrumental, seamless loopable game music, consistent energy, no vocals
+lo-fi retro urban beat, dusty cassette drums, retro synth melody, afrobeat and dembow groove, log drums, marimba, steel pan, plucked synth, shakers, colorful coral reef, playful but tense, clicking crabs, warm tropical water, 90 BPM, E dorian, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, seamless loopable game music, consistent energy, no vocals
 ```
 Lyrics:
 ```
@@ -493,7 +493,7 @@ Archivo: `tormenta-arrecife.mp3` · bucle · Mundo 2
 
 Style:
 ```
-funky rock, palm-muted guitar riff, slap bass, groovy drums, wah guitar fills, colorful coral reef, playful but tense, clicking crabs, warm tropical water, 104 BPM, E dorian, instrumental, seamless loopable game music, consistent energy, no vocals
+lo-fi retro rock, tape-saturated guitars, retro 16-bit synth lead layered with guitar, funky rock, palm-muted guitar riff, slap bass, groovy drums, wah guitar fills, colorful coral reef, playful but tense, clicking crabs, warm tropical water, 90 BPM, E dorian, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, seamless loopable game music, consistent energy, no vocals
 ```
 Lyrics:
 ```
@@ -512,7 +512,7 @@ Archivo: `calma-helado.mp3` · bucle · Mundo 3
 
 Style:
 ```
-icy indie, celesta, glass bells, music box, airy strings, soft frame drum, frozen sea, crystalline and cold, sparse and beautiful, icy wind, sense of danger under the ice, 90 BPM, F# minor, instrumental, seamless loopable game music, consistent energy, no vocals
+lo-fi retro chill game music, warm tape-saturated keys, soft 16-bit synth melody, dusty mellow drums, icy indie, celesta, glass bells, music box, airy strings, soft frame drum, frozen sea, crystalline and cold, sparse and beautiful, icy wind, sense of danger under the ice, 80 BPM, F# minor, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, seamless loopable game music, consistent energy, no vocals
 ```
 Lyrics:
 ```
@@ -531,7 +531,7 @@ Archivo: `puerto-helado.mp3` · bucle · Mundo 3
 
 Style:
 ```
-icy lo-fi trap beat, soft 808s, crystalline bell melody, glassy pads, slow hi-hat rolls, wind, frozen sea, crystalline and cold, sparse and beautiful, icy wind, sense of danger under the ice, 90 BPM, F# minor, instrumental, seamless loopable game music, consistent energy, no vocals
+lo-fi retro urban beat, dusty cassette drums, retro synth melody, icy lo-fi trap beat, soft 808s, crystalline bell melody, glassy pads, slow hi-hat rolls, wind, frozen sea, crystalline and cold, sparse and beautiful, icy wind, sense of danger under the ice, 80 BPM, F# minor, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, seamless loopable game music, consistent energy, no vocals
 ```
 Lyrics:
 ```
@@ -550,7 +550,7 @@ Archivo: `tormenta-helado.mp3` · bucle · Mundo 3
 
 Style:
 ```
-post-rock, shimmering reverb guitars, tremolo picking, deep bass, tom-heavy drums, frozen sea, crystalline and cold, sparse and beautiful, icy wind, sense of danger under the ice, 90 BPM, F# minor, instrumental, seamless loopable game music, consistent energy, no vocals
+lo-fi retro rock, tape-saturated guitars, retro 16-bit synth lead layered with guitar, post-rock, shimmering reverb guitars, tremolo picking, deep bass, tom-heavy drums, frozen sea, crystalline and cold, sparse and beautiful, icy wind, sense of danger under the ice, 80 BPM, F# minor, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, seamless loopable game music, consistent energy, no vocals
 ```
 Lyrics:
 ```
@@ -569,7 +569,7 @@ Archivo: `calma-volcan.mp3` · bucle · Mundo 4
 
 Style:
 ```
-intense indie cinematic, taiko and tribal drums, low cellos, ostinato strings, dark flute, underwater volcano, hot and heavy, rumbling lava, tribal and intense, 112 BPM, D phrygian, instrumental, seamless loopable game music, consistent energy, no vocals
+lo-fi retro chill game music, warm tape-saturated keys, soft 16-bit synth melody, dusty mellow drums, intense indie cinematic, taiko and tribal drums, low cellos, ostinato strings, dark flute, underwater volcano, hot and heavy, rumbling lava, tribal and intense, 96 BPM, D phrygian, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, seamless loopable game music, consistent energy, no vocals
 ```
 Lyrics:
 ```
@@ -588,7 +588,7 @@ Archivo: `puerto-volcan.mp3` · bucle · Mundo 4
 
 Style:
 ```
-heavy dark dembow and trap, distorted 808, tribal percussion, ominous marimba, rumbling sub, underwater volcano, hot and heavy, rumbling lava, tribal and intense, 112 BPM, D phrygian, instrumental, seamless loopable game music, consistent energy, no vocals
+lo-fi retro urban beat, dusty cassette drums, retro synth melody, heavy dark dembow and trap, distorted 808, tribal percussion, ominous marimba, rumbling sub, underwater volcano, hot and heavy, rumbling lava, tribal and intense, 96 BPM, D phrygian, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, seamless loopable game music, consistent energy, no vocals
 ```
 Lyrics:
 ```
@@ -607,7 +607,7 @@ Archivo: `tormenta-volcan.mp3` · bucle · Mundo 4
 
 Style:
 ```
-heavy rock, chugging drop-tuned guitar riff, pounding drums, rumbling bass, fiery lead, underwater volcano, hot and heavy, rumbling lava, tribal and intense, 112 BPM, D phrygian, instrumental, seamless loopable game music, consistent energy, no vocals
+lo-fi retro rock, tape-saturated guitars, retro 16-bit synth lead layered with guitar, heavy rock, chugging drop-tuned guitar riff, pounding drums, rumbling bass, fiery lead, underwater volcano, hot and heavy, rumbling lava, tribal and intense, 96 BPM, D phrygian, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, seamless loopable game music, consistent energy, no vocals
 ```
 Lyrics:
 ```
@@ -626,7 +626,7 @@ Archivo: `calma-abismo.mp3` · bucle · Mundo 5
 
 Style:
 ```
-dark ambient indie, deep drones, slow harp, eerie whale-like synth, soft heartbeat drum, deep dark abyss, mysterious and eerie, huge creatures in the dark, slow pulse, bioluminescent glimmers, 82 BPM, B minor, instrumental, seamless loopable game music, consistent energy, no vocals
+lo-fi retro chill game music, warm tape-saturated keys, soft 16-bit synth melody, dusty mellow drums, dark ambient indie, deep drones, slow harp, eerie whale-like synth, soft heartbeat drum, deep dark abyss, mysterious and eerie, huge creatures in the dark, slow pulse, bioluminescent glimmers, 70 BPM, B minor, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, seamless loopable game music, consistent energy, no vocals
 ```
 Lyrics:
 ```
@@ -645,7 +645,7 @@ Archivo: `puerto-abismo.mp3` · bucle · Mundo 5
 
 Style:
 ```
-dark slow trap, deep sub bass, half-time drums, eerie bell melody, underwater filtered pads, deep dark abyss, mysterious and eerie, huge creatures in the dark, slow pulse, bioluminescent glimmers, 82 BPM, B minor, instrumental, seamless loopable game music, consistent energy, no vocals
+lo-fi retro urban beat, dusty cassette drums, retro synth melody, dark slow trap, deep sub bass, half-time drums, eerie bell melody, underwater filtered pads, deep dark abyss, mysterious and eerie, huge creatures in the dark, slow pulse, bioluminescent glimmers, 70 BPM, B minor, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, seamless loopable game music, consistent energy, no vocals
 ```
 Lyrics:
 ```
@@ -664,7 +664,7 @@ Archivo: `tormenta-abismo.mp3` · bucle · Mundo 5
 
 Style:
 ```
-doom post-rock, slow heavy guitars with reverb, deep bass, half-time drums, haunting clean lead, deep dark abyss, mysterious and eerie, huge creatures in the dark, slow pulse, bioluminescent glimmers, 82 BPM, B minor, instrumental, seamless loopable game music, consistent energy, no vocals
+lo-fi retro rock, tape-saturated guitars, retro 16-bit synth lead layered with guitar, doom post-rock, slow heavy guitars with reverb, deep bass, half-time drums, haunting clean lead, deep dark abyss, mysterious and eerie, huge creatures in the dark, slow pulse, bioluminescent glimmers, 70 BPM, B minor, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, seamless loopable game music, consistent energy, no vocals
 ```
 Lyrics:
 ```
@@ -688,7 +688,7 @@ Archivo: `calma-cangrejo.mp3` · bucle de jefe · Jefe del mundo 2
 
 Style:
 ```
-epic indie orchestral boss, metallic percussion, anvils, staccato strings, fast marimba, brass, giant armored crab king, clacking claws, metallic, relentless and stubborn, 150 BPM, E minor, instrumental, epic boss battle game music, loopable, no vocals
+lo-fi retro epic boss music, warm tape saturation, 16-bit synth arpeggios layered with epic indie orchestral boss, metallic percussion, anvils, staccato strings, fast marimba, brass, giant armored crab king, clacking claws, metallic, relentless and stubborn, 136 BPM, E minor, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, epic boss battle game music, loopable, no vocals
 ```
 Lyrics:
 ```
@@ -707,7 +707,7 @@ Archivo: `puerto-cangrejo.mp3` · bucle de jefe · Jefe del mundo 2
 
 Style:
 ```
-aggressive drill beat, sliding 808s, metallic clap percussion, dark marimba, brass stabs, giant armored crab king, clacking claws, metallic, relentless and stubborn, 150 BPM, E minor, instrumental, epic boss battle game music, loopable, no vocals
+lo-fi retro hard urban boss beat, crunchy cassette drums, aggressive 16-bit synth lead layered with aggressive drill beat, sliding 808s, metallic clap percussion, dark marimba, brass stabs, giant armored crab king, clacking claws, metallic, relentless and stubborn, 136 BPM, E minor, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, epic boss battle game music, loopable, no vocals
 ```
 Lyrics:
 ```
@@ -726,7 +726,7 @@ Archivo: `tormenta-cangrejo.mp3` · bucle de jefe · Jefe del mundo 2
 
 Style:
 ```
-thrash metal boss battle, palm-muted chugging riffs, metallic snare, double kick, orchestral stabs, giant armored crab king, clacking claws, metallic, relentless and stubborn, 150 BPM, E minor, instrumental, epic boss battle game music, loopable, no vocals
+lo-fi retro power rock boss battle, tape-saturated guitars and 16-bit synth arpeggios layered with thrash metal boss battle, palm-muted chugging riffs, metallic snare, double kick, orchestral stabs, giant armored crab king, clacking claws, metallic, relentless and stubborn, 136 BPM, E minor, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, epic boss battle game music, loopable, no vocals
 ```
 Lyrics:
 ```
@@ -745,7 +745,7 @@ Archivo: `calma-serpiente.mp3` · bucle de jefe · Jefe del mundo 3
 
 Style:
 ```
-epic icy indie orchestral boss, glass bells, choir pads without words, fast strings, timpani, giant ice serpent, freezing breath, cold and majestic, sweeping and dangerous, 135 BPM, F# minor, instrumental, epic boss battle game music, loopable, no vocals
+lo-fi retro epic boss music, warm tape saturation, 16-bit synth arpeggios layered with epic icy indie orchestral boss, glass bells, choir pads without words, fast strings, timpani, giant ice serpent, freezing breath, cold and majestic, sweeping and dangerous, 124 BPM, F# minor, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, epic boss battle game music, loopable, no vocals
 ```
 Lyrics:
 ```
@@ -764,7 +764,7 @@ Archivo: `puerto-serpiente.mp3` · bucle de jefe · Jefe del mundo 3
 
 Style:
 ```
-icy epic trap, cold bell melody, heavy 808s, choir pad without words, fast hi-hats, giant ice serpent, freezing breath, cold and majestic, sweeping and dangerous, 135 BPM, F# minor, instrumental, epic boss battle game music, loopable, no vocals
+lo-fi retro hard urban boss beat, crunchy cassette drums, aggressive 16-bit synth lead layered with icy epic trap, cold bell melody, heavy 808s, choir pad without words, fast hi-hats, giant ice serpent, freezing breath, cold and majestic, sweeping and dangerous, 124 BPM, F# minor, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, epic boss battle game music, loopable, no vocals
 ```
 Lyrics:
 ```
@@ -783,7 +783,7 @@ Archivo: `tormenta-serpiente.mp3` · bucle de jefe · Jefe del mundo 3
 
 Style:
 ```
-symphonic metal boss battle, icy keyboards, fast tremolo guitars, double kick, wordless choir pads, giant ice serpent, freezing breath, cold and majestic, sweeping and dangerous, 135 BPM, F# minor, instrumental, epic boss battle game music, loopable, no vocals
+lo-fi retro power rock boss battle, tape-saturated guitars and 16-bit synth arpeggios layered with symphonic metal boss battle, icy keyboards, fast tremolo guitars, double kick, wordless choir pads, giant ice serpent, freezing breath, cold and majestic, sweeping and dangerous, 124 BPM, F# minor, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, epic boss battle game music, loopable, no vocals
 ```
 Lyrics:
 ```
@@ -802,7 +802,7 @@ Archivo: `calma-titan.mp3` · bucle de jefe · Jefe del mundo 4
 
 Style:
 ```
-epic indie orchestral boss, huge taiko drums, low brass, crushing timpani, heavy strings, colossal magma titan, slow crushing steps, lava, overwhelming weight, 120 BPM, C minor, instrumental, epic boss battle game music, loopable, no vocals
+lo-fi retro epic boss music, warm tape saturation, 16-bit synth arpeggios layered with epic indie orchestral boss, huge taiko drums, low brass, crushing timpani, heavy strings, colossal magma titan, slow crushing steps, lava, overwhelming weight, 100 BPM, C minor, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, epic boss battle game music, loopable, no vocals
 ```
 Lyrics:
 ```
@@ -821,7 +821,7 @@ Archivo: `puerto-titan.mp3` · bucle de jefe · Jefe del mundo 4
 
 Style:
 ```
-heavy industrial trap, distorted 808, crushing claps, tribal percussion, ominous brass, colossal magma titan, slow crushing steps, lava, overwhelming weight, 120 BPM, C minor, instrumental, epic boss battle game music, loopable, no vocals
+lo-fi retro hard urban boss beat, crunchy cassette drums, aggressive 16-bit synth lead layered with heavy industrial trap, distorted 808, crushing claps, tribal percussion, ominous brass, colossal magma titan, slow crushing steps, lava, overwhelming weight, 100 BPM, C minor, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, epic boss battle game music, loopable, no vocals
 ```
 Lyrics:
 ```
@@ -840,7 +840,7 @@ Archivo: `tormenta-titan.mp3` · bucle de jefe · Jefe del mundo 4
 
 Style:
 ```
-heavy groove metal boss battle, slow crushing drop-tuned riffs, pounding drums, lava-hot guitar solo, colossal magma titan, slow crushing steps, lava, overwhelming weight, 120 BPM, C minor, instrumental, epic boss battle game music, loopable, no vocals
+lo-fi retro power rock boss battle, tape-saturated guitars and 16-bit synth arpeggios layered with heavy groove metal boss battle, slow crushing drop-tuned riffs, pounding drums, lava-hot guitar solo, colossal magma titan, slow crushing steps, lava, overwhelming weight, 100 BPM, C minor, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, epic boss battle game music, loopable, no vocals
 ```
 Lyrics:
 ```
@@ -859,7 +859,7 @@ Archivo: `calma-leviatan.mp3` · bucle de jefe · Jefe del mundo 5
 
 Style:
 ```
-epic dark indie orchestral final boss, deep choir pads without words, organ, taiko, low brass, slow build to huge climax, the leviathan of the abyss, ancient and enormous, dark and doom-laden, final boss of the campaign, 110 BPM, B minor, instrumental, epic boss battle game music, loopable, no vocals
+lo-fi retro epic boss music, warm tape saturation, 16-bit synth arpeggios layered with epic dark indie orchestral final boss, deep choir pads without words, organ, taiko, low brass, slow build to huge climax, the leviathan of the abyss, ancient and enormous, dark and doom-laden, final boss of the campaign, 110 BPM, B minor, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, epic boss battle game music, loopable, no vocals
 ```
 Lyrics:
 ```
@@ -878,7 +878,7 @@ Archivo: `puerto-leviatan.mp3` · bucle de jefe · Jefe del mundo 5
 
 Style:
 ```
-dark epic phonk-trap final boss, deep distorted 808, cowbell, eerie choir pad without words, half-time to double-time, the leviathan of the abyss, ancient and enormous, dark and doom-laden, final boss of the campaign, 110 BPM, B minor, instrumental, epic boss battle game music, loopable, no vocals
+lo-fi retro hard urban boss beat, crunchy cassette drums, aggressive 16-bit synth lead layered with dark epic phonk-trap final boss, deep distorted 808, cowbell, eerie choir pad without words, half-time to double-time, the leviathan of the abyss, ancient and enormous, dark and doom-laden, final boss of the campaign, 110 BPM, B minor, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, epic boss battle game music, loopable, no vocals
 ```
 Lyrics:
 ```
@@ -897,7 +897,7 @@ Archivo: `tormenta-leviatan.mp3` · bucle de jefe · Jefe del mundo 5
 
 Style:
 ```
-epic doom metal final boss, crushing slow riffs building into fast double kick, church organ, wordless choir pads, the leviathan of the abyss, ancient and enormous, dark and doom-laden, final boss of the campaign, 110 BPM, B minor, instrumental, epic boss battle game music, loopable, no vocals
+lo-fi retro power rock boss battle, tape-saturated guitars and 16-bit synth arpeggios layered with epic doom metal final boss, crushing slow riffs building into fast double kick, church organ, wordless choir pads, the leviathan of the abyss, ancient and enormous, dark and doom-laden, final boss of the campaign, 110 BPM, B minor, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, epic boss battle game music, loopable, no vocals
 ```
 Lyrics:
 ```
@@ -916,7 +916,7 @@ Archivo: `calma-megabarco.mp3` · bucle de jefe · Mini jefe de la Costa (oleada
 
 Style:
 ```
-epic indie pirate battle, fiddle and accordion, big drums, brass, cannon booms, giant pirate warship, broadsides of cannons, pirate war march, bold and loud, 145 BPM, G minor, instrumental, epic boss battle game music, loopable, no vocals
+lo-fi retro epic boss music, warm tape saturation, 16-bit synth arpeggios layered with epic indie pirate battle, fiddle and accordion, big drums, brass, cannon booms, giant pirate warship, broadsides of cannons, pirate war march, bold and loud, 132 BPM, G minor, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, epic boss battle game music, loopable, no vocals
 ```
 Lyrics:
 ```
@@ -935,7 +935,7 @@ Archivo: `puerto-megabarco.mp3` · bucle de jefe · Mini jefe de la Costa (olead
 
 Style:
 ```
-pirate war trap, heavy 808s, marching snares, accordion hook, brass stabs, cannon booms, giant pirate warship, broadsides of cannons, pirate war march, bold and loud, 145 BPM, G minor, instrumental, epic boss battle game music, loopable, no vocals
+lo-fi retro hard urban boss beat, crunchy cassette drums, aggressive 16-bit synth lead layered with pirate war trap, heavy 808s, marching snares, accordion hook, brass stabs, cannon booms, giant pirate warship, broadsides of cannons, pirate war march, bold and loud, 132 BPM, G minor, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, epic boss battle game music, loopable, no vocals
 ```
 Lyrics:
 ```
@@ -954,7 +954,7 @@ Archivo: `tormenta-megabarco.mp3` · bucle de jefe · Mini jefe de la Costa (ole
 
 Style:
 ```
-pirate power metal battle, galloping riffs, folk fiddle lead, double kick, cannon booms, giant pirate warship, broadsides of cannons, pirate war march, bold and loud, 145 BPM, G minor, instrumental, epic boss battle game music, loopable, no vocals
+lo-fi retro power rock boss battle, tape-saturated guitars and 16-bit synth arpeggios layered with pirate power metal battle, galloping riffs, folk fiddle lead, double kick, cannon booms, giant pirate warship, broadsides of cannons, pirate war march, bold and loud, 132 BPM, G minor, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, epic boss battle game music, loopable, no vocals
 ```
 Lyrics:
 ```
@@ -973,7 +973,7 @@ Archivo: `calma-capitan.mp3` · bucle de jefe · Jefe del Asedio pirata
 
 Style:
 ```
-fast swashbuckling indie orchestral duel, fiddle runs, spanish guitar, castanets, brass, pirate captain duel, swashbuckling sword fight, fast and cocky, 160 BPM, A minor, instrumental, epic boss battle game music, loopable, no vocals
+lo-fi retro epic boss music, warm tape saturation, 16-bit synth arpeggios layered with fast swashbuckling indie orchestral duel, fiddle runs, spanish guitar, castanets, brass, pirate captain duel, swashbuckling sword fight, fast and cocky, 140 BPM, A minor, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, epic boss battle game music, loopable, no vocals
 ```
 Lyrics:
 ```
@@ -992,7 +992,7 @@ Archivo: `puerto-capitan.mp3` · bucle de jefe · Jefe del Asedio pirata
 
 Style:
 ```
-fast urban pirate beat, reggaeton-trap hybrid, spanish guitar riff, accordion, brass stabs, pirate captain duel, swashbuckling sword fight, fast and cocky, 160 BPM, A minor, instrumental, epic boss battle game music, loopable, no vocals
+lo-fi retro hard urban boss beat, crunchy cassette drums, aggressive 16-bit synth lead layered with fast urban pirate beat, reggaeton-trap hybrid, spanish guitar riff, accordion, brass stabs, pirate captain duel, swashbuckling sword fight, fast and cocky, 140 BPM, A minor, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, epic boss battle game music, loopable, no vocals
 ```
 Lyrics:
 ```
@@ -1011,7 +1011,7 @@ Archivo: `tormenta-capitan.mp3` · bucle de jefe · Jefe del Asedio pirata
 
 Style:
 ```
-fast speed metal pirate duel, galloping riffs, spanish guitar break, double kick, pirate captain duel, swashbuckling sword fight, fast and cocky, 160 BPM, A minor, instrumental, epic boss battle game music, loopable, no vocals
+lo-fi retro power rock boss battle, tape-saturated guitars and 16-bit synth arpeggios layered with fast speed metal pirate duel, galloping riffs, spanish guitar break, double kick, pirate captain duel, swashbuckling sword fight, fast and cocky, 140 BPM, A minor, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, epic boss battle game music, loopable, no vocals
 ```
 Lyrics:
 ```
@@ -1035,7 +1035,7 @@ Archivo: `calma-costa.mp3` · bucle · Modo Costa
 
 Style:
 ```
-epic indie battle march, snare drum march, low brass, strings ostinato, tin whistle melody, defending a stone sea wall from pirates and monsters, war drums, determination, building tension wave after wave, 128 BPM, G minor, instrumental, seamless loopable game music, consistent energy, no vocals
+lo-fi retro chill game music, warm tape-saturated keys, soft 16-bit synth melody, dusty mellow drums, epic indie battle march, snare drum march, low brass, strings ostinato, tin whistle melody, defending a stone sea wall from pirates and monsters, war drums, determination, building tension wave after wave, 104 BPM, G minor, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, seamless loopable game music, consistent energy, no vocals
 ```
 Lyrics:
 ```
@@ -1054,7 +1054,7 @@ Archivo: `puerto-costa.mp3` · bucle · Modo Costa
 
 Style:
 ```
-aggressive urban battle beat, trap drums with marching snare, brass stabs, steel pan hook, heavy sub, defending a stone sea wall from pirates and monsters, war drums, determination, building tension wave after wave, 128 BPM, G minor, instrumental, seamless loopable game music, consistent energy, no vocals
+lo-fi retro urban beat, dusty cassette drums, retro synth melody, aggressive urban battle beat, trap drums with marching snare, brass stabs, steel pan hook, heavy sub, defending a stone sea wall from pirates and monsters, war drums, determination, building tension wave after wave, 104 BPM, G minor, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, seamless loopable game music, consistent energy, no vocals
 ```
 Lyrics:
 ```
@@ -1073,7 +1073,7 @@ Archivo: `tormenta-costa.mp3` · bucle · Modo Costa
 
 Style:
 ```
-power rock battle march, galloping guitar riffs, double kick drums, orchestral hits, defending a stone sea wall from pirates and monsters, war drums, determination, building tension wave after wave, 128 BPM, G minor, instrumental, seamless loopable game music, consistent energy, no vocals
+lo-fi retro rock, tape-saturated guitars, retro 16-bit synth lead layered with guitar, power rock battle march, galloping guitar riffs, double kick drums, orchestral hits, defending a stone sea wall from pirates and monsters, war drums, determination, building tension wave after wave, 104 BPM, G minor, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, seamless loopable game music, consistent energy, no vocals
 ```
 Lyrics:
 ```
@@ -1092,7 +1092,7 @@ Archivo: `calma-asedio.mp3` · bucle · Asedio pirata
 
 Style:
 ```
-swashbuckling indie sea shanty instrumental, fiddle, accordion, stomping drums, pizzicato strings, pirate ships attack the bay, swashbuckling, cannons, chaotic and fun, 138 BPM, A minor, instrumental, seamless loopable game music, consistent energy, no vocals
+lo-fi retro chill game music, warm tape-saturated keys, soft 16-bit synth melody, dusty mellow drums, swashbuckling indie sea shanty instrumental, fiddle, accordion, stomping drums, pizzicato strings, pirate ships attack the bay, swashbuckling, cannons, chaotic and fun, 110 BPM, A minor, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, seamless loopable game music, consistent energy, no vocals
 ```
 Lyrics:
 ```
@@ -1111,7 +1111,7 @@ Archivo: `puerto-asedio.mp3` · bucle · Asedio pirata
 
 Style:
 ```
-pirate dembow, fast urban drums, accordion and fiddle hook, brass stabs, cannon booms, pirate ships attack the bay, swashbuckling, cannons, chaotic and fun, 138 BPM, A minor, instrumental, seamless loopable game music, consistent energy, no vocals
+lo-fi retro urban beat, dusty cassette drums, retro synth melody, pirate dembow, fast urban drums, accordion and fiddle hook, brass stabs, cannon booms, pirate ships attack the bay, swashbuckling, cannons, chaotic and fun, 110 BPM, A minor, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, seamless loopable game music, consistent energy, no vocals
 ```
 Lyrics:
 ```
@@ -1130,7 +1130,7 @@ Archivo: `tormenta-asedio.mp3` · bucle · Asedio pirata
 
 Style:
 ```
-pirate power rock, folk fiddle and distorted guitars, fast drums, gang-shout feel without words, pirate ships attack the bay, swashbuckling, cannons, chaotic and fun, 138 BPM, A minor, instrumental, seamless loopable game music, consistent energy, no vocals
+lo-fi retro rock, tape-saturated guitars, retro 16-bit synth lead layered with guitar, pirate power rock, folk fiddle and distorted guitars, fast drums, gang-shout feel without words, pirate ships attack the bay, swashbuckling, cannons, chaotic and fun, 110 BPM, A minor, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, seamless loopable game music, consistent energy, no vocals
 ```
 Lyrics:
 ```
@@ -1149,7 +1149,7 @@ Archivo: `calma-travesia.mp3` · bucle · Travesía
 
 Style:
 ```
-sailing indie adventure, strummed guitar, flute melody, rolling toms, uplifting strings, sailing to a far island, open sea, wind in the sails, adventure and momentum, 110 BPM, E major, instrumental, seamless loopable game music, consistent energy, no vocals
+lo-fi retro chill game music, warm tape-saturated keys, soft 16-bit synth melody, dusty mellow drums, sailing indie adventure, strummed guitar, flute melody, rolling toms, uplifting strings, sailing to a far island, open sea, wind in the sails, adventure and momentum, 92 BPM, E major, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, seamless loopable game music, consistent energy, no vocals
 ```
 Lyrics:
 ```
@@ -1168,7 +1168,7 @@ Archivo: `puerto-travesia.mp3` · bucle · Travesía
 
 Style:
 ```
-upbeat tropical house groove, four-on-the-floor kick, steel pan, nylon guitar, plucked synth, sailing to a far island, open sea, wind in the sails, adventure and momentum, 110 BPM, E major, instrumental, seamless loopable game music, consistent energy, no vocals
+lo-fi retro urban beat, dusty cassette drums, retro synth melody, upbeat tropical house groove, four-on-the-floor kick, steel pan, nylon guitar, plucked synth, sailing to a far island, open sea, wind in the sails, adventure and momentum, 92 BPM, E major, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, seamless loopable game music, consistent energy, no vocals
 ```
 Lyrics:
 ```
@@ -1187,7 +1187,7 @@ Archivo: `tormenta-travesia.mp3` · bucle · Travesía
 
 Style:
 ```
-driving soft rock, open-chord guitars, steady eighth-note bass, uplifting lead guitar, sailing to a far island, open sea, wind in the sails, adventure and momentum, 110 BPM, E major, instrumental, seamless loopable game music, consistent energy, no vocals
+lo-fi retro rock, tape-saturated guitars, retro 16-bit synth lead layered with guitar, driving soft rock, open-chord guitars, steady eighth-note bass, uplifting lead guitar, sailing to a far island, open sea, wind in the sails, adventure and momentum, 92 BPM, E major, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, seamless loopable game music, consistent energy, no vocals
 ```
 Lyrics:
 ```
@@ -1206,7 +1206,7 @@ Archivo: `calma-escolta.mp3` · bucle · Escolta
 
 Style:
 ```
-steady indie theme, marimba ostinato, horns melody, light snare, warm strings, protecting supply ships arriving to the island, watchful, steady, hopeful with a hint of danger, 100 BPM, B flat major, instrumental, seamless loopable game music, consistent energy, no vocals
+lo-fi retro chill game music, warm tape-saturated keys, soft 16-bit synth melody, dusty mellow drums, steady indie theme, marimba ostinato, horns melody, light snare, warm strings, protecting supply ships arriving to the island, watchful, steady, hopeful with a hint of danger, 88 BPM, B flat major, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, seamless loopable game music, consistent energy, no vocals
 ```
 Lyrics:
 ```
@@ -1225,7 +1225,7 @@ Archivo: `puerto-escolta.mp3` · bucle · Escolta
 
 Style:
 ```
-steady afrobeat groove, log drums, marimba, horn melody, warm bass, shakers, protecting supply ships arriving to the island, watchful, steady, hopeful with a hint of danger, 100 BPM, B flat major, instrumental, seamless loopable game music, consistent energy, no vocals
+lo-fi retro urban beat, dusty cassette drums, retro synth melody, steady afrobeat groove, log drums, marimba, horn melody, warm bass, shakers, protecting supply ships arriving to the island, watchful, steady, hopeful with a hint of danger, 88 BPM, B flat major, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, seamless loopable game music, consistent energy, no vocals
 ```
 Lyrics:
 ```
@@ -1244,7 +1244,7 @@ Archivo: `tormenta-escolta.mp3` · bucle · Escolta
 
 Style:
 ```
-mid-tempo rock, palm-muted guitar, steady drums, melodic lead guitar, organ pads, protecting supply ships arriving to the island, watchful, steady, hopeful with a hint of danger, 100 BPM, B flat major, instrumental, seamless loopable game music, consistent energy, no vocals
+lo-fi retro rock, tape-saturated guitars, retro 16-bit synth lead layered with guitar, mid-tempo rock, palm-muted guitar, steady drums, melodic lead guitar, organ pads, protecting supply ships arriving to the island, watchful, steady, hopeful with a hint of danger, 88 BPM, B flat major, nostalgic retro video game feel, subtle vinyl crackle and tape hiss, high quality professional mix, warm, clear and punchy, not muddy, instrumental, seamless loopable game music, consistent energy, no vocals
 ```
 Lyrics:
 ```
