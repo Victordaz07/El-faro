@@ -94,9 +94,11 @@ open class FaroGame(private val platform: Platform? = null) : ApplicationAdapter
         val g = Game(save, zone, ::onEvent, spawn, if (mode == Mode.CAMPAIGN) level else null, seed = if (daily) challengeSeed() else null, daily = daily, mode = mode, trial = trial)
         if (daily) { save.chDate = today(); save.chScore = 0; save.chWave = 0; SaveIO.save(save) }
         game = g
+        // el Asedio usa el borde visible para que los barcos entren y salgan justo por la orilla de la pantalla
+        g.viewHalf = { val ww = Gdx.graphics.width.toDouble(); val hh = Gdx.graphics.height.toDouble(); val k = min(ww, hh) / 400; val off = abs((hud.barTop + 75f * hud.ui) / 2f - hh / 2); doubleArrayOf(ww / 2 / k, (hh / 2 + off) / k) }
         // La provisión puesta se gasta al empezar
         g.gear.prov?.let { pv -> save.gear.prov[pv] = max(0, (save.gear.prov[pv] ?: 0) - 1); if ((save.gear.prov[pv] ?: 0) == 0) save.gear.use = null; SaveIO.save(save); hud.say(gearDef(pv)!!.name) }
-        screen = Screen.PLAY; acc = 0.0; hud.scroll = 0f; hud.tab = if (costa) 3 else 0; settled = false; hud.paused = false; hud.pendingTool = null; hud.wpick = -1; hud.bpick = -1; hud.newBeast = null
+        screen = Screen.PLAY; acc = 0.0; hud.scroll = 0f; hud.tab = if (costa) 3 else 0; settled = false; hud.paused = false; hud.pendingTool = null; hud.wpick = -1; hud.bpick = -1; hud.newBeast = null; endT = -1f; endDone = false; scene.dim = 0f; scene.death = 0f; scene.win = 0f
         costaY = 0f
         Audio.setMusic(1)
         val title = when {
@@ -129,6 +131,10 @@ open class FaroGame(private val platform: Platform? = null) : ApplicationAdapter
             GEvent.DELIVERY -> if (d < 0) { hud.say(t("Se acerca un barco")); Audio.play("wave") } else { hud.say(L("Entrega $d/${MR.escoltaTotal}", "Delivery $d/${MR.escoltaTotal}")); Audio.play("coin"); vib(40) }
             GEvent.SUNK -> { Audio.play("boom"); vib(250) }; GEvent.PICKUP -> { Audio.play("card"); vib(20) }
             GEvent.CANNON -> Audio.play("slam")
+            GEvent.CAPHORN -> { Audio.play("megahorn"); vib(120) }
+            GEvent.SHIPHIT -> Audio.play("shiphit")
+            GEvent.WRECK -> { Audio.play("wreck$d"); vib(if (d > 0) 220 else 60) }
+            GEvent.ESCAPE -> { Audio.play("warn"); vib(60) }
             GEvent.MEGAHORN -> { see("mega"); Audio.play("megahorn"); vib(200); Audio.setMusic(2) }
             GEvent.MEGATURN -> { Audio.play("megaturn"); vib(40) }; GEvent.MEGASHOT -> { Audio.play("megashot$d"); vib(18) }
             GEvent.MEGABREAK -> { Audio.play("megabreak"); vib(35) }; GEvent.MEGAFLEE -> { Audio.play("megaflee"); vib(80); Audio.setMusic(1) }
@@ -429,6 +435,8 @@ open class FaroGame(private val platform: Platform? = null) : ApplicationAdapter
         }
         for (p in g.pickups) { g.tapAt(p.x, p.y); break }
     }
+    /** Capturas: mata el faro para ver la animación de derrota. */
+    fun testLose() { game?.forceLose() }
     fun testSkipTo(w: Int) { val g = game ?: return; g.wave = w - 1; g.pauseT = 0.2; for (s in g.slots) { s.open = true; s.w = Wpn.entries[s.x.toInt().mod(4)]; s.lv = 3 } }
 
     fun press(id: String) {
@@ -557,6 +565,21 @@ open class FaroGame(private val platform: Platform? = null) : ApplicationAdapter
     override fun pause() { Audio.pause(); if (game != null && screen == Screen.PLAY) hud.paused = true; SaveIO.save(save); upload() }
     override fun resume() { if (!hud.paused) Audio.resume() }
 
+    /* ---------- Final de la partida: animación antes de la pantalla de resultados ---------- */
+    private var endT = -1f; private var endWin = false; private var endBlasts = 0; private var endDone = false
+    private val END_LOSE = 2.6f; private val END_WIN = 1.1f; private val BLASTS = floatArrayOf(0f, 0.28f, 0.55f, 0.85f, 1.15f)
+    private fun tickEnding(g: Game, dt: Float) {
+        endT += dt
+        g.tickFx(dt.toDouble())
+        if (endWin) { scene.win = endT / END_WIN; if (endT >= END_WIN) endDone = true; return }
+        while (endBlasts < BLASTS.size && endT >= BLASTS[endBlasts]) { g.deathBlast(endBlasts); Audio.play("boom"); vib(if (endBlasts > 0) 70 else 180); endBlasts++ }
+        scene.dim = min(1f, endT / 1.3f)
+        scene.death = ((endT - 0.9f) / 1.5f).coerceIn(0f, 1f)
+        if (endT >= END_LOSE) endDone = true
+    }
+    /** Mientras se apaga el faro, la interfaz de la partida se desvanece. */
+    val endingFade get() = if (endT >= 0 && !endWin) (1f - ((endT - 0.25f) / 0.8f).coerceIn(0f, 1f)) else 1f
+
     override fun render() {
         val dt = min(0.05f, Gdx.graphics.deltaTime)
         now += dt
@@ -573,7 +596,12 @@ open class FaroGame(private val platform: Platform? = null) : ApplicationAdapter
                 while (acc > 1.0 / 120 && steps < 8) { val s = min(acc, 1.0 / 60); g.update(s); acc -= s; steps++ }
                 if (steps >= 8) acc = 0.0
             }
-            if (g.over) { settle(g); screen = Screen.OVER }
+            if (g.over) {
+                // animación final antes de los resultados (rendirse la salta)
+                if (endT < 0 && !endDone) { if (g.quit) endDone = true else { endT = 0f; endWin = g.won; endBlasts = 0; downId = null; if (!endWin) { Audio.play("lightout"); Audio.setMusic(0) } } }
+                if (endT >= 0) tickEnding(g, dt)
+                if (endDone) { endDone = false; endT = -1f; scene.dim = 0f; scene.death = 0f; scene.win = 0f; settle(g); screen = Screen.OVER }
+            }
         }
         Gdx.gl.glClearColor(0.02f, 0.08f, 0.12f, 1f)
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
@@ -611,7 +639,7 @@ open class FaroGame(private val platform: Platform? = null) : ApplicationAdapter
             Screen.ACHS -> hud.drawAchs(save)
             Screen.BESTIARY -> { hud.drawBestiary(save); if (hud.beastSel >= 0) { hud.btns.clear(); hud.drawBeastCard(hud.beastSel) } }
             Screen.MARKET -> hud.drawMarket(save)
-            Screen.PLAY -> hud.drawPlay(game!!, now)
+            Screen.PLAY -> if (endingFade > 0.5f) hud.drawPlay(game!!, now)
             Screen.OVER -> { hud.drawPlay(game!!, now); hud.drawOver(game!!, now, resStars, resCoral, curLevel != null) }
         }
         if (screen != Screen.PLAY && screen != Screen.OVER && hud.beastSel < 0 && hud.syncChoice == null) hud.backBar()

@@ -167,3 +167,8 @@ xvfb-run -a ./gradlew :desktop:shots           # capturas en /tmp/shots
 - Abajo: caja `#bar` (392×104) con las 4 pestañas de ícono en 2×2 (la elegida con borde dorado, punto turquesa si hay algo que comprar) y tarjetas `.up` de 120×89 (ícono, nombre, actual → siguiente, botón de precio turquesa o gris) que se deslizan recortadas (`drawPanel`, `listX`, `barTop`).
 - Encima: cargas de toque, cuadro OBJETIVO y Destello con su etiqueta en píldora (`abil`).
 - Captura rápida: `ACTION=1 HUD=1 xvfb-run -a ./gradlew :desktop:shots` → `/tmp/shots/20-partida.png`.
+
+## 1 dic (noche) — nativa 0.11
+- Portados de la web: Asedio rediseñado, animaciones de final (barcos con estela, humo/fuego, hundimientos; derrota que apaga el faro y cierra la noche; destello al ganar) y criaturas que no se atraviesan. Detalle en `docs/PENDIENTE-NATIVA.md` → «Ya portado».
+- Lo grande que falta de la web: **jefes épicos** (Kraken de 2 fases, Rey Cangrejo, Serpiente, Titán, Leviatán; campaña nivel 10, Costa por mundo, Infinito y Pruebas) y el **Kraken/Mega barco reforzado** de la Costa.
+- Capturas: `ACTION=1 SIEGE=1 xvfb-run -a ./gradlew :desktop:shots` (Asedio, capitán y derrota).

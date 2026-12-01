@@ -761,11 +761,11 @@ class Hud(val a: Assets, val scene: Scene) {
         // Barra de arriba de la web (#hud): oleada a la izquierda, perlas, coral y pausa a la derecha
         val ox = (vw - 405 * ui) / 2
         fun X(v: Float) = ox + v * ui
-        val wl = if (g.mode == Mode.CAMPAIGN) L("OLEADA ${g.shownWave}/${g.totalWaves}", "WAVE ${g.shownWave}/${g.totalWaves}") else L("OLEADA ${g.wave}", "WAVE ${g.wave}")
+        val wl = if (g.totalWaves > 0) L("OLEADA ${g.shownWave}/${g.totalWaves}", "WAVE ${g.shownWave}/${g.totalWaves}") else L("OLEADA ${g.wave}", "WAVE ${g.wave}")
         text("title", wl, X(8f), 17 * ui, 17.5f, WHITE, 0, true)
         val sub = L(g.zone.name, g.zone.nameEn) + (if (g.mode == Mode.CAMPAIGN && g.level != null) " · " + L("NIVEL ${g.level!!.zi + 1}-${g.level!!.n}", "LEVEL ${g.level!!.zi + 1}-${g.level!!.n}") else "")
         text("bold", sub, X(8f), 33 * ui, 10.5f, Color(0.7f, 0.78f, 0.85f, 1f), 0, true)
-        val wp = if (g.mode == Mode.CAMPAIGN && g.totalWaves > 0) (g.shownWave / g.totalWaves.toFloat()).coerceIn(0f, 1f) else 0f
+        val wp = if (g.totalWaves > 0) (g.shownWave / g.totalWaves.toFloat()).coerceIn(0f, 1f) else 0f
         scene.batch.setColor(1f, 1f, 1f, 0.1f); a.rounded(b, X(8f), 41.5f * ui, 195 * ui, 2.5f * ui, 1.2f * ui)
         if (wp > 0f) { scene.batch.setColor(TEAL); a.rounded(b, X(8f), 41.5f * ui, 195 * ui * wp, 2.5f * ui, 1.2f * ui) }
         scene.batch.setColor(Color.WHITE)

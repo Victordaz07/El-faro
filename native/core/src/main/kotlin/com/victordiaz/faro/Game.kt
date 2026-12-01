@@ -7,7 +7,7 @@ import kotlin.math.*
 
 enum class Aim(val es: String, val en: String) { CERCA("CERCANO", "NEAREST"), PELIGRO("PELIGRO", "DANGER"), FUERTE("FUERTE", "STRONGEST"), DEBIL("DÉBIL", "WEAKEST") }
 enum class GEvent { SHOT, ELEM, CRIT, KILL, HURT, WAVE, BOSS, BOSSDOWN, OVER, FLASH, BUY, THUNDER, BOOM, ENRAGE, ELITE, CARDS, REVIVE, FROSTWARN, FROST, ERUPT, HARPOON, NET, SLAM, ZAP, CHARGE, BITE, COMBO, WIN, TAP, TAPMISS, HEAL, CRACK, FIRE, POISON, NEWTYPE,
-    DELIVERY, SUNK, PICKUP, CANNON, EARLY, VOLLEY, BLIND, FLEET, MEGAHORN, MEGATURN, MEGASHOT, MEGABREAK, MEGAFLEE, MEGASUNK }
+    DELIVERY, SUNK, PICKUP, CANNON, EARLY, VOLLEY, BLIND, FLEET, MEGAHORN, MEGATURN, MEGASHOT, MEGABREAK, MEGAFLEE, MEGASUNK, ESCAPE, CAPHORN, SHIPHIT, WRECK }
 enum class State { SPAWN, CLEAR, PAUSE, CARDS }
 enum class Mode(val key: String) { CAMPAIGN("campaign"), ENDLESS("endless"), AGUANTE("aguante"), ESCOLTA("escolta"), TRAVESIA("travesia"), ASEDIO("asedio"), COSTA("costa"), PRUEBA("prueba");
     companion object { fun of(k: String) = entries.first { it.key == k } } }
@@ -47,6 +47,24 @@ class Enemy(
     var hd = 0.0; var toShip = false
     var mini = false
     var mega: MegaState? = null; var gun: MegaGun? = null
+    /** Asedio: ruta en L (barcos piratas) o pasadas por los lados (capitán); cañón pegado al capitán. */
+    var route: Route? = null; var cap: CapState? = null; var cg: CapGun? = null
+}
+class Route(val pts: List<DoubleArray>, var i: Int)
+class CapState(var side: Int, var gap: Double, var passes: Int, var guns: Int)
+class CapGun(val hull: Enemy, val i: Int)
+/** Barcos: al golpearlos saltan astillas y humo. */
+val SHIP_TYPES = setOf(EType.PIRATE, EType.RAIDER, EType.CAPTAIN, EType.CAPGUN, EType.MEGA, EType.MEGAGUN)
+/** Asedio pirata (30 nov): barcos que pasan en L y vuelven si escapan; capitán que pasa por los 4 lados. */
+object SIEGE {
+    const val shipHp = 2.7; const val shipDmg = 1.1; const val shipSpd = 1.35; const val shipRate = 2.0
+    val lane = doubleArrayOf(125.0, 170.0)
+    const val back = 6.0; const val maxShips = 7
+    const val capHp = 25.0; const val capLane = 138.0; const val capSpd = 46.0; const val capGap = 3.0
+    const val guns = 4; const val gunHp = 0.09; const val capBall = 0.11; const val capRate = 1.6
+    /** Desde la oleada lateFrom + 1, cada oleada da a los barcos este extra de vida. */
+    const val late = 0.14; const val lateFrom = 8
+    val gunAt = arrayOf(doubleArrayOf(0.45, 0.42), doubleArrayOf(-0.25, 0.42), doubleArrayOf(0.45, -0.42), doubleArrayOf(-0.25, -0.42))
 }
 class Fireball(val sx: Double, val sy: Double, val tx: Double, val ty: Double, var t: Double, val max: Double, val d: Double, val ball: Boolean = false, val toShip: Boolean = false) { var gone = false }
 class Bolt(var x: Double, var y: Double, var px: Double, var py: Double, var t: Enemy?, val d: Double, val crit: Boolean, val bounce: Boolean, val kind: String, val speed: Double,
@@ -161,6 +179,12 @@ class Game(
     var queue = ArrayDeque<EType>()
     var spawnT = 0.0
     var waveTotal = 1
+    /** Asedio: barcos que escaparon y vuelven (con uno más) dentro de t segundos. */
+    class Back(var t: Double, var n: Int)
+    var siegeBack = ArrayList<Back>()
+    var escaped = 0
+    /** Mitad del ancho y alto visibles (unidades del juego); la pone FaroGame. */
+    var viewHalf: () -> DoubleArray = { doubleArrayOf(spawnR(), spawnR()) }
     var waveDone = 0
     var current = 0.0
     var flashCd = 4.0
@@ -560,7 +584,7 @@ class Game(
         }
         var best: Enemy? = null; var bd = Double.POSITIVE_INFINITY
         for (e in enemies) {
-            if (e.dead || ((e.type == EType.MEGAGUN || e.type == EType.MEGA) && hidden(e))) continue
+            if (e.dead || ((e.type == EType.MEGAGUN || e.type == EType.MEGA || e.type == EType.CAPGUN || e.cap != null) && hidden(e))) continue
             val d = hypot(e.x - x, e.y - y)
             if (d < e.r + (if (e.type == EType.BOSS) 8 else 16) && d < bd) { bd = d; best = e }
         }
@@ -578,7 +602,10 @@ class Game(
         return "hit"
     }
 
-    fun abandon() { if (!over) { revived = true; gameOver() } }
+    /** Se rindió desde la pausa: sin animación de derrota. */
+    var quit = false
+    fun abandon() { if (!over) { revived = true; quit = true; gameOver() } }
+    private fun siegeLate() = 1 + SIEGE.late * max(0, wave - SIEGE.lateFrom)
 
     /* ---------- Oleadas ---------- */
     private fun startWave() {
@@ -670,7 +697,13 @@ class Game(
         e.hd = if (mode == Mode.COSTA) PI / 2 else atan2(-y, -x)
         e.toShip = mode == Mode.ESCOLTA && type != EType.BOSS && rr < MR.aggro
         if (type == EType.LOBSTER) { e.shell = e.max * 0.7; e.shellMax = e.shell }
-        if (type == EType.CAPTAIN) { e.hp = p.hp * 1.15.pow(w.toDouble()) * zone.hp; e.max = e.hp }
+        if (type == EType.CAPTAIN) { e.hp = p.hp * 1.15.pow(w.toDouble()) * zone.hp * (if (mode == Mode.ASEDIO) SIEGE.capHp else 1.0); e.max = e.hp }
+        if (mode == Mode.ASEDIO && type == EType.RAIDER) { e.hp *= siegeLate(); e.max = e.hp }
+        if (mode == Mode.ASEDIO && type == EType.PIRATE) {
+            e.hp *= SIEGE.shipHp * siegeLate(); e.max = e.hp; e.dmg *= SIEGE.shipDmg; e.spd *= SIEGE.shipSpd; e.atkRate *= SIEGE.shipRate
+            val r = lRoute(); e.route = r; e.x = r.pts[0][0]; e.y = r.pts[0][1]
+            e.hd = atan2(r.pts[1][1] - e.y, r.pts[1][0] - e.x)
+        }
         val T = trial
         if (miniPending > 0 && T != null && type == T.type) {
             miniPending--
@@ -679,7 +712,110 @@ class Game(
         }
         enemies.add(e)
         fx.add(Fx("splash", x, y, 0.0, 0.0, 0.45, 0.45, "#bfe8ff", e.r * 0.8))
+        if (mode == Mode.ASEDIO && type == EType.CAPTAIN) {
+            e.dmg *= SIEGE.capBall; e.atkRate *= SIEGE.capRate
+            e.cap = CapState(0, 0.0, 0, SIEGE.guns)
+            capPass(e)
+            for (i in 0 until SIEGE.guns) { val gn = make(EType.CAPGUN, e.x, e.y); gn.hp = e.max * SIEGE.gunHp; gn.max = gn.hp; gn.cg = CapGun(e, i) }
+            waveTotal += SIEGE.guns
+        }
         return e
+    }
+
+    /* ---------- Asedio pirata ---------- */
+    private fun lRoute(): Route {
+        val vh = viewHalf(); val Rx = vh[0] + 45; val Ry = vh[1] + 45; val D = SIEGE.lane[0] + wr.next() * (SIEGE.lane[1] - SIEGE.lane[0])
+        val sx = if (wr.next() < 0.5) -1 else 1; val sy = if (wr.next() < 0.5) -1 else 1
+        val a = doubleArrayOf(sx * D, -sy * Ry); val c = doubleArrayOf(sx * D, sy * D); val b = doubleArrayOf(-sx * Rx, sy * D)
+        return Route(if (wr.next() < 0.5) listOf(a, c, b) else listOf(b, c, a), 1)
+    }
+    private fun capPass(e: Enemy) {
+        val vh = viewHalf(); val X = vh[0] + 55; val Y = vh[1] + 55; val D = SIEGE.capLane; val k = e.cap!!.side % 4
+        val P2 = listOf(listOf(doubleArrayOf(-D, Y), doubleArrayOf(-D, -Y)), listOf(doubleArrayOf(-X, -D), doubleArrayOf(X, -D)), listOf(doubleArrayOf(D, -Y), doubleArrayOf(D, Y)), listOf(doubleArrayOf(X, D), doubleArrayOf(-X, D)))
+        e.route = Route(P2[k], 1); e.x = P2[k][0][0]; e.y = P2[k][0][1]
+        e.hd = atan2(P2[k][1][1] - e.y, P2[k][1][0] - e.x)
+    }
+    private fun followRoute(e: Enemy, dt: Double): Boolean {
+        val r = e.route!!; val tx = r.pts[r.i][0]; val ty = r.pts[r.i][1]
+        val dx = tx - e.x; val dy = ty - e.y; val d = hypot(dx, dy).let { if (it == 0.0) 1.0 else it }
+        val sp = e.spd * dt * (if (e.slowT > 0) 0.5 else 1.0)
+        if (d <= sp) { e.x = tx; e.y = ty; r.i++; return r.i >= r.pts.size }
+        e.x += dx / d * sp; e.y += dy / d * sp
+        var dh = atan2(dy, dx) - e.hd
+        while (dh > PI) dh -= PI * 2; while (dh < -PI) dh += PI * 2
+        e.hd += dh * min(1.0, dt * 3)
+        e.wakeT -= dt
+        if (e.wakeT <= 0) { e.wakeT = 0.35; fx.add(Fx("wake", e.x, e.y, 0.0, 0.0, 0.9, 0.9, "", e.r)) }
+        return false
+    }
+    private fun broadside(e: Enemy, shots: Int): Boolean {
+        val tg = goal(e)
+        if (hypot(e.x - tg.x, e.y - tg.y) > max(200.0, range) + 10) return false
+        for (i in 0 until shots) {
+            val sp = (i - (shots - 1) / 2.0) * 16
+            fireballs.add(Fireball(e.x, e.y, tg.x + sp, tg.y - 10 + abs(sp) * 0.3, -i * 0.12, 1.6, e.dmg, true, false))
+        }
+        fx.add(Fx("cannon", e.x, e.y, 0.0, 0.0, 0.5, 0.5, "", e.r).also { it.h = atan2(tg.y - e.y, tg.x - e.x) })
+        emit(GEvent.CANNON, 0)
+        e.lungeT = 0.24
+        return true
+    }
+    private fun siegeShip(e: Enemy, dt: Double) {
+        e.atk -= dt * (if (e.slowT > 0) 0.6 else 1.0); e.lungeT = max(0.0, e.lungeT - dt)
+        if (e.atk <= 0 && broadside(e, 1)) e.atk = e.atkRate
+        if (!followRoute(e, dt)) return
+        e.dead = true; escaped++
+        siegeBack.add(Back(SIEGE.back, 2))
+        waveTotal++
+        text(0.0, -120.0, t("¡UN BARCO ESCAPÓ!"), "#ffb35c", true, 1.4)
+        text(0.0, -98.0, t("Volverá con refuerzos"), "#ffd9a0", false, 1.4)
+        emit(GEvent.ESCAPE, 0)
+    }
+    private fun siegeReturns(dt: Double) {
+        for (b in siegeBack) b.t -= dt
+        val ready = siegeBack.filter { it.t <= 0 }
+        if (ready.isEmpty()) return
+        var alive = enemies.count { !it.dead && it.type == EType.PIRATE }
+        for (b in ready) {
+            while (b.n > 0 && alive < SIEGE.maxShips) { make(EType.PIRATE, 0.0, 0.0); b.n--; alive++; b.t = 1.2 }
+            if (b.n > 0) b.t = 2.0
+        }
+        siegeBack.removeAll { it.n <= 0 }
+    }
+    private fun captainUpdate(e: Enemy, dt: Double) {
+        val c = e.cap!!
+        if (c.gap > 0) { c.gap -= dt; if (c.gap <= 0) { capPass(e); text(0.0, -140.0, t("¡VUELVE EL CAPITÁN!"), "#ff8a5c", true, 1.2); emit(GEvent.CAPHORN, 0) }; return }
+        e.atk -= dt * (if (e.slowT > 0) 0.6 else 1.0); e.lungeT = max(0.0, e.lungeT - dt)
+        if (e.atk <= 0 && broadside(e, 1 + c.guns)) {
+            e.atk = e.atkRate
+            if (wr.next() < 0.3) { make(EType.RAIDER, e.x, e.y); waveTotal++ }
+        }
+        if (followRoute(e, dt)) { c.passes++; c.side++; c.gap = SIEGE.capGap; e.x = 99999.0; e.y = 99999.0 }
+    }
+    private fun capGunUpdate(e: Enemy) {
+        val h = e.cg!!.hull
+        if (h.dead) { e.dead = true; waveDone++; return }
+        val at = SIEGE.gunAt[e.cg!!.i]; val f = at[0]; val sd = at[1]; val c = cos(h.hd); val sn = sin(h.hd)
+        e.x = h.x + (c * f - sn * sd) * h.r; e.y = h.y + (sn * f + c * sd) * h.r
+        e.hd = h.hd + (if (sd > 0) PI / 2 else -PI / 2)
+    }
+    private fun killCapGun(e: Enemy) {
+        val h = e.cg!!.hull
+        h.cap?.let { it.guns = max(0, it.guns - 1) }
+        waveDone++
+        val pr = max(1, Math.round(e.rew * st.pk * (1 + 0.06 * (wave - 1))).toInt())
+        gain(pr); kills++
+        text(e.x, e.y - 10, "+$pr", "#8fe9ff")
+        fx.add(Fx("boom", e.x, e.y, 0.0, 0.0, 0.6, 0.6, "#ffb35c", 30.0))
+        burst(e.x, e.y, "#ff9a3d", 14, 120.0); burst(e.x, e.y, "#3a3a40", 8, 70.0)
+        shake = max(shake, 0.2)
+        emit(GEvent.MEGABREAK, 0)
+        text(h.x, h.y - h.r - 26, if ((h.cap?.guns ?: 0) > 0) t("¡CAÑÓN DESTRUIDO!") else t("¡Solo le queda el cañón de proa!"), "#ffe27a", true, 1.3)
+    }
+    fun capLabel(b: Enemy): String {
+        val c = b.cap!!
+        if (c.gap > 0) return L("FUERA DE VISTA", "OUT OF SIGHT")
+        return if (c.guns > 0) L("CAÑONES ${c.guns} + PROA", "CANNONS ${c.guns} + BOW") else L("SOLO PROA", "BOW ONLY")
     }
 
     private fun spawn(type: EType) {
@@ -702,13 +838,13 @@ class Game(
 
     fun phased(e: Enemy) = e.type == EType.GHOST && e.phase % 3 > 1.8
     fun megaOpen(e: Enemy) = e.mega?.let { MEGA.phases[it.ph].t == "flee" } ?: false
-    fun hidden(e: Enemy) = (e.type == EType.SEAL && e.under) || phased(e) || (e.type == EType.MEGAGUN && !e.gun!!.on) || (e.type == EType.MEGA && !megaOpen(e))
+    fun hidden(e: Enemy) = (e.type == EType.SEAL && e.under) || phased(e) || (e.type == EType.MEGAGUN && !e.gun!!.on) || (e.type == EType.MEGA && !megaOpen(e)) || (e.cap?.let { it.gap > 0 } ?: false) || (e.type == EType.CAPGUN && (e.cg?.hull?.cap?.let { it.gap > 0 } ?: false))
 
     private fun damage(e: Enemy, d0: Double, pierce: Boolean = false, src: String = "beam"): Double {
         var d = d0
         if (e.dead) return 0.0
         if (phased(e) && src != "tap" && src != "area") return 0.0
-        if ((e.type == EType.MEGAGUN || e.type == EType.MEGA) && hidden(e)) return 0.0
+        if ((e.type == EType.MEGAGUN || e.type == EType.MEGA || e.type == EType.CAPGUN || e.cap != null) && hidden(e)) return 0.0
         if (e.shell > 0) {
             val k = if (src == "beam") 0.25 else if (src == "tap") 2.0 else 1.0
             val used = min(e.shell, d * k)
@@ -724,7 +860,9 @@ class Game(
             if (d <= 0.001) return used
         }
         val dealt = if (pierce || e.armor == 0.0) d else max(d * 0.15, d - e.armor)
-        e.hp -= dealt; e.hitT = 0.12
+        e.hp -= dealt
+        if (e.hitT <= 0 && e.type in SHIP_TYPES) shipHit(e, dealt)
+        e.hitT = 0.12
         if (bl["verdugo"]!! > 0 && e.type != EType.BOSS && e.hp > 0 && e.hp < e.max * 0.12) { e.hp = 0.0; text(e.x, e.y - 14, "✝", "#fff", false, 0.6) }
         if (e.hp <= 0) kill(e)
         return dealt
@@ -734,6 +872,7 @@ class Game(
         if (e.dead) return
         e.dead = true
         if (e.type == EType.MEGAGUN) { killMegaGun(e); return }
+        if (e.type == EType.CAPGUN) { killCapGun(e); return }
         waveDone++
         if (!reward) return
         kills++
@@ -762,6 +901,7 @@ class Game(
         burst(e.x, e.y, COLORS[e.type] ?: "#fff", if (e.type == EType.BOSS) 46 else if (e.elite) 20 else 9, if (e.type == EType.BOSS) 170.0 else 90.0)
         fx.add(Fx("splash", e.x, e.y, 0.0, 0.0, 0.5, 0.5, "#bfe8ff", e.r))
         if (e.type == EType.MEGA) megaSunk(e)
+        else if (e.type == EType.PIRATE || e.type == EType.RAIDER || e.type == EType.CAPTAIN) wreck(e)
         else if (e.type != EType.BOSS) fx.add(Fx("sink", e.x, e.y, 0.0, 0.0, 0.55, 0.55, "", e.r).also { it.et = e.type; it.h = e.hd })
         if (e.type == EType.STAR) for (i in 0..1) { make(EType.STARLET, e.x + (if (i == 1) 9 else -9), e.y + (if (i == 1) 4 else -4)); waveTotal++ }
         if (e.type == EType.VOLTURTLE) {
@@ -837,6 +977,51 @@ class Game(
         burst(e.x, e.y, "#8a5530", 40, 170.0); emit(GEvent.MEGASUNK, 0)
         text(e.x, e.y - 50, t("¡MEGA BARCO HUNDIDO!"), "#ffe27a", true, 2.0)
         dropMegaGuns(e)
+        fx.add(Fx("wreck", e.x, e.y, 0.0, 0.0, 3.8, 3.8, "big", e.r).also { it.et = EType.MEGA; it.h = e.hd })
+    }
+    /** Golpe a un barco: astillas, humo y, si fue fuerte, una chispa de fuego. */
+    private fun shipHit(e: Enemy, d: Double) {
+        val n = if (e.type == EType.RAIDER) 2 else 4
+        repeat(n) { fx.add(Fx("chip", e.x + (rr - 0.5) * e.r, e.y - e.r * 0.3, (rr - 0.5) * 110, -50 - rr * 80, 0.55, 0.55, if (rr < 0.5) "#8a5a34" else "#c49a64")) }
+        fx.add(Fx("smoke", e.x + (rr - 0.5) * e.r * 0.8, e.y - e.r * 0.4, (rr - 0.5) * 12, -16.0, 0.9, 0.9, "", 3 + e.r * 0.15))
+        if (d > e.max * 0.06) fx.add(Fx("boom", e.x + (rr - 0.5) * e.r * 0.6, e.y - e.r * 0.2, 0.0, 0.0, 0.3, 0.3, "", 8 + e.r * 0.4))
+        emit(GEvent.SHIPHIT, 0)
+    }
+    /** Barco hundido: estalla, se inclina y se va al fondo. */
+    private fun wreck(e: Enemy) {
+        val big = e.type == EType.CAPTAIN
+        val T = if (big) 3.4 else if (e.type == EType.RAIDER) 1.3 else 2.1
+        fx.add(Fx("wreck", e.x, e.y, 0.0, 0.0, T, T, if (big) "big" else "", e.r).also { it.et = e.type; it.h = e.hd })
+        fx.add(Fx("boom", e.x, e.y - e.r * 0.3, 0.0, 0.0, 0.55, 0.55, "", e.r * (if (big) 2.4 else 1.8)))
+        burst(e.x, e.y, "#8a5a34", if (big) 26 else 12, if (big) 150.0 else 110.0)
+        repeat(if (big) 10 else 5) { fx.add(Fx("smoke", e.x + (rr - 0.5) * e.r * 1.4, e.y - e.r * 0.3, (rr - 0.5) * 30, -20 - rr * 20, 1.4, 1.4, "", 4 + e.r * 0.2)) }
+        if (big) { shake = max(shake, 0.6); text(e.x, e.y - e.r - 24, t("¡CAPITÁN HUNDIDO!"), "#ffe27a", true, 2.2) }
+        else if (e.type == EType.PIRATE) shake = max(shake, 0.18)
+        if (e.type != EType.RAIDER) emit(GEvent.WRECK, if (big) 1 else 0)
+    }
+
+    /* ---------- Fin de partida: animación (solo visual; FaroGame la usa después de gameOver) ---------- */
+    fun deathPoint(): DoubleArray {
+        val sh = ship
+        if (mode == Mode.ESCOLTA && sh != null && sh.hp <= 0) return doubleArrayOf(sh.x, sh.y)
+        if (mode == Mode.COSTA) return doubleArrayOf(0.0, 0.0)
+        return doubleArrayOf(0.0, -20.0)
+    }
+    fun deathBlast(i: Int) {
+        val p = deathPoint(); val costa = mode == Mode.COSTA
+        val x = p[0] + (if (costa) (rr - 0.5) * 300 else (rr - 0.5) * 26); val y = p[1] + (if (costa) -4 - rr * 10 else (rr - 0.5) * 40)
+        fx.add(Fx("boom", x, y, 0.0, 0.0, 0.7, 0.7, "", 34.0 + i * 6))
+        burst(x, y, if (i % 2 == 1) "#ffb35c" else "#ff7a3d", 16, 140.0)
+        repeat(8) { fx.add(Fx("chip", x, y, (rr - 0.5) * 160, -80 - rr * 120, 0.9, 0.9, if (costa) (if (rr < 0.5) "#8a909c" else "#5d6370") else (if (rr < 0.5) "#e9e2d0" else "#b0362c"))) }
+        repeat(4) { fx.add(Fx("smoke", x + (rr - 0.5) * 20, y, (rr - 0.5) * 24, -24 - rr * 16, 1.8, 1.8, "", 7.0)) }
+        shake = max(shake, 0.45)
+    }
+    /** Avanza solo los efectos (con la partida terminada, para las animaciones finales). */
+    fun tickFx(dt: Double) {
+        t += dt
+        shake = max(0.0, shake - dt * 1.4)
+        hurtT = max(0.0, hurtT - dt)
+        stepFx(dt)
     }
     private fun dropMegaGuns(e: Enemy) { for (o in enemies) if (o.gun?.hull === e && !o.dead) o.dead = true }
     private fun megaGunUpdate(e: Enemy, dt: Double) {
@@ -938,6 +1123,8 @@ class Game(
         nets.removeAll { it.t <= 0 }
     }
 
+    /** Solo para capturas: pierde ya. */
+    fun forceLose() { if (!over) { hp = 0.0; revived = true; gameOver() } }
     private fun gameOver() {
         over = true
         hp = max(0.0, hp)
@@ -1343,13 +1530,14 @@ class Game(
         dim = enemies.count { !it.dead && it.type == EType.ANGLER && hypot(it.x, it.y) < 160 }
         if (bl["escudo"]!! > 0 && state != State.PAUSE) shield = min(s.bar, shield + 3 * bl["escudo"]!! * dt)
 
+        if (siegeBack.isNotEmpty()) siegeReturns(dt)
         when (state) {
             State.SPAWN -> {
                 spawnT -= dt
                 if (spawnT <= 0 && queue.isNotEmpty()) { spawn(queue.removeFirst()); spawnT = max(0.18, 0.95 - wave * 0.025) }
                 if (queue.isEmpty()) state = State.CLEAR
             }
-            State.CLEAR -> if (enemies.none { !it.dead }) {
+            State.CLEAR -> if (enemies.none { !it.dead } && siegeBack.isEmpty() && fx.none { (it.kind == "krdie" || it.kind == "wreck") && it.t > 0.3 }) {
                 state = State.PAUSE; pauseT = 1.6
                 var pw = Math.round(s.pw).toInt() + 3 + wave
                 val it = min(floor(pearls * s.int).toInt(), (6 + wave) * max(1, lv["int"]!! + (perm["interest"] ?: 0)))
@@ -1487,6 +1675,9 @@ class Game(
             e.phase += dt
             if (e.type == EType.MEGA) { megaUpdate(e, dt); continue }
             if (e.type == EType.MEGAGUN) { megaGunUpdate(e, dt); if (over) return; continue }
+            if (e.type == EType.CAPGUN) { capGunUpdate(e); continue }
+            if (e.stun <= 0 && e.cap != null) { captainUpdate(e, dt); if (over) return; continue }
+            if (e.stun <= 0 && e.route != null) { siegeShip(e, dt); if (over) return; continue }
             if (e.stun > 0) { e.stun -= dt; continue }
             if (e.type == EType.SEAHORSE) {
                 e.atk -= dt
@@ -1580,7 +1771,40 @@ class Game(
             }
         }
         enemies.removeAll { it.dead }
+        separate()
 
+        stepFx(dt)
+    }
+    /** Las criaturas y los barcos no se atraviesan: si se tocan se empujan (el más pesado se mueve menos) y se rodean.
+     *  Los cañones pegados a un barco, la foca bajo el agua y la medusa fantasma no chocan; el mega barco y el capitán no se dejan mover. */
+    private fun separate() {
+        val list = enemies.filter { !it.dead && it.type != EType.MEGAGUN && it.type != EType.CAPGUN && !(it.type == EType.SEAL && it.under) && !phased(it) && !(it.cap?.let { c -> c.gap > 0 } ?: false) }
+        val n = list.size
+        if (n < 2) return
+        fun fixed(e: Enemy) = e.type == EType.MEGA || e.type == EType.CAPTAIN
+        fun size(e: Enemy) = if (e.type == EType.MEGA) MEGA.L * 0.3 else e.r * (if (e.type in SHIP_TYPES) 1.0 else 0.8)
+        for (i in 0 until n) {
+            val a = list[i]; val ra = size(a); val fa = fixed(a)
+            for (j in i + 1 until n) {
+                val b = list[j]; val fb = fixed(b)
+                if (fa && fb) continue
+                val mn = ra + size(b); val dx = b.x - a.x; val dy = b.y - a.y
+                if (abs(dx) >= mn || abs(dy) >= mn) continue
+                val d2 = dx * dx + dy * dy
+                if (d2 >= mn * mn) continue
+                val d = sqrt(d2).let { if (it == 0.0) 0.01 else it }; val ov = (mn - d) * 0.5
+                val ux = if (d > 0.02) dx / d else cos((a.id + b.id).toDouble()); val uy = if (d > 0.02) dy / d else sin((a.id + b.id).toDouble())
+                val ma = if (fa) 1e9 else a.r * a.r; val mb = if (fb) 1e9 else b.r * b.r; val ka = mb / (ma + mb); val kb = ma / (ma + mb)
+                val sg = if ((a.id + b.id) % 2 == 1) 0.35 else -0.35; val tx = -uy * sg * ov; val ty = ux * sg * ov
+                a.x -= ux * ov * ka - tx * ka; a.y -= uy * ov * ka - ty * ka
+                b.x += ux * ov * kb + tx * kb; b.y += uy * ov * kb + ty * kb
+            }
+        }
+        // En la Costa nadie queda empujado detrás de la muralla
+        if (mode == Mode.COSTA) for (e in list) if (e.y > -10 && e.type != EType.MEGA) e.y = -10.0
+    }
+
+    private fun stepFx(dt: Double) {
         for (f in fx) {
             f.t -= dt
             when (f.kind) {

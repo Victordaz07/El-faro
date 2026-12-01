@@ -118,7 +118,7 @@ object DIFFICULTY { const val hp = 1.25; const val dmg = 1.1 }
 enum class EType {
     CRAB, JELLY, MINI, SARDINE, EEL, PUFFER, TURTLE, HERMIT, BOSS,
     SEAHORSE, STAR, STARLET, LOBSTER, LIONFISH, NARWHAL, SEAL, FIREFISH, VOLTURTLE, LAVACRAB, ANGLER, GHOST,
-    PIRATE, RAIDER, CAPTAIN, MEGA, MEGAGUN;
+    PIRATE, RAIDER, CAPTAIN, MEGA, MEGAGUN, CAPGUN;
     /** Nombre de archivo del arte (hojas de sprites). */
     val key get() = name.lowercase()
 }
@@ -152,6 +152,7 @@ val P: Map<EType, Proto> = mapOf(
     EType.CAPTAIN to pr(150.0, 13.0, 26.0, 16.0, 60.0, 190.0, 2.4, 0.0),
     EType.MEGA to pr(70.0, 28.0, 40.0, 0.0, 140.0, 0.0, 99.0, 0.0),
     EType.MEGAGUN to pr(10.0, 0.0, 15.0, 5.0, 14.0, 0.0, 2.6, 0.0),
+    EType.CAPGUN to pr(1.0, 0.0, 8.0, 0.0, 10.0, 0.0, 99.0, 0.0),
 )
 
 /** (tipo, oleada mínima, peso, mundo donde aparece). */
@@ -175,7 +176,7 @@ val COLORS: Map<EType, String> = mapOf(
     EType.PUFFER to "#ffd166", EType.TURTLE to "#9be15d", EType.HERMIT to "#e8c39e", EType.BOSS to "#ffd27a",
     EType.SEAHORSE to "#7ef0c0", EType.STAR to "#ff9f6b", EType.STARLET to "#ffbe8f", EType.LOBSTER to "#e0442e", EType.LIONFISH to "#ff8c6b",
     EType.NARWHAL to "#cfe6f5", EType.SEAL to "#9fb3c4", EType.FIREFISH to "#ff8a3d", EType.VOLTURTLE to "#6b5a4e", EType.LAVACRAB to "#ff7a2e",
-    EType.ANGLER to "#5ee7ff", EType.GHOST to "#e8e6ff", EType.PIRATE to "#6b4a2c", EType.RAIDER to "#a0764a", EType.CAPTAIN to "#3b2a20", EType.MEGA to "#3b2a20", EType.MEGAGUN to "#ff7a2e",
+    EType.ANGLER to "#5ee7ff", EType.GHOST to "#e8e6ff", EType.PIRATE to "#6b4a2c", EType.RAIDER to "#a0764a", EType.CAPTAIN to "#3b2a20", EType.MEGA to "#3b2a20", EType.MEGAGUN to "#ff7a2e", EType.CAPGUN to "#ff7a2e",
 )
 
 /** Posición de cada torreta sobre la isla (centros de las plataformas de isla-base). */
@@ -206,7 +207,7 @@ val MODES = listOf(
     ModeInfo("aguante", "0-2", "Aguante", "Sin comprar nada: juegas con tu investigación y tu nivel de farero. ¿Cuántas oleadas aguantas?"),
     ModeInfo("escolta", "0-4", "Escolta", "Llegan barcos con comida y suministros. Protégelos hasta que descarguen: si hunden uno, pierdes. Gana con 6 entregas."),
     ModeInfo("travesia", "0-6", "Travesía", "Navega hasta una isla lejana. No hay tienda: mejora tu barco tocando barriles, restos y cofres a la deriva."),
-    ModeInfo("asedio", "0-8", "Asedio pirata", "Barcos piratas cañonean la bahía y sus botes intentan abordar, junto con monstruos. Resiste 12 oleadas y al capitán."),
+    ModeInfo("asedio", "0-8", "Asedio pirata", "Barcos piratas rodean el faro cañoneando: los que escapan vuelven con refuerzos. Resiste 12 oleadas y al capitán, que pasa una y otra vez."),
     ModeInfo("endless", "0-10", "Infinito", "Oleadas sin fin, con todas las mejoras desde el principio. Llega lo más lejos que puedas."),
 )
 /** Qué fabrica cada modo para el Arsenal. */
@@ -225,7 +226,7 @@ object COSTA {
 object FLEET { const val recharge = 45.0; const val first = 15.0; const val speed = 46.0; const val leg = 150.0; const val R = 150.0; const val startY = 400.0; const val range = 200.0; const val cd = 1.15; const val dmg = 1.3; const val shots = 2 }
 enum class CKind { ARMOR, FAST, SWARM }
 fun costaKind(t: EType): CKind = when (t) {
-    EType.TURTLE, EType.HERMIT, EType.PIRATE, EType.CAPTAIN, EType.MEGA, EType.MEGAGUN, EType.BOSS, EType.VOLTURTLE, EType.LOBSTER -> CKind.ARMOR
+    EType.TURTLE, EType.HERMIT, EType.PIRATE, EType.CAPTAIN, EType.MEGA, EType.MEGAGUN, EType.CAPGUN, EType.BOSS, EType.VOLTURTLE, EType.LOBSTER -> CKind.ARMOR
     EType.SARDINE, EType.EEL, EType.RAIDER, EType.SEAHORSE, EType.NARWHAL, EType.LAVACRAB -> CKind.FAST
     else -> CKind.SWARM
 }

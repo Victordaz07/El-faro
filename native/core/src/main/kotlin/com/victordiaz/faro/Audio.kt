@@ -126,6 +126,20 @@ object Audio {
             "megashot2" -> { noise(b, 0.12, 0.14, 2200.0, "bandpass"); tone(b, 300.0, 0.12, "triangle", 0.07, 130.0) }
             "megabreak" -> { noise(b, 0.5, 0.3, 700.0); tone(b, 140.0, 0.4, "sawtooth", 0.12, 38.0); noise(b, 0.2, 0.12, 4000.0, "highpass", 0.05) }
             "megaflee" -> { tone(b, 150.0, 1.3, "sawtooth", 0.12, 60.0); tone(b, 112.0, 1.4, "sawtooth", 0.09, 50.0, 0.25); noise(b, 1.0, 0.1, 300.0) }
+            "shiphit" -> { noise(b, 0.09, 0.14, 1400.0, "bandpass"); tone(b, 150.0, 0.08, "triangle", 0.06, 90.0) }
+            "wreck0", "wreck1" -> {
+                val big = k == "wreck1"; val n = if (big) 4 else 2
+                for (i in 0 until n) { val d = i * (if (big) 0.42 else 0.3); noise(b, 0.6, 0.3 - i * 0.03, 420.0 - i * 40, "lowpass", d); tone(b, 130.0 - i * 15, 0.45, "sawtooth", 0.1, 38.0, d) }
+                tone(b, 220.0, if (big) 1.6 else 1.0, "sawtooth", 0.035, 70.0, 0.4); noise(b, if (big) 1.8 else 1.1, 0.12, 900.0, "bandpass", 0.5)
+                noise(b, if (big) 2.2 else 1.3, 0.16, 220.0, "lowpass", if (big) 1.2 else 0.7)
+                // burbujas
+                for (i in 0 until (if (big) 12 else 6)) { val d = (if (big) 1.0 else 0.6) + i * (if (big) 0.13 else 0.15); tone(b, 160.0 + (i * 37 % 90), 0.06, "sine", 0.05, 320.0 + (i * 53 % 120), d) }
+            }
+            "lightout" -> {
+                noise(b, 1.4, 0.16, 3500.0, "highpass", 0.2)
+                tone(b, 520.0, 1.6, "sine", 0.09, 70.0, 0.3); tone(b, 260.0, 1.8, "triangle", 0.07, 45.0, 0.45)
+                tone(b, 48.0, 2.2, "sine", 0.24, 32.0, 0.9); noise(b, 2.0, 0.18, 140.0, "lowpass", 0.9)
+            }
             "megasunk" -> {
                 listOf(0.0, 0.22, 0.5, 0.85).forEachIndexed { i, d -> noise(b, 0.7, 0.34 - i * 0.04, 380.0 - i * 50, "lowpass", d); tone(b, 120.0 - i * 18, 0.6, "sawtooth", 0.14, 30.0, d) }
                 noise(b, 1.8, 0.16, 160.0, "lowpass", 0.2)
@@ -138,7 +152,7 @@ object Audio {
         return o
     }
     private val GATE = mapOf("shot" to 70, "crit" to 60, "kill" to 45, "hurt" to 140, "buy" to 50, "zap" to 90, "charge" to 200, "tap" to 40, "tapmiss" to 60, "heal" to 250,
-        "crack" to 120, "fire" to 150, "poison" to 300, "bite" to 70, "harpoon" to 120, "slam" to 200, "erupt" to 150, "boom" to 80, "megaturn" to 600, "megashot0" to 160, "megashot1" to 160, "megashot2" to 90, "megabreak" to 100, "elite" to 400)
+        "crack" to 120, "fire" to 150, "poison" to 300, "bite" to 70, "harpoon" to 120, "slam" to 200, "erupt" to 150, "boom" to 80, "megaturn" to 600, "megashot0" to 160, "megashot1" to 160, "megashot2" to 90, "megabreak" to 100, "elite" to 400, "shiphit" to 110)
 
     fun play(k: String) {
         if (!sound) return

@@ -499,14 +499,16 @@ fun Hud.drawBestiary(sv: Save) {
     var y = 92 * ui - vscroll
     val all = (0 until B.size).map { B.get(it) }
     fun seen(b: com.badlogic.gdx.utils.JsonValue) = !b.getBoolean("discover") || b.getString("id") in sv.seen
-    val nSeen = all.count { seen(it) }
+    // los jefes épicos (zona -2) todavía no están en la app nativa
+    val shown = all.filter { it.getInt("zone") != -2 }
+    val nSeen = shown.count { seen(it) }
     // barra de descubiertas
     kit("card", X(29f), y, 348 * ui, 38 * ui)
-    text("title", "$nSeen/${all.size}", X(41f), y + 19 * ui, 17f, TEAL, 0, false)
-    kit("prog", X(87f), y + 15 * ui, 175 * ui, 8 * ui); kit("prog-fill", X(87f), y + 15 * ui, 175 * ui * nSeen / all.size, 8 * ui)
+    text("title", "$nSeen/${shown.size}", X(41f), y + 19 * ui, 17f, TEAL, 0, false)
+    kit("prog", X(87f), y + 15 * ui, 175 * ui, 8 * ui); kit("prog-fill", X(87f), y + 15 * ui, 175 * ui * nSeen / shown.size, 8 * ui)
     text("title", L("DESCUBIERTAS", "DISCOVERED"), X(364f), y + 19 * ui, 11.5f, dim, 2, false)
     y += 54 * ui
-    val groups = all.withIndex().groupBy { it.value.getInt("zone") }
+    val groups = all.withIndex().filter { it.value.getInt("zone") != -2 }.groupBy { it.value.getInt("zone") }
     for ((z, items) in groups) {
         val zc = if (z < 0) Col.parse("#ffcf6a") else BEAST_ZCOL[z]
         val nm = if (z < 0) L("Piratas", "Pirates") else L(ZONES[z].name, ZONES[z].nameEn)
@@ -699,7 +701,7 @@ fun Hud.playExtras(g: Game, now: Float) {
     var y = by + 22 * ui
     // jefe
     g.boss?.let { bo ->
-        val nm = when (bo.type) { EType.CAPTAIN -> t("CAPITÁN PIRATA"); EType.MEGA -> t("MEGA BARCO PIRATA") + " · " + g.megaLabel(bo); else -> L(g.zone.boss, g.zone.boss) }
+        val nm = when (bo.type) { EType.CAPTAIN -> t("CAPITÁN PIRATA") + (if (bo.cap != null) " · " + g.capLabel(bo) else ""); EType.MEGA -> t("MEGA BARCO PIRATA") + " · " + g.megaLabel(bo); else -> L(g.zone.boss, g.zone.boss) }
         val bw = vw - 90 * ui
         text("title", nm, 12 * ui, y + 4 * ui, 11f, Color(1f, 0.55f, 0.6f, 1f))
         panel(12 * ui, y + 14 * ui, bw, 9 * ui, Color(0f, 0f, 0f, 0.6f))
