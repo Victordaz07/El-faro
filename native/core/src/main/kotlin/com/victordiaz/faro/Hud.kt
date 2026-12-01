@@ -21,7 +21,7 @@ fun statVal(s: Stats, id: String): Double = when (id) {
 /** Interfaz: HUD de la partida, panel de mejoras, botones, menú y fin de partida. Dibuja con el batch de la escena (píxeles de pantalla, y hacia abajo). */
 class Hud(val a: Assets, val scene: Scene) {
     var vscroll = 0f; var vmax = 0f; var listTop = 0f
-    var arsTab = 0; var collTab = 0; var mktTab = 0
+    var arsTab = 0; var collTab = 0; var mktTab = 0; var csel: String? = null
     var pendingTool: String? = null; var wpick = -1; var bpick = -1; var paused = false; var newBeast: String? = null
     var banner = ""; var bannerT = 0f; var bannerMax = 1f
     var helpScreen: String? = null; var beastSel = -1
@@ -32,7 +32,7 @@ class Hud(val a: Assets, val scene: Scene) {
     var tab = 0
     var scroll = 0f
     var zoneSel = 0
-    private val gl = GlyphLayout()
+    val gl = GlyphLayout()
     val btns = ArrayList<Btn>()
     class Btn(val id: String, val x: Float, val y: Float, val w: Float, val h: Float)
 
@@ -403,8 +403,8 @@ class Hud(val a: Assets, val scene: Scene) {
     private val WORLD_RING = listOf(Color(0.55f, 0.75f, 1f, 1f), Color(0.62f, 0.38f, 0.36f, 1f), Color(0.42f, 0.53f, 0.6f, 1f), Color(0.66f, 0.45f, 0.24f, 1f), Color(0.45f, 0.32f, 0.62f, 1f))
     private val BOSS_RING = listOf(Color(0.55f, 0.24f, 0.4f, 1f), Color(0.7f, 0.25f, 0.2f, 1f), Color(0.4f, 0.6f, 0.75f, 1f), Color(0.8f, 0.4f, 0.15f, 1f), Color(0.45f, 0.3f, 0.7f, 1f))
     val ZONE_DESC = mapOf("bahia" to "Donde empieza todo.", "arrecife" to "Criaturas más duras. Coral ×1.8", "helado" to "La escarcha congela tu faro. Coral ×2.4", "volcan" to "Erupciones que dañan a todos. Coral ×2.8", "abismo" to "Solo ves lo que alumbra tu faro. Coral ×3.5")
-    private fun disc(cx: Float, cy: Float, r: Float, c: Color) { scene.batch.setColor(c); scene.batch.draw(a.disc, cx - r, cy - r, r * 2, r * 2); scene.batch.setColor(Color.WHITE) }
-    private fun lockIcon(cx: Float, cy: Float, s: Float, c: Color) { scene.batch.setColor(c); a.img("ui/kit/lock.png")?.let { scene.batch.draw(it, cx - s / 2, cy - s / 2, s, s, 0, 0, it.width, it.height, false, true) }; scene.batch.setColor(Color.WHITE) }
+    fun disc(cx: Float, cy: Float, r: Float, c: Color) { scene.batch.setColor(c); scene.batch.draw(a.disc, cx - r, cy - r, r * 2, r * 2); scene.batch.setColor(Color.WHITE) }
+    fun lockIcon(cx: Float, cy: Float, s: Float, c: Color) { scene.batch.setColor(c); a.img("ui/kit/lock.png")?.let { scene.batch.draw(it, cx - s / 2, cy - s / 2, s, s, 0, 0, it.width, it.height, false, true) }; scene.batch.setColor(Color.WHITE) }
     private fun dots(x0: Float, y0: Float, x1: Float, y1: Float, on: Boolean) {
         val n = (hypot(x1 - x0, y1 - y0) / (7 * ui)).toInt()
         for (k in 1 until n) { val f = k / n.toFloat(); disc(x0 + (x1 - x0) * f, y0 + (y1 - y0) * f, 2.4f * ui, if (on) Color(0.35f, 0.9f, 0.82f, 0.7f) else Color(0.3f, 0.36f, 0.42f, 0.8f)) }

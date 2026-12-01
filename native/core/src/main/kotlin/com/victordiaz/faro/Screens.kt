@@ -145,47 +145,100 @@ fun Hud.drawModes(sv: Save) {
 }
 
 /* ---------- Arsenal ---------- */
+/** Caja de borde punteado (ranura libre de la web, .aslot). */
+fun Hud.dashedBox(x: Float, y: Float, w: Float, h: Float, c: Color) {
+    scene.batch.setColor(1f, 1f, 1f, 0.03f); a.rounded(scene.batch, x, y, w, h, 14 * ui)
+    scene.batch.setColor(c)
+    val step = 7 * ui; val d = 1.6f * ui; val r = 12 * ui
+    var t = r; while (t < w - r) { scene.batch.draw(a.white, x + t, y, step * 0.55f, d); scene.batch.draw(a.white, x + t, y + h - d, step * 0.55f, d); t += step }
+    t = r; while (t < h - r) { scene.batch.draw(a.white, x, y + t, d, step * 0.55f); scene.batch.draw(a.white, x + w - d, y + t, d, step * 0.55f); t += step }
+    for (k in 0 until 4) { val cx = if (k % 2 == 0) x + r else x + w - r; val cy = if (k < 2) y + r else y + h - r
+        for (j in 0..4) { val an = (k.let { if (it == 0) PI else if (it == 1) 1.5 * PI else if (it == 2) 0.5 * PI else 0.0 }) + j * PI / 2 / 4
+            if (j % 2 == 0) scene.batch.draw(a.white, (cx + cos(an) * (r - d / 2)).toFloat() - d / 2, (cy + sin(an) * (r - d / 2)).toFloat() - d / 2, d * 1.4f, d * 1.4f) } }
+    scene.batch.setColor(Color.WHITE)
+}
 fun Hud.drawArsenal(sv: Save) {
     btns.clear()
     rect(0f, 0f, vw, vh, BG)
     val gs = sv.gear; val far = levelOf(sv.xp).lv
+    val ox = (vw - 405 * ui) / 2
+    fun X(v: Float) = ox + v * ui
     val kinds = listOf(GKind.RELIC, GKind.TOOL, GKind.PROV, GKind.PLAN, GKind.CARD)
-    val names = listOf(L("RELIQUIAS", "RELICS"), L("HERRAM.", "TOOLS"), L("PROVIS.", "SUPPLIES"), L("PLANOS", "PLANS"), L("CARTAS", "CARDS"))
+    val names = listOf(L("RELIQUIAS", "RELICS"), L("HERRAMIENTAS", "TOOLS"), L("PROVISIONES", "SUPPLIES"), L("PLANOS", "PLANS"), L("CARTAS", "CARDS"))
     val k = kinds[arsTab]
-    val top = 140 * ui
+    val dim = Color(0.66f, 0.74f, 0.82f, 1f)
+    val top = 84 * ui
     listBegin(top)
-    var y = top + 4 * ui - vscroll
-    val items = GEAR.filter { it.kind == k }.sortedByDescending { if (k == GKind.PROV) gs.prov[it.id] ?: 0 else gs.own[it.id] ?: 0 }
+    var y = 90 * ui - vscroll
+    y += para("body", L("Equipo para la campaña y los modos. Cada modo fabrica un tipo de equipo.", "Gear for the campaign and modes. Each mode makes one kind of gear."), X(40f), y, 326 * ui, 13f, dim, 1) + 10 * ui
+    tabs("ars", names, arsTab, y)
+    btns.removeAll { it.id.startsWith("ars") && it.y < top }
+    y += 50 * ui
+    // ranuras de lo que llevas puesto
+    if (k != GKind.PLAN) {
+        val slots: List<Pair<String?, String>> = when (k) {
+            GKind.RELIC -> (0 until 3).map { i -> (if (i < relicSlots(far)) gs.relics.getOrNull(i) else null) to (if (i < relicSlots(far)) L("Libre", "Empty") else L("Farero nivel 10", "Keeper level 10")) }
+            GKind.TOOL -> (0 until TOOL_SLOTS).map { i -> gs.tools.getOrNull(i) to L("Libre", "Empty") }
+            GKind.PROV -> listOf((if (gs.use != null && (gs.prov[gs.use!!] ?: 0) > 0) gs.use else null) to L("Ninguna", "None"))
+            else -> (0 until 3).map { i -> (if (i < cardSlots(far)) gs.cards.getOrNull(i) else null) to (if (i < cardSlots(far)) L("Libre", "Empty") else L("Farero nivel ${if (i == 1) 5 else 15}", "Keeper level ${if (i == 1) 5 else 15}")) }
+        }
+        val sw = 100 * ui; val gap = 8 * ui; val tot = slots.size * sw + (slots.size - 1) * gap
+        for ((i, sl) in slots.withIndex()) {
+            val x = vw / 2 - tot / 2 + i * (sw + gap); val d = sl.first?.let { gearDef(it) }
+            if (d == null) { dashedBox(x, y, sw, 64 * ui, Color(1f, 1f, 1f, 0.25f)); text("title", "+", x + sw / 2, y + 22 * ui, 20f, dim, 1, false); text("body", sl.second, x + sw / 2, y + 46 * ui, 10f, dim, 1, false) }
+            else {
+                val rc = d.rarity?.let { Col.parse(it.col) } ?: TEAL
+                scene.batch.setColor(1f, 1f, 1f, 0.05f); a.rounded(scene.batch, x, y, sw, 64 * ui, 14 * ui); scene.batch.setColor(Color.WHITE)
+                dashedBox(x, y, sw, 64 * ui, rc)
+                tex(gearIcon(a, d.id), x + sw / 2 - 17 * ui, y + 6 * ui, 34 * ui, 34 * ui)
+                val extra = if (d.kind == GKind.PROV) " ×${gs.prov[d.id] ?: 0}" else " · " + L("Nv ", "Lv ") + (gs.own[d.id] ?: 0)
+                para("body", d.name + extra, x + 3 * ui, y + 44 * ui, sw - 6 * ui, 9.5f, Color(0.9f, 0.98f, 1f, 1f), 1)
+            }
+        }
+        y += 76 * ui
+    }
+    // nota: dónde se consigue y fragmentos
+    val src = when (k) { GKind.RELIC -> L("Travesía", "Voyage"); GKind.TOOL -> L("Asedio pirata", "Pirate siege"); GKind.PROV -> L("Escolta", "Escort"); GKind.PLAN -> L("Modo Costa", "Coast mode"); else -> L("Aguante", "Endurance") }
+    val note = (if (k == GKind.PLAN) L("Los planos siempre están activos. ", "Plans are always active. ") else "") + L("Se consiguen en ", "Found in ") + src +
+        (if (k == GKind.RELIC) L(" · las legendarias las sueltan los jefes", " · legendaries drop from bosses") else "") +
+        (if (k == GKind.CARD) L(" · empiezas cada partida con las cartas del mazo ya activas", " · you start every run with your deck cards already active") else "") +
+        "\n✦ ${gs.frag} " + L("fragmentos · se consiguen en Infinito y suben de nivel cualquier pieza", "shards · earned in Endless, they level up any piece")
+    y += para("body", note, X(36f), y, 334 * ui, 12f, dim, 1) + 12 * ui
+    val items = GEAR.filter { it.kind == k }
     for (d in items) {
         val lv = gs.own[d.id] ?: 0; val cnt = gs.prov[d.id] ?: 0
         val have = if (k == GKind.PROV) cnt > 0 else lv > 0
         val on = when (k) { GKind.RELIC -> d.id in gs.relics.take(relicSlots(far)); GKind.TOOL -> d.id in gs.tools.take(TOOL_SLOTS); GKind.CARD -> d.id in gs.cards.take(cardSlots(far)); GKind.PROV -> gs.use == d.id; else -> have }
-        val dh = measure("body", d.desc, vw - 200 * ui, 10f)
-        val h = max(84 * ui, 44 * ui + dh)
-        panel(10 * ui, y, vw - 20 * ui, h, if (on) Color(0.08f, 0.3f, 0.32f, 0.96f) else if (have) ROW else Color(0.07f, 0.1f, 0.13f, 0.9f))
-        val rc = d.rarity?.let { Col.parse(it.col) } ?: Color(0.5f, 0.95f, 0.88f, 1f)
-        scene.batch.setColor(rc.r, rc.g, rc.b, if (have) 0.35f else 0.12f); scene.batch.draw(a.disc, 16 * ui, y + 10 * ui, 60 * ui, 60 * ui); scene.batch.setColor(Color.WHITE)
-        tex(gearIcon(a, d.id), 20 * ui, y + 14 * ui, 52 * ui, 52 * ui, if (have) 1f else 0.25f)
-        text("bold", if (have) d.name else "???", 86 * ui, y + 15 * ui, 12.5f, if (have) rc else DIM)
-        val sub = if (k == GKind.PROV) "×$cnt" else if (have) L("Nv $lv/3", "Lv $lv/3") else ""
-        text("bold", (d.rarity?.let { t(it.es) + "  " } ?: "") + sub, 86 * ui, y + 31 * ui, 9.5f, DIM)
-        para("body", if (have) d.desc else L("Se fabrica en: ", "Made in: ") + when (k) { GKind.RELIC -> if (d.rarity == Rarity.LEGENDARIA) L("jefes y logros", "bosses and achievements") else L("Travesía", "Voyage"); GKind.TOOL -> L("Asedio pirata", "Pirate siege"); GKind.PROV -> L("Escolta", "Escort"); GKind.PLAN -> L("Modo Costa", "Coast mode"); else -> L("Aguante", "Endurance") }, 86 * ui, y + 40 * ui, vw - 200 * ui, 10f, if (have) WHITE else DIM)
-        val bx = vw - 104 * ui
-        if (have && k != GKind.PLAN) { val lb = if (on) L("QUITAR", "REMOVE") else L("PONER", "EQUIP"); val bc = if (on) Color(0.55f, 0.7f, 0.85f, 1f) else TEAL; btn("", lb, bx, y + 10 * ui, 86 * ui, 30 * ui, bc); lbtn("equip:${d.id}", bx, y + 10 * ui, 86 * ui, 30 * ui) }
+        val rc = d.rarity?.let { Col.parse(it.col) } ?: Color(0.5f, 0.94f, 0.88f, 1f)
+        val how = if (!have) (if (d.boss >= 0) L("Lo suelta el jefe de ", "Dropped by the boss of ") + L(ZONES[d.boss].name, ZONES[d.boss].nameEn) else L("Aún no lo tienes", "Not found yet")) else ""
+        val cardTxt = if (d.kind == GKind.CARD && have) "\n" + L("Empiezas con ${cardStart(lv)} ${if (cardStart(lv) > 1) "niveles" else "nivel"} de esta bendición", "You start with ${cardStart(lv)} level${if (cardStart(lv) > 1) "s" else ""} of this blessing") else ""
+        val body = d.desc + cardTxt
+        val bw = 210 * ui
+        val dh = measure("body", body, bw, 12f) + (if (how.isNotEmpty()) 18 * ui else 0f)
+        val h = max(70 * ui, 46 * ui + dh)
+        val al = if (have) 1f else 0.55f
+        kit(if (on && have) "card-sel" else "card", X(29f), y, 348 * ui, h, al)
+        scene.batch.setColor(rc.r, rc.g, rc.b, al); scene.batch.draw(a.white, X(30f), y + 8 * ui, 3 * ui, h - 16 * ui); scene.batch.setColor(Color.WHITE)
+        tex(gearIcon(a, d.id), X(40f), y + h / 2 - 20 * ui, 40 * ui, 40 * ui, if (have) 1f else 0.45f)
+        text("title", d.name, X(90f), y + 18 * ui, 14f, Color(1f, 1f, 1f, al), 0, true)
+        val tag = listOfNotNull(d.rarity?.let { t(it.es) }, if (k == GKind.PROV) "×$cnt" else if (have) L("Nv $lv/3", "Lv $lv/3") else null).joinToString(" · ")
+        text("bold", tag, X(90f), y + 34 * ui, 10.5f, Color(rc.r, rc.g, rc.b, al), 0, false)
+        var by = y + 44 * ui + para("body", body, X(90f), y + 44 * ui, bw, 12f, Color(dim.r, dim.g, dim.b, al))
+        if (how.isNotEmpty()) { lockIcon(X(96f), by + 8 * ui, 12 * ui, Color(dim.r, dim.g, dim.b, al)); text("body", how, X(106f), by + 8 * ui, 11.5f, Color(dim.r, dim.g, dim.b, al), 0, false) }
+        // botones a la derecha (apilados)
         val fc = if (have) forgeCost(d, lv) else null
-        if (fc != null) { val can = gs.frag >= fc; btn("", "✦ $fc", bx, y + 46 * ui, 86 * ui, 28 * ui, Color(0.75f, 0.52f, 1f, 1f), can); if (can) lbtn("forge:${d.id}", bx, y + 46 * ui, 86 * ui, 28 * ui) }
-        y += h + 6 * ui
+        var byy = y + 12 * ui
+        if (fc != null) { val can = gs.frag >= fc; cardButton(null, X(287f), byy, 82 * ui, 30 * ui, can, Color(0.56f, 0.85f, 1f, 1f)); text("title", "✦ $fc " + L("MEJORAR", "UPGRADE"), X(328f), byy + 15 * ui, 9.5f, if (can) INK else Color(0.08f, 0.16f, 0.2f, 0.9f), 1, false); if (can) lbtn("forge:${d.id}", X(287f), byy, 82 * ui, 30 * ui); byy += 36 * ui }
+        if (have && k != GKind.PLAN) {
+            kit(if (on) "big" else "big-blue", X(287f), byy, 82 * ui, 30 * ui)
+            text("title", if (on) L("QUITAR", "REMOVE") else L("EQUIPAR", "EQUIP"), X(328f), byy + 15 * ui, 11.5f, INK, 1, false)
+            lbtn("equip:${d.id}", X(287f), byy, 82 * ui, 30 * ui)
+        }
+        y += h + 9 * ui
     }
-    // los botones creados por btn() dentro de la lista no deben contar: se quitan los vacíos
-    btns.removeAll { it.id.isEmpty() }
     listEnd(y + vscroll - top)
+    backY = y
     topBar(sv, L("ARSENAL", "ARSENAL")); helpBtn("arsenal")
-    tabs("ars", names, arsTab, 58 * ui)
-    val slots = when (k) { GKind.RELIC -> L("Ranuras: ${gs.relics.take(relicSlots(far)).size}/${relicSlots(far)}", "Slots: ${gs.relics.take(relicSlots(far)).size}/${relicSlots(far)}") + L(" (3.ª con farero nivel 10)", " (3rd at keeper level 10)")
-        GKind.TOOL -> L("Botones: ${gs.tools.size}/$TOOL_SLOTS (junto al Destello)", "Buttons: ${gs.tools.size}/$TOOL_SLOTS (next to Flash)"); GKind.PROV -> L("Se gasta 1 al empezar una partida", "1 is used when a run starts")
-        GKind.PLAN -> L("Siempre activos", "Always active"); else -> L("Mazo: ${gs.cards.take(cardSlots(far)).size}/${cardSlots(far)} · empiezas con esas bendiciones", "Deck: ${gs.cards.take(cardSlots(far)).size}/${cardSlots(far)} · you start with those blessings") }
-    text("bold", slots, 14 * ui, 106 * ui, 10f, DIM)
-    text("title", "✦ ${gs.frag}", vw - 16 * ui, 106 * ui, 14f, Color(0.78f, 0.6f, 1f, 1f), 2)
 }
 
 /* ---------- Colección ---------- */
@@ -193,81 +246,139 @@ fun Hud.drawColl(sv: Save) {
     btns.clear()
     rect(0f, 0f, vw, vh, BG)
     val c = sv.coll
-    val top = 100 * ui
+    val ox = (vw - 405 * ui) / 2
+    fun X(v: Float) = ox + v * ui
+    val dim = Color(0.66f, 0.74f, 0.82f, 1f)
+    if (collTab > 1) collTab = 1
+    val top = 84 * ui
     listBegin(top)
-    var y = top + 4 * ui - vscroll
-    when (collTab) {
-        0 -> for (f in FAROS) {
-            val lv = c.faros[f.id] ?: 0; val on = sv.skin == f.id
-            val lines = fxLines(fxOf(f.good, f.bad, max(1, lv)))
-            val h = 100 * ui + max(0, lines.size - 2) * 14 * ui
-            panel(10 * ui, y, vw - 20 * ui, h, if (on) Color(0.08f, 0.3f, 0.32f, 0.96f) else if (lv > 0) ROW else Color(0.07f, 0.1f, 0.13f, 0.9f))
-            val own = a.faroOwn[f.id]; val ft = own?.tex ?: scene.skinTex(f.id) ?: a.faro.tex
-            val fw = 26 * ui; val fh = fw * 223f / 78f
-            tex(ft, 22 * ui, y + 6 * ui, fw, min(fh, h - 12 * ui), if (lv > 0) 1f else 0.3f)
-            text("bold", f.name, 62 * ui, y + 15 * ui, 12.5f, if (lv > 0) WHITE else DIM)
-            if (lv > 0) text("bold", L("Nv $lv/3", "Lv $lv/3"), vw - 22 * ui, y + 15 * ui, 10f, GOLD, 2)
-            var ly = y + 32 * ui
-            for ((s, good) in lines) { text("body", s, 62 * ui, ly, 10f, if (good) GOOD else BAD); ly += 14 * ui }
-            if (lines.isEmpty()) { text("body", L("Sin efectos", "No effects"), 62 * ui, ly, 10f, DIM); ly += 14 * ui }
-            val T = f.trial
-            if (T != null) {
-                val nm = TRIAL_NAMES[T.type]?.let { L(it.first, it.second) } ?: ""
-                val tier = nextTier(c, f.id); val done = (c.trials[f.id] ?: 0) >= 3
-                val sp = trialSpec(f, tier)
-                text("body", L("Prueba: hunde ${sp.n} $nm", "Trial: sink ${sp.n} $nm") + (if (T.hpMin > 0) L(" · vida ≥${Math.round(T.hpMin * 100)}%", " · health ≥${Math.round(T.hpMin * 100)}%") else "") + " · " + L(ZONES[T.zi].name, ZONES[T.zi].nameEn), 62 * ui, ly + 2 * ui, 9.5f, Color(0.6f, 0.85f, 1f, 1f))
-                val open = sv.levelUnlocked(T.zi, 3)
-                val bx = vw - 120 * ui
-                if (done) text("bold", L("COMPLETA", "COMPLETE"), bx + 50 * ui, y + h - 22 * ui, 10f, GOOD, 1)
-                else { btn("", if (open) L("PRUEBA $tier", "TRIAL $tier") else L("Nivel ${T.zi + 1}-3", "Level ${T.zi + 1}-3"), bx, y + h - 38 * ui, 104 * ui, 30 * ui, Color(0.6f, 0.8f, 1f, 1f), open); if (open) lbtn("trial:${f.id}:$tier", bx, y + h - 38 * ui, 104 * ui, 30 * ui) }
-            }
-            if (lv > 0 && !on) { btn("", L("PONER", "EQUIP"), vw - 120 * ui, y + 26 * ui, 104 * ui, 28 * ui, TEAL); lbtn("skin:${f.id}", vw - 120 * ui, y + 26 * ui, 104 * ui, 28 * ui) }
-            else if (on) text("bold", L("PUESTO", "EQUIPPED"), vw - 68 * ui, y + 40 * ui, 10f, TEAL, 1)
-            y += h + 6 * ui
+    var y = 90 * ui - vscroll
+    fun faroTex(id: String) = a.faroOwn[id]?.tex ?: scene.skinTex(id) ?: a.faro.tex
+    fun drawFaro(id: String, cx: Float, yy: Float, h: Float, al: Float) { val w = h * 78f / 223f; tex(faroTex(id), cx - w / 2, yy, w, h, al) }
+    fun pips(lv: Int, cx: Float, yy: Float) { for (k in 0 until 3) { scene.batch.setColor(if (k < lv) Color(1f, 0.7f, 0.36f, 1f) else Color(1f, 1f, 1f, 0.15f)); a.rounded(scene.batch, cx - 25 * ui + k * 17 * ui, yy, 14 * ui, 5 * ui, 2.5f * ui) }; scene.batch.setColor(Color.WHITE) }
+    // pestañas con contador
+    kit("seg", X(29f), y, 348 * ui, 50 * ui)
+    for (i in 0 until 2) {
+        val have = if (i == 0) FAROS.count { (c.faros[it.id] ?: 0) > 0 } else BULBS.count { (c.bulbs[it.id] ?: 0) > 0 }
+        val tot = if (i == 0) FAROS.size else BULBS.size
+        val x = X(29f + i * 174f)
+        if (i == collTab) kit("seg-on", x + 4 * ui, y + 4 * ui, 166 * ui, 42 * ui)
+        text("title", if (i == 0) L("FAROS", "LIGHTHOUSES") else L("BOMBILLAS", "BULBS"), x + 87 * ui, y + 17 * ui, 12.5f, if (i == collTab) WHITE else Color(0.7f, 0.78f, 0.85f, 1f), 1, false)
+        text("body", "$have/$tot", x + 87 * ui, y + 35 * ui, 10.5f, dim, 1, false)
+        lbtn("coll$i", x, y, 174 * ui, 50 * ui)
+    }
+    y += 62 * ui
+    // lo que tienes puesto y su efecto
+    val fo = if ((c.faros[sv.skin] ?: 0) > 0) sv.skin else "clasico"; val bo = if ((c.bulbs[sv.beam] ?: 0) > 0) sv.beam else "calida"
+    val tot = collBonus(c, fo, bo, Bonus()); val lines = fxLines(tot)
+    val eqH = 74 * ui + max(1, (lines.size + 1) / 2) * 18 * ui
+    kit("card", X(29f), y, 348 * ui, eqH)
+    drawFaro(fo, X(59f), y + 14 * ui, 44 * ui, 1f)
+    text("body", L("TU FARO", "YOUR LIGHTHOUSE"), X(87f), y + 24 * ui, 10f, dim, 0, false)
+    text("title", FAROS.first { it.id == fo }.name, X(87f), y + 42 * ui, 13f, WHITE)
+    tex(a.img("art/coleccion/bulb-$bo.png"), X(208f), y + 14 * ui, 34 * ui, 34 * ui)
+    text("body", L("TU BOMBILLA", "YOUR BULB"), X(255f), y + 24 * ui, 10f, dim, 0, false)
+    text("title", BULBS.first { it.id == bo }.name, X(255f), y + 42 * ui, 13f, WHITE)
+    var lx = X(40f); var ly = y + 64 * ui
+    if (lines.isEmpty()) { val tx = L("Sin efectos: equilibrado", "No effects: balanced"); gl.setText(a.font("body", fontPx(11.5f)), tx); scene.batch.setColor(1f, 1f, 1f, 0.06f); a.rounded(scene.batch, lx, ly, gl.width + 16 * ui, 20 * ui, 10 * ui); scene.batch.setColor(Color.WHITE); text("body", tx, lx + 8 * ui, ly + 10 * ui, 11.5f, dim, 0, false) }
+    for ((s2, good) in lines) {
+        gl.setText(a.font("body", fontPx(11f)), s2); val w = gl.width + 14 * ui
+        if (lx + w > X(370f)) { lx = X(40f); ly += 24 * ui }
+        scene.batch.setColor(if (good) Color(0.3f, 0.85f, 0.6f, 0.14f) else Color(1f, 0.45f, 0.4f, 0.14f)); a.rounded(scene.batch, lx, ly, w, 20 * ui, 10 * ui); scene.batch.setColor(Color.WHITE)
+        text("body", s2, lx + 7 * ui, ly + 10 * ui, 11f, if (good) GOOD else BAD, 0, false); lx += w + 6 * ui
+    }
+    y += eqH + 10 * ui
+    // inventario de elementos (bombillas)
+    if (collTab == 1) {
+        text("title", L("Elementos", "Elements"), X(36f), y + 8 * ui, 13f, WHITE, 0, false)
+        y += 20 * ui
+        for ((i, e) in ELEMENTS.withIndex()) {
+            val x = X(33f + (i % 7) * 49f); val yy = y + (i / 7) * 46 * ui; val n = c.el[e.id] ?: 0
+            tex(a.img("art/coleccion/el-${e.id}.png"), x + 6 * ui, yy, 30 * ui, 30 * ui, if (n > 0) 1f else 0.3f)
+            text("title", "$n", x + 34 * ui, yy + 30 * ui, 10.5f, if (e.rare) Color(1f, 0.8f, 0.4f, if (n > 0) 1f else 0.5f) else Color(1f, 1f, 1f, if (n > 0) 1f else 0.4f), 2)
+            lbtn("help:el-${e.id}", x, yy, 46 * ui, 40 * ui)
         }
-        1 -> for (b in BULBS) {
-            val lv = c.bulbs[b.id] ?: 0; val on = sv.beam == b.id
-            val lines = fxLines(fxOf(b.good, b.bad, max(1, lv)))
-            val rec = if (lv < 3 && b.recipe.isNotEmpty()) recipeFor(b, lv + 1) else emptyMap()
-            val h = 92 * ui + max(0, lines.size - 2) * 14 * ui + (if (rec.isNotEmpty()) 26 * ui else 0f)
-            panel(10 * ui, y, vw - 20 * ui, h, if (on) Color(0.08f, 0.3f, 0.32f, 0.96f) else if (lv > 0) ROW else Color(0.07f, 0.1f, 0.13f, 0.9f))
-            val rgb = b.rgb.split(",").map { it.trim().toFloat() / 255f }
-            scene.batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE); scene.batch.setColor(rgb[0], rgb[1], rgb[2], if (lv > 0) 0.5f else 0.15f); scene.batch.draw(a.glow, 8 * ui, y + 4 * ui, 64 * ui, 64 * ui); scene.batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA); scene.batch.setColor(Color.WHITE)
-            tex(a.img("art/coleccion/bulb-${b.id}.png"), 16 * ui, y + 12 * ui, 48 * ui, 48 * ui, if (lv > 0) 1f else 0.3f)
-            text("bold", b.name, 72 * ui, y + 15 * ui, 12.5f, if (lv > 0) WHITE else DIM)
-            if (lv > 0) text("bold", L("Nv $lv/3", "Lv $lv/3"), vw - 22 * ui, y + 15 * ui, 10f, GOLD, 2)
-            var ly = y + 32 * ui
-            for ((s, good) in lines) { text("body", s, 72 * ui, ly, 10f, if (good) GOOD else BAD); ly += 14 * ui }
-            if (lines.isEmpty()) { text("body", L("La luz de siempre", "The classic light"), 72 * ui, ly, 10f, DIM); ly += 14 * ui }
-            if (rec.isNotEmpty()) {
-                var rx = 72 * ui
-                for ((id, n) in rec) { val have = c.el[id] ?: 0; tex(a.img("art/coleccion/el-$id.png"), rx, ly, 20 * ui, 20 * ui); text("bold", "$have/$n", rx + 22 * ui, ly + 10 * ui, 9.5f, if (have >= n) GOOD else BAD); rx += 66 * ui }
-                val can = canPay(c, rec)
-                btn("", if (lv == 0) L("FABRICAR", "CRAFT") else L("SUBIR", "UPGRADE"), vw - 120 * ui, y + h - 36 * ui, 104 * ui, 28 * ui, GOLD, can); if (can) lbtn("craft:${b.id}", vw - 120 * ui, y + h - 36 * ui, 104 * ui, 28 * ui)
-            }
-            if (lv > 0 && !on) { btn("", L("PONER", "EQUIP"), vw - 120 * ui, y + 26 * ui, 104 * ui, 28 * ui, TEAL); lbtn("beam:${b.id}", vw - 120 * ui, y + 26 * ui, 104 * ui, 28 * ui) }
-            else if (on) text("bold", L("PUESTA", "EQUIPPED"), vw - 68 * ui, y + 40 * ui, 10f, TEAL, 1)
-            y += h + 6 * ui
-        }
-        else -> {
-            val cw = (vw - 30 * ui) / 2
-            for ((i, e) in ELEMENTS.withIndex()) {
-                val x = 10 * ui + (i % 2) * (cw + 10 * ui); val yy = y + (i / 2) * 70 * ui
-                val n = c.el[e.id] ?: 0
-                panel(x, yy, cw, 62 * ui, if (n > 0) ROW else Color(0.07f, 0.1f, 0.13f, 0.9f))
-                tex(a.img("art/coleccion/el-${e.id}.png"), x + 8 * ui, yy + 11 * ui, 40 * ui, 40 * ui, if (n > 0) 1f else 0.35f)
-                text("bold", e.name, x + 54 * ui, yy + 20 * ui, 10.5f, if (e.rare) GOLD else WHITE)
-                text("title", "×$n", x + 54 * ui, yy + 42 * ui, 14f, if (n > 0) WHITE else DIM)
-                lbtn("help:el-${e.id}", x, yy, cw, 62 * ui)
-            }
-            y += ((ELEMENTS.size + 1) / 2) * 70 * ui
-            y += para("body", L("Los elementos caen de las criaturas en la campaña, el infinito y las pruebas. Los jefes sueltan más. Sirven para fabricar bombillas.", "Elements drop from creatures in the campaign, endless mode and trials. Bosses drop more. Use them to craft bulbs."), 14 * ui, y + 4 * ui, vw - 28 * ui, 10.5f, DIM) + 10 * ui
+        y += ((ELEMENTS.size + 6) / 7) * 46 * ui + 8 * ui
+    }
+    // rejilla 3×N
+    val ids = if (collTab == 0) FAROS.map { it.id } else BULBS.map { it.id }
+    if (csel == null || csel !in ids) csel = if (collTab == 0) fo else bo
+    for ((i, id) in ids.withIndex()) {
+        val x = X(29f + (i % 3) * 119.5f); val yy = y + (i / 3) * 133 * ui
+        val lv = if (collTab == 0) c.faros[id] ?: 0 else c.bulbs[id] ?: 0
+        val on = if (collTab == 0) fo == id else bo == id
+        val ready = collTab == 1 && lv < 3 && BULBS.first { it.id == id }.recipe.isNotEmpty() && canPay(c, recipeFor(BULBS.first { it.id == id }, lv + 1))
+        if (id == csel) { scene.batch.setColor(1f, 1f, 1f, 1f); a.rounded(scene.batch, x - 3 * ui, yy - 3 * ui, 116 * ui, 130 * ui, 18 * ui); scene.batch.setColor(Color.WHITE) }
+        kit(if (id == csel || on) "card-sel" else "card", x, yy, 110 * ui, 124 * ui, if (lv > 0 || ready) 1f else 0.8f)
+        if (collTab == 0) drawFaro(id, x + 55 * ui, yy + 10 * ui, 62 * ui, if (lv > 0) 1f else 0.4f)
+        else tex(a.img("art/coleccion/bulb-$id.png"), x + 55 * ui - 29 * ui, yy + 10 * ui, 58 * ui, 58 * ui, if (lv > 0) 1f else 0.4f)
+        val nm = if (collTab == 0) FAROS.first { it.id == id }.name else BULBS.first { it.id == id }.name
+        text("title", nm, x + 55 * ui, yy + 88 * ui, if (nm.length > 16) 10.5f else 12f, if (lv > 0) WHITE else Color(0.75f, 0.8f, 0.85f, 1f), 1)
+        if (lv > 0) pips(lv, x + 55 * ui, yy + 104 * ui)
+        else if (ready) text("title", L("¡Fabrícala!", "Craft it!"), x + 55 * ui, yy + 107 * ui, 10.5f, TEAL, 1, false)
+        else lockIcon(x + 55 * ui, yy + 107 * ui, 13 * ui, Color(1f, 0.8f, 0.3f, 0.9f))
+        if (on) { disc(x + 92 * ui, yy + 17 * ui, 10 * ui, TEAL); text("title", "✓", x + 92 * ui, yy + 16 * ui, 12f, INK, 1, false) }
+        lbtn("csel:$id", x, yy, 110 * ui, 124 * ui)
+    }
+    y += ((ids.size + 2) / 3) * 133 * ui + 4 * ui
+    // ficha del elegido
+    val id = csel!!
+    val lv = if (collTab == 0) c.faros[id] ?: 0 else c.bulbs[id] ?: 0
+    val good = if (collTab == 0) FAROS.first { it.id == id }.good else BULBS.first { it.id == id }.good
+    val bad = if (collTab == 0) FAROS.first { it.id == id }.bad else BULBS.first { it.id == id }.bad
+    val nowL = fxLines(fxOf(good, bad, max(1, lv)))
+    val nextL = if (lv in 1..2 && id != "clasico" && id != "calida") fxLines(fxOf(good, bad, lv + 1)) else emptyList()
+    val dy0 = y
+    var dy = y + 16 * ui
+    // contenido (se dibuja después de la tarjeta: primero se mide)
+    val f = FAROS.firstOrNull { it.id == id }; val B = BULBS.firstOrNull { it.id == id }
+    val trialLine = if (collTab == 0 && f?.trial != null && (c.trials[id] ?: 0) < 3) {
+        val T = f.trial!!; val tier = nextTier(c, id); val sp = trialSpec(f, tier); val nm = TRIAL_NAMES[T.type]?.let { L(it.first, it.second) } ?: ""
+        if (sv.levelUnlocked(T.zi, 3)) L("Hunde ${sp.n} $nm", "Sink ${sp.n} $nm") + (if (T.hpMin > 0) L(" con el faro sobre ${Math.round(T.hpMin * 100)}% de vida", " keeping over ${Math.round(T.hpMin * 100)}% health") else "") + " · " + L(ZONES[T.zi].name, ZONES[T.zi].nameEn)
+        else L("Se abre al llegar al nivel ${T.zi + 1}-3", "Opens when you reach level ${T.zi + 1}-3")
+    } else null
+    val rec = if (collTab == 1 && B != null && B.recipe.isNotEmpty() && lv < 3) recipeFor(B, lv + 1) else null
+    val h = 96 * ui + max(1, nowL.size) * 18 * ui + (if (nextL.isNotEmpty()) 24 * ui + nextL.size * 18 * ui else 0f) + (if (trialLine != null) 62 * ui else 0f) + (if (rec != null) 70 * ui else 0f) + 56 * ui
+    kit("card-sel", X(29f), dy0, 348 * ui, h)
+    if (collTab == 0) drawFaro(id, X(72f), dy, 62 * ui, if (lv > 0) 1f else 0.45f) else tex(a.img("art/coleccion/bulb-$id.png"), X(44f), dy, 58 * ui, 58 * ui, if (lv > 0) 1f else 0.45f)
+    text("title", if (collTab == 0) f!!.name else B!!.name, X(113f), dy + 16 * ui, 19f, WHITE)
+    text("body", if (lv > 0) L("Nivel $lv / 3", "Level $lv / 3") else L("Sin conseguir", "Not owned"), X(113f), dy + 38 * ui, 12.5f, dim, 0, false)
+    if (lv > 0) pips(lv, X(138f), dy + 52 * ui)
+    dy += 74 * ui
+    if (nowL.isEmpty()) { text("body", L("Sin efectos", "No effects"), X(45f), dy, 13f, dim, 0, false); dy += 18 * ui }
+    for ((s2, g2) in nowL) { text("body", s2, X(45f), dy, 13f, if (g2) GOOD else BAD, 0, false); dy += 18 * ui }
+    if (nextL.isNotEmpty()) { dy += 6 * ui; text("body", L("En el nivel ${lv + 1}:", "At level ${lv + 1}:"), X(45f), dy, 11.5f, dim, 0, false); dy += 18 * ui; for ((s2, g2) in nextL) { text("body", s2, X(45f), dy, 12f, if (g2) Color(0.5f, 0.85f, 0.7f, 1f) else Color(1f, 0.6f, 0.55f, 1f), 0, false); dy += 18 * ui } }
+    if (trialLine != null) {
+        dy += 6 * ui; scene.batch.setColor(0f, 0f, 0f, 0.25f); a.rounded(scene.batch, X(41f), dy, 324 * ui, 52 * ui, 12 * ui); scene.batch.setColor(Color.WHITE)
+        text("body", L("Prueba del faro · nivel ${nextTier(c, id)}", "Lighthouse trial · level ${nextTier(c, id)}"), X(51f), dy + 13 * ui, 11f, dim, 0, false)
+        para("body", trialLine, X(51f), dy + 22 * ui, 304 * ui, 12f, WHITE); dy += 56 * ui
+    }
+    if (rec != null) {
+        dy += 6 * ui; scene.batch.setColor(0f, 0f, 0f, 0.25f); a.rounded(scene.batch, X(41f), dy, 324 * ui, 62 * ui, 12 * ui); scene.batch.setColor(Color.WHITE)
+        text("body", if (lv > 0) L("Receta para subir al nivel ${lv + 1}", "Recipe for level ${lv + 1}") else L("Receta para fabricarla", "Recipe to craft it"), X(51f), dy + 13 * ui, 11f, dim, 0, false)
+        var rx = X(51f)
+        for ((e, n) in rec) { val have = c.el[e] ?: 0; tex(a.img("art/coleccion/el-$e.png"), rx, dy + 26 * ui, 28 * ui, 28 * ui); text("title", "$have/$n", rx + 32 * ui, dy + 40 * ui, 12f, if (have >= n) GOOD else BAD, 0, false); rx += 84 * ui }
+        dy += 66 * ui
+    }
+    // acciones
+    val acts = ArrayList<Triple<String, String, Boolean>>()
+    val on = if (collTab == 0) fo == id else bo == id
+    if (lv > 0) acts.add(Triple(if (collTab == 0) "skin:$id" else "beam:$id", if (on) L("EN USO", "IN USE") else L("EQUIPAR", "EQUIP"), !on))
+    if (collTab == 0 && f?.trial != null && (c.trials[id] ?: 0) < 3 && sv.levelUnlocked(f.trial!!.zi, 3)) acts.add(Triple("trial:$id:${nextTier(c, id)}", (if (lv > 0) L("MEJORAR EN PRUEBA ", "UPGRADE IN TRIAL ") else L("JUGAR PRUEBA ", "PLAY TRIAL ")) + nextTier(c, id), true))
+    if (rec != null) acts.add(Triple("craft:$id", if (lv > 0) L("MEJORAR", "UPGRADE") else L("FABRICAR", "CRAFT"), canPay(c, rec)))
+    if (acts.isNotEmpty()) {
+        val bw = (324f - (acts.size - 1) * 8f) / acts.size
+        for ((k, ac) in acts.withIndex()) {
+            val bx = X(41f + k * (bw + 8f)); val go = !ac.first.startsWith("skin") && !ac.first.startsWith("beam")
+            if (ac.third) kit(if (go) "big" else "big-blue", bx, dy + 6 * ui, bw * ui, 40 * ui) else { scene.batch.setColor(0.2f, 0.3f, 0.36f, 0.7f); a.rounded(scene.batch, bx, dy + 6 * ui, bw * ui, 40 * ui, 12 * ui); scene.batch.setColor(Color.WHITE) }
+            text("title", ac.second, bx + bw * ui / 2, dy + 26 * ui, if (ac.second.length > 14) 11f else 13f, if (ac.third) INK else Color(0.6f, 0.68f, 0.75f, 1f), 1, false)
+            if (ac.third) lbtn(ac.first, bx, dy + 6 * ui, bw * ui, 40 * ui)
         }
     }
-    btns.removeAll { it.id.isEmpty() }
+    y = dy0 + h
     listEnd(y + vscroll - top)
+    backY = y
     topBar(sv, L("COLECCIÓN", "COLLECTION")); helpBtn(if (collTab == 0) "trials" else "coll")
-    tabs("coll", listOf(L("FAROS", "LIGHTHOUSES"), L("BOMBILLAS", "BULBS"), L("ELEMENTOS", "ELEMENTS")), collTab, 58 * ui)
 }
 
 /* ---------- Logros ---------- */

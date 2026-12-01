@@ -513,6 +513,7 @@ open class FaroGame(private val platform: Platform? = null) : ApplicationAdapter
             id.startsWith("forge:") -> if (forge(save.gear, parts[1])) { SaveIO.save(save); Audio.play("ach") }
             // Colección
             id.startsWith("coll") -> { hud.collTab = id.substring(4).toInt(); hud.vscroll = 0f }
+            id.startsWith("csel:") -> hud.csel = id.substring(5)
             id.startsWith("skin:") -> { save.skin = parts[1]; applyLook(); SaveIO.save(save); Audio.play("buy") }
             id.startsWith("beam:") -> { save.beam = parts[1]; applyLook(); SaveIO.save(save); Audio.play("buy") }
             id.startsWith("craft:") -> if (craftBulb(save.coll, parts[1])) { SaveIO.save(save); Audio.play("ach"); checkAchs(save); SaveIO.save(save) }
