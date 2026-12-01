@@ -37,5 +37,7 @@ se pone al día **en tandas**, leyendo este archivo. Así no se pierde ningún c
 
 - **[lógica + pantalla + sonido] Animaciones de final y barcos** (1 dic): `SIEGE.late`/`lateFrom` (vida extra de barcos desde la oleada 9 del Asedio); `shipHit` (astillas/humo al golpear barcos, evento `shiphit`), `wreck` (fx `wreck` y evento `wreck`; la oleada espera a que se hunda) en game.ts; `deathPoint`/`deathBlast`/`tickFx` para la secuencia de derrota; render.ts `shipWake`, `shipDamage`, `drawWreck`, `endOverlay` (`view.dim/death/win`); main.ts `startEnding`/`tickEnding` (2.6 s derrota, 1.1 s victoria, `#app.ending` desvanece la interfaz); audio.ts `shiphit`, `wreck`, `lightout`; CSS de entrada de `#over`.
 
+- **[lógica] Las criaturas no se atraviesan** (1 dic): `separate()` en game.ts al final del bucle de criaturas (empuje por masa r², empujoncito de lado para rodear; no chocan piezas de jefes, foca bajo el agua ni medusa fantasma; mega barco, jefes épicos y capitán fijos; en la Costa nadie pasa de y = −10).
+
 ## Ya portado
 - Hasta `ed0c924`: ver `native/HANDOFF.md`.

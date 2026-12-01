@@ -1226,6 +1226,38 @@ export class Game {
     for (let k = 0; k < 4; k++) this.fx.push({ kind: 'smoke', x: x + (Math.random() - 0.5) * 20, y, vx: (Math.random() - 0.5) * 24, vy: -24 - Math.random() * 16, t: 1.8, max: 1.8, c: '', r: 7 });
     this.shake = Math.max(this.shake, 0.45);
   }
+  /** Las criaturas y los barcos no se atraviesan: si se tocan, se empujan (el más pesado se mueve menos)
+   *  y siguen hacia su objetivo rodeándose. Las piezas pegadas a un jefe, las que van bajo el agua y la medusa
+   *  fantasma no chocan; el mega barco, los jefes épicos y el capitán no se dejan mover. */
+  private separate() {
+    const list = this.enemies.filter(e => !e.dead && e.type !== 'megagun' && e.type !== 'capgun' && e.type !== 'tentacle' && e.type !== 'bpart'
+      && !(e.type === 'seal' && e.under) && !this.phased(e) && !(e.cap && e.cap.gap > 0) && !(e.kr && e.kr.sub > 0));
+    const n = list.length;
+    if (n < 2) return;
+    const fixed = (e: Enemy) => e.type === 'mega' || !!e.kr || e.type === 'captain';
+    const size = (e: Enemy) => e.type === 'mega' ? MEGA.L * 0.3 : e.r * (SHIP_TYPES.has(e.type) ? 1 : 0.8);
+    for (let i = 0; i < n; i++) {
+      const a = list[i], ra = size(a), fa = fixed(a);
+      for (let j = i + 1; j < n; j++) {
+        const b = list[j], fb = fixed(b);
+        if (fa && fb) continue;
+        const min = ra + size(b), dx = b.x - a.x, dy = b.y - a.y;
+        if (Math.abs(dx) >= min || Math.abs(dy) >= min) continue;
+        const d2 = dx * dx + dy * dy;
+        if (d2 >= min * min) continue;
+        const d = Math.sqrt(d2) || 0.01, ov = (min - d) * 0.5;
+        // si están justo encima, se separan de lado
+        const ux = d > 0.02 ? dx / d : Math.cos(a.id + b.id), uy = d > 0.02 ? dy / d : Math.sin(a.id + b.id);
+        const ma = fa ? 1e9 : a.r * a.r, mb = fb ? 1e9 : b.r * b.r, ka = mb / (ma + mb), kb = ma / (ma + mb);
+        // y un empujoncito de lado, para que el de atrás rodee al de adelante en vez de quedarse trabado
+        const sg = (a.id + b.id) % 2 ? 0.35 : -0.35, tx = -uy * sg * ov, ty = ux * sg * ov;
+        a.x -= ux * ov * ka - tx * ka; a.y -= uy * ov * ka - ty * ka;
+        b.x += ux * ov * kb + tx * kb; b.y += uy * ov * kb + ty * kb;
+      }
+    }
+    // En la Costa nadie queda empujado detrás de la muralla
+    if (this.mode === 'costa') for (const e of list) if (e.y > -10 && !e.kr && e.type !== 'mega') e.y = -10;
+  }
   /** Avanza solo los efectos (después de terminar la partida, para las animaciones finales). */
   tickFx(dt: number) {
     this.t += dt;
@@ -2722,6 +2754,7 @@ export class Game {
       }
     }
     this.enemies = this.enemies.filter(e => !e.dead);
+    this.separate();
 
     this.stepFx(dt);
   }

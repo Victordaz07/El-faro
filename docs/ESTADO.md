@@ -125,3 +125,4 @@ Victor quiere una app nativa de verdad (no Capacitor). Proyecto en `native/` (Gr
 - **Derrota** (todos los modos, `startEnding`/`tickEnding` en main.ts, `view.dim`/`view.death` en render.ts): 5 explosiones en el faro / la muralla / el barco de Escolta (`deathBlast`), la luz y el haz se apagan, la interfaz se desvanece (`#app.ending`), la noche se cierra en círculo hacia el faro con una brasa que se apaga, sonido `lightout`; 2.6 s y luego la pantalla final entra con fundido. Rendirse desde la pausa o *reducir movimiento* la salta.
 - **Victoria**: destello cálido de 1.1 s antes de la pantalla (`view.win`).
 - Ideas para seguir: lo mismo para los jefes épicos de la campaña (ya se hunden), fuegos artificiales al ganar, animación de la muralla derrumbándose con arte propio.
+- **Criaturas y barcos ya no se atraviesan** (`separate()` en game.ts): se empujan según su tamaño y se rodean. Bot del infinito y de la Costa sin cambios; Asedio Nv3 baja a ≈ 40 %.
