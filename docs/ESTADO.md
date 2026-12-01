@@ -16,7 +16,7 @@ _Última actualización: 28 nov 2026 (tarde, Bestiario y logo)._
 2. `npm test` (perlas que cuadran, traducciones completas, todos los modos corren) y, si se tocó el balance, el bot que corresponda (`npm run sim`, `sim:camp`, etc.).
 3. `npm run build` → `dist/index.html` (un solo archivo con todo el arte).
 4. Revisar con capturas en tamaño celular (Playwright + Chrome contra `npx vite preview --port 4173`).
-5. Commit en `main`, `git push origin main` y `git push origin main:barcos-3d` (las dos ramas quedan iguales).
+5. Commit en `main` y `git push origin main` (es la única rama).
 6. Republicar el artifact con `dist/index.html` (herramienta de artifacts, `publish_files`, slug de arriba).
 7. Contarle a Victor en español qué cambió y qué no se pudo comprobar.
 

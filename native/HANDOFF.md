@@ -127,7 +127,7 @@ xvfb-run -a ./gradlew :desktop:shots           # capturas en /tmp/shots
   - Un APK con otra firma no se instala encima del suyo: habría que desinstalar.
   - SHA-1 de subida: `2C:11:76:E6:FE:77:2D:CC:9F:1F:34:1B:19:B2:0D:D0:72:D1:78:66`.
   - SHA-1 de debug de la máquina anterior: `78:3A:FF:AF:5C:A3:11:E2:F8:FB:07:79:C6:D5:45:FD:54:A9:87:B6`. En otra máquina el debug cambia: agrega su SHA-1 en Firebase o el inicio de sesión con Google falla en debug.
-- **Antes de cada entrega:** subir la versión en `android/build.gradle.kts`, hacer commit y push a `main` y `barcos-3d`, y actualizar `docs/ESTADO.md`.
+- **Antes de cada entrega:** subir la versión en `android/build.gradle.kts`, hacer commit y push a `main`, y actualizar `docs/ESTADO.md`.
 
 ## Firebase (ranking, cuenta y nube)
 - **Proyecto:** `faro-tormenta-4427b`, cuenta Google **seekergospel@gmail.com**, plan Spark (gratis), Firestore en us-west1.
