@@ -120,7 +120,7 @@ class Assets : Disposable {
         }
         isla = still("isla", f2.get("isla"))
         faro = still("faro", f2.get("faro"))
-        for (id in listOf("granito", "mercante", "arsenal", "tormenta", "abisal")) {
+        for (id in listOf("granito", "mercante", "arsenal", "tormenta", "abisal", "marino", "esmeralda", "nocturno", "coral", "aurora", "solar")) {
             val m = f2.get("faro-$id") ?: continue
             if (Gdx.files.internal("art/fase2/faro-$id.png").exists()) faroOwn[id] = still("faro-$id", m)
         }
@@ -163,6 +163,16 @@ class Assets : Disposable {
     }
 
     val boats = HashMap<String, Sheet>()
+    /** Hoja de un jefe épico por capa (cuadros en cuadrícula de `cols`); se cargan al usarlas la primera vez. */
+    class PoseSheet(val tex: Texture, val px: Int, val n: Int, val cols: Int, val ox: Float, val oy: Float, val ppu: Float)
+    private val epicMeta: JsonValue? by lazy { if (Gdx.files.internal("art/jefes/epic.json").exists()) JsonReader().parse(Gdx.files.internal("art/jefes/epic.json")) else null }
+    private val poses = HashMap<String, PoseSheet?>()
+    /** cangrejo, serpiente, anillo, titan, leviatan, senuelo, kraken-mega, kraken-tentaculo; capa body, clawL, clawR, plates. */
+    fun pose(name: String, layer: String = "body"): PoseSheet? = poses.getOrPut("$name-$layer") {
+        val m = epicMeta?.get(name) ?: return@getOrPut null; val l = m.get("layers")?.get(layer) ?: return@getOrPut null
+        val t = optTex("art/jefes/$name-$layer.png") ?: return@getOrPut null
+        PoseSheet(t, m.getInt("px"), l.getInt("n"), l.getInt("cols"), m.getFloat("ox"), m.getFloat("oy"), m.getFloat("ppu"))
+    }
     private var costaMeta: JsonValue? = null
     private val weapons = HashMap<String, TurretArt?>()
     /** Arte de un arma de la Costa (base + cabeza en 16 direcciones), con su forma evolucionada o final si existe. */

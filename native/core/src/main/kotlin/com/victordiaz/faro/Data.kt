@@ -118,7 +118,7 @@ object DIFFICULTY { const val hp = 1.25; const val dmg = 1.1 }
 enum class EType {
     CRAB, JELLY, MINI, SARDINE, EEL, PUFFER, TURTLE, HERMIT, BOSS,
     SEAHORSE, STAR, STARLET, LOBSTER, LIONFISH, NARWHAL, SEAL, FIREFISH, VOLTURTLE, LAVACRAB, ANGLER, GHOST,
-    PIRATE, RAIDER, CAPTAIN, MEGA, MEGAGUN, CAPGUN;
+    PIRATE, RAIDER, CAPTAIN, MEGA, MEGAGUN, CAPGUN, TENTACLE, BPART;
     /** Nombre de archivo del arte (hojas de sprites). */
     val key get() = name.lowercase()
 }
@@ -153,6 +153,9 @@ val P: Map<EType, Proto> = mapOf(
     EType.MEGA to pr(70.0, 28.0, 40.0, 0.0, 140.0, 0.0, 99.0, 0.0),
     EType.MEGAGUN to pr(10.0, 0.0, 15.0, 5.0, 14.0, 0.0, 2.6, 0.0),
     EType.CAPGUN to pr(1.0, 0.0, 8.0, 0.0, 10.0, 0.0, 99.0, 0.0),
+    // Tentáculo del Kraken y pieza de un jefe épico (la vida, el daño y el tamaño los ajusta cada jefe)
+    EType.TENTACLE to pr(10.0, 0.0, 14.0, 6.0, 5.0, 0.0, 3.2, 0.0),
+    EType.BPART to pr(10.0, 0.0, 16.0, 6.0, 6.0, 0.0, 3.0, 0.0),
 )
 
 /** (tipo, oleada mínima, peso, mundo donde aparece). */
@@ -176,7 +179,7 @@ val COLORS: Map<EType, String> = mapOf(
     EType.PUFFER to "#ffd166", EType.TURTLE to "#9be15d", EType.HERMIT to "#e8c39e", EType.BOSS to "#ffd27a",
     EType.SEAHORSE to "#7ef0c0", EType.STAR to "#ff9f6b", EType.STARLET to "#ffbe8f", EType.LOBSTER to "#e0442e", EType.LIONFISH to "#ff8c6b",
     EType.NARWHAL to "#cfe6f5", EType.SEAL to "#9fb3c4", EType.FIREFISH to "#ff8a3d", EType.VOLTURTLE to "#6b5a4e", EType.LAVACRAB to "#ff7a2e",
-    EType.ANGLER to "#5ee7ff", EType.GHOST to "#e8e6ff", EType.PIRATE to "#6b4a2c", EType.RAIDER to "#a0764a", EType.CAPTAIN to "#3b2a20", EType.MEGA to "#3b2a20", EType.MEGAGUN to "#ff7a2e", EType.CAPGUN to "#ff7a2e",
+    EType.ANGLER to "#5ee7ff", EType.GHOST to "#e8e6ff", EType.PIRATE to "#6b4a2c", EType.RAIDER to "#a0764a", EType.CAPTAIN to "#3b2a20", EType.MEGA to "#3b2a20", EType.MEGAGUN to "#ff7a2e", EType.CAPGUN to "#ff7a2e", EType.TENTACLE to "#b04a8a", EType.BPART to "#ff9ad5",
 )
 
 /** Posición de cada torreta sobre la isla (centros de las plataformas de isla-base). */

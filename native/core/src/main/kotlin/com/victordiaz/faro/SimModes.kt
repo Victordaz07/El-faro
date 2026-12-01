@@ -45,7 +45,7 @@ fun playMode(mode: Mode, perm: Int, xp: Int): String {
     }
 }
 fun playCosta(perm: Int): String {
-    val g = Game(newSave(perm, 0), ZONES[0], spawnR = { 330.0 }, mode = Mode.COSTA)
+    val g = Game(newSave(perm, 0), ZONES[(System.getenv("ZI") ?: "0").toInt()], spawnR = { 330.0 }, mode = Mode.COSTA)
     g.aim = Aim.PELIGRO
     val order = listOf(Wpn.CANON, Wpn.BALLESTA, Wpn.MORTERO, Wpn.CANON, Wpn.BALLESTA, Wpn.MORTERO, Wpn.LUZ)
     var steps = 0

@@ -279,6 +279,29 @@ class Scene(val a: Assets) : Disposable {
         // Criaturas hundiéndose
         for (f in g.fx) if (f.kind == "wreck") drawWreck(f, now)
         for (f in g.fx) {
+            val ek = f.ek ?: continue
+            val k = 1 - f.t / f.max
+            if (f.kind == "krdie") {
+                // Jefe épico vencido: cierra los ojos y se hunde despacio entre burbujas
+                val W = (if (f.r > 0) f.r else 80.0) * 3.5
+                val js = if (ek == "kraken") a.pose("kraken-mega") else a.pose(ek)
+                surfaceFoam(f.x, f.y, W * 0.5 * (1 - k * 0.4), W * 0.16 * (1 - k * 0.4), now, 1 - k)
+                if (js != null) {
+                    val d = if (ek == "kraken") intArrayOf(14, 15) else EPIC_DEAD[ek] ?: intArrayOf(0, 0)
+                    drawPose(js, if (k < 0.18) d[0] else d[1], W, f.x, f.y, max(0.0, (k - 0.3) / 0.7).pow(1.4) * W * (if (ek == "kraken") 0.5 else 0.55), 0.0)
+                }
+                col(210 / 255f, 240 / 255f, 1f, (0.7 * (1 - k)).toFloat())
+                for (i in 0 until 14) { val ph = (k * 1.6 + i / 14.0) % 1.0; val an = i * 2.39; val br = 1.5 + ph * 2.5; disc(f.x + cos(an) * W * 0.4 * (0.3 + ph), f.y + sin(an) * W * 0.12 - ph * 30, br, br) }
+                batch.setColor(Color.WHITE)
+            } else if (f.kind == "sink") {
+                val ps = when (ek) { "coil" -> a.pose("anillo"); "lure" -> a.pose("senuelo"); "tentacle" -> a.pose("kraken-tentaculo"); else -> null } ?: continue
+                val H = when (ek) { "coil" -> 50.0; "lure" -> 62.0; else -> 108.0 }; val size = when (ek) { "coil" -> 118.0; "lure" -> 62.0; else -> 108.0 }
+                batch.setColor(1f, 1f, 1f, min(1.0, f.t / f.max * 1.5).toFloat())
+                drawPose(ps, 0, size, f.x, f.y, k * H, 0.0)
+                batch.setColor(Color.WHITE)
+            }
+        }
+        for (f in g.fx) {
             if (f.kind != "sink") continue
             val et = f.et ?: continue
             val sh = a.sheets[et] ?: continue
@@ -366,7 +389,135 @@ class Scene(val a: Assets) : Disposable {
         batch.setColor(Color.WHITE)
     }
 
+    /* ---------- Jefes épicos ---------- */
+    /** Un cuadro de una hoja de poses; con `sink` > 0 se hunde recortado en la línea del agua (y). */
+    private fun drawPose(sh: Assets.PoseSheet, f0: Int, size: Double, x: Double, y: Double, sink: Double, flash: Double) {
+        val f = f0.coerceIn(0, sh.n - 1)
+        val k = (size / sh.ppu).toFloat(); val sx = (f % sh.cols) * sh.px; val sy = (f / sh.cols) * sh.px
+        val clip = sink > 0
+        if (clip) {
+            batch.flush(); val cut = wy(y)
+            com.badlogic.gdx.graphics.glutils.HdpiUtils.glScissor(0, (vh - cut).toInt().coerceAtLeast(0), vw, cut.toInt().coerceIn(0, vh))
+            Gdx.gl.glEnable(GL20.GL_SCISSOR_TEST)
+        }
+        val c = batch.color.cpy()
+        spr(sh.tex, sx, sy, sh.px, sh.px, x, y + sink, sh.ox, sh.oy, k)
+        if (flash > 0) { batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE); batch.setColor(1f, 1f, 1f, min(1.0, flash).toFloat()); spr(sh.tex, sx, sy, sh.px, sh.px, x, y + sink, sh.ox, sh.oy, k); batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA); batch.color = c }
+        if (clip) { batch.flush(); Gdx.gl.glDisable(GL20.GL_SCISSOR_TEST) }
+    }
+    /** Espuma y remolino donde algo rompe la superficie. */
+    private fun surfaceFoam(x: Double, y: Double, rx: Double, ry: Double, t: Float, a: Double) {
+        col(0f, 10 / 255f, 25 / 255f, (0.35 * a).toFloat()); disc(x, y + 2, rx, ry)
+        col(225 / 255f, 242 / 255f, 1f, (0.55 * a).toFloat())
+        for (i in 0 until 2) ellipseLine(x, y + 2, rx * (0.9 + i * 0.25 + 0.05 * sin(t * 3.0 + i)), ry * (0.9 + i * 0.25), 1.6, 22, true, i.toDouble())
+        batch.setColor(Color.WHITE)
+    }
+    private fun swirl(x: Double, y: Double, W: Double, t: Float, born: Double) {
+        col(200 / 255f, 235 / 255f, 1f, (0.55 * (1 - born) + 0.15).toFloat())
+        for (i in 0 until 4) ellipseLine(x, y, W * (0.25 + i * 0.13), W * (0.08 + i * 0.045), 2.0, 24, true, t * (1.2 + i * 0.3))
+        batch.setColor(Color.WHITE)
+    }
+    private val EPIC_DEAD = mapOf("cangrejo" to intArrayOf(10, 11), "serpiente" to intArrayOf(13, 14), "titan" to intArrayOf(15, 16), "leviatan" to intArrayOf(12, 13))
+    private fun epicFrame(e: Enemy, t: Float): Int {
+        val k = e.kr!!; val idle = floor(t * 6.0).toInt() % 8
+        val wind = if (k.st == "wind") 1 - k.t / KRAKEN.ramWind else if (k.st == "ram") 1.0 else -1.0
+        return when (k.kind) {
+            "cangrejo" -> if (k.shell > 0) (if (k.shell > EPX.shell.time - 0.3 || k.shell < 0.3) 8 else 9) else idle
+            "serpiente" -> if (k.at > 0) 8 + min(3, floor((1 - k.at / EPX.breath.wind) * 4).toInt()) else if (wind >= 0) 9 + min(3, floor(wind * 4).toInt()) else idle
+            "titan" -> if (k.at > 0 && k.shellCd < 0) 12 + min(2, floor((1 - k.at / EPX.slam.wind) * 3).toInt()) else if (k.at > 0) 8 + min(3, floor((1 - k.at / EPX.toss.wind) * 4).toInt()) else idle
+            else -> if (wind >= 0) 8 + min(3, floor(wind * 4).toInt()) else idle
+        }
+    }
+    /** Mega Kraken: reposo, rugido al preparar la embestida; asoma desde el fondo al aparecer. */
+    private fun drawKraken(e: Enemy, time: Float, sh: Assets.PoseSheet) {
+        val k = e.kr!!; val t = time + e.wob.toFloat(); val W = e.r * 3.5
+        val rising = k.st == "enter"; val born = if (rising) min(1.0, k.t / KRAKEN.emerge) else 1.0
+        var f = floor(t * 6.0).toInt() % 8
+        if (k.st == "wind") f = 8 + min(4, floor((1 - k.t / KRAKEN.ramWind) * 5).toInt())
+        else if (k.st == "ram") f = 12 + (floor(t * 10.0).toInt() % 2)
+        else if (rising && born > 0.75) f = 8 + floor((born - 0.75) * 16).toInt()
+        val y = e.y + sin(t * 1.3) * 1.5
+        if (rising) swirl(e.x, y, W, t, born)
+        surfaceFoam(e.x, y, W * 0.5, W * 0.16, t, born)
+        batch.setColor(Color.WHITE)
+        drawPose(sh, f, W, e.x, y, (1 - born) * W * 0.42, if (e.hitT > 0) e.hitT * 5 else 0.0)
+    }
+    /** Jefe épico: el cuerpo (sin piezas) y encima las piezas vivas pegadas a él (pinzas, placas). */
+    private fun drawEpic(e: Enemy, time: Float, g: Game, name: String) {
+        val sh = a.pose(name) ?: return
+        val k = e.kr!!; val t = time + e.wob.toFloat(); val W = epicW(e)
+        val rising = k.st == "enter"; val born = if (rising) min(1.0, k.t / KRAKEN.emerge) else 1.0
+        var sink = (1 - born) * W * 0.45
+        if (k.kind == "leviatan" && k.sub > 0) { val T = EPX.dive.time; val s2 = if (k.sub > T - 0.7) (T - k.sub) / 0.7 else if (k.sub < 0.7) k.sub / 0.7 else 1.0; sink = s2 * W * 0.5 }
+        val y = e.y + sin(t * 1.3) * 1.5
+        if (rising) swirl(e.x, y, W, t, born)
+        surfaceFoam(e.x, y, W * 0.5, W * 0.16, t, max(0.25, born * (1 - sink / (W * 0.6))))
+        batch.setColor(Color.WHITE)
+        drawPose(sh, epicFrame(e, t), W, e.x, y, sink, if (e.hitT > 0) e.hitT * 5 else 0.0)
+        for (o in g.enemies) {
+            if (o.dead || o.bp?.hull !== e) continue
+            val b = o.bp!!; val of = if (o.hitT > 0) o.hitT * 5 else 0.0
+            if (b.kind == "claw") {
+                val f = if (b.hold > 0) 7 else if (o.lungeT > 0) 4 + min(3, floor((1 - o.lungeT / EPX.claw.reach) * 4).toInt()) else floor(t * 5.0).toInt() % 4
+                a.pose(name, if (b.i == 0) "clawL" else "clawR")?.let { drawPose(it, f, W, e.x, y, sink, of) }
+            } else if (b.kind == "plate") a.pose(name, "plates")?.let { drawPose(it, b.i, W, e.x, y, sink, of) }
+        }
+        if (k.kind == "cangrejo" && k.shell > 0) { col(1f, 190 / 255f, 140 / 255f, (0.35 + 0.2 * sin(t * 8.0)).toFloat()); ellipseLine(e.x, y - W * 0.1, W * 0.36, W * 0.2, 3.0, 32) }
+        if (k.kind == "titan" && k.cov > 0) {
+            batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE)
+            col(1f, 0.8f, 0.45f, (0.45 + 0.25 * sin(t * 9.0)).toFloat()); glow(e.x, y - W * 0.08, W * 0.16)
+            batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
+        }
+        batch.setColor(Color.WHITE)
+    }
+    private fun partBar(e: Enemy, y: Double) {
+        if (e.hp >= e.max) return
+        val w = 30.0; val fr = max(0.0, e.hp / e.max)
+        col(8 / 255f, 14 / 255f, 24 / 255f, 0.85f); rect(e.x - w / 2 - 1, y, w + 2, 5.0)
+        col(1f, 0.6f, 0.84f, 1f); rect(e.x - w / 2, y + 1, w * fr, 3.0)
+        batch.setColor(Color.WHITE)
+    }
+    /** Piezas sueltas (anillos, señuelos); las pegadas solo muestran su barra. */
+    private fun drawPart(e: Enemy, time: Float) {
+        val b = e.bp!!; val t = time + e.wob.toFloat()
+        if (b.kind == "claw" || b.kind == "plate") { if (b.hull.kr?.st != "enter") partBar(e, e.y - e.r - 10); return }
+        val coil = b.kind == "coil"; val sh = a.pose(if (coil) "anillo" else "senuelo")
+        val size = if (coil) 118.0 else 62.0; val H = if (coil) 50.0 else 62.0
+        var sink = 0.0
+        if (b.dive > 0) sink = (1 - b.dive / EPX.coil.dive) * H else if (b.wind > 0) sink = (b.wind / (if (coil) EPX.coil.wind else 1.0)) * H
+        val y = e.y + (if (coil) sin(t * 2.0) * 1.2 else 0.0)
+        surfaceFoam(e.x, y, if (coil) 46.0 else 18.0, if (coil) 9.0 else 6.0, t, 1.0)
+        if (!coil) { batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE); col(190 / 255f, 250 / 255f, 1f, (0.4 + 0.2 * sin(t * 4.0)).toFloat()); glow(e.x, y - H * 0.75 + sink, 34.0); batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA) }
+        batch.setColor(Color.WHITE)
+        if (sh != null) drawPose(sh, floor(t * 5.0).toInt() % 6, size, e.x, y, sink, if (e.hitT > 0) e.hitT * 5 else 0.0)
+        else { col(0.18f, 0.44f, 0.56f, 1f); disc(e.x, y - H * 0.4 + sink, if (coil) 44.0 else 10.0, if (coil) 18.0 else 14.0) }
+        if (sink < H * 0.5) partBar(e, e.y - H - 4 + sink)
+        batch.setColor(Color.WHITE)
+    }
+    /** Tentáculo: sube del agua, se mece, se alza y cae; tras varios golpes se hunde. */
+    private fun drawTentacle(e: Enemy, time: Float) {
+        val tn = e.tn!!; val t = time + e.wob.toFloat(); val H = 108.0
+        var sink = 0.0; var f = floor(t * 5.0).toInt() % 6
+        if (tn.dive > 0) sink = (1 - tn.dive / KRAKEN.tentDive) * H
+        else if (tn.wind > 0) sink = (tn.wind / KRAKEN.tentWind) * H
+        else if (e.lungeT > 0) f = 6 + min(5, floor((1 - e.lungeT / KRAKEN.tentAnim) * 6).toInt())
+        if (tn.wind > 0) { col(1f, 70 / 255f, 110 / 255f, (0.25 + 0.25 * sin(t * 14.0)).toFloat()); disc(e.x, -4.0, 24.0, 7.0) } // aviso donde va a golpear
+        surfaceFoam(e.x, e.y, 20.0, 7.0, t, 1.0)
+        batch.setColor(Color.WHITE)
+        val sh = a.pose("kraken-tentaculo")
+        if (sh != null) drawPose(sh, f, H, e.x, e.y, sink, if (e.hitT > 0) e.hitT * 5 else 0.0)
+        else if (tn.dive <= 0) { col(0.66f, 0.26f, 0.5f, 1f); line(e.x, e.y, e.x + sin(t * 2.2) * 6, e.y - H * 0.6 + sink, 12.0) }
+        if (e.hp < e.max && sink < H * 0.5) { val w = 32.0; val fr = max(0.0, e.hp / e.max); val yy = e.y - H * 0.95 + sink; col(8 / 255f, 14 / 255f, 24 / 255f, 0.85f); rect(e.x - w / 2 - 1, yy, w + 2, 5.0); col(1f, 0.6f, 0.84f, 1f); rect(e.x - w / 2, yy + 1, w * fr, 3.0) }
+        batch.setColor(Color.WHITE)
+    }
+
     private fun drawEnemy(e: Enemy, g: Game, zone: Zone, t0: Float) {
+        if (e.type == EType.TENTACLE) { drawTentacle(e, t0); return }
+        if (e.type == EType.BPART) { drawPart(e, t0); return }
+        e.kr?.let { k -> if (e.type == EType.BOSS) {
+            if (k.kind == "kraken") { val ks = a.pose("kraken-mega"); if (ks != null) { drawKraken(e, t0, ks); return } }
+            else if (a.pose(k.kind) != null) { drawEpic(e, t0, g, k.kind); return }
+        } }
         val t = t0 + e.wob.toFloat()
         val lunge = if (e.lungeT > 0) sin((1 - e.lungeT / 0.24) * PI) * e.r * 0.75 else 0.0
         val x = e.x + cos(e.hd) * lunge; val y = e.y + sin(e.hd) * lunge
@@ -474,6 +625,13 @@ class Scene(val a: Assets) : Disposable {
                 else -> {}
             }
             if (e.burnT > 0) light(e.x, e.y, e.r * 3, 255, 130, 40, 0.45)
+            val kr = e.kr
+            if (kr != null && e.type == EType.BOSS && kr.sub <= 0) {
+                // Jefe épico: luz propia (el Leviatán brilla como criatura del fondo; más fuerte en mundos oscuros)
+                val dark = zone.mech == Mech.DARK; val lev = kr.kind == "leviatan"; val W = e.r * 3.5; val cy = e.y - W * 0.28
+                if (lev) light(e.x, cy, W * 0.95, 150, 130, 255, 0.75 + (if (dark) 0.2 else 0.0)) else light(e.x, cy, W * 0.75, 200, 210, 255, 0.35 + (if (dark) 0.2 else 0.0))
+                if (lev) for (sx in intArrayOf(-1, 1)) light(e.x + sx * W * 0.16, cy - W * 0.05, W * 0.22, 120, 255, 220, 0.6)
+            } else if (e.bp?.kind == "lure") light(e.x, e.y - 14, 70.0, 140, 255, 220, 0.7)
             if (e.type in SHIP_SET && e.hp < e.max * 0.34 && !g.hidden(e)) light(e.x, e.y - e.r * 0.3, e.r * 2.6, 255, 140, 50, 0.35 + 0.1 * sin(now * 11.0 + e.id))
             if (e.elite) light(e.x, e.y, e.r * 3, 255, 210, 120, 0.3)
         }
@@ -526,6 +684,14 @@ class Scene(val a: Assets) : Disposable {
             val c = Col.parse(f.c)
             when (f.kind) {
                 "ring" -> { col(c, k); ellipseLine(f.x, f.y, 30 + (1 - k) * 120.0, 30 + (1 - k) * 120.0, 4.0, 36) }
+                "breath" -> {
+                    // Aliento helado: chorro ancho de escarcha de la boca de la Serpiente al blanco
+                    val al = min(1f, k * 1.6f); val len = hypot(f.tx - f.x, f.ty - f.y); val an = atan2(f.ty - f.y, f.tx - f.x)
+                    val ux = cos(an); val uy = sin(an)
+                    for (i in 0 until 10) { val p = i / 10.0; val wd = 6 + 24 * p; col(0.6f + 0.2f * (1 - p).toFloat(), 0.92f, 1f, al * (0.5f - 0.3f * p.toFloat())); glow(f.x + ux * len * p, f.y + uy * len * p, wd * 1.4) }
+                    col(235 / 255f, 252 / 255f, 1f, al * 0.8f)
+                    for (i in 0 until 14) { val p = ((i / 14.0) + (1 - k) * 0.8) % 1.0; val off = sin(i * 2.3) * 22 * p; val r = 2 + p * 2.5; disc(f.x + ux * len * p - uy * off, f.y + uy * len * p + ux * off, r, r) }
+                }
                 "nova" -> { val r = 30 + (1 - k) * 240.0; col(1f, 236 / 255f, 160 / 255f, k * 0.5f); glow(0.0, LAMP_Y * 0.5, r) }
                 "zap" -> {
                     val segs = 9; val nx = -(f.ty - f.y); val ny = f.tx - f.x; val nl = hypot(nx, ny).let { if (it == 0.0) 1.0 else it }

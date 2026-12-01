@@ -122,6 +122,9 @@ fun Hud.abil(id: String, path: String, label: String, x: Float, y: Float, s: Flo
 private fun gearIcon(a: Assets, id: String): Texture? = if (id.startsWith("c-")) a.img("art/bendiciones/bless-${id.substring(2)}.png") else a.img("art/arsenal/gear-$id.png")
 
 /* ---------- Modos ---------- */
+fun costaKey(zi: Int) = if (zi > 0) "costa-$zi" else "costa"
+/** Un mundo de la Costa se abre al ganar la Costa del mundo anterior y llegar a ese mundo en la campaña. */
+fun Hud.costaOpen(sv: Save, zi: Int) = if (zi == 0) sv.unlocked(MODES.first { it.id == "costa" }.unlock) else (sv.modes[costaKey(zi - 1) + "*"] ?: 0) > 0 && sv.levelUnlocked(zi, 1)
 fun Hud.drawModes(sv: Save) {
     btns.clear()
     rect(0f, 0f, vw, vh, BG)
@@ -146,6 +149,21 @@ fun Hud.drawModes(sv: Save) {
         if (open) { bigButton("", L("JUGAR", "PLAY"), X(303f), y + h / 2 - 19 * ui, 64 * ui, 38 * ui, TEAL); lbtn("mode:${m.id}", X(29f), y, 348 * ui, h) }
         else lockIcon(X(335f), y + h / 2, 22 * ui, dim)
         y += h + 9 * ui
+        if (m.id == "costa" && open) {
+            // Un mundo por jefe: elige contra cuál defiendes la muralla
+            for ((zi, z) in ZONES.withIndex()) {
+                val ok = costaOpen(sv, zi); val st = sv.modes[costaKey(zi) + "*"] ?: 0
+                val cx = X(48f + zi * 62f); val s = 52 * ui
+                if (zi == costaZi) { disc(cx + s / 2, y + s / 2, s / 2 + 4 * ui, TEAL) }
+                tex(a.portraitRound(z.id), cx, y, s, s, if (ok) 1f else 0.3f)
+                if (!ok) lockIcon(cx + s / 2, y + s / 2, 18 * ui, WHITE)
+                if (st > 0) text("bold", "★".repeat(st), cx + s / 2, y + s + 6 * ui, 10f, GOLD, 1, false)
+                lbtn("cw:$zi", cx - 4 * ui, y - 4 * ui, s + 8 * ui, s + 8 * ui)
+            }
+            y += 66 * ui
+            text("bold", L("Mundo: ", "World: ") + L(ZONES[costaZi].name, ZONES[costaZi].nameEn) + " · " + L("jefe: ", "boss: ") + ZONES[costaZi].boss, X(203f), y, 11.5f, dim, 1, false)
+            y += 18 * ui
+        }
     }
     btns.removeAll { it.id.isEmpty() }
     listEnd(y + vscroll - top)
@@ -498,9 +516,13 @@ fun Hud.drawBestiary(sv: Save) {
     listBegin(top)
     var y = 92 * ui - vscroll
     val all = (0 until B.size).map { B.get(it) }
-    fun seen(b: com.badlogic.gdx.utils.JsonValue) = !b.getBoolean("discover") || b.getString("id") in sv.seen
-    // los jefes épicos (zona -2) todavía no están en la app nativa
-    val shown = all.filter { it.getInt("zone") != -2 }
+    fun seen(b: com.badlogic.gdx.utils.JsonValue): Boolean {
+        if (!b.getBoolean("discover")) return true
+        val key = b.getString("seenKey", null) ?: b.getString("id")
+        // los jefes épicos se descubren al verlos o si ya ganaste el nivel 10 de su mundo
+        return key in sv.seen || (b.has("epicZone") && sv.stars(b.getInt("epicZone"), 10) > 0)
+    }
+    val shown = all
     val nSeen = shown.count { seen(it) }
     // barra de descubiertas
     kit("card", X(29f), y, 348 * ui, 38 * ui)
@@ -508,10 +530,10 @@ fun Hud.drawBestiary(sv: Save) {
     kit("prog", X(87f), y + 15 * ui, 175 * ui, 8 * ui); kit("prog-fill", X(87f), y + 15 * ui, 175 * ui * nSeen / shown.size, 8 * ui)
     text("title", L("DESCUBIERTAS", "DISCOVERED"), X(364f), y + 19 * ui, 11.5f, dim, 2, false)
     y += 54 * ui
-    val groups = all.withIndex().filter { it.value.getInt("zone") != -2 }.groupBy { it.value.getInt("zone") }
+    val groups = all.withIndex().groupBy { it.value.getInt("zone") }
     for ((z, items) in groups) {
-        val zc = if (z < 0) Col.parse("#ffcf6a") else BEAST_ZCOL[z]
-        val nm = if (z < 0) L("Piratas", "Pirates") else L(ZONES[z].name, ZONES[z].nameEn)
+        val zc = if (z == -2) Col.parse("#ff9ad5") else if (z < 0) Col.parse("#ffcf6a") else BEAST_ZCOL[z]
+        val nm = if (z == -2) L("Jefes épicos", "Epic bosses") else if (z < 0) L("Piratas", "Pirates") else L(ZONES[z].name, ZONES[z].nameEn)
         val ns = items.count { seen(it.value) }
         text("title", nm, X(29f), y + 12 * ui, 15f, zc, 0, true)
         gl.setText(a.font("title", fontPx(15f)), nm)
@@ -526,8 +548,7 @@ fun Hud.drawBestiary(sv: Save) {
             val x = X(29f + (k % 3) * 119.5f); val yy = y + (k / 3) * 137 * ui
             scene.batch.setColor(zc.r * 0.5f, zc.g * 0.5f, zc.b * 0.5f, 0.9f); a.rounded(scene.batch, x - 1.2f * ui, yy - 1.2f * ui, 112.4f * ui, 112.4f * ui, 15 * ui)
             scene.batch.setColor(0.05f, 0.08f, 0.13f, 1f); a.rounded(scene.batch, x, yy, 110 * ui, 110 * ui, 14 * ui); scene.batch.setColor(Color.WHITE)
-            val img = a.img("art/catalogo/enemigo-${BEAST_FILE[b.getString("id")]}.png")
-            if (sn && img != null) tex(img, x + 2 * ui, yy + 2 * ui, 106 * ui, 106 * ui)
+            if (sn && beastArt(b, x + 2 * ui, yy + 2 * ui, 106 * ui)) {}
             else text("title", "?", x + 55 * ui, yy + 54 * ui, 30f, Color(0.42f, 0.5f, 0.58f, 1f), 1, false)
             text("title", if (sn) Texts.beastName(b) else "???", x + 55 * ui, yy + 122 * ui, 12f, if (sn) WHITE else dim, 1)
             if (sn) lbtn("beast:$i", x, yy, 110 * ui, 130 * ui)
@@ -538,16 +559,40 @@ fun Hud.drawBestiary(sv: Save) {
     backY = y
     topBar(sv, L("BESTIARIO", "BESTIARY")); helpBtn("bestiary")
 }
+/** Retrato de una ficha: ilustración del catálogo, retrato del jefe (épicos) o un cuadro de su hoja (piezas). */
+fun Hud.beastArt(b: com.badlogic.gdx.utils.JsonValue, x: Float, y: Float, s: Float): Boolean {
+    if (b.has("epic")) { val t = a.portraitRound(ZONES[b.getInt("epicZone")].id) ?: return false; tex(t, x + s * 0.04f, y + s * 0.04f, s * 0.92f, s * 0.92f); return true }
+    b.get("part")?.let { pt ->
+        val name = pt.getString("sheet").let { if (it == "kraken-tent") "kraken-tentaculo" else it }
+        val ps = a.pose(name, pt.getString("row", "").ifEmpty { "body" }) ?: return false
+        val f = pt.getInt("frame", 0).coerceIn(0, ps.n - 1)
+        scene.batch.setColor(Color.WHITE)
+        scene.batch.draw(ps.tex, x, y, s, s, (f % ps.cols) * ps.px, (f / ps.cols) * ps.px, ps.px, ps.px, false, true)
+        return true
+    }
+    val img = a.img("art/catalogo/enemigo-${BEAST_FILE[b.getString("id")]}.png") ?: return false
+    tex(img, x, y, s, s); return true
+}
 fun Hud.drawBeastCard(i: Int) {
     val b = Texts.beasts?.get(i) ?: return
     rect(0f, 0f, vw, vh, Color(0f, 0.02f, 0.05f, 0.85f))
     val x = 14 * ui; val w = vw - 28 * ui; val y0 = 40 * ui
     panel(x, y0, w, vh - 80 * ui, Color(0.05f, 0.13f, 0.2f, 0.98f))
     val id = b.getString("id")
-    tex(a.img("art/catalogo/enemigo-${BEAST_FILE[id]}.png"), vw / 2 - 80 * ui, y0 + 10 * ui, 160 * ui, 160 * ui)
+    beastArt(b, vw / 2 - 80 * ui, y0 + 10 * ui, 160 * ui)
     text("title", Texts.beastName(b), vw / 2, y0 + 186 * ui, 20f, WHITE, 1)
     var y = y0 + 206 * ui
     val et = EType.entries.firstOrNull { it.key == id }
+    if (et == null && b.has("bars")) {
+        // jefes épicos y sus piezas: barras propias (vida, velocidad, daño)
+        val bars = b.get("bars")
+        for ((j, lab) in listOf(L("Vida", "Health"), L("Velocidad", "Speed"), L("Daño", "Damage")).withIndex()) {
+            val v = if (j < bars.size) bars.getFloat(j).toDouble() else 0.0
+            text("bold", lab, x + 14 * ui, y + 6 * ui, 10f, DIM)
+            panel(x + 92 * ui, y, w - 110 * ui, 10 * ui, Color(0f, 0f, 0f, 0.5f)); if (v > 0) panel(x + 92 * ui, y, max(10 * ui, (w - 110 * ui) * min(1.0, v).toFloat()), 10 * ui, Color(1f, 0.6f, 0.84f, 1f))
+            y += 18 * ui
+        }
+    }
     if (et != null) {
         val p = P[et]!!
         for ((lab, v) in listOf(L("Vida", "Health") to p.hp / 160.0, L("Velocidad", "Speed") to p.spd / 80.0, L("Daño", "Damage") to p.dmg / 24.0)) {
@@ -701,7 +746,7 @@ fun Hud.playExtras(g: Game, now: Float) {
     var y = by + 22 * ui
     // jefe
     g.boss?.let { bo ->
-        val nm = when (bo.type) { EType.CAPTAIN -> t("CAPITÁN PIRATA") + (if (bo.cap != null) " · " + g.capLabel(bo) else ""); EType.MEGA -> t("MEGA BARCO PIRATA") + " · " + g.megaLabel(bo); else -> L(g.zone.boss, g.zone.boss) }
+        val nm = when (bo.type) { EType.CAPTAIN -> t("CAPITÁN PIRATA") + (if (bo.cap != null) " · " + g.capLabel(bo) else ""); EType.MEGA -> t("MEGA BARCO PIRATA") + " · " + g.megaLabel(bo); else -> g.zone.boss + (if (bo.kr != null) " · " + g.krakenLabel(bo) else "") }
         val bw = vw - 90 * ui
         text("title", nm, 12 * ui, y + 4 * ui, 11f, Color(1f, 0.55f, 0.6f, 1f))
         panel(12 * ui, y + 14 * ui, bw, 9 * ui, Color(0f, 0f, 0f, 0.6f))

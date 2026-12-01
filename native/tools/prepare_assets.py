@@ -46,3 +46,30 @@ for f in sorted(os.listdir(SRC)):
         if stem.startswith('jefe-'): im = im.resize((256, 256), Image.LANCZOS)
         im.convert('RGBA').save(os.path.join(top, stem + '.png'), optimize=True); n += 1
 print('PNG convertidos:', n)
+
+# Jefes épicos y Mega Kraken: hojas de una fila por capa → una imagen por capa en cuadrícula (máx. 4096 px de ancho)
+def repack(src_img, px, row, n, out_path):
+    cols = max(1, min(n, 4096 // px)); rows = (n + cols - 1) // cols
+    sheet = Image.new('RGBA', (cols * px, rows * px), (0, 0, 0, 0))
+    for i in range(n):
+        fr = src_img.crop((i * px, row * px, (i + 1) * px, (row + 1) * px))
+        sheet.paste(fr, ((i % cols) * px, (i // cols) * px))
+    sheet.save(out_path, optimize=True)
+    return cols
+epic = {}
+ej = os.path.join(DST, 'jefes'); os.makedirs(ej, exist_ok=True)
+jm = json.load(open(os.path.join(SRC, 'jefes', 'meta.json')))
+for name, m in jm.items():
+    im = Image.open(os.path.join(SRC, 'jefes', name + '.webp')).convert('RGBA')
+    layers = {}
+    for layer, (row, n) in m['rows'].items():
+        cols = repack(im, m['px'], row, n, os.path.join(ej, f'{name}-{layer}.png')); n_ = n
+        layers[layer] = {'n': n_, 'cols': cols}; n += 0
+    epic[name] = {'px': m['px'], 'ox': m['ox'], 'oy': m['oy'], 'ppu': m['ppu'], 'layers': layers}
+km = json.load(open(os.path.join(SRC, 'kraken', 'meta.json')))
+for name, m in km.items():
+    im = Image.open(os.path.join(SRC, 'kraken', name + '.webp')).convert('RGBA')
+    cols = repack(im, m['px'], 0, m['frames'], os.path.join(ej, f'{name}-body.png'))
+    epic[name] = {'px': m['px'], 'ox': m['ox'], 'oy': m['oy'], 'ppu': m['ppu'], 'layers': {'body': {'n': m['frames'], 'cols': cols}}}
+json.dump(epic, open(os.path.join(ej, 'epic.json'), 'w'), indent=1)
+print('jefes épicos:', ', '.join(epic))

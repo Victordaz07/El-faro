@@ -40,6 +40,8 @@ class Hud(val a: Assets, val scene: Scene) {
     val panelH get() = if (showPanel) 150f * ui else 0f
     val panelTop get() = vh - panelH
     /** Arriba de la barra de mejoras visible (#bar de la web, ~108 px). */
+    /** Mundo elegido para la Costa (un jefe por mundo). */
+    var costaZi = 0
     val barTop get() = if (showPanel) vh - 112f * ui else vh - 8f * ui
     fun pill(x: Float, y: Float, w: Float, h: Float, fill: Color, border: Color, r: Float = h / 2) { scene.batch.setColor(border); a.rounded(scene.batch, x - 1 * ui, y - 1 * ui, w + 2 * ui, h + 2 * ui, r + 1 * ui); scene.batch.setColor(fill); a.rounded(scene.batch, x, y, w, h, r); scene.batch.setColor(Color.WHITE) }
 
@@ -788,7 +790,7 @@ class Hud(val a: Assets, val scene: Scene) {
         if (fr > 0.01f) { scene.batch.setColor(if (fr > 0.35f) Color(0.31f, 0.85f, 0.6f, 1f) else Color(1f, 0.38f, 0.36f, 1f)); a.rounded(b, X(8f), by, max(7 * ui, bw * fr), 7 * ui, 3.5f * ui) }
         if (g.shield > 0) { scene.batch.setColor(0.5f, 0.82f, 1f, 0.95f); a.rounded(b, X(8f), by - 3 * ui, bw * (g.shield / max(1.0, g.st.bar)).toFloat().coerceIn(0f, 1f), 3 * ui, 1.5f * ui) }
         scene.batch.setColor(Color.WHITE)
-        text("bold", L("Faro ${g.hp.roundToInt()} / ${g.st.hp.roundToInt()}", "Lighthouse ${g.hp.roundToInt()} / ${g.st.hp.roundToInt()}") + (if (g.shield > 0) L(" · barrera ${g.shield.roundToInt()}", " · barrier ${g.shield.roundToInt()}") else ""), X(8f), 65 * ui, 10.5f, Color(0.85f, 0.9f, 0.95f, 1f), 0, true)
+        text("bold", (if (g.mode == Mode.COSTA) L("Muralla ", "Wall ") else L("Faro ", "Lighthouse ")) + "${ceil(max(0.0, g.hp)).toInt()} / ${g.st.hp.roundToInt()}" + (if (g.shield > 0) L(" · barrera ${g.shield.roundToInt()}", " · barrier ${g.shield.roundToInt()}") else ""), X(8f), 65 * ui, 10.5f, Color(0.85f, 0.9f, 0.95f, 1f), 0, true)
         val top = 10f * ui
         // Modificador de oleada
         g.mod?.let { m -> text("bold", L(m.name, m.nameEn) + " · " + L(m.desc, m.descEn), vw / 2, by + 24 * ui, 11f, if (m.good) Color(0.55f, 1f, 0.7f, 1f) else Color(1f, 0.7f, 0.4f, 1f), 1) }

@@ -56,6 +56,23 @@ fun main() {
     fun shot(n: String) = step(2) { n }
     fun quit() { step(5) { it.press("pause"); it.press("abandon"); null }; step(20) { it.press("menu"); null } }
     if (System.getenv("HUD") != null) { step(5) { it.begin(0 to 1, 0); null }; step(5) { it.press("ready"); null }; play(600); shot("20-partida"); step(5) { it.press("tab1"); null }; step(5) { "20b-pestana" }; step(1) { Gdx.app.exit(); null } }
+    if (System.getenv("EPIC") != null) {
+        val zs = System.getenv("EPIC").split(",").map { it.toInt() }
+        for (z in zs) {
+            step(5) { it.testRich(10); it.begin(z to 10, z); null }; step(5) { it.press("ready"); it.testBoss(); null }
+            play(420); shot("60-jefe$z-a"); play(600); shot("61-jefe$z-b"); play(1200); shot("62-jefe$z-c"); quit()
+        }
+        step(1) { Gdx.app.exit(); null }
+    }
+    if (System.getenv("CEPIC") != null) {
+        step(5) { it.testRich(10); it.press("modes"); null }; step(10) { null }; step(5) { "70-modos-costa" }; step(5) { it.press("back"); null }
+        for (z in System.getenv("CEPIC").split(",").map { it.toInt() }) {
+            step(5) { it.testCosta(z); null }; step(5) { it.testSkipTo(15); null }
+            play(600); shot("71-costa$z-a"); play(1500); shot("72-costa$z-b"); quit()
+        }
+        step(5) { it.press("bestiary"); null }; step(10) { null }; step(5) { it.testScroll(2000f); null }; step(5) { "73-bestiario-jefes" }
+        step(1) { Gdx.app.exit(); null }
+    }
     if (System.getenv("SIEGE") != null) {
         step(5) { it.testRich(3); it.begin(null, 0, Mode.ASEDIO); null }; play(1800); shot("50-asedio")
         step(5) { it.testSkipTo(12); null }; play(1500); shot("51-capitan"); play(900); shot("52-capitan-b")

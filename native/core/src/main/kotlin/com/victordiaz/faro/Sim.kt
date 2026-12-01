@@ -41,6 +41,15 @@ fun play(zoneIdx: Int, permLv: Int, smart: Boolean, tapper: Boolean = false, lev
 
 fun main() {
     val n = (System.getenv("N") ?: "5").toInt()
+    System.getenv("NIVELES")?.let { nv ->
+        // Campaña: cuántas veces gana el bot cada nivel (CASOS = mundo:investigación)
+        val cs = System.getenv("CASOS")?.split(",")?.map { it.split(":").let { p -> p[0].toInt() to p[1].toInt() } } ?: listOf(0 to 2)
+        for ((zi, perm) in cs) for (lv in nv.split(",").map { it.toInt() }) {
+            val r = (0 until n).map { play(zi, perm, true, level = zi to lv) }
+            println("%-16s inv %-2d nivel %2d: gana %d/%d  %s".format(ZONES[zi].name, perm, lv, r.count { it.won }, n, r.joinToString(" ") { if (it.won) "✓" else "ola ${it.shownWave}" }))
+        }
+        return
+    }
     val cases = System.getenv("CASOS")?.split(",")?.map { it.split(":").let { p -> p[0].toInt() to p[1].toInt() } }
         ?: listOf(0 to 0, 0 to 3, 1 to 3, 2 to 5, 3 to 7, 4 to 10)
     for ((zi, perm) in cases) {

@@ -172,3 +172,8 @@ xvfb-run -a ./gradlew :desktop:shots           # capturas en /tmp/shots
 - Portados de la web: Asedio rediseñado, animaciones de final (barcos con estela, humo/fuego, hundimientos; derrota que apaga el faro y cierra la noche; destello al ganar) y criaturas que no se atraviesan. Detalle en `docs/PENDIENTE-NATIVA.md` → «Ya portado».
 - Lo grande que falta de la web: **jefes épicos** (Kraken de 2 fases, Rey Cangrejo, Serpiente, Titán, Leviatán; campaña nivel 10, Costa por mundo, Infinito y Pruebas) y el **Kraken/Mega barco reforzado** de la Costa.
 - Capturas: `ACTION=1 SIEGE=1 xvfb-run -a ./gradlew :desktop:shots` (Asedio, capitán y derrota).
+
+## 1 dic (noche) — nativa 0.12: jefes épicos
+- La nativa ya está al día con toda la lógica de la web (ver `docs/PENDIENTE-NATIVA.md` → «Ya portado»).
+- Capturas: `ACTION=1 EPIC=0,1,2,3,4` (jefe del nivel 10 de cada mundo) y `ACTION=1 CEPIC=0,1,2,3,4` (Costa de cada mundo, selector de Modos y Bestiario) con `xvfb-run -a ./gradlew :desktop:shots`.
+- Bots: `NIVELES=10 CASOS="0:2,1:6" ./gradlew :core:sim` (campaña) y `ZI=3 PERM=8 MODOS=costa ./gradlew :core:simModes`.

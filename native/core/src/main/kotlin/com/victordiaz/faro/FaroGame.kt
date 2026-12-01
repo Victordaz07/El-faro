@@ -90,7 +90,7 @@ open class FaroGame(private val platform: Platform? = null) : ApplicationAdapter
         val costa = mode == Mode.COSTA
         hud.showPanel = mode != Mode.AGUANTE && mode != Mode.TRAVESIA
         val spawn = { if (costa) max(260.0, (h - (h - hud.barTop) - 128 * hud.ui) / sc + 40) else hypot(w / 2.0, h / 2.0) / sc + 24 }
-        val zone = if (trial != null) ZONES[faroDef(trial.first)!!.trial!!.zi] else if (mode == Mode.CAMPAIGN || mode == Mode.ENDLESS) ZONES[zi] else ZONES[0]
+        val zone = if (trial != null) ZONES[faroDef(trial.first)!!.trial!!.zi] else if (mode == Mode.CAMPAIGN || mode == Mode.ENDLESS) ZONES[zi] else if (mode == Mode.COSTA) ZONES[hud.costaZi] else ZONES[0]
         val g = Game(save, zone, ::onEvent, spawn, if (mode == Mode.CAMPAIGN) level else null, seed = if (daily) challengeSeed() else null, daily = daily, mode = mode, trial = trial)
         if (daily) { save.chDate = today(); save.chScore = 0; save.chWave = 0; SaveIO.save(save) }
         game = g
@@ -132,6 +132,11 @@ open class FaroGame(private val platform: Platform? = null) : ApplicationAdapter
             GEvent.SUNK -> { Audio.play("boom"); vib(250) }; GEvent.PICKUP -> { Audio.play("card"); vib(20) }
             GEvent.CANNON -> Audio.play("slam")
             GEvent.CAPHORN -> { Audio.play("megahorn"); vib(120) }
+            GEvent.EPIC -> {
+                val m = d % 10
+                Audio.play("epic$d"); vib(if (m == 0 || m == 5) 260 else if (m == 3) 200 else if (m == 2) 150 else 30)
+                if (m == 0) see("epic-" + EPIC_KINDS[d / 10])
+            }
             GEvent.SHIPHIT -> Audio.play("shiphit")
             GEvent.WRECK -> { Audio.play("wreck$d"); vib(if (d > 0) 220 else 60) }
             GEvent.ESCAPE -> { Audio.play("warn"); vib(60) }
@@ -293,7 +298,8 @@ open class FaroGame(private val platform: Platform? = null) : ApplicationAdapter
                 }
             }
             g.mode != Mode.CAMPAIGN && g.mode != Mode.ENDLESS -> {
-                val m = g.mode.key; val info = MODES.first { it.id == m }
+                val info = MODES.first { it.id == g.mode.key }
+                val m = if (g.mode == Mode.COSTA) costaKey(g.zoneIndex) else g.mode.key
                 val v = when (g.mode) { Mode.AGUANTE -> g.wave; Mode.ESCOLTA -> g.deliveries; Mode.TRAVESIA -> (g.missionProgress * 100).toInt(); else -> g.wave }
                 val rec = save.modes[m] ?: 0; val wonBefore = (save.modes["$m*"] ?: 0) > 0
                 save.modes[m] = max(rec, v)
@@ -437,6 +443,10 @@ open class FaroGame(private val platform: Platform? = null) : ApplicationAdapter
     }
     /** Capturas: mata el faro para ver la animación de derrota. */
     fun testLose() { game?.forceLose() }
+    /** Capturas: salta a la oleada del jefe del nivel. */
+    fun testScroll(v: Float) { hud.vscroll = v }
+    fun testCosta(z: Int) { hud.costaZi = z; begin(null, 0, Mode.COSTA) }
+    fun testBoss() { val g = game ?: return; g.wave = g.lastWave - 1; g.pauseT = 0.2 }
     fun testSkipTo(w: Int) { val g = game ?: return; g.wave = w - 1; g.pauseT = 0.2; for (s in g.slots) { s.open = true; s.w = Wpn.entries[s.x.toInt().mod(4)]; s.lv = 3 } }
 
     fun press(id: String) {
@@ -510,6 +520,7 @@ open class FaroGame(private val platform: Platform? = null) : ApplicationAdapter
                 if (lvl < d.max && save.coral >= c && (d.req == null || (save.perm[d.req] ?: 0) > 0)) { save.coral -= c; save.perm[d.id] = lvl + 1; SaveIO.save(save); Audio.play("buy"); checkAchs(save).forEach { hud.say(L("Logro: ", "Achievement: ") + it.name) } }
             }
             id.startsWith("ezone") -> begin(null, id.substring(5).toInt())
+            id.startsWith("cw:") -> { val zi = parts[1].toInt(); if (hud.costaOpen(save, zi)) { hud.costaZi = zi; Audio.play("click") } else hud.say(if (zi > 0 && (save.modes[costaKey(zi - 1) + "*"] ?: 0) == 0) L("Gana la Costa de ${ZONES[zi - 1].name}", "Win the Coast of ${ZONES[zi - 1].nameEn}") else L("Llega a ${ZONES[zi].name} en la campaña", "Reach ${ZONES[zi].nameEn} in the campaign")) }
             id.startsWith("mode:") -> { if (parts[1] == "endless") { if (save.endlessUnlocked()) go(Screen.ENDLESS) } else begin(null, 0, Mode.of(parts[1])) }
             // Arsenal
             id.startsWith("ars") && !id.startsWith("arsenal") -> { hud.arsTab = id.substring(3).toInt(); hud.vscroll = 0f }

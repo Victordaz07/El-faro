@@ -7,7 +7,9 @@ import kotlin.math.*
 
 enum class Aim(val es: String, val en: String) { CERCA("CERCANO", "NEAREST"), PELIGRO("PELIGRO", "DANGER"), FUERTE("FUERTE", "STRONGEST"), DEBIL("DÉBIL", "WEAKEST") }
 enum class GEvent { SHOT, ELEM, CRIT, KILL, HURT, WAVE, BOSS, BOSSDOWN, OVER, FLASH, BUY, THUNDER, BOOM, ENRAGE, ELITE, CARDS, REVIVE, FROSTWARN, FROST, ERUPT, HARPOON, NET, SLAM, ZAP, CHARGE, BITE, COMBO, WIN, TAP, TAPMISS, HEAL, CRACK, FIRE, POISON, NEWTYPE,
-    DELIVERY, SUNK, PICKUP, CANNON, EARLY, VOLLEY, BLIND, FLEET, MEGAHORN, MEGATURN, MEGASHOT, MEGABREAK, MEGAFLEE, MEGASUNK, ESCAPE, CAPHORN, SHIPHIT, WRECK }
+    DELIVERY, SUNK, PICKUP, CANNON, EARLY, VOLLEY, BLIND, FLEET, MEGAHORN, MEGATURN, MEGASHOT, MEGABREAK, MEGAFLEE, MEGASUNK, ESCAPE, CAPHORN, SHIPHIT, WRECK,
+    /** Jefe épico: d = índice del jefe (EPIC_KINDS) × 10 + momento (EPIC_SND). */
+    EPIC }
 enum class State { SPAWN, CLEAR, PAUSE, CARDS }
 enum class Mode(val key: String) { CAMPAIGN("campaign"), ENDLESS("endless"), AGUANTE("aguante"), ESCOLTA("escolta"), TRAVESIA("travesia"), ASEDIO("asedio"), COSTA("costa"), PRUEBA("prueba");
     companion object { fun of(k: String) = entries.first { it.key == k } } }
@@ -49,7 +51,56 @@ class Enemy(
     var mega: MegaState? = null; var gun: MegaGun? = null
     /** Asedio: ruta en L (barcos piratas) o pasadas por los lados (capitán); cañón pegado al capitán. */
     var route: Route? = null; var cap: CapState? = null; var cg: CapGun? = null
+    /** Jefe épico: su pelea; pieza (pinza, anillo, placa, señuelo) y tentáculo del Kraken. */
+    var kr: EpicState? = null; var bp: PartState? = null; var tn: TentState? = null
 }
+/* ---------- Jefes épicos (Kraken, Rey Cangrejo, Serpiente de Hielo, Titán de Magma, Leviatán) ---------- */
+class EpicState(val kind: String, var st: String, var t: Double, var tent: Double, var ram: Double, var hp0: Double, var cut: Int, var out: Int,
+                val cy: Double, var act: Double, var at: Double, var shell: Double, var shellCd: Double, var sub: Double, var nx: Double, var cov: Double)
+class PartState(val hull: Enemy, val kind: String, val i: Int, var wind: Double, var dive: Double, var act: Double, var hold: Double)
+class TentState(val hull: Enemy, var wind: Double, var hits: Int, var dive: Double, var hit: Boolean)
+/** Orden de los jefes épicos (también el mundo que custodian) y momentos con sonido propio. */
+val EPIC_KINDS = listOf("kraken", "cangrejo", "serpiente", "titan", "leviatan")
+object EPIC_SND { const val rise = 0; const val roar = 1; const val expose = 2; const val hit = 3; const val part = 4; const val die = 5; const val special = 6 }
+/** Qué parte de la dureza de cada mundo se lleva a la Costa; peso de los golpes de los jefes épicos en la campaña; vida en Infinito/Pruebas. */
+const val COSTA_WORLD = 0.5
+const val EPIC_CAMP_DMG = 0.4
+const val EPIC_END = 1.0; const val EPIC_TRIAL = 1.0
+/** Refuerzo del mega barco: vida y daño de sus armas y del casco; la segunda vez vuelve mucho más duro. */
+object MEGA_POWER { const val gunHp = 10.0; const val gunDmg = 1.8; const val hull = 6.0; const val secondHp = 3.6; const val secondDmg = 0.75 }
+object KRAKEN {
+    const val r = 80.0; const val stopY = -185.0; const val enterSpd = 24.0; const val emerge = 3.2; const val camp = 2.0
+    const val hp = 19.0
+    const val tentHp = 6.5; const val tentEvery = 3.2; const val tentMax = 4; const val tentTotal = 8; const val tentWind = 1.6; const val tentRate = 3.4
+    const val tentY = -62.0; const val tentAnim = 0.7; const val tentHits = 3; const val tentDive = 0.8; const val tentDmg = 4.2; const val tentBody = 0.025
+    const val ramEvery = 18.0; const val ramWind = 3.2; const val ramBreak = 0.05; const val ramDmg = 0.14
+}
+class EpicCfg(val r: Double, val y: Double, val hp: Double, val camp: Double, val parts: Int, val max: Int, val partHp: Double, val partDmg: Double, val partR: Double,
+              val body: CKind, val part: CKind, val ramEvery: Double, val ramDmg: Double, val summon: Double, val brk: Double)
+val EPIC = mapOf(
+    "cangrejo" to EpicCfg(74.0, -130.0, 14.0, 2.2, 2, 2, 90.0, 1.1, 22.0, CKind.ARMOR, CKind.FAST, 13.0, 0.22, 11.0, 0.07),
+    "serpiente" to EpicCfg(64.0, -195.0, 26.0, 2.2, 4, 3, 60.0, 1.6, 20.0, CKind.SWARM, CKind.SWARM, 15.0, 0.16, 10.0, 0.07),
+    "titan" to EpicCfg(78.0, -190.0, 34.0, 1.8, 6, 6, 8.0, 1.0, 18.0, CKind.ARMOR, CKind.ARMOR, Double.POSITIVE_INFINITY, 0.0, 12.0, 1.0),
+    "leviatan" to EpicCfg(80.0, -185.0, 38.0, 2.4, 3, 3, 22.0, 0.0, 16.0, CKind.ARMOR, CKind.SWARM, 6.5, 0.28, 8.0, 0.12),
+)
+/** Detalles de cada mecánica (s, o fracción de la vida del faro/muralla). */
+object EPX {
+    object claw { const val every = 6.5; const val reach = 0.55; const val hold = 3.6; const val tick = 0.5; const val ox = 0.33; const val oy = 0.05; const val dps = 0.07 }
+    object shell { const val every = 15.0; const val time = 4.0; const val mul = 0.25 }
+    object coil { const val wind = 1.2; const val stay = 8.0; const val dive = 0.8; const val rate = 3.2; const val hit = 0.06 }
+    object breath { const val every = 9.0; const val wind = 1.3; const val freeze = 5.0; const val campFreeze = 4.5; const val hit = 0.02 }
+    object toss { const val every = 3.4; const val wind = 0.55; const val hit = 0.038 }
+    object slam { const val every = 13.0; const val wind = 0.9; const val pools = 3; const val pw = 0.03; const val hit = 0.04 }
+    object core { const val time = 12.0; const val mul = 1.5; const val regrow = 3 }
+    object lure { const val pull = 0.6 }
+    object dive { const val every = 13.0; const val time = 3.4 }
+}
+/** Dónde va cada placa del Titán sobre el cuerpo (fracciones del ancho dibujado). */
+val TITAN_PLATES = arrayOf(doubleArrayOf(-0.068, -0.143), doubleArrayOf(0.071, -0.143), doubleArrayOf(-0.065, -0.03), doubleArrayOf(0.069, -0.03), doubleArrayOf(-0.234, -0.234), doubleArrayOf(0.237, -0.234))
+/** Ancho dibujado de un jefe épico (1 unidad del modelo) en unidades del juego. */
+fun epicW(e: Enemy) = e.r * 3.5
+val PART_KIND = mapOf("claw" to "cangrejo", "coil" to "serpiente", "plate" to "titan", "lure" to "leviatan")
+val MEGA_KIND = mapOf("bow" to CKind.ARMOR, "mortar" to CKind.ARMOR, "cannon" to CKind.ARMOR, "ballista" to CKind.FAST)
 class Route(val pts: List<DoubleArray>, var i: Int)
 class CapState(var side: Int, var gap: Double, var passes: Int, var guns: Int)
 class CapGun(val hull: Enemy, val i: Int)
@@ -74,15 +125,17 @@ class Bolt(var x: Double, var y: Double, var px: Double, var py: Double, var t: 
 class Net(val x: Double, val y: Double, val R: Double, var t: Double, val hold: Double = 0.0)
 class Fx(val kind: String, var x: Double, var y: Double, var vx: Double, var vy: Double, var t: Double, val max: Double, val c: String, val r: Double = 0.0) {
     var tx = 0.0; var ty = 0.0; var et: EType? = null; var h = 0.0
+    /** Jefe épico o pieza (krdie, hundimiento de pieza). */
+    var ek: String? = null
 }
 class Txt(val x: Double, var y: Double, val s: String, val c: String, var t: Double, val max: Double, val big: Boolean)
-class Hazard(val x: Double, var y: Double, var t: Double, val r: Double)
+class Hazard(val x: Double, var y: Double, var t: Double, val r: Double, val pw: Double? = null)
 /** Barco de suministros (Escolta). */
 class Ship(var x: Double, var y: Double, var hp: Double, var max: Double, var phase: String, var t: Double, var ang: Double, var n: Int, var hitT: Double)
 /** Objetos a la deriva en la Travesía. */
 class Pickup(var x: Double, var y: Double, val kind: String, val id: Int)
 /** Hueco de la muralla (Costa). */
-class Slot(val x: Double) { var open = false; var w: Wpn? = null; var lv = 0; var cd = 0.4; var aim = -PI / 2; var fire = 0.0; var on = false; var tx = 0.0; var ty = 0.0; var br = 0; var pulse = 2.0; var say = -99.0 }
+class Slot(val x: Double) { var ice = 0.0; var open = false; var w: Wpn? = null; var lv = 0; var cd = 0.4; var aim = -PI / 2; var fire = 0.0; var on = false; var tx = 0.0; var ty = 0.0; var br = 0; var pulse = 2.0; var say = -99.0 }
 /** Bomba en arco (mortero, Andanada, racimo, barril). */
 class Shell(val sx: Double, val sy: Double, val tx: Double, val ty: Double, var t: Double, val max: Double, val R: Double, val d: Double, val kind: String, val burn: Boolean = false, val cluster: Boolean = false, val fin: Boolean = false) { var gone = false }
 class Fleet(var s: Double, var x: Double, var y: Double, var hd: Double, var cd: Double, var fire: Double, var side: Int)
@@ -446,8 +499,8 @@ class Game(
         return o
     }
     fun weakMul(w: Wpn, br: Int, e: Enemy): Double {
-        if (e.type == EType.MEGAGUN || e.type == EType.MEGA) return 1.0
-        val k = costaKind(e.type)
+        if (e.type == EType.MEGA) return 1.0
+        val k = if (e.type == EType.MEGAGUN) MEGA_KIND[MEGA.guns[e.gun!!.i].k]!! else e.bp?.let { EPIC[PART_KIND[it.kind]]!!.part } ?: e.kr?.let { if (it.kind != "kraken") EPIC[it.kind]!!.body else null } ?: costaKind(e.type)
         if (w == Wpn.BALLESTA && br == 1 && k == CKind.ARMOR) return 1.1
         return WEAK[w]!![k]!!
     }
@@ -549,7 +602,7 @@ class Game(
 
     fun useFlash(): Boolean {
         if (over || flashCd > 0 || state == State.CARDS) return false
-        flashCd = st.fcd; flashes++; frozen = 0.0
+        flashCd = st.fcd; flashes++; frozen = 0.0; for (sl in slots) sl.ice = 0.0 // el Destello derrite el hielo
         for (e in enemies.toList()) {
             if (e.dead) continue
             val d = hypot(e.x, e.y)
@@ -584,7 +637,7 @@ class Game(
         }
         var best: Enemy? = null; var bd = Double.POSITIVE_INFINITY
         for (e in enemies) {
-            if (e.dead || ((e.type == EType.MEGAGUN || e.type == EType.MEGA || e.type == EType.CAPGUN || e.cap != null) && hidden(e))) continue
+            if (e.dead || ((e.type == EType.MEGAGUN || e.type == EType.MEGA || e.type == EType.CAPGUN || e.type == EType.TENTACLE || e.type == EType.BPART || e.cap != null || e.kr != null) && hidden(e))) continue
             val d = hypot(e.x - x, e.y - y)
             if (d < e.r + (if (e.type == EType.BOSS) 8 else 16) && d < bd) { bd = d; best = e }
         }
@@ -673,8 +726,10 @@ class Game(
         if (gear.prov == "brea") hs *= 0.88
         if (mode == Mode.ASEDIO) hs *= 1.1 * (1 + MR.asedioHp * min(1.0, (w - 1.0) / (MR.asedioWaves - 1)).pow(2))
         if (mode == Mode.TRAVESIA) hs *= 1.2 * (1 + MR.travHp * min(1.0, voyage / MR.travTotal).pow(2))
-        if (mode == Mode.COSTA) hs *= 1 + COSTA.hp * min(1.0, (w - 1.0) / 14).pow(2)
-        return hs * DIFFICULTY.hp to 1.05.pow(w - 1.0) * zone.dmg * DIFFICULTY.dmg
+        // Costa: cada mundo pesa menos que en la campaña
+        if (mode == Mode.COSTA) hs *= (1 + (zone.hp - 1) * COSTA_WORLD) / zone.hp * (1 + COSTA.hp * min(1.0, (w - 1.0) / 14).pow(2))
+        val zd = if (mode == Mode.COSTA) 1 + (zone.dmg - 1) * COSTA_WORLD else zone.dmg
+        return hs * DIFFICULTY.hp to 1.05.pow(w - 1.0) * zd * DIFFICULTY.dmg
     }
 
     class Goal(val x: Double, val y: Double, val ship: Boolean)
@@ -703,6 +758,16 @@ class Game(
             e.hp *= SIEGE.shipHp * siegeLate(); e.max = e.hp; e.dmg *= SIEGE.shipDmg; e.spd *= SIEGE.shipSpd; e.atkRate *= SIEGE.shipRate
             val r = lRoute(); e.route = r; e.x = r.pts[0][0]; e.y = r.pts[0][1]
             e.hd = atan2(r.pts[1][1] - e.y, r.pts[1][0] - e.x)
+        }
+        if (type == EType.BOSS && epicHere) {
+            // Jefe épico: emerge frente a la muralla (Costa) o frente al faro (campaña), al norte
+            val kind = epicKind(); val costa = mode == Mode.COSTA
+            val cr = if (kind == "kraken") KRAKEN.r else EPIC[kind]!!.r; val cyy = if (kind == "kraken") KRAKEN.stopY else EPIC[kind]!!.y
+            val chp = if (kind == "kraken") KRAKEN.hp else EPIC[kind]!!.hp; val ccamp = if (kind == "kraken") KRAKEN.camp else EPIC[kind]!!.camp
+            val cy = if (costa) cyy else -min(spawnR() * 0.56, 152.0) + (if (kind == "serpiente") 34 else 0)
+            e.hp = if (costa) p.hp * hs * chp else e.max * ccamp * (if (mode == Mode.ENDLESS) EPIC_END else if (mode == Mode.PRUEBA) EPIC_TRIAL else 1.0); e.max = e.hp
+            e.r = if (costa) cr else cr * (if (kind == "serpiente") 0.62 else 0.8); e.x = 0.0; e.y = cy; e.hd = PI / 2; e.summonT = 9.0
+            e.kr = EpicState(kind, "enter", 0.0, 0.3, if (kind == "kraken") KRAKEN.ramEvery else EPIC[kind]!!.ramEvery, 0.0, 0, 0, cy, 4.0, 0.0, 0.0, EPX.shell.every, 0.0, EPX.dive.every, 0.0)
         }
         val T = trial
         if (miniPending > 0 && T != null && type == T.type) {
@@ -838,13 +903,29 @@ class Game(
 
     fun phased(e: Enemy) = e.type == EType.GHOST && e.phase % 3 > 1.8
     fun megaOpen(e: Enemy) = e.mega?.let { MEGA.phases[it.ph].t == "flee" } ?: false
-    fun hidden(e: Enemy) = (e.type == EType.SEAL && e.under) || phased(e) || (e.type == EType.MEGAGUN && !e.gun!!.on) || (e.type == EType.MEGA && !megaOpen(e)) || (e.cap?.let { it.gap > 0 } ?: false) || (e.type == EType.CAPGUN && (e.cg?.hull?.cap?.let { it.gap > 0 } ?: false))
+    /** Jefe épico: Costa, nivel del jefe de la campaña, Infinito (cada 10 oleadas) y la Prueba del faro de nivel 3. */
+    val epicHere get() = mode == Mode.COSTA || mode == Mode.ENDLESS || (mode == Mode.CAMPAIGN && level?.boss == true) || (mode == Mode.PRUEBA && (trial?.tier ?: 0) >= 3)
+    fun epicKind() = EPIC_KINDS.getOrElse(zoneIndex) { "kraken" }
+    private fun epicSnd(kind: String, m: Int) = emit(GEvent.EPIC, EPIC_KINDS.indexOf(kind) * 10 + m)
+    fun epicTotal(e: Enemy) = if (e.kr!!.kind == "kraken") KRAKEN.tentTotal else EPIC[e.kr!!.kind]!!.parts
+    /** El cuerpo se puede dañar: sin piezas (el Titán, solo con el núcleo al descubierto) y sin sumergirse. */
+    fun krakenOpen(e: Enemy): Boolean {
+        val k = e.kr ?: return false
+        if (k.st == "enter" || k.sub > 0 || k.cut < epicTotal(e)) return false
+        return k.kind != "titan" || k.cov > 0
+    }
+    fun hidden(e: Enemy) = (e.type == EType.BOSS && e.kr != null && !krakenOpen(e)) || (e.bp?.let { it.dive > 0 || it.wind > 0.5 || it.hull.kr?.st == "enter" } ?: false) || (e.tn?.let { it.dive > 0 || it.wind > KRAKEN.tentWind * 0.5 } ?: false) || (e.type == EType.SEAL && e.under) || phased(e) || (e.type == EType.MEGAGUN && !e.gun!!.on) || (e.type == EType.MEGA && !megaOpen(e)) || (e.cap?.let { it.gap > 0 } ?: false) || (e.type == EType.CAPGUN && (e.cg?.hull?.cap?.let { it.gap > 0 } ?: false))
 
     private fun damage(e: Enemy, d0: Double, pierce: Boolean = false, src: String = "beam"): Double {
         var d = d0
         if (e.dead) return 0.0
         if (phased(e) && src != "tap" && src != "area") return 0.0
-        if ((e.type == EType.MEGAGUN || e.type == EType.MEGA || e.type == EType.CAPGUN || e.cap != null) && hidden(e)) return 0.0
+        if ((e.type == EType.MEGAGUN || e.type == EType.MEGA || e.type == EType.CAPGUN || e.type == EType.TENTACLE || e.type == EType.BPART || e.cap != null || e.kr != null) && hidden(e)) return 0.0
+        run {
+            val h = if (e.kr != null) e else e.bp?.hull
+            if (h?.kr?.kind == "cangrejo" && h.kr!!.shell > 0 && src != "tap") d *= EPX.shell.mul // encerrado en el caparazón
+            if (e.kr?.kind == "titan") d *= EPX.core.mul // núcleo de magma al descubierto
+        }
         if (e.shell > 0) {
             val k = if (src == "beam") 0.25 else if (src == "tap") 2.0 else 1.0
             val used = min(e.shell, d * k)
@@ -909,6 +990,17 @@ class Game(
             fx.add(Fx("boom", e.x, e.y, 0.0, 0.0, 0.5, 0.5, "#ff8a3d", 34.0))
         }
         if (e.type == EType.JELLY && wave >= 6) for (i in 0..1) { make(EType.MINI, e.x + (if (i == 1) 8 else -8), e.y); waveTotal++ }
+        val hull = e.tn?.hull ?: e.bp?.hull
+        if (hull?.kr != null && !hull.dead) partCut(hull, e)
+        e.kr?.let { k ->
+            // Cierra los ojos y se hunde; sus piezas se hunden con él
+            fx.add(Fx("krdie", e.x, e.y, 0.0, 0.0, 4.5, 4.5, "", e.r).also { it.ek = k.kind })
+            epicSnd(k.kind, EPIC_SND.die)
+            for (o in enemies) if ((o.tn?.hull === e || o.bp?.hull === e) && !o.dead) {
+                o.dead = true; waveDone++
+                if (o.tn != null || o.bp?.kind == "coil" || o.bp?.kind == "lure") fx.add(Fx("sink", o.x, o.y, 0.0, 0.0, 0.55, 0.55, "", o.r).also { it.ek = if (o.tn != null) "tentacle" else o.bp!!.kind; it.h = o.hd })
+            }
+        }
         if (e.type == EType.BOSS || e.type == EType.MEGA) {
             bosses++; shake = 0.6
             fx.add(Fx("ring", e.x, e.y, 0.0, 0.0, 0.9, 0.9, "#ffd27a"))
@@ -921,13 +1013,13 @@ class Game(
         val second = wave > MEGA.waves[0]
         val h = make(EType.MEGA, 0.0, -spawnR() * 1.1)
         h.hd = PI / 2; h.r = 40.0
-        val mul = if (second) 1.4 else 1.0
-        h.hp = h.max * mul; h.max = h.hp
+        val mul = if (second) MEGA_POWER.secondHp else 1.0; val dmul = if (second) MEGA_POWER.secondDmg else 1.0
+        h.hp = h.max * mul * MEGA_POWER.hull; h.max = h.hp
         h.mega = MegaState(0, 0.0, BooleanArray(MEGA.guns.size), if (second) 2 else 1, 0.0, 14.0)
         val (hs, _) = scale()
         for ((i, gd) in MEGA.guns.withIndex()) {
             val gg = make(EType.MEGAGUN, h.x, h.y)
-            gg.hp = P[EType.MEGAGUN]!!.hp * hs * gd.hp * mul; gg.max = gg.hp; gg.dmg = gg.dmg * gd.dmg; gg.atkRate = gd.rate
+            gg.hp = P[EType.MEGAGUN]!!.hp * hs * gd.hp * mul * MEGA_POWER.gunHp; gg.max = gg.hp; gg.dmg = gg.dmg * gd.dmg * MEGA_POWER.gunDmg * dmul; gg.atkRate = gd.rate
             gg.gun = MegaGun(h, i, false, 1 + i * 0.35)
         }
         text(0.0, -140.0, t("¡MEGA BARCO PIRATA!"), "#ffb35c", true, 2.0)
@@ -1024,6 +1116,340 @@ class Game(
         stepFx(dt)
     }
     private fun dropMegaGuns(e: Enemy) { for (o in enemies) if (o.gun?.hull === e && !o.dead) o.dead = true }
+
+    /* ---------- Jefes épicos ---------- */
+    /** En la campaña el faro tiene menos vida que la muralla de la Costa: los golpes pesan menos. */
+    val epicDmg get() = if (mode == Mode.COSTA) 1.0 else EPIC_CAMP_DMG
+    private fun bossHit(d: Double, e: Enemy) = strike(Goal(0.0, 0.0, false), d * epicDmg, e)
+    /** Punto que golpean: la muralla (Costa) o el borde de la isla (campaña), según la x. */
+    private fun goalAt(x: Double): DoubleArray {
+        if (mode == Mode.COSTA) return doubleArrayOf(max(-COSTA.half, min(COSTA.half, x)), -6.0)
+        val a = atan2(-60.0, if (x == 0.0) 0.001 else x)
+        return doubleArrayOf(cos(a) * 38, sin(a) * 38)
+    }
+    /** Un punto del mar entre el jefe y lo que defiendes, lejos de otras piezas. */
+    private fun partSpot(near: List<Enemy>, y0: Double, y1: Double): DoubleArray {
+        var x = 0.0; var y = 0.0
+        for (i in 0 until 10) {
+            if (mode == Mode.COSTA) { x = (wr.next() * 2 - 1) * (COSTA.half - 24); y = y0 + (y1 - y0) * wr.next() }
+            else { val a = -PI * (0.12 + 0.76 * wr.next()); val d = -y1 * 0.9 + (y1 - y0) * 0.6 * wr.next(); x = cos(a) * d; y = sin(a) * d }
+            if (near.all { hypot(it.x - x, it.y - y) > 52 }) break
+        }
+        return doubleArrayOf(x, y)
+    }
+    private fun addPart(e: Enemy, kind: String, i: Int, x: Double, y: Double): Enemy {
+        val cfg = EPIC[PART_KIND[kind]]!!; val (hs, _) = scale()
+        val o = make(EType.BPART, x, y)
+        o.hp = P[EType.BPART]!!.hp * hs * cfg.partHp; o.max = o.hp; o.dmg *= cfg.partDmg; o.r = cfg.partR; o.hd = PI / 2
+        o.bp = PartState(e, kind, i, if (kind == "coil") EPX.coil.wind else if (kind == "lure") 1.0 else 0.0, 0.0, 0.8 + i * 1.4, 0.0)
+        waveTotal++
+        return o
+    }
+    /** Una pieza rota: con todas rotas el cuerpo queda expuesto. */
+    private fun partCut(h: Enemy, part: Enemy) {
+        val k = h.kr!!; val total = epicTotal(h)
+        k.cut++; h.hitT = 0.3
+        val left = total - k.cut
+        val what = if (k.kind == "kraken") L("¡TENTÁCULO CORTADO!", "TENTACLE CUT!") else when (part.bp!!.kind) { "claw" -> L("¡PINZA ROTA!", "CLAW BROKEN!"); "coil" -> L("¡ANILLO ROTO!", "COIL BROKEN!"); "plate" -> L("¡PLACA ROTA!", "PLATE BROKEN!"); else -> L("¡SEÑUELO ROTO!", "LURE BROKEN!") }
+        if (left > 0) { text(h.x, h.y - h.r - 8, what + L(" Quedan $left", " $left left"), "#ff9ad5", true, 1.1); epicSnd(k.kind, EPIC_SND.part) }
+        else {
+            text(h.x, h.y - h.r - 12, if (k.kind == "titan") t("¡NÚCLEO AL DESCUBIERTO!") else t("¡QUEDA EXPUESTO!"), "#7ef0c0", true, 2.0)
+            shake = max(shake, 0.6); k.ram = 4.0; epicSnd(k.kind, EPIC_SND.expose)
+            fx.add(Fx("ring", h.x, h.y, 0.0, 0.0, 0.9, 0.9, "#7ef0c0"))
+            if (k.kind == "titan") k.cov = EPX.core.time
+        }
+    }
+    private fun epicUpdate(e: Enemy, dt: Double) {
+        val k = e.kr!!; val K = KRAKEN; val kind = k.kind; val costa = mode == Mode.COSTA
+        e.hd = PI / 2
+        if (e.stun > 0) e.stun -= dt
+        if (k.st == "enter") {
+            // Emerge de las profundidades (no se le puede apuntar mientras sube)
+            e.x = 0.0; e.y = k.cy
+            if (k.t == 0.0) { shake = max(shake, 0.35); text(0.0, k.cy - 30, t("¡ALGO SUBE DE LAS PROFUNDIDADES!"), "#8fe9ff", true, K.emerge); epicSnd(kind, EPIC_SND.rise) }
+            k.t += dt
+            if (rr < dt * 8) burst(e.x + (rr - 0.5) * e.r * 2, e.y + (rr - 0.5) * e.r * 0.6, "#cfe9ff", 3, 50.0)
+            if (k.t >= K.emerge) {
+                k.st = "fight"; k.t = 0.0
+                text(0.0, k.cy - e.r - 20, if (costa) t("¡ATACA LA MURALLA!") else t("¡ATACA EL FARO!"), "#ff9ad5", true, 1.8)
+                shake = max(shake, 0.5); epicSnd(kind, EPIC_SND.roar)
+                if (kind == "cangrejo") for (i in 0 until 2) addPart(e, "claw", i, e.x, e.y)
+                if (kind == "titan") for (i in 0 until 6) addPart(e, "plate", i, e.x, e.y)
+                if (kind == "cangrejo" || kind == "titan") k.out = EPIC[kind]!!.parts
+            }
+            return
+        }
+        if (!e.enraged && e.age > BOSS_ENRAGE * 2) { e.enraged = true; text(e.x, e.y - e.r - 10, t("¡FURIA!"), "#ff5c7a", true, 1.4); emit(GEvent.ENRAGE, 0) }
+        val fury = if (e.enraged) 1.5 else 1.0
+        val open = krakenOpen(e)
+        // Piezas que salen del mar de a una (tentáculos, anillos, señuelos)
+        k.tent -= dt * fury
+        val total = epicTotal(e); val maxOut = if (kind == "kraken") K.tentMax else EPIC[kind]!!.max
+        val mine = enemies.filter { (it.tn?.hull === e || it.bp?.hull === e) && !it.dead }
+        if ((kind == "kraken" || kind == "serpiente" || kind == "leviatan") && k.tent <= 0 && k.out < total && mine.size < maxOut) {
+            k.tent = if (k.out < 2) 0.7 else if (kind == "kraken") K.tentEvery else 2.4; k.out++
+            if (kind == "kraken") {
+                val sp = if (costa) doubleArrayOf(0.0, K.tentY) else partSpot(mine, -95.0, -70.0)
+                if (costa) for (i in 0 until 8) { sp[0] = (wr.next() * 2 - 1) * (COSTA.half - 20); if (mine.all { abs(it.x - sp[0]) > 46 }) break }
+                val tnE = make(EType.TENTACLE, sp[0], sp[1])
+                val (hs, _) = scale()
+                tnE.hp = P[EType.TENTACLE]!!.hp * hs * K.tentHp; tnE.max = tnE.hp; tnE.hd = -PI / 2; tnE.atk = 0.0
+                tnE.tn = TentState(e, K.tentWind, 0, 0.0, true)
+                waveTotal++
+            } else {
+                val sp = if (kind == "serpiente") partSpot(mine, k.cy + 45, -78.0) else partSpot(mine, k.cy + 60, -110.0)
+                addPart(e, if (kind == "serpiente") "coil" else "lure", k.out - 1, sp[0], sp[1])
+            }
+            emit(GEvent.CHARGE, 0)
+        }
+        when (kind) { "cangrejo" -> crabSpecial(e, dt); "serpiente" -> serpentSpecial(e, dt, fury); "titan" -> titanSpecial(e, dt, fury); "leviatan" -> leviathanDive(e, dt) }
+        // Titán: el núcleo se vuelve a cubrir si no lo derribas a tiempo
+        if (kind == "titan" && k.cov > 0) {
+            k.cov -= dt
+            if (k.cov <= 0) {
+                val n = EPX.core.regrow
+                for (i in 0 until n) addPart(e, "plate", i, e.x, e.y)
+                k.cut -= n
+                text(e.x, e.y - e.r - 12, t("¡SE VUELVE A CUBRIR!"), "#ffb08a", true, 1.6); emit(GEvent.ENRAGE, 0)
+            }
+        }
+        // Embestida (solo con el cuerpo expuesto; el Leviatán muerde desde el principio)
+        val ramEvery = if (kind == "kraken") K.ramEvery else EPIC[kind]!!.ramEvery; val ramDmg = if (kind == "kraken") K.ramDmg else EPIC[kind]!!.ramDmg
+        val endY = if (costa) -e.r * 0.55 - 30 else -e.r * 0.55 - 58
+        val bites = kind == "leviatan" || kind == "serpiente"
+        if (k.st == "fight" && (open || (kind == "leviatan" && k.sub <= 0)) && k.shell <= 0 && k.at <= 0) {
+            k.ram -= dt
+            if (k.ram <= 0 && ramEvery.isFinite()) { k.st = "wind"; k.t = K.ramWind; k.hp0 = e.hp; text(e.x, e.y - e.r - 14, if (bites) t("¡VA A MORDER!") else t("¡VA A EMBESTIR!"), "#ff5c7a", true, K.ramWind); emit(GEvent.CHARGE, 0) }
+        } else if (k.st == "wind") {
+            k.t -= dt
+            e.y = k.cy - (1 - k.t / K.ramWind) * 45 // se echa atrás para tomar impulso
+            if (k.hp0 - e.hp >= e.max * (if (kind == "kraken") K.ramBreak else EPIC[kind]!!.brk)) {
+                k.st = "back"; k.ram = ramEvery
+                text(e.x, e.y - e.r - 14, t("¡EMBESTIDA DETENIDA!"), "#7ef0c0", true, 1.4)
+                fx.add(Fx("ring", e.x, e.y, 0.0, 0.0, 0.6, 0.6, "#7ef0c0"))
+            } else if (k.t <= 0) k.st = "ram"
+        } else if (k.st == "ram") {
+            e.y += 380 * dt
+            if (e.y >= endY) {
+                val gp = goalAt(e.x)
+                bossHit(st.hp * ramDmg, e)
+                shake = max(shake, 0.9)
+                fx.add(Fx("bash", gp[0], gp[1], 0.0, 0.0, 0.6, 0.6, "", e.r * 1.6))
+                fx.add(Fx("splash", gp[0], gp[1] - 4, 0.0, 0.0, 0.8, 0.8, "#bfe8ff", e.r))
+                burst(gp[0], gp[1] - 2, "#cfe9ff", 30, 160.0)
+                text(gp[0], gp[1] - 54, if (bites) t("¡MORDIDA!") else t("¡EMBESTIDA!"), "#ff5c7a", true, 1.2)
+                emit(GEvent.HURT, 0); epicSnd(kind, EPIC_SND.hit)
+                k.st = "back"; k.ram = ramEvery
+            }
+        } else if (k.st == "back") {
+            e.y -= 110 * dt
+            if (e.y <= k.cy) { e.y = k.cy; k.st = "fight" }
+        }
+        // Crías
+        e.summonT -= dt
+        if (e.summonT <= 0 && k.sub <= 0) {
+            val every = if (kind == "kraken") 10.0 else EPIC[kind]!!.summon * (if (kind == "leviatan" && !open) 0.75 else 1.0)
+            e.summonT = every / fury
+            if (kind == "kraken") for (i in 0 until 3) { make(if (i > 0) EType.EEL else EType.SARDINE, e.x + (i - 1) * 50, e.y + e.r * 0.4); waveTotal += if (i > 0) 1 else 4 }
+            else for (i in 0 until 3) { val ty = pick(); if (ty == EType.SARDINE) { for (j in 0 until 4) make(EType.SARDINE, e.x + (i - 1) * 50 + j * 6, e.y + e.r * 0.4); waveTotal += 4 } else { make(ty, e.x + (i - 1) * 50, e.y + e.r * 0.4); waveTotal++ } }
+        }
+    }
+    /** Rey Cangrejo: cada tanto se encierra en el caparazón (todo le hace mucho menos, salvo los toques) y llama cangrejos. */
+    private fun crabSpecial(e: Enemy, dt: Double) {
+        val k = e.kr!!
+        if (k.shell > 0) { k.shell -= dt; if (k.shell <= 0) k.shellCd = EPX.shell.every; return }
+        if (k.st != "fight") return
+        k.shellCd -= dt
+        if (k.shellCd <= 0) {
+            k.shell = EPX.shell.time
+            text(e.x, e.y - e.r - 12, t("¡SE ENCIERRA EN SU CAPARAZÓN!"), "#ffb08a", true, 1.6)
+            for (i in 0 until 3) { make(EType.CRAB, e.x + (i - 1) * 60, e.y + e.r * 0.5); waveTotal++ }
+            emit(GEvent.CRACK, 0); epicSnd("cangrejo", EPIC_SND.special)
+        }
+    }
+    /** Serpiente de Hielo: aliento que congela armas de la muralla (Costa) o el faro (campaña). */
+    private fun serpentSpecial(e: Enemy, dt: Double, fury: Double) {
+        val k = e.kr!!
+        if (k.st != "fight") return
+        if (k.at > 0) {
+            k.at -= dt
+            if (k.at <= 0) {
+                var tx = 0.0; var ty = -30.0
+                if (mode == Mode.COSTA) {
+                    val armed = slots.indices.filter { slots[it].open && slots[it].w != null }
+                    val i0 = if (armed.isNotEmpty()) armed[floor(wr.next() * armed.size).toInt()] else 3
+                    for (i in intArrayOf(i0, i0 + (if (wr.next() < 0.5) -1 else 1))) {
+                        val sl = slots.getOrNull(i) ?: continue
+                        if (!sl.open) continue
+                        if (sl.w == Wpn.LUZ) { text(sl.x, COSTA.gunY - 30, t("¡LA LUZ DERRITE EL HIELO!"), "#ffe27a", false, 1.2); continue }
+                        sl.ice = EPX.breath.freeze
+                    }
+                    tx = slots.getOrNull(i0)?.x ?: 0.0; ty = COSTA.gunY
+                } else frozen = max(frozen, EPX.breath.campFreeze)
+                bossHit(st.hp * EPX.breath.hit, e)
+                fx.add(Fx("breath", e.x, e.y - e.r * 0.9, 0.0, 0.0, 0.9, 0.9, "#9ff4ff").also { it.tx = tx; it.ty = ty })
+                text(tx, ty - 40, t("¡ALIENTO HELADO!"), "#bfe8ff", true, 1.2)
+                emit(GEvent.FROST, 0); epicSnd("serpiente", EPIC_SND.special)
+            }
+            return
+        }
+        k.act -= dt * fury
+        if (k.act <= 0) { k.act = EPX.breath.every; k.at = EPX.breath.wind; emit(GEvent.FROSTWARN, 0) }
+    }
+    /** Titán de Magma: lanza rocas de lava (se apagan tocándolas) y golpea el agua dejando charcos de lava. */
+    private fun titanSpecial(e: Enemy, dt: Double, fury: Double) {
+        val k = e.kr!!; val W = epicW(e)
+        if (k.st != "fight") return
+        if (k.at > 0) {
+            val slam = k.shellCd < 0 // (shellCd < 0 marca que el ataque en curso es el golpe)
+            k.at -= dt
+            if (k.at > 0) return
+            if (!slam) {
+                for (i in 0 until 2) {
+                    val gp = goalAt((wr.next() * 2 - 1) * (if (mode == Mode.COSTA) COSTA.half else 60.0))
+                    fireballs.add(Fireball(e.x + W * 0.3, e.y - W * 0.3, gp[0], gp[1] - 6, -i * 0.2, 1.5, st.hp * EPX.toss.hit * epicDmg, false, false))
+                }
+                emit(GEvent.MEGASHOT, 1)
+            } else {
+                k.shellCd = 0.0
+                val gp = goalAt(0.0)
+                bossHit(st.hp * EPX.slam.hit, e)
+                shake = max(shake, 0.8)
+                fx.add(Fx("boom", e.x, e.y + e.r * 0.4, 0.0, 0.0, 0.7, 0.7, "#ff8a3d", e.r * 1.4))
+                for (i in 0 until EPX.slam.pools) {
+                    val p2 = if (mode == Mode.COSTA) doubleArrayOf((wr.next() * 2 - 1) * (COSTA.half - 30), -26 - wr.next() * 40) else goalAt((wr.next() * 2 - 1) * 90)
+                    hazards.add(Hazard(p2[0], p2[1] - (if (mode == Mode.COSTA) 0 else 20), 1.3, 36.0, EPX.slam.pw * epicDmg))
+                }
+                text(gp[0], gp[1] - 50, t("¡CHARCOS DE LAVA!"), "#ff8a3d", true, 1.2)
+                emit(GEvent.ERUPT, 0); epicSnd("titan", EPIC_SND.special)
+            }
+            return
+        }
+        k.act -= dt * fury
+        k.nx -= dt * fury
+        if (k.nx <= 0) { k.nx = EPX.slam.every; k.at = EPX.slam.wind; k.shellCd = -1.0; text(e.x, e.y - e.r - 12, t("¡VA A GOLPEAR!"), "#ff8a3d", true, EPX.slam.wind); emit(GEvent.CHARGE, 0) }
+        else if (k.act <= 0) { k.act = EPX.toss.every; k.at = EPX.toss.wind }
+    }
+    /** Leviatán: se sumerge cada tanto (no se le puede apuntar) y reaparece en otro lugar. */
+    private fun leviathanDive(e: Enemy, dt: Double) {
+        val k = e.kr!!
+        if (k.sub > 0) {
+            k.sub -= dt
+            if (k.sub <= 0) {
+                e.x = if (mode == Mode.COSTA) (wr.next() * 2 - 1) * (COSTA.half - 90) else (wr.next() * 2 - 1) * 70
+                fx.add(Fx("splash", e.x, e.y, 0.0, 0.0, 0.8, 0.8, "#cfc8f0", e.r))
+                emit(GEvent.CHARGE, 0)
+            }
+            return
+        }
+        if (k.st != "fight") return
+        k.nx -= dt
+        if (k.nx <= 0) {
+            k.nx = EPX.dive.every; k.sub = EPX.dive.time
+            text(e.x, e.y - e.r - 12, t("¡SE HUNDE EN LA OSCURIDAD!"), "#b57bff", true, 1.4)
+            epicSnd("leviatan", EPIC_SND.special)
+            fx.add(Fx("splash", e.x, e.y, 0.0, 0.0, 0.8, 0.8, "#cfc8f0", e.r))
+        }
+    }
+    /** Piezas: pinzas (atrapan y aprietan), anillos (salen, golpean con la cola y se hunden), placas (fijas) y señuelos (atraen disparos). */
+    private fun partUpdate(e: Enemy, dt: Double) {
+        val b = e.bp!!; val h = b.hull; val k = h.kr!!; val W = epicW(h)
+        if (h.dead) { e.dead = true; return }
+        if (e.stun > 0) e.stun -= dt
+        if (b.kind == "claw") {
+            val sg = if (b.i == 0) -1 else 1
+            e.x = h.x + sg * EPX.claw.ox * W; e.y = h.y + EPX.claw.oy * W + (if (b.hold > 0) 14 else 0)
+            if (k.shell > 0) { b.hold = 0.0; b.act = max(b.act, 1.0); return }
+            if (b.hold > 0) {
+                b.hold -= dt; e.atk -= dt
+                if (e.atk <= 0) {
+                    e.atk = EPX.claw.tick
+                    bossHit(st.hp * EPX.claw.dps * EPX.claw.tick, e)
+                    val gp = goalAt(e.x)
+                    fx.add(Fx("crack", gp[0], gp[1], 0.0, 0.0, 0.35, 0.35, "#ffd2c2", 16.0))
+                }
+                if (b.hold <= 0) b.act = EPX.claw.every
+                return
+            }
+            if (e.lungeT > 0) { e.lungeT -= dt; if (e.lungeT <= 0) { b.hold = EPX.claw.hold; e.atk = 0.0; text(e.x, e.y - 20, t("¡TE ATRAPA!"), "#ff5c7a", false, 1.0); emit(GEvent.BITE, 0) }; return }
+            b.act -= dt * (if (e.stun > 0) 0 else 1)
+            if (b.act <= 0) e.lungeT = EPX.claw.reach
+            return
+        }
+        if (b.kind == "plate") { val pp = TITAN_PLATES[b.i]; e.x = h.x + pp[0] * W; e.y = h.y + pp[1] * W; return }
+        if (b.kind == "lure") { if (b.wind > 0) b.wind -= dt; e.y += sin(e.age * 1.7 + e.wob) * dt * 3; return }
+        // Anillo de la Serpiente: sube, golpea con la cola, se hunde y sale en otro punto
+        if (b.dive > 0) {
+            b.dive -= dt
+            if (b.dive <= 0) {
+                val others = enemies.filter { it !== e && it.bp?.hull === h && !it.dead }
+                val sp = partSpot(others, k.cy + 45, -78.0)
+                e.x = sp[0]; e.y = sp[1]; b.wind = EPX.coil.wind; b.hold = 0.0; emit(GEvent.CHARGE, 0)
+            }
+            return
+        }
+        if (b.wind > 0) { b.wind -= dt; return }
+        b.hold += dt
+        if (b.hold >= EPX.coil.stay) { b.dive = EPX.coil.dive; fx.add(Fx("splash", e.x, e.y, 0.0, 0.0, 0.6, 0.6, "#bfe8ff", 22.0)); return }
+        b.act -= dt * (if (e.stun > 0) 0.0 else 1.0) * (if (e.slowT > 0) 0.6 else 1.0)
+        if (b.act <= 0) {
+            b.act = EPX.coil.rate * (0.85 + rr * 0.3)
+            e.lungeT = 0.35
+            val gp = goalAt(e.x)
+            bossHit(st.hp * EPX.coil.hit, e)
+            fx.add(Fx("splash", gp[0], gp[1] - 4, 0.0, 0.0, 0.5, 0.5, "#bfe8ff", 22.0))
+            fx.add(Fx("bash", gp[0], gp[1], 0.0, 0.0, 0.4, 0.4, "", 22.0))
+            shake = max(shake, 0.2)
+            emit(GEvent.BITE, 0)
+        }
+    }
+    /** Leviatán: sus señuelos atraen los disparos (devuelve el señuelo al que apunta, o null). */
+    fun lureFor(px: Double, py: Double, R: Double): Enemy? {
+        var best: Enemy? = null; var bd = Double.POSITIVE_INFINITY
+        for (o in enemies) {
+            if (o.dead || o.bp?.kind != "lure" || hidden(o)) continue
+            val d = hypot(o.x - px, o.y - py)
+            if (d < R + o.r && d < bd) { bd = d; best = o }
+        }
+        return if (best != null && rr < EPX.lure.pull) best else null
+    }
+    /** Tentáculo: sale del agua (se le ve venir) y golpea cada `tentRate` s; tras `tentHits` golpes se hunde y sale en otro punto. */
+    private fun tentUpdate(e: Enemy, dt: Double) {
+        val tn = e.tn!!; val K = KRAKEN
+        if (tn.hull.dead) { e.dead = true; return }
+        if (tn.dive > 0) {
+            tn.dive -= dt
+            if (tn.dive <= 0) {
+                val others = enemies.filter { it !== e && it.tn?.hull === tn.hull && !it.dead }
+                if (mode == Mode.COSTA) { for (i in 0 until 8) { e.x = (wr.next() * 2 - 1) * (COSTA.half - 20); if (others.all { abs(it.x - e.x) > 46 }) break } }
+                else { val sp = partSpot(others, -95.0, -70.0); e.x = sp[0]; e.y = sp[1] }
+                tn.wind = K.tentWind; tn.hits = 0; e.atk = 0.6; emit(GEvent.CHARGE, 0)
+            }
+            return
+        }
+        if (tn.wind > 0) { tn.wind -= dt; return }
+        if (e.stun > 0) e.stun -= dt
+        if (e.lungeT > 0) {
+            e.lungeT -= dt
+            if (!tn.hit && e.lungeT <= K.tentAnim * 0.34) { tn.hit = true; tentSlam(e) }
+            if (e.lungeT <= 0 && tn.hits >= K.tentHits) { tn.dive = K.tentDive; fx.add(Fx("splash", e.x, e.y, 0.0, 0.0, 0.6, 0.6, "#bfe8ff", 18.0)) }
+            return
+        }
+        e.atk -= dt * (if (e.slowT > 0) 0.6 else 1.0) * (if (e.stun > 0) 0.0 else 1.0)
+        if (e.atk > 0) return
+        e.atk = K.tentRate * (0.9 + rr * 0.2) - K.tentAnim
+        e.lungeT = K.tentAnim; tn.hit = false
+    }
+    private fun tentSlam(e: Enemy) {
+        e.tn!!.hits++
+        bossHit(e.dmg * KRAKEN.tentDmg, e)
+        val gp = goalAt(e.x)
+        fx.add(Fx("bash", gp[0], gp[1], 0.0, 0.0, 0.45, 0.45, "", 26.0))
+        burst(gp[0], gp[1] - 2, "#d7c8b0", 10, 90.0)
+        fx.add(Fx("splash", gp[0], gp[1] - 6, 0.0, 0.0, 0.5, 0.5, "#bfe8ff", 20.0))
+        shake = max(shake, 0.25)
+        emit(GEvent.BITE, 0); epicSnd("kraken", EPIC_SND.special)
+    }
     private fun megaGunUpdate(e: Enemy, dt: Double) {
         val gu = e.gun!!; val h = gu.hull; val m = h.mega!!
         if (h.dead) { e.dead = true; return }
@@ -1220,6 +1646,7 @@ class Game(
     }
     private fun target(): Enemy? {
         val R = range
+        lureFor(0.0, 0.0, R)?.let { return it }
         var best: Enemy? = null; var bs = Double.NEGATIVE_INFINITY
         for (e in enemies) {
             if (e.dead || hidden(e)) continue
@@ -1299,6 +1726,7 @@ class Game(
 
     /* ---------- Costa: los huecos apuntan y disparan solos ---------- */
     private fun pickFor(px: Double, py: Double, R: Double, minR: Double = 0.0, dense: Double = 0.0): Enemy? {
+        lureFor(px, py, R)?.let { return it }
         var best: Enemy? = null; var bs = Double.NEGATIVE_INFINITY
         for (e in enemies) {
             if (e.dead || hidden(e)) continue
@@ -1416,6 +1844,7 @@ class Game(
         for (s in slots) {
             val w = s.w ?: continue
             if (!s.open) continue
+            if (s.ice > 0) { s.ice = max(0.0, s.ice - dt); if (s.ice > 0) { s.on = false; continue } }
             s.fire = max(0.0, s.fire - dt); s.cd -= dt; s.on = false
             val W = weaponStat(w, s.lv, s.br)
             val fin = s.br > 0 && s.lv >= COSTA.maxLv
@@ -1487,13 +1916,15 @@ class Game(
                 eruptT = 9 + rr * 5
                 repeat(2 + wave / 12) { val a = rr * PI * 2; val d = 70 + rr * 150; hazards.add(Hazard(cos(a) * d, sin(a) * d, 1.3, 42.0)) }
             }
+        }
+        if (hazards.isNotEmpty()) {
             for (h in hazards.toList()) {
                 h.t -= dt
                 if (h.t <= 0) {
                     fx.add(Fx("boom", h.x, h.y, 0.0, 0.0, 0.7, 0.7, "#ff8a3d", h.r * 1.6)); burst(h.x, h.y, "#ff8a3d", 16, 150.0)
                     var i = 0
                     while (i < enemies.size) { val e = enemies[i++]; if (e.dead || (e.x - h.x).pow(2) + (e.y - h.y).pow(2) > (h.r + e.r).pow(2)) continue; damage(e, st.dmg * 3 + (if (e.type == EType.BOSS) 0.0 else e.max * 0.25), true, "area") }
-                    hurt(st.hp * 0.02); emit(GEvent.ERUPT, 0)
+                    hurt(st.hp * (h.pw ?: 0.02)); emit(GEvent.ERUPT, 0) // ceniza (o charco del Titán)
                 }
             }
             hazards.removeAll { it.t <= 0 }
@@ -1676,6 +2107,9 @@ class Game(
             if (e.type == EType.MEGA) { megaUpdate(e, dt); continue }
             if (e.type == EType.MEGAGUN) { megaGunUpdate(e, dt); if (over) return; continue }
             if (e.type == EType.CAPGUN) { capGunUpdate(e); continue }
+            if (e.type == EType.TENTACLE) { tentUpdate(e, dt); if (over) return; continue }
+            if (e.type == EType.BPART) { partUpdate(e, dt); if (over) return; continue }
+            if (e.type == EType.BOSS && e.kr != null) { epicUpdate(e, dt); if (over) return; continue }
             if (e.stun <= 0 && e.cap != null) { captainUpdate(e, dt); if (over) return; continue }
             if (e.stun <= 0 && e.route != null) { siegeShip(e, dt); if (over) return; continue }
             if (e.stun > 0) { e.stun -= dt; continue }
@@ -1778,10 +2212,10 @@ class Game(
     /** Las criaturas y los barcos no se atraviesan: si se tocan se empujan (el más pesado se mueve menos) y se rodean.
      *  Los cañones pegados a un barco, la foca bajo el agua y la medusa fantasma no chocan; el mega barco y el capitán no se dejan mover. */
     private fun separate() {
-        val list = enemies.filter { !it.dead && it.type != EType.MEGAGUN && it.type != EType.CAPGUN && !(it.type == EType.SEAL && it.under) && !phased(it) && !(it.cap?.let { c -> c.gap > 0 } ?: false) }
+        val list = enemies.filter { !it.dead && it.type != EType.MEGAGUN && it.type != EType.CAPGUN && it.type != EType.TENTACLE && it.type != EType.BPART && !(it.type == EType.SEAL && it.under) && !phased(it) && !(it.cap?.let { c -> c.gap > 0 } ?: false) && !(it.kr?.let { k -> k.sub > 0 } ?: false) }
         val n = list.size
         if (n < 2) return
-        fun fixed(e: Enemy) = e.type == EType.MEGA || e.type == EType.CAPTAIN
+        fun fixed(e: Enemy) = e.type == EType.MEGA || e.kr != null || e.type == EType.CAPTAIN
         fun size(e: Enemy) = if (e.type == EType.MEGA) MEGA.L * 0.3 else e.r * (if (e.type in SHIP_TYPES) 1.0 else 0.8)
         for (i in 0 until n) {
             val a = list[i]; val ra = size(a); val fa = fixed(a)
@@ -1801,7 +2235,7 @@ class Game(
             }
         }
         // En la Costa nadie queda empujado detrás de la muralla
-        if (mode == Mode.COSTA) for (e in list) if (e.y > -10 && e.type != EType.MEGA) e.y = -10.0
+        if (mode == Mode.COSTA) for (e in list) if (e.y > -10 && e.kr == null && e.type != EType.MEGA) e.y = -10.0
     }
 
     private fun stepFx(dt: Double) {
@@ -1821,10 +2255,25 @@ class Game(
 
     val boss: Enemy? get() = enemies.firstOrNull { it.type == EType.BOSS || it.type == EType.CAPTAIN || it.type == EType.MEGA }
     fun bossFrac(b: Enemy): Double {
+        val k = b.kr
+        if (k != null && k.cut < epicTotal(b)) {
+            // Jefe épico: lo que queda de sus piezas (las vivas cuentan por su vida)
+            val total = epicTotal(b); var left = (total - k.cut).toDouble()
+            for (o in enemies) if ((o.tn?.hull === b || o.bp?.hull === b) && !o.dead) left -= 1 - max(0.0, o.hp / o.max)
+            return max(0.0, left / total)
+        }
         if (b.type != EType.MEGA || megaOpen(b)) return max(0.0, b.hp / b.max)
         var h = 0.0; var mx = 0.0
         for (o in enemies) if (o.gun?.hull === b) { mx += o.max; if (!o.dead) h += max(0.0, o.hp) }
         return if (mx > 0) h / mx else 1.0
+    }
+    fun krakenLabel(b: Enemy): String {
+        val k = b.kr!!; val total = epicTotal(b); val left = total - k.cut
+        if (k.sub > 0) return L("SUMERGIDO", "SUBMERGED")
+        if (k.kind == "titan" && left <= 0) return L("¡NÚCLEO AL DESCUBIERTO! ${ceil(k.cov).toInt()} s", "CORE EXPOSED! ${ceil(k.cov).toInt()} s")
+        if (left <= 0) return L("¡CUERPO AL DESCUBIERTO!", "BODY EXPOSED")
+        val (es, en) = when (k.kind) { "kraken" -> "TENTÁCULOS" to "TENTACLES"; "cangrejo" -> "PINZAS" to "CLAWS"; "serpiente" -> "ANILLOS" to "COILS"; "titan" -> "PLACAS" to "PLATES"; else -> "SEÑUELOS" to "LURES" }
+        return L("$es $left/$total", "$en $left/$total")
     }
     fun megaLabel(b: Enemy): String {
         val ph = MEGA.phases[b.mega!!.ph]

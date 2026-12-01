@@ -83,8 +83,39 @@ object Audio {
     @Synchronized private fun file(name: String, d: FloatArray, gain: Float) = Gdx.files.local("audio/$name.wav").also { if (!it.exists()) it.writeBytes(wav(d, gain), false) }
 
     /** Recetas de cada efecto (las mismas notas y ruidos que sfx de la web). */
+    private fun bubbles(b: Buf, n: Int, base: Double, delay: Double = 0.0) { for (i in 0 until n) tone(b, base + rnd.nextDouble() * base, 0.06, "sine", 0.05, base * 2.4, delay + i * (0.05 + rnd.nextDouble() * 0.07)) }
+    private fun clicks(b: Buf, n: Int, freq: Double, delay: Double = 0.0, gap: Double = 0.07) { for (i in 0 until n) { noise(b, 0.04, 0.2, freq, "highpass", delay + i * gap); tone(b, freq / 3, 0.04, "square", 0.04, freq / 6, delay + i * gap) } }
+    /** Voz de cada jefe épico (0 Kraken, 1 Rey Cangrejo, 2 Serpiente, 3 Titán, 4 Leviatán). */
+    private fun epicVoice(b: Buf, k: Int, len: Double, vol: Double, delay: Double = 0.0) {
+        when (k) {
+            0 -> { tone(b, 62.0, len, "sawtooth", vol, 40.0, delay); tone(b, 93.0, len * 0.9, "sawtooth", vol * 0.5, 55.0, delay + 0.08); noise(b, len, vol, 260.0, "lowpass", delay); bubbles(b, 6, 180.0, delay + len * 0.3) }
+            1 -> { tone(b, 180.0, len * 0.7, "square", vol * 0.35, 95.0, delay); tone(b, 240.0, len * 0.6, "sawtooth", vol * 0.3, 120.0, delay + 0.05); noise(b, len * 0.6, vol * 0.7, 1300.0, "bandpass", delay); clicks(b, 4, 2600.0, delay + len * 0.4) }
+            2 -> { noise(b, len, vol * 0.9, 4200.0, "highpass", delay); tone(b, 140.0, len, "sawtooth", vol * 0.4, 70.0, delay); listOf(1760.0, 2349.0, 2794.0).forEachIndexed { i, f -> tone(b, f, 0.35, "sine", 0.05, f * 0.9, delay + len * 0.5 + i * 0.07) } }
+            3 -> { tone(b, 42.0, len * 1.2, "sine", vol * 1.4, 30.0, delay); tone(b, 70.0, len, "sawtooth", vol * 0.6, 38.0, delay); noise(b, len * 1.2, vol * 1.1, 160.0, "lowpass", delay); clicks(b, 5, 1500.0, delay + 0.1, 0.11) }
+            else -> { tone(b, 110.0, len, "sine", vol, 220.0, delay); tone(b, 220.0, len * 0.8, "sine", vol * 0.6, 95.0, delay + len * 0.45); tone(b, 55.0, len * 1.1, "triangle", vol * 0.6, 40.0, delay); noise(b, len, vol * 0.5, 220.0, "lowpass", delay) }
+        }
+    }
+    private fun epicSound(b: Buf, d: Int) {
+        val k = d / 10; val m = d % 10
+        when (m) {
+            0 -> { noise(b, 2.6, 0.18, 140.0, "lowpass"); tone(b, 38.0, 2.8, "sine", 0.22, 52.0); bubbles(b, 10, 120.0, 0.4); epicVoice(b, k, 1.4, 0.12, 1.6) }
+            1 -> epicVoice(b, k, 1.3, 0.2)
+            2 -> { epicVoice(b, k, 1.6, 0.22); listOf(262.0, 311.0, 392.0).forEachIndexed { i, f -> tone(b, f, 0.3, "triangle", 0.08, null, 0.4 + i * 0.1) } }
+            3 -> { noise(b, 0.6, 0.35, 320.0); tone(b, 70.0, 0.5, "sine", 0.3, 34.0); epicVoice(b, k, 0.6, 0.1, 0.05) }
+            4 -> { epicVoice(b, k, 0.5, 0.12); noise(b, 0.3, 0.2, 900.0) }
+            5 -> { epicVoice(b, k, 2.2, 0.22); noise(b, 3.2, 0.2, 180.0, "lowpass", 0.6); bubbles(b, 14, 140.0, 1.2); listOf(392.0, 523.0, 659.0, 784.0, 1046.0, 1319.0).forEachIndexed { i, f -> tone(b, f, 0.3, "triangle", 0.12, null, 2.4 + i * 0.09) } }
+            else -> when (k) {
+                0 -> { noise(b, 0.25, 0.18, 600.0); tone(b, 90.0, 0.25, "sine", 0.14, 45.0) }
+                1 -> clicks(b, 6, 3000.0, 0.0, 0.05)
+                2 -> { noise(b, 0.9, 0.18, 5000.0, "highpass"); tone(b, 2637.0, 0.5, "sine", 0.05, 1760.0) }
+                3 -> { tone(b, 48.0, 0.8, "sine", 0.28, 30.0); noise(b, 0.9, 0.3, 200.0) }
+                else -> { tone(b, 180.0, 1.2, "sine", 0.12, 60.0); bubbles(b, 8, 90.0, 0.3) }
+            }
+        }
+    }
     private fun make(k: String): Buf {
-        val b = Buf(2.6)
+        val b = Buf(if (k.startsWith("epic") || k.startsWith("wreck") || k == "lightout") 4.3 else 2.6)
+        if (k.startsWith("epic")) { epicSound(b, k.substring(4).toInt()); return b }
         when (k) {
             "shot" -> tone(b, 1200.0, 0.06, "square", 0.025, 500.0)
             "crit" -> tone(b, 1500.0, 0.1, "sawtooth", 0.05, 2600.0)
@@ -156,7 +187,7 @@ object Audio {
 
     fun play(k: String) {
         if (!sound) return
-        val g = GATE[k] ?: 0; val now = System.currentTimeMillis()
+        val g = GATE[k] ?: if (k.startsWith("epic")) (if (k.endsWith("4") || k.endsWith("6")) 350 else 120) else 0; val now = System.currentTimeMillis()
         if (g > 0 && now - (lastT[k] ?: 0) < g) return
         lastT[k] = now
         val s = sounds.getOrPut(k) { try { Gdx.audio.newSound(file("sfx-$k-v1", make(k).d, VOL)) } catch (e: Exception) { null } }
