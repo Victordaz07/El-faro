@@ -20,7 +20,7 @@ import { initAudio, setMuted, sfx } from './audio';
 import { startMenuFx } from './menufx';
 import { HELP, SCREEN_HELP, type HelpTopic, type Tx } from './help';
 import { dailyOffers, buyOffer, sellElem, sellPrice, trade, TRADE, type Offer } from './market';
-import { startMusic, setMusicEnabled, setMusicLevel } from './music';
+import { startMusic, setMusicEnabled, playMusic, playJingle, musicSilence, setMusicPaused, setMood, MOODS, type Mood } from './music';
 import { getBoard, Row } from './leaderboard';
 import { setLang, detectLang, lang, t, L, num } from './i18n';
 
@@ -36,6 +36,7 @@ decorateUi();
 applyCosmetics();
 setMuted(save.muted);
 setMusicEnabled(save.music);
+setMood((MOODS as string[]).includes(save.mood || '') ? save.mood as Mood : 'calma');
 let g: Game | null = null;
 let runZone: Zone = ZONES[0];
 let introT = 0, introWave = -1;
@@ -315,7 +316,7 @@ function start(daily = false, level: { zi: number; n: number } | null = null, mo
   $('aim').querySelector('span')!.textContent = AIMS[0].name;
   tab = g.mode === 'costa' ? 3 : 0;
   $('dock').classList.remove('closed');
-  setMusicLevel(1);
+  setMusicPaused(false); playMusic(gameMusic(null), 1);
   introT = 0; introWave = -1; camFocus.x = camFocus.y = 0; camFocus.z = 1; stage.classList.remove('cine');
   updatePanel(); updateHud();
   if (save.tut === 0) setTimeout(() => tutorialFor(0), 400);
@@ -331,7 +332,7 @@ function startEnding(win: boolean) {
   endT = 0; endWin = win; endBlasts = 0;
   if (!win) $('app').classList.add('ending');
   hideTools(); $('volley').classList.remove('on'); $('flash').style.display = 'none'; $('aim').style.display = 'none';
-  if (!win) { sfx.lightout(); setMusicLevel(0); }
+  if (!win) { sfx.lightout(); musicSilence(); }
 }
 /** Avanza la animación final; al terminar muestra los resultados. */
 function tickEnding(dt: number) {
@@ -402,7 +403,8 @@ function endRun() {
   if (!g.daily && g.mode === 'endless' && save.gear) { frag = fragReward(g.wave); save.gear.frag = (save.gear.frag || 0) + frag; }
   persist(save);
   if (g.won) { sfx.bossdown(); vibrate(80); } else sfx.over();
-  setMusicLevel(0);
+  setMusicPaused(false);
+  playJingle(g.won ? 'victoria' : 'derrota');
   $('flash').style.display = 'none';
   $('aim').style.display = 'none';
   $('taps').style.display = 'none';
@@ -1256,7 +1258,7 @@ function updateHud() {
   $('boss').style.display = boss ? 'block' : 'none';
   $('boss').classList.toggle('on', !!boss);
   if (boss) { $('bossname').textContent = bossName() + (boss.enraged ? L(' · FURIOSO', ' · ENRAGED') : ''); $('bossfill').style.width = g.bossFrac(boss) * 100 + '%'; }
-  setMusicLevel(boss ? 2 : 1);
+  if (!g.over) playMusic(gameMusic(boss), boss ? 2 : 1);
   g.toolList.slice(0, TOOL_SLOTS).forEach((id, i) => {
     const sb = $('tool' + i), busy = id === 'buque' && !!g!.fleet, cd = g!.toolCds[id] || 0;
     sb.style.setProperty('--p', busy ? '0' : String(1 - cd / g!.toolMax(id)));
@@ -1273,13 +1275,29 @@ function updateHud() {
 const OVS = ['settings', 'stars', 'market', 'trials', 'arsenal', 'menu', 'over', 'shop', 'map', 'missions', 'pauseov', 'cards', 'achs', 'rank', 'coll', 'dailyrw', 'endless', 'modes', 'bestiary'];
 let backTo = 'menu';
 function hideAll() { OVS.forEach(i => $(i).classList.remove('on')); }
-function open(id: string, from = 'menu') { audio(); sfx.click(); hideAll(); backTo = from; $(id).classList.add('on'); }
+function open(id: string, from = 'menu') {
+  audio(); sfx.click(); hideAll(); backTo = from; $(id).classList.add('on');
+  if (TALLER.has(id)) playMusic(['taller', 'menu'], 0);
+}
+/** Pantallas del «taller» (mapa, arsenal, colección...): tienen su propia música; si no hay, la del menú. */
+const TALLER = new Set(['map', 'arsenal', 'coll', 'shop', 'market', 'achs', 'bestiary', 'trials', 'stars', 'modes', 'endless', 'missions', 'rank']);
+/** Qué música pide la partida: la del modo o la del mundo; con un jefe, la suya (o seguir con la que suena). */
+const WORLD_MUSIC = ['bahia', 'arrecife', 'helado', 'volcan', 'abismo'];
+const MODE_MUSIC: Record<string, string> = { costa: 'costa', asedio: 'asedio', travesia: 'travesia', escolta: 'escolta' };
+function gameMusic(boss: Game['enemies'][number] | null): string[] {
+  if (!g) return ['menu'];
+  const base = [MODE_MUSIC[g.mode] || g.zone.id];
+  if (!boss) return base;
+  const zi = Math.max(0, WORLD_MUSIC.indexOf(g.zone.id));
+  const bt = boss.type === 'mega' ? 'megabarco' : boss.type === 'captain' ? 'capitan' : boss.kr ? boss.kr.kind : EPIC_KINDS[zi];
+  return [bt, '*', ...base];
+}
 
 function showMenu() {
   g = null;
   endT = -1; view.dim = view.death = view.win = 0; $('app').classList.remove('ending');
   introT = 0; camFocus.x = camFocus.y = 0; camFocus.z = 1; stage.classList.remove('cine');
-  setMusicLevel(0);
+  setMusicPaused(false); playMusic(['menu'], 0);
   for (const id of ['flash', 'aim', 'taps', 'frostw', 'mod', 'boss']) $(id).style.display = 'none';
   hideTools(); $('volley').classList.remove('on');
   const z = zone();
@@ -1984,6 +2002,7 @@ function setPaused(p: boolean) {
   $('pauseinfo').innerHTML = `<div class="pstats">${tile('🌊', wv, t('OLEADA'))}${tile('⚔️', g.kills, L('Hundidas', 'Sunk'))}${tile('⚪', Math.floor(g.pearls), L('Perlas', 'Pearls'))}${tile('🪸', Math.floor(g.coral), L('Coral', 'Coral'))}</div>` +
     (bl.length ? '<div class="pbl">' + bl.map(([k, v]) => `<i>${esc(BLESSINGS.find(b => b.id === k)?.name || k)}${v > 1 ? ' ×' + v : ''}</i>`).join('') + '</div>' : '');
   $('pauseov').classList.toggle('on', p);
+  setMusicPaused(p);
 }
 
 /* ---------- Eventos ---------- */
@@ -1992,9 +2011,17 @@ $('play').addEventListener('click', () => start(false, nextLevel(save)));
 /** Interruptores y selector de idioma de la pantalla de ajustes. */
 function syncSettings() {
   $('mus').classList.toggle('on', !!save.music);
+  document.querySelectorAll<HTMLElement>('#moodseg button').forEach(b => b.classList.toggle('on', b.dataset.m === (save.mood || 'calma')));
   $('mute').classList.toggle('on', !save.muted);
   document.querySelectorAll<HTMLElement>('#langseg button').forEach(b => b.classList.toggle('on', b.dataset.l === lang));
 }
+document.querySelectorAll<HTMLElement>('#moodseg button').forEach(b => b.addEventListener('click', () => {
+  audio(); sfx.click();
+  save.mood = b.dataset.m; persist(save);
+  setMood(b.dataset.m as Mood);
+  if (!save.music) { save.music = true; setMusicEnabled(true); persist(save); }
+  syncSettings();
+}));
 document.querySelectorAll<HTMLElement>('#langseg button').forEach(b => b.addEventListener('click', () => {
   if (b.dataset.l === lang) { sfx.click(); return; }
   save.lang = b.dataset.l as typeof lang;

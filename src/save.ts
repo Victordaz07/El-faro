@@ -19,6 +19,8 @@ export interface Save {
   perm: Record<string, number>;
   muted: boolean;
   music: boolean;
+  /** Ánimo de la música: calma, puerto, tormenta o codigo (la procedural). */
+  mood?: string;
   runs: number;
   daily: { date: string; list: Mission[]; bonus: boolean };
   stats: LifeStats;

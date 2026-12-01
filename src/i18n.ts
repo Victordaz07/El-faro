@@ -240,7 +240,7 @@ const EN: Record<string, string> = {
   JUGAR: 'PLAY', 'DESAFÍO DIARIO': 'DAILY CHALLENGE', MAPA: 'MAP', INVESTIGAR: 'RESEARCH', MISIONES: 'MISSIONS',
   BESTIARIO: 'BESTIARY', DESCUBIERTAS: 'DISCOVERED', CERRAR: 'CLOSE',
   LOGROS: 'ACHIEVEMENTS', RANKING: 'LEADERBOARD', 'EL FARO SE APAGÓ': 'THE LIGHT WENT OUT', 'OTRA VEZ': 'AGAIN',
-  'MENÚ': 'MENU', PAUSA: 'PAUSED', CONTINUAR: 'RESUME', SONIDO: 'SOUND', 'MÚSICA': 'MUSIC', 'TERMINAR PARTIDA': 'END RUN',
+  'MENÚ': 'MENU', PAUSA: 'PAUSED', CONTINUAR: 'RESUME', SONIDO: 'SOUND', 'MÚSICA': 'MUSIC', ESTILO: 'STYLE', PUERTO: 'HARBOR', TORMENTA: 'STORM', 'CLÁSICA': 'CLASSIC', 'Calma: lo-fi suave. Puerto: ritmo urbano. Tormenta: rock. Clásica: la música original del juego.': 'Calm: soft lo-fi. Harbor: urban beats. Storm: rock. Classic: the game\'s original music.', 'TERMINAR PARTIDA': 'END RUN',
   'ELIGE UNA BENDICIÓN': 'CHOOSE A BLESSING', 'Dura toda la partida.': 'It lasts the whole run.', 'RE-TIRAR': 'REROLL',
   'INVESTIGACIÓN': 'RESEARCH', VOLVER: 'BACK', 'MAPA DEL MAR': 'SEA MAP',
   'Llega a la oleada 15 en una zona para abrir la siguiente.': 'Reach wave 15 in a zone to open the next one.',

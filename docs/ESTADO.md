@@ -126,3 +126,9 @@ Victor quiere una app nativa de verdad (no Capacitor). Proyecto en `native/` (Gr
 - **Victoria**: destello cálido de 1.1 s antes de la pantalla (`view.win`).
 - Ideas para seguir: lo mismo para los jefes épicos de la campaña (ya se hunden), fuegos artificiales al ganar, animación de la muralla derrumbándose con arte propio.
 - **Criaturas y barcos ya no se atraviesan** (`separate()` en game.ts): se empujan según su tamaño y se rodean. Bot del infinito y de la Costa sin cambios; Asedio Nv3 baja a ≈ 40 %.
+
+### 1 dic — Música de Suno, fase 1 (primeras 7 pistas)
+- Integradas: `menu` (Calma ×2 versiones, Puerto, Tormenta) y `bahia` (los 3 ánimos) en `public/music/` (AAC 80 kbps, ~1.7 MB c/u; 12 MB en total, se bajan solo al sonar). Selector ESTILO en Ajustes: Calma / Puerto / Tormenta / Clásica (la procedural). Por defecto, Calma.
+- Ya preparado para las que faltan (caen a la procedural mientras tanto): `victoria`/`derrota` (jingle de 18 s al terminar), `pausa` (suena bajito; sin ella baja el volumen de la partida), jefes (`kraken`…`leviatan`, `megabarco`, `capitan`; sin pista propia sigue la del mundo), `taller` (pantallas del menú; sin ella, la del menú), mundos 2-5 y modos.
+- Para agregar: guardar los MP3 con el nombre `<ánimo>-<pista>.mp3` y correr `python3 tools/musica/procesar.py <carpeta>`. Los MP3 originales no van al repo.
+
