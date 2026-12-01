@@ -35,5 +35,7 @@ se pone al día **en tandas**, leyendo este archivo. Así no se pierde ningún c
 - **[arte] Íconos nuevos de las 4 provisiones** (29 nov): `assets/art/arsenal/gear-{cofre,sacos,llama,brea}.webp` (originales en `originales/arsenal/`, prompts en `docs/provisiones-arte-v2.md`).
 - **[lógica + datos + pantalla] Asedio pirata rediseñado** (30 nov): `SIEGE` en game.ts. Barcos en ruta en L (`lRoute`/`followRoute`/`broadside`, ×2.7 vida, ×1.1 daño, mitad de cadencia), los que escapan vuelven con otro (`siegeBack`/`siegeReturns`, evento `escape`), capitán que pasa por los 4 lados (`captainUpdate`/`capPass`, ×25 vida, evento `caphorn`) con 4 cañones `capgun` destruibles (`capGunUpdate`/`killCapGun`, `drawCapGun`) y el de proa indestructible; `g.viewHalf` desde main.ts; barra `capLabel`; textos del Bestiario, ficha y descripción del modo.
 
+- **[lógica + pantalla + sonido] Animaciones de final y barcos** (1 dic): `SIEGE.late`/`lateFrom` (vida extra de barcos desde la oleada 9 del Asedio); `shipHit` (astillas/humo al golpear barcos, evento `shiphit`), `wreck` (fx `wreck` y evento `wreck`; la oleada espera a que se hunda) en game.ts; `deathPoint`/`deathBlast`/`tickFx` para la secuencia de derrota; render.ts `shipWake`, `shipDamage`, `drawWreck`, `endOverlay` (`view.dim/death/win`); main.ts `startEnding`/`tickEnding` (2.6 s derrota, 1.1 s victoria, `#app.ending` desvanece la interfaz); audio.ts `shiphit`, `wreck`, `lightout`; CSS de entrada de `#over`.
+
 ## Ya portado
 - Hasta `ed0c924`: ver `native/HANDOFF.md`.

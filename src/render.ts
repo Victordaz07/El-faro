@@ -11,7 +11,9 @@ let water: Water | null | undefined;
 /** Foco de cámara para cinemáticas: punto del mundo y acercamiento (1 = normal). */
 export const camFocus = { x: 0, y: 0, z: 1 };
 /** Desplazamiento vertical del centro de la vista (px), para que el faro quede en la zona visible entre el HUD y el dock. */
-export const view = { offY: 0, /** Modo Costa: y (px) donde queda la muralla en pantalla. */ costaY: 0 };
+export const view = { offY: 0, /** Modo Costa: y (px) donde queda la muralla en pantalla. */ costaY: 0,
+  /** Fin de partida: dim = cuánto se apaga la luz (0-1); death = la oscuridad que se cierra hacia el faro (0-1); win = destello de victoria (0-1). */
+  dim: 0, death: 0, win: 0 };
 
 /* Calidad automática: si el dispositivo no alcanza ~25 FPS se baja la resolución
    del mar y de la luz, y el mar pierde el detalle fino. El mar 2D solo se usa sin WebGL. */
@@ -117,7 +119,7 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, 
   // Fondo y agua: shader en la GPU, o patrón 2D si no hay WebGL
   if (water === undefined) water = Water.create();
   if (water) {
-    const c = water.render(vw, vh, quality === 2 ? Math.min(1, dpr * 0.6) : quality === 1 ? 0.45 : 0.3, zone, now, cam.x, cam.y, cam.s, lampA, costa ? 0 : 1, g ? g.lightning : 0, quality, BEAM, g?.mode === 'travesia' ? g.voyage : 0, costa ? 2 : g?.mode === 'travesia');
+    const c = water.render(vw, vh, quality === 2 ? Math.min(1, dpr * 0.6) : quality === 1 ? 0.45 : 0.3, zone, now, cam.x, cam.y, cam.s, lampA, (costa ? 0 : 1) * (1 - view.dim), g ? g.lightning : 0, quality, BEAM, g?.mode === 'travesia' ? g.voyage : 0, costa ? 2 : g?.mode === 'travesia');
     ctx.drawImage(c, 0, 0, vw, vh);
   } else {
     ctx.fillStyle = radial(ctx, vw / 2, vh / 2, Math.max(vw, vh) * 0.8, [[0, zone.sky0], [1, zone.sky1]]);
@@ -227,6 +229,7 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, 
       }
       continue;
     }
+    if (f.kind === 'wreck') { drawWreck(ctx, f, now); continue; }
     if (f.kind !== 'sink' || !f.et) continue;
     if (f.et === 'coil' || f.et === 'lure') { const ps = jefeSheet(f.et === 'coil' ? 'anillo' : 'senuelo'); if (ps) { const H = f.et === 'coil' ? 50 : 62; ctx.save(); ctx.translate(f.x, f.y); ctx.globalAlpha = Math.min(1, f.t / f.max * 1.5); drawPose(ctx, ps, 0, f.et === 'coil' ? 118 : 62, (1 - f.t / f.max) * H, 0, ps.rows.body[0]); ctx.restore(); } continue; }
     if (f.et === 'tentacle') { const ts = krakenSheet('tent'); if (ts) { ctx.save(); ctx.translate(f.x, f.y); ctx.globalAlpha = Math.min(1, f.t / f.max * 1.5); drawPose(ctx, ts, 0, 108, (1 - f.t / f.max) * 108, 0); ctx.restore(); } continue; }
@@ -268,12 +271,17 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, 
   if (g?.ship && g.ship.phase !== 'gap') { const sh = g.ship; layers.push({ y: sh.y, draw: () => drawSupplyShip(ctx, sh, t) }); }
   if (g?.fleet) { const fl = g.fleet; layers.push({ y: fl.y, draw: () => drawWarship(ctx, fl, t) }); }
   if (g) {
-    for (const e of g.enemies) layers.push({ y: e.cg ? e.cg.hull.y + 0.01 : e.y, draw: () => drawEnemy(ctx, e, t, zone, g) });
+    for (const e of g.enemies) layers.push({ y: e.cg ? e.cg.hull.y + 0.01 : e.y, draw: () => {
+      const ship = SHIP_SET.has(e.type);
+      if (ship && e.type !== 'mega' && e.stun <= 0) shipWake(ctx, e, t);
+      drawEnemy(ctx, e, t, zone, g);
+      if (ship) shipDamage(ctx, e, t);
+    } });
     for (const k of ['tA', 'tR', 'tN'] as const) if (g.lv[k] > 0) layers.push({ y: TURRET_POS[k].y + 0.5, draw: () => drawTurret(ctx, g, k, t) });
   }
   layers.sort((a, b) => a.y - b.y);
   for (const l of layers) l.draw();
-  if (g && !costa && g.fleet) drawCostaFx(ctx, g);
+  if (g && !costa) drawCostaFx(ctx, g);
   if (costa) { drawCostaFront(ctx, g!, t, now); drawCostaArrows(ctx, g!, cam, now); }
   if (g && g.frozen > 0) {
     ctx.fillStyle = `rgba(190,235,255,${Math.min(0.32, g.frozen * 0.2)})`;
@@ -304,8 +312,11 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, 
   ctx.save();
   ctx.translate(cam.x, cam.y);
   ctx.scale(cam.s, cam.s);
+  const lit = 1 - view.dim;
+  ctx.globalAlpha = lit;
   if (!costa) beamDust(ctx, lampA, now);
   if (!costa) flare(ctx, now);
+  ctx.globalAlpha = 1;
 
   if (g) {
     // Niebla
@@ -318,14 +329,14 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, 
     ctx.globalCompositeOperation = 'lighter';
     if (g.fleet) drawWarshipLights(ctx, g.fleet, now, g.mod?.id === 'niebla');
     // Haz del faro (en la costa, los haces salen de las luces de la muralla)
-    if (costa) drawCostaBeams(ctx, g);
+    if (costa) { ctx.globalAlpha = lit; drawCostaBeams(ctx, g); ctx.globalAlpha = 1; }
     else {
     ctx.save();
     ctx.translate(0, LAMP_Y);
     ctx.rotate(g.lamp);
     for (const [len, w, a] of [[300, 50, 0.13], [280, 24, 0.22]] as const) {
       const bg = ctx.createLinearGradient(0, 0, len, 0);
-      bg.addColorStop(0, `rgba(${BEAM},${a})`); bg.addColorStop(1, `rgba(${BEAM},0)`);
+      bg.addColorStop(0, `rgba(${BEAM},${a * lit})`); bg.addColorStop(1, `rgba(${BEAM},0)`);
       ctx.fillStyle = bg; ctx.beginPath(); ctx.moveTo(0, -3); ctx.lineTo(len, -w); ctx.lineTo(len, w); ctx.lineTo(0, 3); ctx.closePath(); ctx.fill();
     }
     ctx.restore();
@@ -574,6 +585,168 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, 
     ctx.fillStyle = radial(ctx, vw / 2, vh / 2, Math.max(vw, vh) * 0.7, [[0.45, 'rgba(255,0,0,0)'], [1, `rgba(255,30,40,${g.hurtT * 1.2})`]]);
     ctx.fillRect(0, 0, vw, vh);
   }
+  if (g && (view.dim > 0 || view.death > 0)) endOverlay(ctx, g, vw, vh, cam);
+  if (g && view.win > 0) {
+    // Victoria: un destello cálido que llena la pantalla y se va
+    const k = Math.sin(Math.min(1, view.win) * Math.PI);
+    ctx.fillStyle = radial(ctx, vw / 2, vh / 2, Math.max(vw, vh) * 0.8, [[0, `rgba(255,236,180,${0.28 * k})`], [1, `rgba(255,200,120,${0.1 * k})`]]);
+    ctx.fillRect(0, 0, vw, vh);
+  }
+}
+
+/** Derrota: todo se oscurece y la noche se cierra en círculo hacia el faro (o la muralla, o el barco). */
+function endOverlay(ctx: CanvasRenderingContext2D, g: Game, vw: number, vh: number, cam: { x: number; y: number; s: number }) {
+  ctx.fillStyle = `rgba(0,4,12,${0.4 * view.dim})`;
+  ctx.fillRect(0, 0, vw, vh);
+  if (view.death <= 0) return;
+  const p = g.deathPoint(), sx = cam.x + p.x * cam.s, sy = cam.y + p.y * cam.s;
+  const maxR = Math.hypot(Math.max(sx, vw - sx), Math.max(sy, vh - sy)) * 1.05;
+  const k = Math.min(1, view.death), e = k * k * (3 - 2 * k);
+  const R = Math.max(1, maxR * (1 - e));
+  const gr = ctx.createRadialGradient(sx, sy, R * 0.6, sx, sy, R);
+  gr.addColorStop(0, 'rgba(0,3,10,0)'); gr.addColorStop(1, 'rgba(0,3,10,1)');
+  ctx.fillStyle = gr;
+  ctx.fillRect(0, 0, vw, vh);
+  // Una última brasa en el centro, que se apaga
+  if (k < 0.97) {
+    const a = (1 - k) * 0.9;
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = radial(ctx, sx, sy, R * 0.35 + 6, [[0, `rgba(255,150,70,${a * 0.5})`], [1, 'rgba(255,90,30,0)']]);
+    ctx.fillRect(sx - R, sy - R, R * 2, R * 2);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+}
+
+/** Barcos que se dibujan con humo y fuego cuando están dañados. */
+const SHIP_SET = new Set<string>(['pirate', 'raider', 'captain', 'mega']);
+/** Estela de un barco en marcha: espuma en la proa y una V que se abre detrás; al aparecer, salpica. */
+function shipWake(ctx: CanvasRenderingContext2D, e: Enemy, t: number) {
+  const ux = Math.cos(e.hd), uy = Math.sin(e.hd), r = e.r, L = r * (e.type === 'raider' ? 2.2 : 3.2);
+  const sx = e.x - ux * r * 0.9, sy = e.y - uy * r * 0.9 + r * 0.2;
+  ctx.lineCap = 'round';
+  for (const sg of [-1, 1]) {
+    const ex = sx - ux * L - uy * sg * L * 0.45, ey = sy - uy * L + ux * sg * L * 0.45;
+    const gr = ctx.createLinearGradient(sx, sy, ex, ey);
+    gr.addColorStop(0, 'rgba(235,247,255,.55)'); gr.addColorStop(1, 'rgba(235,247,255,0)');
+    ctx.strokeStyle = gr; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex + Math.sin(t * 4 + sg) * 1.5, ey); ctx.stroke();
+  }
+  const bx = e.x + ux * r * 1.05, by = e.y + uy * r * 1.05 + r * 0.25, w = Math.sin(t * 9 + e.id) * 0.8;
+  ctx.fillStyle = 'rgba(240,250,255,.6)';
+  for (const sg of [-1, 1]) { ctx.beginPath(); ctx.ellipse(bx - uy * sg * r * 0.3, by + ux * sg * r * 0.3, r * 0.28 + w, r * 0.12, e.hd + sg * 0.6, 0, TAU); ctx.fill(); }
+  if (e.age < 0.6) {
+    const k = e.age / 0.6;
+    ctx.strokeStyle = `rgba(230,245,255,${0.7 * (1 - k)})`; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(e.x, e.y + r * 0.2, r * (1 + k * 1.6), r * (0.45 + k * 0.7), 0, 0, TAU); ctx.stroke();
+  }
+}
+
+/** Humo y llamas de un barco dañado (encima del sprite). */
+function shipDamage(ctx: CanvasRenderingContext2D, e: Enemy, t: number) {
+  const p = e.hp / e.max;
+  if (p > 0.66) return;
+  const r = e.type === 'mega' ? MEGA.L * 0.22 : e.r, n = p < 0.34 ? 4 : 2;
+  for (let j = 0; j < n; j++) {
+    const ox = (hash(e.id * 7 + j) - 0.5) * r * 1.1, oy = -r * 0.35 + (hash(e.id * 3 + j) - 0.5) * r * 0.4;
+    for (let i = 0; i < 4; i++) {
+      const q = (t * 0.6 + i / 4 + j * 0.37) % 1;
+      ctx.fillStyle = `rgba(${p < 0.34 ? '45,43,48' : '120,122,130'},${0.45 * (1 - q)})`;
+      ctx.beginPath(); ctx.arc(e.x + ox + Math.sin(q * 5 + j) * 3 + q * 6, e.y + oy - q * r * 2.4, r * (0.12 + q * 0.3), 0, TAU); ctx.fill();
+    }
+    if (p < 0.34) {
+      ctx.globalCompositeOperation = 'lighter';
+      const fl = 0.7 + 0.3 * Math.sin(t * 17 + j * 2);
+      ctx.fillStyle = radial(ctx, e.x + ox, e.y + oy, r * 0.32 * fl, [[0, 'rgba(255,240,180,.95)'], [0.45, 'rgba(255,140,50,.75)'], [1, 'rgba(255,60,20,0)']]);
+      ctx.beginPath(); ctx.arc(e.x + ox, e.y + oy - r * 0.08, r * 0.32 * fl, 0, TAU); ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+    }
+  }
+}
+
+/** Barco hundiéndose: explosiones encadenadas, se inclina y se va al fondo entre humo, tablas y burbujas. */
+function drawWreck(ctx: CanvasRenderingContext2D, f: Game['fx'][number], now: number) {
+  const k = 1 - f.t / f.max, big = f.c === 'big', mega = f.et === 'mega';
+  const r = mega ? MEGA.L * 0.3 : f.r || 16, seed = Math.abs(Math.floor(f.x * 13.1 + f.y * 7.7));
+  const sink = Math.max(0, (k - 0.18) / 0.82) ** 1.6, side = hash(seed) < 0.5 ? -1 : 1;
+  ctx.save(); ctx.translate(f.x, f.y);
+  // Remolino de espuma que se abre y se cierra
+  ctx.lineWidth = 1.6;
+  for (let i = 0; i < 3; i++) {
+    const rr = r * (1.1 + i * 0.35 + k * 0.6);
+    ctx.strokeStyle = `rgba(225,242,255,${0.45 * Math.sin(k * Math.PI)})`;
+    ctx.beginPath(); ctx.ellipse(0, r * 0.25, rr, rr * 0.42, 0, now * (1.4 + i * 0.5) * side, now * (1.4 + i * 0.5) * side + 4.2); ctx.stroke();
+  }
+  // El casco: se inclina y se hunde, recortado en la línea de flotación
+  const wl = r * (mega ? 0.15 : 0.35);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(-r * 6, -r * 8, r * 12, r * 8 + wl); ctx.clip();
+  ctx.translate(0, sink * r * (mega ? 2.6 : 2.2));
+  ctx.rotate(side * sink * (big ? 0.42 : 0.6) + Math.sin(now * 3 + seed) * 0.03 * (1 - k));
+  ctx.globalAlpha = 1 - Math.max(0, (k - 0.86) / 0.14);
+  const dark = 1 - 0.5 * Math.min(1, k * 2.5);
+  ctx.filter = `brightness(${dark.toFixed(2)})`;
+  if (mega) {
+    const sh = boatSheet('mega');
+    if (sh) {
+      const hs = megaHd(f.h || 0), dir = Math.round(hs / (TAU / MEGA.dirs)) % MEGA.dirs, kk = MEGA.L / sh.ppu, w = sh.px * kk;
+      ctx.drawImage(sh.img, 0, dir * sh.px, sh.px, sh.px, -sh.ox * kk, -sh.oy * kk, w, w);
+    }
+  } else {
+    const sh = sheetFor(f.et || 'pirate');
+    if (sh) {
+      const sc2 = (f.r || 10) * sh.len * 1.18 / sh.ppu, dir = Math.round(((((f.h || 0) % TAU) + TAU) % TAU) / (TAU / sh.dirs)) % sh.dirs;
+      ctx.drawImage(sh.img, 0, dir * sh.px, sh.px, sh.px, -sh.ox * sc2, -sh.oy * sc2, sh.px * sc2, sh.px * sc2);
+    } else {
+      ctx.rotate(f.h || 0); ctx.fillStyle = '#3b2a1c';
+      ctx.beginPath(); ctx.ellipse(0, 0, r * 1.3, r * 0.55, 0, 0, TAU); ctx.fill();
+    }
+  }
+  ctx.filter = 'none';
+  ctx.restore();
+  // Tablas y barriles que flotan y se alejan
+  const planks = mega ? 12 : big ? 9 : 5;
+  for (let j = 0; j < planks; j++) {
+    const a = hash(seed + j * 5) * TAU, d = r * (0.5 + k * (0.9 + hash(seed + j) * 1.3));
+    const px = Math.cos(a) * d, py = Math.sin(a) * d * 0.45 + r * 0.2 + Math.sin(now * 2 + j) * 1.2;
+    ctx.globalAlpha = Math.min(1, k * 6) * (1 - k * k);
+    ctx.save(); ctx.translate(px, py); ctx.rotate(a + k * (hash(seed + j * 9) - 0.5) * 3);
+    ctx.fillStyle = j % 4 === 3 ? '#5a3c22' : '#8a5a34';
+    if (j % 4 === 3) { ctx.beginPath(); ctx.ellipse(0, 0, r * 0.13, r * 0.11, 0, 0, TAU); ctx.fill(); }
+    else { ctx.fillRect(-r * 0.22, -r * 0.045, r * 0.44, r * 0.09); }
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+  // Columna de humo negro que sube y se aleja con el viento
+  const puffs = mega ? 10 : big ? 8 : 5;
+  for (let j = 0; j < puffs; j++) {
+    const q = (k * 1.5 + j / puffs) % 1, fade = (1 - q) * (1 - k * 0.7) * Math.min(1, k * 8);
+    ctx.fillStyle = `rgba(${j % 2 ? '40,38,44' : '70,68,76'},${0.45 * fade})`;
+    ctx.beginPath(); ctx.arc((hash(seed + j * 3) - 0.5) * r * 0.9 + q * r * 1.1, -r * 0.4 - q * r * 3.4 + sink * r, r * (0.14 + q * 0.38), 0, TAU); ctx.fill();
+  }
+  // Explosiones encadenadas sobre la cubierta
+  const N = mega ? 8 : big ? 6 : 3;
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < N; i++) {
+    const st = (i / N) * 0.62, q = (k - st) / 0.13;
+    if (q < 0 || q >= 1) continue;
+    const ex = (hash(seed + i * 11) - 0.5) * r * 1.7, ey = (hash(seed + i * 17) - 0.5) * r * 0.6 - r * 0.35 + sink * r * 0.8;
+    const er = r * (0.35 + q * 0.75) * (mega || big ? 1.25 : 0.95);
+    ctx.fillStyle = radial(ctx, ex, ey, er, [[0, `rgba(255,248,215,${1 - q})`], [0.35, `rgba(255,170,70,${0.85 * (1 - q)})`], [1, 'rgba(255,70,20,0)']]);
+    ctx.beginPath(); ctx.arc(ex, ey, er, 0, TAU); ctx.fill();
+  }
+  // Fuego sobre la cubierta mientras flota
+  if (k < 0.75) {
+    const fl = (1 - k / 0.75) * (0.75 + 0.25 * Math.sin(now * 19 + seed));
+    ctx.fillStyle = radial(ctx, 0, -r * 0.3 + sink * r, r * 0.9, [[0, `rgba(255,200,110,${0.6 * fl})`], [1, 'rgba(255,90,30,0)']]);
+    ctx.beginPath(); ctx.arc(0, -r * 0.3 + sink * r, r * 0.9, 0, TAU); ctx.fill();
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  // Burbujas al final
+  if (k > 0.45) {
+    ctx.fillStyle = `rgba(215,240,255,${0.7 * (1 - k)})`;
+    for (let j = 0; j < (big || mega ? 14 : 7); j++) { const ph = (k * 2.2 + j / 7) % 1, a = j * 2.39; ctx.beginPath(); ctx.arc(Math.cos(a) * r * 0.7 * (0.3 + ph), r * 0.25 + Math.sin(a) * r * 0.25 - ph * 10, 1.2 + ph * 2.2, 0, TAU); ctx.fill(); }
+  }
+  ctx.restore();
 }
 
 /* ---------- Isla y faro ---------- */
@@ -1774,15 +1947,16 @@ function lighting(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, vw:
       if (s.fire > 0) light(s.x + Math.cos(s.aim) * 16, -8 + Math.sin(s.aim) * 16, 52, '255,190,110', s.fire * 4);
     }
   } else {
-  light(0, LAMP_Y, 150, '255,214,150', 0.75 * pulse);
-  light(0, 0, 95, '255,200,150', 0.35);
+  const lit = 1 - view.dim;
+  light(0, LAMP_Y, 150, '255,214,150', 0.75 * pulse * lit);
+  light(0, 0, 95, '255,200,150', 0.35 * lit);
   if (g && zone.mech === 'dark') light(0, 0, g.range * 0.95, '90,80,140', 0.35);
   // cono del haz
   c.save();
   c.translate(0, LAMP_Y);
   c.rotate(lamp);
   const bg = c.createLinearGradient(0, 0, 330, 0);
-  bg.addColorStop(0, 'rgba(255,232,170,.85)'); bg.addColorStop(1, 'rgba(255,232,170,0)');
+  bg.addColorStop(0, `rgba(255,232,170,${0.85 * lit})`); bg.addColorStop(1, 'rgba(255,232,170,0)');
   c.fillStyle = bg;
   c.beginPath(); c.moveTo(0, -6); c.lineTo(330, -78); c.lineTo(330, 78); c.lineTo(0, 6); c.closePath(); c.fill();
   c.restore();
@@ -1818,9 +1992,11 @@ function lighting(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, vw:
       else if (f.kind === 'slam') light(f.x, f.y, (f.r || 80), '255,220,170', k * 0.25);
       else if (f.kind === 'zap') { const tx = f.tx ?? 0, ty = f.ty ?? 0; for (const p of [0, 0.5, 1]) light(f.x + (tx - f.x) * p, f.y + (ty - f.y) * p, 55, '120,255,190', k * 0.8); }
       else if (f.kind === 'sting') light(f.x, f.y, 40, '210,140,255', k * 0.6);
+      else if (f.kind === 'wreck') light(f.x, f.y, (f.r || 16) * (f.c === 'big' ? 5 : 4), '255,140,50', 0.7 * k);
     }
     for (const e of g.enemies) {
       if (e.burnT > 0) light(e.x, e.y, e.r * 3, '255,130,40', 0.45);
+      if (SHIP_SET.has(e.type) && e.hp < e.max * 0.34) light(e.x, e.y - e.r * 0.3, e.r * 2.6, '255,140,50', 0.35 + 0.1 * Math.sin(now * 11 + e.id));
       if (e.elite) light(e.x, e.y, e.r * 3, '255,210,120', 0.3);
       if (e.type === 'jelly' || e.type === 'mini') light(e.x, e.y, e.r * 3, '200,120,255', 0.28);
       if (e.type === 'eel' && e.chargeT > 0) light(e.x, e.y, 50, '100,255,180', 0.8 * (1 - e.chargeT / 0.5));

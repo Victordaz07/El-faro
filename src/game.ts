@@ -103,7 +103,9 @@ export interface EpicState {
 }
 export interface Fx {
   kind: 'p' | 'ring' | 'nova' | 'wake' | 'splash' | 'boom' | 'net' | 'slam' | 'warn' | 'strike' | 'sink'
-    | 'zap' | 'bite' | 'sting' | 'bash' | 'netfly' | 'spray' | 'tap' | 'heal' | 'crack' | 'cannon' | 'smoke' | 'chip' | 'spout' | 'krdie' | 'breath';
+    | 'zap' | 'bite' | 'sting' | 'bash' | 'netfly' | 'spray' | 'tap' | 'heal' | 'crack' | 'cannon' | 'smoke' | 'chip' | 'spout' | 'krdie' | 'breath'
+    /** Barco que se hunde: explota, se inclina y se va al fondo (la oleada espera a que termine). */
+    | 'wreck';
   /** Para 'zap' y 'netfly': punto de destino. */
   tx?: number; ty?: number;
   x: number; y: number; vx: number; vy: number; t: number; max: number; c: string; r?: number;
@@ -118,6 +120,8 @@ export type GEvent = 'shot' | 'elem' | 'crit' | 'kill' | 'hurt' | 'wave' | 'boss
   | 'megahorn' | 'megaturn' | 'megashot' | 'megabreak' | 'megaflee' | 'megasunk'
   /** Asedio: un barco pirata escapó (volverá) y el capitán vuelve a pasar. */
   | 'escape' | 'caphorn'
+  /** Golpe a un barco (astillas) y barco hundido (d = 1 si es grande). */
+  | 'shiphit' | 'wreck'
   /** Jefe épico: d = índice del jefe (EPIC_KINDS) × 10 + momento (EPIC_SND). */
   | 'epic';
 /** Orden de los jefes épicos (también el mundo que custodian). */
@@ -227,8 +231,12 @@ const COSTA_WORLD = ev('CWK', 0.5);
 /** Peso de los golpes de los jefes épicos en la campaña (el faro aguanta menos que la muralla). */
 const EPIC_CAMP_DMG = ev('ECD', 0.4);
 /** Asedio pirata (30 nov): los barcos pasan rodeando el faro en L y, si escapan, vuelven con otro; el capitán pasa por un lado distinto en cada vuelta. */
+/** Barcos: al golpearlos saltan astillas y humo. */
+const SHIP_TYPES = new Set<string>(['pirate', 'raider', 'captain', 'capgun', 'mega', 'megagun']);
 export const SIEGE = {
   shipHp: ev('SPHP', 2.7), shipDmg: ev('SPDMG', 1.1), shipSpd: ev('SPSPD', 1.35), shipRate: ev('SPRATE', 2),
+  /** Desde la oleada `lateFrom` + 1, cada oleada da a los barcos (y abordadores) este extra de vida. */
+  late: ev('SPLATE', 0.14), lateFrom: 8,
   /** Carril de paso de los barcos (distancia al faro). */
   lane: [125, 170] as const,
   /** Segundos hasta que un barco que escapó vuelve con otro, y máximo de barcos a la vez. */
@@ -899,7 +907,11 @@ export class Game {
     this.pearlsEarned += n;
   }
 
-  abandon() { if (!this.over) { this.revived = true; this.gameOver(); } }
+  /** Se rindió desde la pausa: sin animación de derrota. */
+  quit = false;
+  abandon() { if (!this.over) { this.revived = true; this.quit = true; this.gameOver(); } }
+  /** Asedio: extra de vida de los barcos en las últimas oleadas. */
+  private siegeLate() { return 1 + SIEGE.late * Math.max(0, this.wave - SIEGE.lateFrom); }
 
   /* ---------- Oleadas ---------- */
   private startWave() {
@@ -1009,10 +1021,11 @@ export class Game {
     if (type === 'lobster') e.shell = e.shellMax = e.max * 0.7;
     if (type === 'captain') { e.hp = e.max = p.hp * Math.pow(1.15, w) * this.zone.hp * (this.mode === 'asedio' ? SIEGE.capHp : 1); }
     if (this.mode === 'asedio' && type === 'pirate') {
-      e.hp = e.max = e.max * SIEGE.shipHp; e.dmg *= SIEGE.shipDmg; e.spd *= SIEGE.shipSpd; e.atkRate *= SIEGE.shipRate;
+      e.hp = e.max = e.max * SIEGE.shipHp * this.siegeLate(); e.dmg *= SIEGE.shipDmg; e.spd *= SIEGE.shipSpd; e.atkRate *= SIEGE.shipRate;
       e.route = this.lRoute(); [e.x, e.y] = e.route.pts[0];
       const [nx, ny] = e.route.pts[1]; e.hd = Math.atan2(ny - e.y, nx - e.x);
     }
+    if (this.mode === 'asedio' && type === 'raider') e.hp = e.max = e.max * this.siegeLate();
     if (this.mode === 'asedio' && type === 'captain') {
       e.dmg *= SIEGE.capBall; e.atkRate *= SIEGE.capRate;
       e.cap = { side: 0, gap: 0, passes: 0, guns: SIEGE.guns };
@@ -1175,6 +1188,64 @@ export class Game {
     }
   }
 
+  /** Golpe a un barco: astillas de madera, humo y, si el golpe fue fuerte, una chispa de fuego. */
+  private shipHit(e: Enemy, d: number) {
+    const n = e.type === 'raider' ? 2 : 4;
+    for (let i = 0; i < n; i++) this.fx.push({ kind: 'chip', x: e.x + (Math.random() - 0.5) * e.r, y: e.y - e.r * 0.3, vx: (Math.random() - 0.5) * 110, vy: -50 - Math.random() * 80, t: 0.55, max: 0.55, c: Math.random() < 0.5 ? '#8a5a34' : '#c49a64' });
+    this.fx.push({ kind: 'smoke', x: e.x + (Math.random() - 0.5) * e.r * 0.8, y: e.y - e.r * 0.4, vx: (Math.random() - 0.5) * 12, vy: -16, t: 0.9, max: 0.9, c: '', r: 3 + e.r * 0.15 });
+    if (d > e.max * 0.06) this.fx.push({ kind: 'boom', x: e.x + (Math.random() - 0.5) * e.r * 0.6, y: e.y - e.r * 0.2, vx: 0, vy: 0, t: 0.3, max: 0.3, c: '', r: 8 + e.r * 0.4 });
+    this.emit('shiphit');
+  }
+  /** Barco hundido: estalla, se inclina y se va al fondo. */
+  private wreck(e: Enemy) {
+    const big = e.type === 'captain';
+    const T = big ? 3.4 : e.type === 'raider' ? 1.3 : 2.1;
+    this.fx.push({ kind: 'wreck', x: e.x, y: e.y, vx: 0, vy: 0, t: T, max: T, c: big ? 'big' : '', r: e.r, et: e.type, h: e.hd });
+    this.fx.push({ kind: 'boom', x: e.x, y: e.y - e.r * 0.3, vx: 0, vy: 0, t: 0.55, max: 0.55, c: '', r: e.r * (big ? 2.4 : 1.8) });
+    this.burst(e.x, e.y, '#8a5a34', big ? 26 : 12, big ? 150 : 110);
+    for (let i = 0; i < (big ? 10 : 5); i++) this.fx.push({ kind: 'smoke', x: e.x + (Math.random() - 0.5) * e.r * 1.4, y: e.y - e.r * 0.3, vx: (Math.random() - 0.5) * 30, vy: -20 - Math.random() * 20, t: 1.4, max: 1.4, c: '', r: 4 + e.r * 0.2 });
+    if (big) { this.shake = Math.max(this.shake, 0.6); this.text(e.x, e.y - e.r - 24, t('¡CAPITÁN HUNDIDO!'), '#ffe27a', true, 2.2); }
+    else if (e.type === 'pirate') this.shake = Math.max(this.shake, 0.18);
+    if (e.type !== 'raider') this.emit('wreck', big ? 1 : 0);
+  }
+
+  /* ---------- Fin de partida: animación (solo visual; main.ts la usa después de gameOver) ---------- */
+  /** Dónde ocurre la derrota: el barco de suministros, la muralla o el faro. */
+  deathPoint() {
+    if (this.mode === 'escolta' && this.ship && this.ship.hp <= 0) return { x: this.ship.x, y: this.ship.y };
+    if (this.mode === 'costa') return { x: 0, y: 0 };
+    return { x: 0, y: -20 };
+  }
+  /** Una explosión de la secuencia de derrota (i = número de explosión). */
+  deathBlast(i: number) {
+    const p = this.deathPoint(), costa = this.mode === 'costa';
+    const x = p.x + (costa ? (Math.random() - 0.5) * 300 : (Math.random() - 0.5) * 26), y = p.y + (costa ? -4 - Math.random() * 10 : (Math.random() - 0.5) * 40);
+    this.fx.push({ kind: 'boom', x, y, vx: 0, vy: 0, t: 0.7, max: 0.7, c: '', r: 34 + i * 6 });
+    this.burst(x, y, i % 2 ? '#ffb35c' : '#ff7a3d', 16, 140);
+    for (let k = 0; k < 8; k++) this.fx.push({ kind: 'chip', x, y, vx: (Math.random() - 0.5) * 160, vy: -80 - Math.random() * 120, t: 0.9, max: 0.9, c: costa ? (Math.random() < 0.5 ? '#8a909c' : '#5d6370') : (Math.random() < 0.5 ? '#e9e2d0' : '#b0362c') });
+    for (let k = 0; k < 4; k++) this.fx.push({ kind: 'smoke', x: x + (Math.random() - 0.5) * 20, y, vx: (Math.random() - 0.5) * 24, vy: -24 - Math.random() * 16, t: 1.8, max: 1.8, c: '', r: 7 });
+    this.shake = Math.max(this.shake, 0.45);
+  }
+  /** Avanza solo los efectos (después de terminar la partida, para las animaciones finales). */
+  tickFx(dt: number) {
+    this.t += dt;
+    this.shake = Math.max(0, this.shake - dt * 1.4);
+    this.hurtT = Math.max(0, this.hurtT - dt);
+    this.stepFx(dt);
+  }
+  private stepFx(dt: number) {
+    for (const f of this.fx) {
+      f.t -= dt;
+      if (f.kind === 'p') { f.x += f.vx * dt; f.y += f.vy * dt; f.vx *= 0.94; f.vy *= 0.94; }
+      else if (f.kind === 'spray') { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 260 * dt; f.vx *= 0.97; }
+      else if (f.kind === 'chip') { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 300 * dt; }
+      else if (f.kind === 'smoke') { f.x += f.vx * dt; f.y += f.vy * dt; f.vx *= 0.96; f.vy = f.vy * 0.96 - 8 * dt; }
+    }
+    this.fx = this.fx.filter(f => f.t > 0);
+    for (const t of this.texts) { t.t -= dt; t.y -= 20 * dt; }
+    this.texts = this.texts.filter(t => t.t > 0);
+  }
+
   private text(x: number, y: number, s: string, c: string, big = false, t = 0.8) {
     this.texts.push({ x, y, s, c, t, max: t, big });
   }
@@ -1225,6 +1296,7 @@ export class Game {
     }
     const dealt = pierce || !e.armor ? d : Math.max(d * 0.15, d - e.armor);
     e.hp -= dealt;
+    if (e.hitT <= 0 && SHIP_TYPES.has(e.type)) this.shipHit(e, dealt);
     e.hitT = 0.12;
     if (this.bl.verdugo && e.type !== 'boss' && e.hp > 0 && e.hp < e.max * 0.12) {
       e.hp = 0;
@@ -1269,6 +1341,7 @@ export class Game {
     this.burst(e.x, e.y, COLORS[e.type], e.type === 'boss' ? 46 : e.elite ? 20 : 9, e.type === 'boss' ? 170 : 90);
     this.fx.push({ kind: 'splash', x: e.x, y: e.y, vx: 0, vy: 0, t: 0.5, max: 0.5, c: '#bfe8ff', r: e.r });
     if (e.type === 'mega') this.megaSunk(e);
+    else if (e.type === 'pirate' || e.type === 'raider' || e.type === 'captain') this.wreck(e);
     else if (e.type !== 'boss') this.fx.push({ kind: 'sink', x: e.x, y: e.y, vx: 0, vy: 0, t: 0.55, max: 0.55, c: '', r: e.r, et: e.type, h: e.hd });
     if (e.type === 'star') {
       for (let i = 0; i < 2; i++) { this.make('starlet', e.x + (i ? 9 : -9), e.y + (i ? 4 : -4)); this.waveTotal++; }
@@ -1384,6 +1457,7 @@ export class Game {
     this.emit('megasunk');
     this.text(e.x, e.y - 50, t('¡MEGA BARCO HUNDIDO!'), '#ffe27a', true, 2);
     this.dropMegaGuns(e);
+    this.fx.push({ kind: 'wreck', x: e.x, y: e.y, vx: 0, vy: 0, t: 3.8, max: 3.8, c: 'big', r: e.r, et: 'mega', h: e.hd });
   }
   private dropMegaGuns(e: Enemy) { for (const o of this.enemies) if (o.gun && o.gun.hull === e && !o.dead) o.dead = true; }
 
@@ -2356,7 +2430,7 @@ export class Game {
       if (!this.queue.length) this.state = 'clear';
     } else if (this.state === 'clear') {
       // (el Kraken de la Costa termina de hundirse antes de dar la oleada por ganada)
-      if (!this.enemies.some(e => !e.dead) && !this.siegeBack.length && !this.fx.some(f => f.kind === 'krdie' && f.t > 0.3)) {
+      if (!this.enemies.some(e => !e.dead) && !this.siegeBack.length && !this.fx.some(f => (f.kind === 'krdie' || f.kind === 'wreck') && f.t > 0.3)) {
         this.state = 'pause';
         this.pauseT = 1.6;
         let pw = Math.round(st.pw) + 3 + this.wave;
@@ -2649,16 +2723,7 @@ export class Game {
     }
     this.enemies = this.enemies.filter(e => !e.dead);
 
-    for (const f of this.fx) {
-      f.t -= dt;
-      if (f.kind === 'p') { f.x += f.vx * dt; f.y += f.vy * dt; f.vx *= 0.94; f.vy *= 0.94; }
-      else if (f.kind === 'spray') { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 260 * dt; f.vx *= 0.97; }
-      else if (f.kind === 'chip') { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 300 * dt; }
-      else if (f.kind === 'smoke') { f.x += f.vx * dt; f.y += f.vy * dt; f.vx *= 0.96; f.vy = f.vy * 0.96 - 8 * dt; }
-    }
-    this.fx = this.fx.filter(f => f.t > 0);
-    for (const t of this.texts) { t.t -= dt; t.y -= 20 * dt; }
-    this.texts = this.texts.filter(t => t.t > 0);
+    this.stepFx(dt);
   }
 
   get boss() { return this.enemies.find(e => e.type === 'boss' || e.type === 'captain' || e.type === 'mega') || null; }

@@ -196,5 +196,20 @@ export const sfx = {
         else { tone(180, 1.2, 'sine', 0.12, 60); bubbles(8, 90, 0.3); }
     }
   },
+  /** Golpe a un barco: madera que cruje y astillas. */
+  shiphit() { if (gate('shit', 110)) { noise(0.09, 0.14, 1400, 'bandpass'); tone(150, 0.08, 'triangle', 0.06, 90); } },
+  /** Barco hundido: explosión, crujido largo del casco y agua que lo traga (más largo si es grande). */
+  wreck(big = 0) {
+    const n = big ? 4 : 2;
+    for (let i = 0; i < n; i++) { const d = i * (big ? 0.42 : 0.3); noise(0.6, 0.3 - i * 0.03, 420 - i * 40, 'lowpass', d); tone(130 - i * 15, 0.45, 'sawtooth', 0.1, 38, d); }
+    tone(220, big ? 1.6 : 1, 'sawtooth', 0.035, 70, 0.4); noise(big ? 1.8 : 1.1, 0.12, 900, 'bandpass', 0.5);
+    noise(big ? 2.2 : 1.3, 0.16, 220, 'lowpass', big ? 1.2 : 0.7); bubbles(big ? 12 : 6, 160, big ? 1.6 : 0.9);
+  },
+  /** Derrota: la llama se apaga (siseo y un tono que cae) y un retumbo grave. */
+  lightout() {
+    noise(1.4, 0.16, 3500, 'highpass', 0.2);
+    tone(520, 1.6, 'sine', 0.09, 70, 0.3); tone(260, 1.8, 'triangle', 0.07, 45, 0.45);
+    tone(48, 2.2, 'sine', 0.24, 32, 0.9); noise(2, 0.18, 140, 'lowpass', 0.9);
+  },
   elite() { if (gate('elite', 400)) [880, 660].forEach((f, i) => tone(f, 0.15, 'square', 0.05, undefined, i * 0.1)); },
 };

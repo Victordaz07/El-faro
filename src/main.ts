@@ -162,7 +162,7 @@ function onEvent(e: GEvent, d?: number) {
     case 'hurt': sfx.hurt(); vibrate(15); break;
     case 'wave': if (g && !g.daily && d && recordFrom > 0 && d === recordFrom + 1) { setTimeout(() => { banner(t('¡NUEVO RÉCORD!')); sfx.ach(); vibrate(60); }, 1300); }
       banner(t('OLEADA') + ' ' + (g?.level ? g.shownWave + '/' + g.level.waves : d) + (g?.mod ? '\n' + g.mod.name : '')); sfx.wave(); tutorialFor(d || 0); break;
-    case 'win': endRun(); break;
+    case 'win': startEnding(true); break;
     case 'boss': sfx.boss(); vibrate(150); if (g?.boss?.type === 'captain') markSeen('captain'); break;
     case 'bossdown': banner(t('¡JEFE DERROTADO!')); sfx.bossdown(); vibrate(80); break;
     case 'flash': sfx.flash(); vibrate(40); break;
@@ -184,6 +184,8 @@ function onEvent(e: GEvent, d?: number) {
     case 'megahorn': markSeen('mega'); sfx.megahorn(); vibrate(200); break;
     case 'caphorn': sfx.megahorn(); vibrate(120); break;
     case 'escape': sfx.warn(); vibrate(60); break;
+    case 'shiphit': sfx.shiphit(); break;
+    case 'wreck': sfx.wreck(d || 0); vibrate(d ? 220 : 60); break;
     case 'megaturn': sfx.megaturn(); vibrate(40); break;
     case 'megashot': sfx.megashot(d || 0); vibrate(18); break;
     case 'megabreak': sfx.megabreak(); vibrate(35); break;
@@ -227,7 +229,7 @@ function onEvent(e: GEvent, d?: number) {
     case 'erupt': sfx.erupt(); vibrate(30); break;
     case 'revive': sfx.revive(); banner(t('¡SEGUNDA LLAMA!')); vibrate(200); break;
     case 'cards': showCards(); break;
-    case 'over': endRun(); break;
+    case 'over': startEnding(false); break;
   }
 }
 
@@ -249,6 +251,7 @@ const costaKey = (zi: number) => (zi ? 'costa-' + zi : 'costa');
 function costaOpen(zi: number) { return zi === 0 ? modeOpen('costa') : !!save.modes?.[costaKey(zi - 1)]?.stars && levelUnlocked(save, zi, 1); }
 function start(daily = false, level: { zi: number; n: number } | null = null, mode: Mode = level ? 'campaign' : 'endless') {
   stopHold();
+  endT = -1; view.dim = view.death = view.win = 0; $('app').classList.remove('ending');
   runLevel = daily ? null : level;
   runMode = daily ? 'endless' : mode;
   audio();
@@ -317,6 +320,35 @@ function start(daily = false, level: { zi: number; n: number } | null = null, mo
   updatePanel(); updateHud();
   if (save.tut === 0) setTimeout(() => tutorialFor(0), 400);
 }
+
+/* ---------- Final de la partida: animación antes de la pantalla de resultados ---------- */
+/** Segundos desde que terminó la partida (-1 = sin animación en curso), si se ganó y cuántas explosiones van. */
+let endT = -1, endWin = false, endBlasts = 0;
+const END_LOSE = 2.6, END_WIN = 1.1, BLASTS = [0, 0.28, 0.55, 0.85, 1.15];
+function startEnding(win: boolean) {
+  stopHold();
+  if (!g || g.quit || reduceMotion()) { endRun(); return; }
+  endT = 0; endWin = win; endBlasts = 0;
+  if (!win) $('app').classList.add('ending');
+  hideTools(); $('volley').classList.remove('on'); $('flash').style.display = 'none'; $('aim').style.display = 'none';
+  if (!win) { sfx.lightout(); setMusicLevel(0); }
+}
+/** Avanza la animación final; al terminar muestra los resultados. */
+function tickEnding(dt: number) {
+  if (!g || endT < 0) return;
+  endT += dt;
+  g.tickFx(dt);
+  if (endWin) {
+    view.win = endT / END_WIN;
+    if (endT >= END_WIN) { endT = -1; view.win = 0; endRun(); }
+    return;
+  }
+  while (endBlasts < BLASTS.length && endT >= BLASTS[endBlasts]) { g.deathBlast(endBlasts); sfx.boom(); vibrate(endBlasts ? 70 : 180); endBlasts++; }
+  view.dim = Math.min(1, endT / 1.3);
+  view.death = Math.max(0, Math.min(1, (endT - 0.9) / 1.5));
+  if (endT >= END_LOSE) { endT = -1; endRun(); }
+}
+const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function endRun() {
   stopHold();
@@ -488,7 +520,7 @@ function endRun() {
   updateBadges();
   achievements();
   submitScore();
-  setTimeout(() => $('over').classList.add('on'), 700);
+  setTimeout(() => $('over').classList.add('on'), view.death > 0 ? 150 : 600);
 }
 
 /* ---------- Progresión: nivel de farero, colección, premio diario y cofre ---------- */
@@ -1245,6 +1277,7 @@ function open(id: string, from = 'menu') { audio(); sfx.click(); hideAll(); back
 
 function showMenu() {
   g = null;
+  endT = -1; view.dim = view.death = view.win = 0; $('app').classList.remove('ending');
   introT = 0; camFocus.x = camFocus.y = 0; camFocus.z = 1; stage.classList.remove('cine');
   setMusicLevel(0);
   for (const id of ['flash', 'aim', 'taps', 'frostw', 'mod', 'boss']) $(id).style.display = 'none';
@@ -2194,6 +2227,7 @@ function loop(nowMs: number) {
   const dt = Math.min(0.05, now - last || 0);
   last = now;
   if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('banner').classList.remove('on'); }
+  if (endT >= 0) tickEnding(dt);
   if (g && !paused && !g.over) {
     // Cinemática de entrada del jefe: cámara lenta, acercamiento y franjas
     const boss = g.boss;
@@ -2272,4 +2306,4 @@ resize();
 requestAnimationFrame(loop);
 achievements();
 // Solo para pruebas (capturas): con #dev en la dirección, expone la partida y start()
-if (/dev/.test(location.hash)) (window as unknown as { __faro: unknown }).__faro = { get g() { return g; }, start, costa(zi: number) { costaZi = zi; } };
+if (/dev/.test(location.hash)) (window as unknown as { __faro: unknown }).__faro = { get g() { return g; }, get endT() { return endT; }, start, costa(zi: number) { costaZi = zi; } };

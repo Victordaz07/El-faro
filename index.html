@@ -134,6 +134,12 @@ html[lang=en] .up.new::after{content:'NEW'}
 /* ---- Pantallas ---- */
 .ov{position:absolute;inset:0;background:rgba(4,10,18,.975);display:none;flex-direction:column;align-items:center;justify-content:flex-start;gap:11px;padding:24px 18px;text-align:center;z-index:6;overflow-y:auto}
 .ov.on{display:flex}
+#over.on{animation:overin .45s ease-out}
+#app.ending #boss,#app.ending #mod,#app.ending #banner,#app.ending #cnext,#app.ending #combo,#app.ending>#hud,#app.ending>#dock,#app.ending>#trialhud,#app.ending #frostw{opacity:0;pointer-events:none;transition:opacity .8s .25s}
+#over.on>*{animation:overup .5s cubic-bezier(.2,.9,.3,1.2) both}
+#over.on>:nth-child(2){animation-delay:.06s}#over.on>:nth-child(3){animation-delay:.12s}#over.on>:nth-child(4){animation-delay:.18s}#over.on>:nth-child(n+5){animation-delay:.24s}
+@keyframes overin{from{opacity:0}to{opacity:1}}
+@keyframes overup{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}
 .ov>:first-child{margin-top:auto}.ov>:last-child{margin-bottom:auto}
 .ov h1{margin:0;font-family:var(--fd);font-weight:400;font-size:42px;letter-spacing:.03em;line-height:.98;text-shadow:0 3px 18px rgba(0,0,0,.7)}
 .ov h1 em{font-style:normal;color:#bfeee6;display:block;font-size:50px}

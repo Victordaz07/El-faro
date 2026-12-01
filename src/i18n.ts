@@ -136,7 +136,7 @@ const EN: Record<string, string> = {
   'ELIGE UN ARMA': 'PICK A WEAPON', 'Para este hueco de la muralla.': 'For this slot of the wall.', 'CANCELAR': 'CANCEL',
   'Modo Costa': 'Coast mode', 'Defiende tu muralla en la costa: piratas y monstruos vienen del mar. Arma huecos con cañón, ballesta, mortero y luz a medida que avanzas. 15 oleadas.': 'Defend your wall on the coast: pirates and monsters come from the sea. Fill slots with cannon, crossbow, mortar and light as you go. 15 waves.',
   'ANDANADA': 'BARRAGE', '¡QUE VENGAN!': 'BRING IT ON!', 'Toca dónde disparar': 'Tap where to fire', 'ELIGE SU ESPECIALIZACIÓN': 'PICK ITS SPECIALIZATION',
-  '¡MEGA BARCO PIRATA!': 'GIANT PIRATE SHIP!', '¡FUEGO A LA PROA!': 'BOW GUNS FIRING!', '¡CASCO AL DESCUBIERTO!': 'HULL EXPOSED!', '¡EL MEGA BARCO HUYE!': 'THE GIANT SHIP FLEES!', '¡MEGA BARCO HUNDIDO!': 'GIANT SHIP SUNK!', 'MEGA BARCO PIRATA': 'GIANT PIRATE SHIP',
+  '¡MEGA BARCO PIRATA!': 'GIANT PIRATE SHIP!', '¡FUEGO A LA PROA!': 'BOW GUNS FIRING!', '¡CASCO AL DESCUBIERTO!': 'HULL EXPOSED!', '¡EL MEGA BARCO HUYE!': 'THE GIANT SHIP FLEES!', '¡MEGA BARCO HUNDIDO!': 'GIANT SHIP SUNK!', '¡CAPITÁN HUNDIDO!': 'CAPTAIN SUNK!', 'MEGA BARCO PIRATA': 'GIANT PIRATE SHIP',
   '¡UN BARCO ESCAPÓ!': 'A SHIP ESCAPED!', 'Volverá con refuerzos': 'It will come back with reinforcements', '¡VUELVE EL CAPITÁN!': 'THE CAPTAIN IS BACK!', '¡CAÑÓN DESTRUIDO!': 'CANNON DESTROYED!', '¡Solo le queda el cañón de proa!': 'Only the bow cannon is left!',
   '¡EFICAZ!': 'EFFECTIVE!', 'RESISTE': 'RESISTS', 'Blindados': 'Armored', 'Rápidos': 'Fast', 'Enjambre': 'Swarm',
   'Bombarda': 'Bombard', 'Bala enorme y lenta que también golpea alrededor.': 'A huge, slow shot that also hits around it.',
