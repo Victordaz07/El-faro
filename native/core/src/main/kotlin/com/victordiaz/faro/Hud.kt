@@ -21,7 +21,7 @@ fun statVal(s: Stats, id: String): Double = when (id) {
 /** Interfaz: HUD de la partida, panel de mejoras, botones, menú y fin de partida. Dibuja con el batch de la escena (píxeles de pantalla, y hacia abajo). */
 class Hud(val a: Assets, val scene: Scene) {
     var vscroll = 0f; var vmax = 0f; var listTop = 0f
-    var arsTab = 0; var collTab = 0; var mktTab = 0; var csel: String? = null
+    var arsTab = 0; var collTab = 0; var mktTab = 0; var csel: String? = null; var achShowDone = false
     var pendingTool: String? = null; var wpick = -1; var bpick = -1; var paused = false; var newBeast: String? = null
     var banner = ""; var bannerT = 0f; var bannerMax = 1f
     var helpScreen: String? = null; var beastSel = -1

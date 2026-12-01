@@ -146,6 +146,7 @@ fun Hud.drawModes(sv: Save) {
 
 /* ---------- Arsenal ---------- */
 /** Caja de borde punteado (ranura libre de la web, .aslot). */
+fun Hud.measureW(font: String, s: String, px: Float): Float { gl.setText(a.font(font, fontPx(px)), s); return gl.width }
 fun Hud.dashedBox(x: Float, y: Float, w: Float, h: Float, c: Color) {
     scene.batch.setColor(1f, 1f, 1f, 0.03f); a.rounded(scene.batch, x, y, w, h, 14 * ui)
     scene.batch.setColor(c)
@@ -382,68 +383,148 @@ fun Hud.drawColl(sv: Save) {
 }
 
 /* ---------- Logros ---------- */
+private val TIER_COL = listOf(Col.parse("#d6905e"), Col.parse("#c9d6e6"), Col.parse("#3fd7c4"), Col.parse("#c084fc"))
+private fun achTier(r: Int) = if (r <= 15) 0 else if (r <= 25) 1 else if (r <= 50) 2 else 3
 fun Hud.drawAchs(sv: Save) {
     btns.clear()
     rect(0f, 0f, vw, vh, BG)
-    val top = 92 * ui
+    val ox = (vw - 405 * ui) / 2
+    fun X(v: Float) = ox + v * ui
+    val dim = Color(0.66f, 0.74f, 0.82f, 1f)
+    val top = 84 * ui
     listBegin(top)
-    var y = top + 4 * ui - vscroll
-    val list = Achs.list.sortedWith(compareBy<AchDef> { it.id in sv.ach }.thenByDescending { achProg(it.id, sv).let { p -> p.first.toFloat() / p.second } })
-    for (a2 in list) {
-        val done = a2.id in sv.ach; val (v, gl) = achProg(a2.id, sv)
-        val extra = listOfNotNull(a2.fxText, a2.title?.let { L("Título: ", "Title: ") + it }, a2.gear?.let { gearDef(it)?.name }, if (a2.el.isNotEmpty()) a2.el.entries.joinToString(" ") { (k, n) -> "${elemDef(k)?.name} ×$n" } else null).joinToString(" · ")
-        val h = if (extra.isEmpty()) 74 * ui else 90 * ui
-        panel(10 * ui, y, vw - 20 * ui, h, if (done) Color(0.1f, 0.26f, 0.22f, 0.95f) else ROW)
-        tex(a.img("art/logros/ach-${a2.id}.png"), 16 * ui, y + 10 * ui, 52 * ui, 52 * ui, if (done) 1f else 0.45f)
-        text("bold", a2.name, 76 * ui, y + 15 * ui, 12f, if (done) GOOD else WHITE)
-        text("body", a2.desc, 76 * ui, y + 32 * ui, 10f, DIM)
-        if (extra.isNotEmpty()) text("body", extra, 76 * ui, y + 70 * ui, 9f, GOLD)
-        val bw = vw - 190 * ui
-        panel(76 * ui, y + 46 * ui, bw, 10 * ui, Color(0f, 0f, 0f, 0.5f))
-        val p = min(1f, v.toFloat() / gl); if (p > 0.02f) panel(76 * ui, y + 46 * ui, max(10 * ui, bw * p), 10 * ui, if (done) GOOD else TEAL)
-        text("bold", "$v/$gl", 76 * ui + bw / 2, y + 51 * ui, 8f, WHITE, 1, false)
-        tex(a.coralIcon, vw - 100 * ui, y + 36 * ui, 20 * ui, 20 * ui)
-        text("title", a2.reward.toString(), vw - 76 * ui, y + 46 * ui, 12f, CORALC)
-        if (done) text("title", "✓", vw - 30 * ui, y + 20 * ui, 18f, GOOD, 1)
-        if (done && a2.titleEs != null) { val on = sv.coll.title == a2.id; text("bold", if (on) L("TÍTULO PUESTO", "TITLE ON") else L("USAR TÍTULO", "USE TITLE"), vw - 30 * ui, y + 70 * ui, 8.5f, if (on) GOOD else TEAL, 2); lbtn("title:${a2.id}", vw - 120 * ui, y + 58 * ui, 110 * ui, 26 * ui) }
-        y += h + 6 * ui
+    var y = 92 * ui - vscroll
+    val rows = Achs.list.map { a2 -> val (v, g) = achProg(a2.id, sv); Triple(a2, v, g) }
+    val done = rows.filter { it.first.id in sv.ach }; val todo = rows.filter { it.first.id !in sv.ach }.sortedByDescending { min(1f, it.second.toFloat() / it.third) }
+    val earned = done.sumOf { it.first.reward }; val total = rows.sumOf { it.first.reward }
+    // cabecera con anillo
+    val titles = Achs.list.filter { it.id in sv.ach && it.titleEs != null }
+    val hh = if (titles.isNotEmpty()) 128 * ui else 90 * ui
+    kit("card-amber", X(29f), y, 348 * ui, hh)
+    arc(X(75f), y + 45 * ui, 32 * ui, 6 * ui, done.size / rows.size.toFloat(), TEAL, Color(1f, 1f, 1f, 0.08f))
+    text("title", "${done.size}", X(75f), y + 39 * ui, 17f, Color(1f, 0.82f, 0.4f, 1f), 1)
+    text("body", "/${rows.size}", X(75f), y + 56 * ui, 11f, dim, 1, false)
+    text("title", L("Logros del farero", "Keeper achievements"), X(121f), y + 28 * ui, 17f, WHITE)
+    text("body", L("Coral ganado: $earned / $total", "Coral earned: $earned / $total"), X(121f), y + 50 * ui, 12.5f, dim, 0, false)
+    kit("prog", X(121f), y + 66 * ui, 242 * ui, 8 * ui); if (earned > 0) kit("prog-fill", X(121f), y + 66 * ui, 242 * ui * earned / total, 8 * ui)
+    if (titles.isNotEmpty()) {
+        val cur = Achs.list.firstOrNull { it.id == sv.coll.title }?.title ?: L("Sin título", "No title")
+        scene.batch.setColor(0.55f, 0.4f, 0.9f, 0.25f); a.rounded(scene.batch, X(121f), y + 86 * ui, 200 * ui, 28 * ui, 14 * ui); scene.batch.setColor(Color.WHITE)
+        text("bold", "$cur  ▾", X(133f), y + 100 * ui, 12f, Color(0.85f, 0.78f, 1f, 1f), 0, false)
+        lbtn("titlecycle", X(121f), y + 86 * ui, 200 * ui, 28 * ui)
+    }
+    y += hh + 10 * ui
+    // estadísticas 4×2
+    val S = sv.stats; val mins = (S.time / 60).toInt()
+    val cells = listOf(L("MEJOR OLEADA", "BEST WAVE") to "${sv.bestWave}", L("PARTIDAS", "RUNS") to "${S.runs}", L("CRIATURAS", "CREATURES") to "${S.kills}", L("JEFES", "BOSSES") to "${S.bosses}",
+        L("ÉLITES", "ELITES") to "${S.elites}", L("CRÍTICOS", "CRITS") to "${S.crits}", L("BENDICIONES", "BLESSINGS") to "${S.cards}", L("TIEMPO JUGADO", "TIME PLAYED") to (if (mins >= 60) "${mins / 60}h ${mins % 60}m" else "${mins}m"))
+    scene.batch.setColor(1f, 1f, 1f, 0.04f); a.rounded(scene.batch, X(29f), y, 348 * ui, 108 * ui, 14 * ui)
+    scene.batch.setColor(1f, 1f, 1f, 0.07f)
+    for (k in 1 until 4) scene.batch.draw(a.white, X(29f + k * 87f), y, 1 * ui, 108 * ui)
+    scene.batch.draw(a.white, X(29f), y + 49 * ui, 348 * ui, 1 * ui); scene.batch.setColor(Color.WHITE)
+    for ((k, cl) in cells.withIndex()) {
+        val cx = X(72.5f + (k % 4) * 87f); val cy = y + (k / 4) * 49 * ui
+        text("title", cl.second, cx, cy + 18 * ui, 15f, WHITE, 1)
+        para("title", cl.first, cx - 42 * ui, cy + 28 * ui, 84 * ui, 9.5f, dim, 1)
+    }
+    y += 118 * ui
+    fun card(r: Triple<AchDef, Int, Int>) {
+        val a2 = r.first; val isDone = a2.id in sv.ach; val tc = TIER_COL[achTier(a2.reward)]
+        val extras = ArrayList<Pair<String, Color>>()
+        a2.fxText?.let { extras.add(("⬆ $it") to Color(0.5f, 0.95f, 0.7f, 1f)) }
+        for ((k, n) in a2.el) extras.add(("${elemDef(k)?.name} ×$n") to Color(1f, 0.88f, 0.6f, 1f))
+        a2.gear?.let { g -> gearDef(g)?.let { extras.add(it.name to Color(0.6f, 0.82f, 1f, 1f)) } }
+        a2.title?.let { extras.add((L("Título: ", "Title: ") + it) to Color(0.85f, 0.78f, 1f, 1f)) }
+        val prog = a2.id !in sv.ach && r.third > 1
+        val h = 62 * ui + (if (prog) 36 * ui else 0f) + extras.size * 28 * ui
+        kit("card", X(29f), y, 348 * ui, h)
+        scene.batch.setColor(tc); scene.batch.draw(a.white, X(30f), y + 10 * ui, 3 * ui, h - 20 * ui); scene.batch.setColor(Color.WHITE)
+        tex(a.img("art/logros/ach-${a2.id}.png"), X(41f), y + h / 2 - 26 * ui, 52 * ui, 52 * ui, if (isDone) 1f else 0.85f)
+        if (isDone) { disc(X(86f), y + h / 2 + 18 * ui, 9 * ui, TEAL); text("title", "✓", X(86f), y + h / 2 + 17 * ui, 11f, INK, 1, false) }
+        text("title", a2.name, X(102f), y + 20 * ui, 15f, WHITE)
+        text("body", a2.desc, X(102f), y + 40 * ui, 12.5f, dim, 0, false)
+        var yy = y + 56 * ui
+        if (prog) {
+            val p = min(1f, r.second.toFloat() / r.third)
+            scene.batch.setColor(1f, 1f, 1f, 0.08f); a.rounded(scene.batch, X(102f), yy, 200 * ui, 7 * ui, 3.5f * ui)
+            if (p > 0.02f) { scene.batch.setColor(tc); a.rounded(scene.batch, X(102f), yy, 200 * ui * p, 7 * ui, 3.5f * ui) }
+            scene.batch.setColor(Color.WHITE)
+            text("title", "${min(r.second, r.third)} / ${r.third}", X(102f), yy + 22 * ui, 11f, dim, 0, false)
+            yy += 36 * ui
+        }
+        for ((tx, c) in extras) {
+            gl.setText(a.font("bold", fontPx(11.5f)), tx)
+            scene.batch.setColor(c.r, c.g, c.b, 0.12f); a.rounded(scene.batch, X(102f), yy, gl.width + 18 * ui, 22 * ui, 11 * ui); scene.batch.setColor(Color.WHITE)
+            text("bold", tx, X(111f), yy + 11 * ui, 11.5f, c, 0, false); yy += 28 * ui
+        }
+        if (isDone) text("title", L("LOGRADO", "DONE"), X(364f), y + h / 2, 11.5f, TEAL, 2, false)
+        else {
+            scene.batch.setColor(0.45f, 0.2f, 0.15f, 0.5f); a.rounded(scene.batch, X(312f), y + h / 2 - 15 * ui, 52 * ui, 30 * ui, 15 * ui); scene.batch.setColor(Color.WHITE)
+            tex(a.coralIcon, X(315f), y + h / 2 - 12 * ui, 24 * ui, 24 * ui)
+            text("title", "${a2.reward}", X(340f), y + h / 2, 13f, Color(1f, 0.84f, 0.66f, 1f), 0, false)
+        }
+        y += h + 10 * ui
+    }
+    for (r in todo) card(r)
+    if (done.isNotEmpty()) {
+        text("title", L("Conseguidos · ${done.size} ", "Unlocked · ${done.size} ") + if (achShowDone) "▲" else "▼", vw / 2, y + 14 * ui, 13f, dim, 1)
+        lbtn("achdone", X(29f), y, 348 * ui, 30 * ui); y += 36 * ui
+        if (achShowDone) for (r in done) card(r)
     }
     listEnd(y + vscroll - top)
+    backY = y
     topBar(sv, L("LOGROS", "ACHIEVEMENTS")); helpBtn("achs")
-    text("bold", "${sv.ach.size}/${Achs.list.size}  ·  " + L("Bajas: ${sv.stats.kills} · Jefes: ${sv.stats.bosses} · Partidas: ${sv.stats.runs}", "Kills: ${sv.stats.kills} · Bosses: ${sv.stats.bosses} · Runs: ${sv.stats.runs}"), vw / 2, 74 * ui, 10f, DIM, 1)
 }
 
 /* ---------- Bestiario ---------- */
+private val BEAST_ZCOL = listOf(Col.parse("#5fe6b0"), Col.parse("#ff6b5a"), Col.parse("#7fc8ff"), Col.parse("#ffa04a"), Col.parse("#b98cff"))
 fun Hud.drawBestiary(sv: Save) {
     btns.clear()
     rect(0f, 0f, vw, vh, BG)
-    val top = 58 * ui
-    listBegin(top)
-    var y = top + 6 * ui - vscroll
     val B = Texts.beasts ?: return
-    var zone = -9
-    val cw = (vw - 30 * ui) / 2
-    var col = 0
-    for (i in 0 until B.size) {
-        val b = B.get(i); val z = b.getInt("zone")
-        if (z != zone) {
-            if (col == 1) { y += 96 * ui; col = 0 }
-            zone = z
-            text("title", if (z < 0) L("PIRATAS", "PIRATES") else L(ZONES[z].name, ZONES[z].nameEn), 14 * ui, y + 12 * ui, 13f, GOLD)
-            y += 28 * ui
+    val ox = (vw - 405 * ui) / 2
+    fun X(v: Float) = ox + v * ui
+    val dim = Color(0.66f, 0.74f, 0.82f, 1f)
+    val top = 84 * ui
+    listBegin(top)
+    var y = 92 * ui - vscroll
+    val all = (0 until B.size).map { B.get(it) }
+    fun seen(b: com.badlogic.gdx.utils.JsonValue) = !b.getBoolean("discover") || b.getString("id") in sv.seen
+    val nSeen = all.count { seen(it) }
+    // barra de descubiertas
+    kit("card", X(29f), y, 348 * ui, 38 * ui)
+    text("title", "$nSeen/${all.size}", X(41f), y + 19 * ui, 17f, TEAL, 0, false)
+    kit("prog", X(87f), y + 15 * ui, 175 * ui, 8 * ui); kit("prog-fill", X(87f), y + 15 * ui, 175 * ui * nSeen / all.size, 8 * ui)
+    text("title", L("DESCUBIERTAS", "DISCOVERED"), X(364f), y + 19 * ui, 11.5f, dim, 2, false)
+    y += 54 * ui
+    val groups = all.withIndex().groupBy { it.value.getInt("zone") }
+    for ((z, items) in groups) {
+        val zc = if (z < 0) Col.parse("#ffcf6a") else BEAST_ZCOL[z]
+        val nm = if (z < 0) L("Piratas", "Pirates") else L(ZONES[z].name, ZONES[z].nameEn)
+        val ns = items.count { seen(it.value) }
+        text("title", nm, X(29f), y + 12 * ui, 15f, zc, 0, true)
+        gl.setText(a.font("title", fontPx(15f)), nm)
+        text("title", "$ns/${items.size}", X(29f) + gl.width + 9 * ui, y + 12 * ui, 11.5f, dim, 0, false)
+        gl.setText(a.font("title", fontPx(11.5f)), "$ns/${items.size}")
+        val lineX = X(29f) + measureW("title", nm, 15f) + 9 * ui + measureW("title", "$ns/${items.size}", 11.5f) + 14 * ui
+        for (q in 0 until 20) { scene.batch.setColor(zc.r, zc.g, zc.b, 0.45f * (1 - q / 20f)); scene.batch.draw(a.white, lineX + q * (X(377f) - lineX) / 20f, y + 12 * ui, (X(377f) - lineX) / 20f, 1.5f * ui) }
+        scene.batch.setColor(Color.WHITE)
+        y += 26 * ui
+        for ((k, iv) in items.withIndex()) {
+            val b = iv.value; val i = iv.index; val sn = seen(b)
+            val x = X(29f + (k % 3) * 119.5f); val yy = y + (k / 3) * 137 * ui
+            scene.batch.setColor(zc.r * 0.5f, zc.g * 0.5f, zc.b * 0.5f, 0.9f); a.rounded(scene.batch, x - 1.2f * ui, yy - 1.2f * ui, 112.4f * ui, 112.4f * ui, 15 * ui)
+            scene.batch.setColor(0.05f, 0.08f, 0.13f, 1f); a.rounded(scene.batch, x, yy, 110 * ui, 110 * ui, 14 * ui); scene.batch.setColor(Color.WHITE)
+            val img = a.img("art/catalogo/enemigo-${BEAST_FILE[b.getString("id")]}.png")
+            if (sn && img != null) tex(img, x + 2 * ui, yy + 2 * ui, 106 * ui, 106 * ui)
+            else text("title", "?", x + 55 * ui, yy + 54 * ui, 30f, Color(0.42f, 0.5f, 0.58f, 1f), 1, false)
+            text("title", if (sn) Texts.beastName(b) else "???", x + 55 * ui, yy + 122 * ui, 12f, if (sn) WHITE else dim, 1)
+            if (sn) lbtn("beast:$i", x, yy, 110 * ui, 130 * ui)
         }
-        val id = b.getString("id"); val seen = !b.getBoolean("discover") || id in sv.seen
-        val x = 10 * ui + col * (cw + 10 * ui)
-        panel(x, y, cw, 88 * ui, if (seen) ROW else Color(0.07f, 0.1f, 0.13f, 0.9f))
-        val img = a.img("art/catalogo/enemigo-${BEAST_FILE[id]}.png")
-        if (img != null) { if (seen) tex(img, x + 6 * ui, y + 6 * ui, 76 * ui, 76 * ui) else { scene.batch.setColor(0f, 0.02f, 0.05f, 0.9f); scene.batch.draw(img, x + 6 * ui, y + 6 * ui, 76 * ui, 76 * ui, 0, 0, img.width, img.height, false, true); scene.batch.setColor(Color.WHITE) } }
-        para("bold", if (seen) Texts.beastName(b) else "???", x + 86 * ui, y + 30 * ui, cw - 92 * ui, 11f, if (seen) WHITE else DIM)
-        if (seen) lbtn("beast:$i", x, y, cw, 88 * ui)
-        col++
-        if (col == 2) { col = 0; y += 96 * ui }
+        y += ((items.size + 2) / 3) * 137 * ui + 8 * ui
     }
-    if (col == 1) y += 96 * ui
     listEnd(y + vscroll - top)
+    backY = y
     topBar(sv, L("BESTIARIO", "BESTIARY")); helpBtn("bestiary")
 }
 fun Hud.drawBeastCard(i: Int) {
