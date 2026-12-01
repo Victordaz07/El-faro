@@ -7,7 +7,7 @@ Uso: python3 tools/musica/procesar.py <carpeta con los MP3> [más carpetas...]
   Las versiones -b/-c son alternativas de la misma pista: el juego elige una al azar.
 - Bucles: quita el silencio del principio y el final que se apaga (el juego une las vueltas con un fundido).
 - Jingles (victoria, derrota): solo los primeros 18 s, con salida suave.
-- Iguala el volumen (-16 LUFS) y comprime a AAC 80 kbps → public/music/<nombre>.m4a
+- Iguala el volumen (-16 LUFS) y comprime a AAC 80 kbps → public/music/<nombre>.mp4 (audio AAC en MP4: el artifact no sirve .m4a)
 - Reescribe src/musicList.ts con las pistas que hay en public/music (se suman a las anteriores).
 Los MP3 originales no se guardan en el repo (pesan demasiado); los tiene Victor.
 """
@@ -48,15 +48,15 @@ def process(src):
         end = (body[-1] + 1) * step if len(body) else len(db) * step
         fade = 0.4
     dur = end - start
-    dst = os.path.join(OUT, base + '.m4a')
+    dst = os.path.join(OUT, base + '.mp4')
     af = f'atrim={start:.2f}:{end:.2f},asetpts=N/SR/TB,afade=t=in:d=0.03,afade=t=out:st={max(0, dur - fade):.2f}:d={fade},loudnorm=I=-16:TP=-1.5:LRA=11,aresample=44100'
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', src, '-vn', '-map_metadata', '-1', '-af', af, '-ac', '2', '-c:a', 'aac', '-b:a', '80k', '-movflags', '+faststart', dst], check=True)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', src, '-vn', '-map_metadata', '-1', '-af', af, '-ac', '2', '-c:a', 'aac', '-b:a', '80k', '-movflags', '+faststart', '-f', 'mp4', dst], check=True)
     print(f'  {base}: {start:.1f}-{end:.1f} s ({dur:.0f} s) → {os.path.getsize(dst) / 1e6:.2f} MB')
 
 
 def write_list():
     tracks = {}
-    for f in sorted(glob.glob(os.path.join(OUT, '*.m4a'))):
+    for f in sorted(glob.glob(os.path.join(OUT, '*.mp4'))):
         base = os.path.splitext(os.path.basename(f))[0]
         m = NAME.match(base)
         if not m:

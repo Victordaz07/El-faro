@@ -196,7 +196,7 @@ function pick(id: string) {
 function voice(file: string, key: string, loop: boolean, vol = 1): Voice | null {
   if (!ac || !rout || !file) return null;
   const el = new Audio();
-  el.src = './music/' + file + '.m4a';
+  el.src = './music/' + file + '.mp4';
   el.preload = 'auto';
   el.crossOrigin = 'anonymous';
   const src = ac.createMediaElementSource(el), g = ac.createGain();
@@ -238,5 +238,5 @@ function watch() {
   if (!isFinite(d) || d <= 0 || d - v.el.currentTime > XF + 0.3) return;
   v.next = true;
   kill(v);
-  cur = voice(pick(v.key) || v.el.src.split('/').pop()!.replace('.m4a', ''), v.key, true);
+  cur = voice(pick(v.key) || v.el.src.split('/').pop()!.replace('.mp4', ''), v.key, true);
 }
