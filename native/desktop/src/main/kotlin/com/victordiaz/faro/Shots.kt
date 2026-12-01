@@ -55,6 +55,18 @@ fun main() {
     fun play(frames: Int) { repeat(frames / 30) { step(30) { g -> g.testBot(); null } } }
     fun shot(n: String) = step(2) { n }
     fun quit() { step(5) { it.press("pause"); it.press("abandon"); null }; step(20) { it.press("menu"); null } }
+    if (System.getenv("COSTAUI") != null) {
+        step(5) { it.testCosta(0); null }; step(5) { it.press("ready"); it.testSlots(1); null }; step(240) { null }
+        step(5) { it.press("tab3"); null }; step(10) { "90-costa-hud" }
+        step(5) { it.press("wpick:2"); null }; step(10) { "91-costa-arma" }; step(5) { it.press("closepick"); null }
+        step(5) { it.testSlots(3); null }; step(5) { it.press("branch:0"); null }; step(10) { "92-costa-rama" }
+        step(1) { Gdx.app.exit(); null }
+    }
+    if (System.getenv("CARDS") != null) {
+        step(5) { it.begin(0 to 2, 0); null }; step(5) { it.press("ready"); null }; play(300)
+        step(5) { it.testCards(false); null }; step(30) { "80-cartas" }; step(5) { it.testCards(true); null }; step(20) { "81-cartas-tuto" }
+        step(1) { Gdx.app.exit(); null }
+    }
     if (System.getenv("HUD") != null) { step(5) { it.begin(0 to 1, 0); null }; step(5) { it.press("ready"); null }; play(600); shot("20-partida"); step(5) { it.press("tab1"); null }; step(5) { "20b-pestana" }; step(1) { Gdx.app.exit(); null } }
     if (System.getenv("EPIC") != null) {
         val zs = System.getenv("EPIC").split(",").map { it.toInt() }

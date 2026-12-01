@@ -101,7 +101,7 @@ fun Hud.helpBtn(screen: String) {
 }
 
 /** Botón de habilidad pintado que se llena de color al recargarse (gris → color desde abajo). */
-fun Hud.abil(id: String, path: String, label: String, x: Float, y: Float, s: Float, p0: Float, now: Float, armed: Boolean = false) {
+fun Hud.abil(id: String, path: String, label: String, x: Float, y: Float, s: Float, p0: Float, now: Float, armed: Boolean = false, cdText: String = "") {
     val p = p0.coerceIn(0f, 1f); val ready = p >= 1f
     val img = a.img(path); val b = scene.batch
     val bob = if (ready) sin(now * 3) * 2 * ui else 0f
@@ -114,6 +114,8 @@ fun Hud.abil(id: String, path: String, label: String, x: Float, y: Float, s: Flo
         panel(x, y, s, s, Color(0.05f, 0.12f, 0.18f, 0.85f))
         if (p > 0f) { b.setColor(1f, 0.85f, 0.35f, if (ready) 1f else 0.7f); a.rounded(b, x, y + s * (1 - p), s, s * p, 10f * ui); b.setColor(Color.WHITE) }
     }
+    // segundos que faltan (como el <em> de la web), con borde oscuro
+    if (cdText.isNotEmpty()) { for ((dx, dy) in listOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1)) text("title", cdText, x + s / 2 + dx * 1.5f * ui, y + s / 2 + dy * 1.5f * ui, 22f, Color(0f, 0f, 0f, 0.85f), 1, false); text("title", cdText, x + s / 2, y + s / 2, 22f, WHITE, 1, false) }
     val lw = measureW("title", label, 8f) + 14 * ui
     pill(x + s / 2 - lw / 2, y + s + 0 * ui, lw, 13 * ui, Color(0.04f, 0.06f, 0.09f, 0.92f), Color(1f, 1f, 1f, 0.14f))
     text("title", label, x + s / 2, y + s + 6.5f * ui, 8f, if (ready) WHITE else DIM, 1)
@@ -753,16 +755,7 @@ fun Hud.playExtras(g: Game, now: Float) {
         val fr = g.bossFrac(bo).toFloat(); if (fr > 0.01f) panel(12 * ui, y + 14 * ui, max(9 * ui, bw * fr), 9 * ui, Color(1f, 0.36f, 0.48f, 1f))
         y += 30 * ui
     }
-    // misión de los modos
-    when (g.mode) {
-        Mode.ESCOLTA -> { text("bold", L("Entregas ${g.deliveries}/${MR.escoltaTotal}", "Deliveries ${g.deliveries}/${MR.escoltaTotal}"), 12 * ui, y + 4 * ui, 11f, Color(0.56f, 0.91f, 1f, 1f)); y += 18 * ui }
-        Mode.TRAVESIA -> {
-            val bw = vw - 90 * ui
-            text("bold", L("Travesía ${(g.missionProgress * 100).toInt()}%", "Voyage ${(g.missionProgress * 100).toInt()}%"), 12 * ui, y + 4 * ui, 11f, Color(0.56f, 0.91f, 1f, 1f))
-            panel(12 * ui, y + 14 * ui, bw, 7 * ui, Color(0f, 0f, 0f, 0.5f)); panel(12 * ui, y + 14 * ui, max(7 * ui, bw * g.missionProgress.toFloat()), 7 * ui, TEAL); y += 26 * ui
-        }
-        else -> {}
-    }
+    // (las entregas y el avance de la travesía van en el subtítulo y la línea de arriba, como en la web)
     g.trial?.let { T -> val nm = TRIAL_NAMES[T.type]?.let { L(it.first, it.second) } ?: ""; text("bold", L("Hunde $nm: ${min(T.kills, T.n)}/${T.n}", "Sink $nm: ${min(T.kills, T.n)}/${T.n}") + (if (T.hpMin > 0) L(" · vida ≥${Math.round(T.hpMin * 100)}%", " · health ≥${Math.round(T.hpMin * 100)}%") else ""), 12 * ui, y + 4 * ui, 11f, if (T.kills >= T.n) GOOD else GOLD); y += 18 * ui }
     // Costa: lo que viene y ¡QUE VENGAN!
     if (g.mode == Mode.COSTA) {
@@ -771,14 +764,14 @@ fun Hud.playExtras(g: Game, now: Float) {
             text("bold", s, vw / 2, y + 6 * ui, 10f, Color(1f, 0.86f, 0.6f, 1f), 1); y += 18 * ui
             if (g.wave >= 1 && g.pauseT > 0.3) bigButton("early", L("¡QUE VENGAN! +${g.earlyBonus}", "BRING THEM! +${g.earlyBonus}"), vw / 2 - 90 * ui, barTop - 150 * ui, 180 * ui, 40 * ui, Color(1f, 0.85f, 0.45f, 1f))
         }
-        abil("volley", "art/botones/boton-andanada.png", L("ANDANADA", "VOLLEY"), 12 * ui, barTop - 170 * ui, 54 * ui, (1 - g.volleyCd / COSTA.volleyCd).toFloat(), now, armed = pendingTool == "volley")
+        abil("volley", "art/botones/boton-andanada.png", L("ANDANADA", "VOLLEY"), (vw - 405 * ui) / 2 + 268 * ui, barTop - 96 * ui, 60 * ui, (1 - g.volleyCd / COSTA.volleyCd).toFloat(), now, armed = pendingTool == "volley", cdText = if (g.volleyCd > 0) ceil(g.volleyCd).toInt().toString() else "")
     }
     // herramientas del Arsenal
     for ((i, id) in g.toolList.withIndex()) {
         val cd = if (id == "buque") g.fleetCd else g.toolCds[id] ?: 0.0
         val mx = if (id == "buque") g.toolMax("buque") else g.toolMax(id)
         val busy = id == "buque" && (g.fleet != null || g.fleetAt >= 0)
-        abil("tool:$id", "art/botones/boton-$id.png", gearDef(id)?.name ?: id, 12 * ui, barTop - 170 * ui - i * 72 * ui, 54 * ui, if (busy) 0f else (1 - cd / mx).toFloat(), now, armed = pendingTool == id)
+        abil("tool:$id", "art/botones/boton-$id.png", gearDef(id)?.name ?: id, (vw - 405 * ui) / 2 + (268 - i * 66) * ui, barTop - 96 * ui, 60 * ui, if (busy) 0f else (1 - cd / mx).toFloat(), now, armed = pendingTool == id, cdText = if (busy) "" else if (cd > 0) ceil(cd).toInt().toString() else "")
     }
     if (pendingTool != null) text("title", L("Toca el mar", "Tap the sea"), vw / 2, barTop - 190 * ui, 14f, Color(0.5f, 1f, 0.9f, 1f), 1)
     // banner
@@ -792,75 +785,130 @@ fun Hud.playExtras(g: Game, now: Float) {
 }
 
 /** Tarjetas de los huecos de la muralla (pestaña ARMAS de la Costa). */
+/** Tarjetas de los huecos de la muralla (.up.slot de la web): ícono del arma, nombre, nivel con puntos y precio. */
+val Hud.slotW get() = 178f * ui
 fun Hud.costaCards(g: Game, y: Float) {
     for ((i, s) in g.slots.withIndex()) {
-        val x = listX + i * (cardW + gapC) - scroll
-        if (x > vw || x + cardW < 0) continue
-        pill(x, y, cardW, cardH, Color(0.11f, 0.15f, 0.2f, 1f), Color(1f, 1f, 1f, 0.07f), 16 * ui)
-        val w = s.w
+        val x = listX + i * (slotW + gapC) - scroll
+        if (x > vw || x + slotW < 0) continue
+        val w = s.w; val avail = g.slotAvail(i)
+        val wc: Color; var name: String; var sub: String; var price = ""; var ready = false; var icon: com.badlogic.gdx.graphics.Texture?; var id: String? = null
         if (s.open && w != null) {
-            val fin = s.br > 0 && s.lv >= COSTA.maxLv
-            val key = "wi-${w.key}" + (if (s.br > 0) "-${s.br}" else "") + (if (fin) "-max" else "")
-            tex(a.img("art/armas/$key.png") ?: a.img("art/armas/wi-${w.key}.png"), x + 4 * ui, y + 4 * ui, 34 * ui, 34 * ui)
-            val nm = if (s.br > 0) WBRANCHES.first { it.w == w && it.br == s.br }.let { if (fin) t(it.max) else t(it.name) } else t(weaponInfo(w).name)
-            para("bold", nm, x + 40 * ui, y + 6 * ui, cardW - 44 * ui, 9.5f, WHITE)
-            text("body", L("Nv ${s.lv}/${COSTA.maxLv}", "Lv ${s.lv}/${COSTA.maxLv}"), x + 40 * ui, y + 34 * ui, 9f, DIM, 0, false)
-            val bx = x + 5 * ui; val bw2 = cardW - 10 * ui; val by2 = y + cardH - 34 * ui
-            if (s.lv >= COSTA.maxLv) text("title", "MAX", x + cardW / 2, by2 + 14 * ui, 13f, TEAL, 1, false)
-            else if (g.needsBranch(i)) { panel(bx, by2, bw2, 29 * ui, GOLD); text("title", L("EVOLUCIONAR", "EVOLVE"), x + cardW / 2, by2 + 14 * ui, 10.5f, Color(0.15f, 0.08f, 0f, 1f), 1, false); btns.add(Hud.Btn("branch:$i", x, y, cardW, cardH)) }
-            else { val c = g.upCost(i); val can = g.pearls >= c; panel(bx, by2, bw2, 29 * ui, if (can) Color(0.2f, 0.78f, 0.72f, 1f) else OFF); tex(a.perla, bx + 6 * ui, by2 + 5 * ui, 19 * ui, 19 * ui); text("title", c.toString(), x + cardW / 2 + 8 * ui, by2 + 14 * ui, 14f, if (can) Color(0.02f, 0.1f, 0.14f, 1f) else DIM, 1, false); btns.add(Hud.Btn("upslot:$i", x, y, cardW, cardH)) }
-        } else if (g.slotAvail(i)) {
-            tex(a.img("art/armas/wi-libre.png"), x + cardW / 2 - 22 * ui, y + 6 * ui, 44 * ui, 44 * ui)
-            panel(x + 5 * ui, y + cardH - 34 * ui, cardW - 10 * ui, 29 * ui, TEAL)
-            text("title", L("ABRIR", "OPEN"), x + cardW / 2, y + cardH - 20 * ui, 12f, Color(0.02f, 0.1f, 0.14f, 1f), 1, false)
-            btns.add(Hud.Btn("wpick:$i", x, y, cardW, cardH))
+            val B = WBRANCHES.firstOrNull { it.w == w && it.br == s.br }; val fin = B != null && s.lv >= COSTA.maxLv
+            val c = g.upCost(i); val max = s.lv >= COSTA.maxLv
+            wc = Col.parse(B?.col ?: weaponInfo(w).col)
+            name = if (B != null) (if (fin) t(B.max) else t(B.name)) else t(weaponInfo(w).name)
+            sub = if (max) L("NIVEL MÁX", "MAX LEVEL") else if (g.needsBranch(i)) L("¡Elige rama!", "Pick a branch!") else L("Nivel ${s.lv} → ${s.lv + 1}", "Level ${s.lv} → ${s.lv + 1}")
+            price = if (max) "★" else c.toString(); ready = !max && g.pearls >= c
+            icon = a.img("art/armas/wi-${w.key}" + (if (s.br > 0) "-${s.br}" else "") + (if (fin) "-max" else "") + ".png") ?: a.img("art/armas/wi-${w.key}.png")
+            id = if (max) null else if (g.needsBranch(i)) "branch:$i" else "upslot:$i"
+        } else if (avail) {
+            val c = WEAPONS.minOf { g.openCost(i, it.id) }
+            wc = Col.parse("#7af3e1"); name = L("Hueco ${i + 1}", "Slot ${i + 1}"); sub = L("Elige un arma", "Pick a weapon"); price = c.toString(); ready = g.pearls >= c
+            icon = a.img("art/armas/wi-libre.png"); id = "wpick:$i"
         } else {
-            tex(a.img("art/armas/wi-bloq.png"), x + cardW / 2 - 22 * ui, y + 6 * ui, 44 * ui, 44 * ui, 0.6f)
-            text("bold", L("Ola ${COSTA.slotWave[i]}", "Wave ${COSTA.slotWave[i]}"), x + cardW / 2, y + cardH - 20 * ui, 11f, DIM, 1, false)
+            wc = Col.parse("#8497b0"); name = L("Hueco ${i + 1}", "Slot ${i + 1}"); sub = L("Ola ${COSTA.slotWave[i]}", "Wave ${COSTA.slotWave[i]}"); icon = a.img("art/armas/wi-bloq.png")
         }
+        // tarjeta: borde del color del arma; turquesa si alcanza
+        val border = Color(wc.r * 0.45f + 0.63f * 0.55f * 0.25f, wc.g * 0.45f + 0.8f * 0.55f * 0.25f, wc.b * 0.45f + 0.92f * 0.55f * 0.25f, 0.85f)
+        if (ready) { pill(x, y, slotW, cardH, Color(0.11f, 0.3f, 0.33f, 1f), border, 16 * ui); scene.batch.setColor(0.06f, 0.2f, 0.24f, 0.6f); a.rounded(scene.batch, x, y + cardH * 0.5f, slotW, cardH * 0.5f, 16 * ui); scene.batch.setColor(Color.WHITE) }
+        else pill(x, y, slotW, cardH, Color(0.11f, 0.15f, 0.2f, 1f), border, 16 * ui)
+        // cuadro del ícono con brillo del color del arma
+        val ix = x + 9 * ui; val iy = y + (cardH - 68 * ui) / 2
+        scene.batch.setColor(wc.r, wc.g, wc.b, 0.4f); a.rounded(scene.batch, ix - 1 * ui, iy - 1 * ui, 70 * ui, 70 * ui, 15 * ui)
+        scene.batch.setColor(13 / 255f, 26 / 255f, 44 / 255f, 1f); a.rounded(scene.batch, ix, iy, 68 * ui, 68 * ui, 14 * ui)
+        scene.batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE); scene.batch.setColor(wc.r, wc.g, wc.b, 0.3f); scene.batch.draw(a.glow, ix + 4 * ui, iy + 14 * ui, 60 * ui, 56 * ui); scene.batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
+        tex(icon, ix + 2 * ui, iy + 2 * ui, 64 * ui, 64 * ui, if (s.open || avail) 1f else 0.7f)
+        if (s.open && w != null) { disc(ix + 68 * ui, iy + 68 * ui, 8 * ui, Color(0.04f, 0.09f, 0.15f, 1f)); scene.batch.setColor(Color.WHITE); text("bold", s.lv.toString(), ix + 68 * ui, iy + 68 * ui, 10f, WHITE, 1, false) }
+        // nombre, nivel, puntos y precio
+        val tx = x + 86 * ui
+        val nameSz = if (measureW("title", name, 14f) > 84 * ui) 11.5f else 14f
+        text("title", name, tx, y + 20 * ui, nameSz, WHITE, 0, true)
+        text("title", sub, tx, y + 38 * ui, if (sub.length > 12) 11f else 12.5f, if (sub.startsWith("¡") ) GOLD else Color(0.85f, 0.9f, 0.95f, 1f), 0, false)
+        if (s.open && w != null) for (n in 0 until COSTA.maxLv) { val on = n < s.lv; scene.batch.setColor(if (on) wc else Color(1f, 1f, 1f, 0.14f)); a.rounded(scene.batch, tx + n * 14 * ui, y + 49 * ui, 11 * ui, 6 * ui, 3 * ui) }
+        scene.batch.setColor(Color.WHITE)
+        if (price.isNotEmpty()) {
+            val bw2 = (if (price == "★") 36 else 50) * ui + measureW("title", price, 14f); val by2 = y + 59 * ui
+            if (ready) pill(tx, by2, bw2, 22 * ui, Color(0.25f, 0.85f, 0.78f, 1f), Color(0.15f, 0.6f, 0.55f, 1f)) else pill(tx, by2, bw2, 22 * ui, Color(0.2f, 0.26f, 0.32f, 1f), Color(1f, 1f, 1f, 0.05f))
+            if (price != "★") tex(a.perla, tx + 4 * ui, by2 + 3 * ui, 16 * ui, 16 * ui)
+            text("title", price, tx + (if (price == "★") bw2 / 2 else 26 * ui), by2 + 11 * ui, 14f, if (ready) INK else Color(0.75f, 0.8f, 0.85f, 1f), if (price == "★") 1 else 0, false)
+        }
+        if (id != null) btns.add(Hud.Btn(id, x, y, slotW, cardH))
     }
 }
 
 /** Ventanas encima de la partida: elegir arma, elegir rama, pausa y ficha de criatura nueva. */
 fun Hud.overlays(g: Game, now: Float) {
     val wp = wpick; val bp = bpick
+    val ox = (vw - 405 * ui) / 2
+    fun X(v: Float) = ox + v * ui
     if (wp >= 0) {
-        rect(0f, 0f, vw, vh, Color(0f, 0.02f, 0.05f, 0.75f))
-        btns.add(Hud.Btn("closepick", 0f, 0f, vw, vh))
-        text("title", L("ELIGE UN ARMA", "CHOOSE A WEAPON"), vw / 2, vh * 0.2f, 22f, TEAL, 1)
-        var y = vh * 0.25f
+        // como #wpick de la web: cinta roja, una tarjeta por arma con su precio y CANCELAR
+        rect(0f, 0f, vw, vh, BG)
+        ribbon(L("ELIGE UN ARMA", "CHOOSE A WEAPON"), "red", vw / 2, 24 * ui)
+        text("body", L("Para este hueco de la muralla.", "For this slot of the wall."), vw / 2, 101 * ui, 14f, Color(0.66f, 0.74f, 0.82f, 1f), 1, false)
+        var y = 124 * ui
         for (w in WEAPONS) {
             val c = g.openCost(wp, w.id); val can = g.pearls >= c
-            panel(14 * ui, y, vw - 28 * ui, 78 * ui, ROW)
-            tex(a.img("art/armas/wi-${w.id.key}.png"), 20 * ui, y + 10 * ui, 58 * ui, 58 * ui)
-            text("bold", t(w.name), 86 * ui, y + 16 * ui, 13f, Col.parse(w.col))
-            para("body", t(w.desc), 86 * ui, y + 28 * ui, vw - 220 * ui, 9.5f, DIM)
-            val best = KIND_INFO.entries.firstOrNull { it.value.best == w.id }?.let { L("Fuerte contra: ", "Strong vs: ") + t(it.value.name) } ?: L("Fuerte contra: enjambre", "Strong vs: swarm")
-            text("body", best, 86 * ui, y + 66 * ui, 9f, GOLD)
-            btn("pickw:$wp:${w.id.key}", c.toString(), vw - 116 * ui, y + 22 * ui, 94 * ui, 34 * ui, Color(0.2f, 0.78f, 0.72f, 1f), can, a.perla)
-            y += 86 * ui
+            val best = KIND_INFO.entries.filter { it.value.best == w.id || (w.id == Wpn.LUZ && it.key == CKind.SWARM) }.joinToString(", ") { t(it.value.name) }
+            val dh = measure("body", t(w.desc), 228 * ui, 12.5f)
+            val h = max(96 * ui, 46 * ui + dh + (if (best.isNotEmpty()) 18 * ui else 0f))
+            kit("card", X(24f), y, 348 * ui, h)
+            tex(a.img("art/armas/wi-${w.id.key}.png"), X(34f), y + 9 * ui, 26 * ui, 26 * ui)
+            text("title", t(w.name), X(64f), y + 22 * ui, 15f, WHITE, 0, true)
+            para("body", t(w.desc), X(36f), y + 34 * ui, 228 * ui, 12.5f, Color(0.8f, 0.85f, 0.92f, 1f))
+            if (best.isNotEmpty()) text("bold", L("Fuerte contra: ", "Strong vs: ") + best, X(36f), y + 44 * ui + dh, 12f, Color(1f, 0.89f, 0.48f, 1f), 0, false)
+            btn("pickw:$wp:${w.id.key}", c.toString(), X(276f), y + h / 2 - 17 * ui, 84 * ui, 34 * ui, TEAL, can)
+            y += h + 10 * ui
         }
+        bigButton("closepick", L("CANCELAR", "CANCEL"), X(48f), y + 4 * ui, 309 * ui, 46 * ui, Color(0.1f, 0.2f, 0.3f, 1f))
     }
     if (bp >= 0) {
+        // árbol de especialización (nivel 4): la forma actual arriba y dos ramas abajo, unidas por líneas
         val s = g.slots[bp]; val w = s.w ?: return
-        rect(0f, 0f, vw, vh, Color(0f, 0.02f, 0.05f, 0.78f))
-        btns.add(Hud.Btn("closepick", 0f, 0f, vw, vh))
-        text("title", L("ELIGE SU EVOLUCIÓN", "CHOOSE ITS EVOLUTION"), vw / 2, vh * 0.16f, 20f, GOLD, 1)
-        tex(a.img("art/armas/wi-${w.key}.png"), vw / 2 - 32 * ui, vh * 0.2f, 64 * ui, 64 * ui)
+        rect(0f, 0f, vw, vh, BG)
+        ribbon(L("ELIGE SU ESPECIALIZACIÓN", "CHOOSE ITS SPECIALIZATION"), "red", vw / 2, 24 * ui)
+        text("body", L("Nivel 4: esta elección es para toda la partida.", "Level 4: this choice lasts the whole run."), vw / 2, 101 * ui, 14f, Color(0.66f, 0.74f, 0.82f, 1f), 1, false)
+        // forma actual
+        val tx0 = X(147f); val ty0 = 125 * ui
+        kit("card", tx0, ty0, 112 * ui, 136 * ui)
+        tex(a.img("art/armas/wi-${w.key}.png"), tx0 + 20 * ui, ty0 + 8 * ui, 72 * ui, 72 * ui)
+        text("title", t(weaponInfo(w).name), tx0 + 56 * ui, ty0 + 104 * ui, 14f, WHITE, 1, true)
+        for (n in 1..4) { val cx = tx0 + 56 * ui + (n - 2.5f) * 20 * ui; disc(cx, ty0 + 121 * ui, 8 * ui, if (n == 4) Color(1f, 0.85f, 0.35f, 1f) else Color(0.85f, 0.88f, 0.92f, 1f)); scene.batch.setColor(Color.WHITE); text("bold", "$n", cx, ty0 + 121 * ui, 10f, INK, 1, false) }
+        // líneas punteadas hacia las dos ramas
+        val gold = Color(1f, 0.82f, 0.3f, 0.9f)
+        fun dash(x0: Float, y0: Float, x1: Float, y1: Float) { val n = 10; for (q in 0 until n step 2) { val f0 = q / n.toFloat(); val f1 = (q + 1) / n.toFloat(); rect(x0 + (x1 - x0) * f0 - 1 * ui, y0 + (y1 - y0) * f0 - 1 * ui, max(2 * ui, (x1 - x0) * (f1 - f0)), max(2 * ui, (y1 - y0) * (f1 - f0)), gold) } }
+        dash(X(203f), ty0 + 136 * ui, X(203f), ty0 + 146 * ui); dash(X(124f), ty0 + 146 * ui, X(282f), ty0 + 146 * ui)
+        dash(X(124f), ty0 + 146 * ui, X(124f), ty0 + 167 * ui); dash(X(282f), ty0 + 146 * ui, X(282f), ty0 + 167 * ui)
         val c = g.upCost(bp); val can = g.pearls >= c
-        val cw = (vw - 36 * ui) / 2; val y = vh * 0.2f + 84 * ui
+        var yEnd = 0f
         for ((k, wb) in WBRANCHES.filter { it.w == w }.withIndex()) {
-            val x = 12 * ui + k * (cw + 12 * ui); val col = Col.parse(wb.col)
-            panel(x, y, cw, 250 * ui, ROW)
-            scene.batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE); scene.batch.setColor(col.r, col.g, col.b, 0.35f); scene.batch.draw(a.glow, x + cw / 2 - 50 * ui, y + 2 * ui, 100 * ui, 100 * ui); scene.batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA); scene.batch.setColor(Color.WHITE)
-            tex(a.img("art/armas/wi-${w.key}-${wb.br}.png"), x + cw / 2 - 40 * ui, y + 12 * ui, 80 * ui, 80 * ui)
-            text("title", t(wb.name), x + cw / 2, y + 108 * ui, 15f, col, 1)
-            var yy = y + 122 * ui
-            yy += para("body", t(wb.desc), x + 10 * ui, yy, cw - 20 * ui, 9.5f, WHITE) + 6 * ui
-            for ((es, en) in wb.chips) { text("bold", "• " + L(es, en), x + 12 * ui, yy + 6 * ui, 9.5f, GOLD); yy += 15 * ui }
-            text("body", L("Nivel 6: ", "Level 6: ") + t(wb.max), x + cw / 2, y + 214 * ui, 9f, DIM, 1)
-            btn("pickb:$bp:${wb.br}", c.toString(), x + 10 * ui, y + 226 * ui - 4 * ui, cw - 20 * ui, 30 * ui, col, can, a.perla)
+            val x = X(24f + k * 185f); val y = ty0 + 169 * ui; val cw = 174 * ui; val col = Col.parse(wb.col)
+            val chipsH = 60 * ui
+            val dh = measure("body", t(wb.desc), cw - 20 * ui, 12.5f)
+            val h = 116 * ui + 30 * ui + dh + chipsH + 40 * ui
+            scene.batch.setColor(col.r, col.g, col.b, 0.85f); a.rounded(scene.batch, x - 1.5f * ui, y - 1.5f * ui, cw + 3 * ui, h + 3 * ui, 18 * ui)
+            scene.batch.setColor(0.09f, 0.13f, 0.21f, 1f); a.rounded(scene.batch, x, y, cw, h, 17 * ui); scene.batch.setColor(Color.WHITE)
+            scene.batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE); scene.batch.setColor(col.r, col.g, col.b, 0.22f); scene.batch.draw(a.glow, x + cw / 2 - 60 * ui, y + 6 * ui, 120 * ui, 110 * ui); scene.batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
+            tex(a.img("art/armas/wi-${w.key}-${wb.br}.png") ?: a.img("art/armas/wi-${w.key}.png"), x + cw / 2 - 52 * ui, y + 8 * ui, 104 * ui, 104 * ui)
+            text("title", t(wb.name), x + cw / 2, y + 126 * ui, 16f, WHITE, 1, true)
+            para("body", t(wb.desc), x + 10 * ui, y + 138 * ui, cw - 20 * ui, 12.5f, Color(0.8f, 0.85f, 0.92f, 1f), Align.center)
+            // fichas de cambios
+            var cy = y + 146 * ui + dh; var cx = 0f; val rowW = cw - 16 * ui
+            val chips = wb.chips.map { L(it.first, it.second) }
+            val rows = ArrayList<MutableList<String>>(); var cur = ArrayList<String>(); var cwid = 0f
+            for (ch in chips) { val ww = measureW("bold", ch, 10.5f) + 14 * ui; if (cwid + ww > rowW && cur.isNotEmpty()) { rows.add(cur); cur = ArrayList(); cwid = 0f }; cur.add(ch); cwid += ww + 5 * ui }
+            if (cur.isNotEmpty()) rows.add(cur)
+            for (r in rows) {
+                val tot = r.sumOf { (measureW("bold", it, 10.5f) + 14 * ui).toDouble() }.toFloat() + 5 * ui * (r.size - 1)
+                cx = x + cw / 2 - tot / 2
+                for (ch in r) { val ww = measureW("bold", ch, 10.5f) + 14 * ui; pill(cx, cy, ww, 19 * ui, Color(col.r * 0.3f, col.g * 0.3f, col.b * 0.3f, 0.9f), Color(0f, 0f, 0f, 0f)); text("bold", ch, cx + ww / 2, cy + 9.5f * ui, 10.5f, WHITE, 1, false); cx += ww + 5 * ui }
+                cy += 27 * ui
+            }
+            btn("pickb:$bp:${wb.br}", c.toString(), x + cw / 2 - 39 * ui, y + h - 46 * ui, 78 * ui, 34 * ui, TEAL, can)
+            yEnd = max(yEnd, y + h)
         }
+        bigButton("closepick", L("CANCELAR", "CANCEL"), X(48f), yEnd + 12 * ui, 309 * ui, 46 * ui, Color(0.1f, 0.2f, 0.3f, 1f))
     }
     if (paused) {
         // como #pauseov de la web: cinta, resumen, CONTINUAR, sonido/música y terminar
@@ -891,40 +939,36 @@ fun Hud.overlays(g: Game, now: Float) {
     }
     val tp = tip
     if (tp != null) {
-        // globo blanco del tutorial de la web, encima de la barra de mejoras
-        val x = 10 * ui; val w = 262 * ui + (vw - 300 * ui).coerceAtMost(0f) + 0f
-        val ww = min(vw - 20 * ui, 270 * ui)
-        val th = measure("body", t(tp.text), ww - 24 * ui, 12f)
-        val h = 78 * ui + th
-        val y0 = vh - 250 * ui - h
-        scene.batch.setColor(0f, 0f, 0f, 0.3f); a.rounded(scene.batch, x + 2 * ui, y0 + 4 * ui, ww, h, 16 * ui)
-        scene.batch.setColor(1f, 1f, 1f, 1f); a.rounded(scene.batch, x, y0, ww, h, 16 * ui); scene.batch.setColor(Color.WHITE)
-        text("title", t(tp.title), x + 12 * ui, y0 + 18 * ui, 13.5f, Color(0.04f, 0.1f, 0.16f, 1f), 0, false)
-        para("body", t(tp.text), x + 12 * ui, y0 + 30 * ui, ww - 24 * ui, 12f, Color(0.12f, 0.18f, 0.24f, 1f))
-        btns.clear()
-        scene.batch.setColor(0.06f, 0.12f, 0.2f, 1f); a.rounded(scene.batch, x + 12 * ui, y0 + h - 42 * ui, 92 * ui, 30 * ui, 8 * ui); scene.batch.setColor(Color.WHITE)
-        text("title", L("ENTENDIDO", "GOT IT"), x + 58 * ui, y0 + h - 27 * ui, 11f, WHITE, 1, false)
-        btns.add(Hud.Btn("tipok", x + 12 * ui, y0 + h - 42 * ui, 92 * ui, 30 * ui))
+        tipBubble(t(tp.title), t(tp.text), "tipok")
         return
     }
     val nb = newBeast
     if (nb != null) {
-        val B = Texts.beasts; var idx = -1
-        if (B != null) for (i in 0 until B.size) if (B.get(i).getString("id") == nb) idx = i
-        if (idx >= 0) {
-            rect(0f, 0f, vw, vh, Color(0f, 0.02f, 0.05f, 0.75f))
-            val b = B!!.get(idx); val x = 20 * ui; val w = vw - 40 * ui; val y0 = vh * 0.18f
-            panel(x, y0, w, 330 * ui, Color(0.05f, 0.13f, 0.2f, 0.98f))
-            text("title", L("¡CRIATURA NUEVA!", "NEW CREATURE!"), vw / 2, y0 + 20 * ui, 16f, GOLD, 1)
-            tex(a.img("art/catalogo/enemigo-${BEAST_FILE[nb]}.png"), vw / 2 - 64 * ui, y0 + 34 * ui, 128 * ui, 128 * ui)
-            text("title", Texts.beastName(b), vw / 2, y0 + 176 * ui, 18f, WHITE, 1)
-            var yy = y0 + 194 * ui
-            yy += para("body", Texts.tx(b.get("power")), x + 14 * ui, yy, w - 28 * ui, 10.5f, WHITE) + 6 * ui
-            para("body", Texts.tx(b.get("weak")), x + 14 * ui, yy, w - 28 * ui, 10.5f, GOOD)
-            text("bold", L("Toca para seguir", "Tap to continue"), vw / 2, y0 + 316 * ui, 10f, DIM, 1)
-        }
-        btns.add(Hud.Btn("closebeastnew", 0f, 0f, vw, vh))
+        // como en la web: el mismo globo del tutorial con «NUEVA CRIATURA: nombre» y su descripción
+        val c = CREATURE_TXT[nb]
+        if (c != null) tipBubble(L("NUEVA CRIATURA", "NEW CREATURE") + ": " + L(c[0], c[1]), L(c[2], c[3]), "closebeastnew")
+        else btns.add(Hud.Btn("closebeastnew", 0f, 0f, vw, vh))
     }
+}
+
+/** Globo blanco del tutorial de la web (.tip), con su punta hacia OBJETIVO, encima de la barra de mejoras. */
+fun Hud.tipBubble(title: String, body: String, okId: String) {
+    val ox = (vw - 405 * ui) / 2
+    val x = ox + 12 * ui; val ww = 381 * ui
+    val th = measure("body", body, ww - 28 * ui, 14f)
+    val h = 92 * ui + th
+    val y0 = barTop - 66 * ui - h
+    scene.batch.setColor(0f, 0f, 0f, 0.28f); a.rounded(scene.batch, x + 2 * ui, y0 + 5 * ui, ww, h, 18 * ui)
+    scene.batch.setColor(0.95f, 0.97f, 0.98f, 1f); a.rounded(scene.batch, x, y0, ww, h, 18 * ui)
+    for (k in 0 until 12) { val f = k / 12f; scene.batch.draw(a.white, x + 22 * ui + f * 12 * ui, y0 + h - 1 * ui + f * 12 * ui, (1 - f) * 24 * ui, 1.2f * ui) }
+    scene.batch.setColor(Color.WHITE)
+    text("title", title, x + 14 * ui, y0 + 25 * ui, 16f, Color(0.04f, 0.1f, 0.16f, 1f), 0, true)
+    para("body", body, x + 14 * ui, y0 + 39 * ui, ww - 28 * ui, 14f, Color(0.1f, 0.15f, 0.2f, 1f))
+    btns.clear()
+    val by = y0 + h - 48 * ui
+    scene.batch.setColor(0.04f, 0.1f, 0.16f, 1f); a.rounded(scene.batch, x + 14 * ui, by, 108 * ui, 34 * ui, 10 * ui); scene.batch.setColor(Color.WHITE)
+    text("title", L("ENTENDIDO", "GOT IT"), x + 68 * ui, by + 17 * ui, 13f, WHITE, 1, false)
+    btns.add(Hud.Btn(okId, x + 14 * ui, by, 108 * ui, 34 * ui))
 }
 
 /** Pruebas del faro (#trials de la web): una por faro, agrupadas por mundo. */

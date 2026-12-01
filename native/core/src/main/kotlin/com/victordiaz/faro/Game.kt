@@ -578,6 +578,9 @@ class Game(
     val allTurrets get() = lv["tA"]!! > 0 && lv["tR"]!! > 0 && lv["tN"]!! > 0
 
     /* ---------- Cartas ---------- */
+    /** Solo para capturas: abre la elección de bendición. */
+    fun testGain(n: Int) = gain(n)
+    fun testCards() { rerolls = max(rerolls, 1); bl["fuego"] = 1; dealCards(); state = State.CARDS }
     private fun dealCards() {
         val r = Mulberry(seed * 7 + wave * 13L + rerollCount * 101L)
         val n = if ((perm["cards"] ?: 0) > 0) 4 else 3

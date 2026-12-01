@@ -444,6 +444,8 @@ open class FaroGame(private val platform: Platform? = null) : ApplicationAdapter
     /** Capturas: mata el faro para ver la animación de derrota. */
     fun testLose() { game?.forceLose() }
     /** Capturas: salta a la oleada del jefe del nivel. */
+    fun testCards(tip: Boolean) { game?.testCards(); if (tip) hud.tip = TUT.firstOrNull { it.at == 5 } }
+    fun testSlots(lv: Int) { val g = game ?: return; g.testGain(3000); for (s in g.slots) if (s.open && s.w != null) s.lv = lv }
     fun testScroll(v: Float) { hud.vscroll = v }
     fun testCosta(z: Int) { hud.costaZi = z; begin(null, 0, Mode.COSTA) }
     fun testBoss() { val g = game ?: return; g.wave = g.lastWave - 1; g.pauseT = 0.2 }

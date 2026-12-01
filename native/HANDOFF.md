@@ -177,3 +177,7 @@ xvfb-run -a ./gradlew :desktop:shots           # capturas en /tmp/shots
 - La nativa ya está al día con toda la lógica de la web (ver `docs/PENDIENTE-NATIVA.md` → «Ya portado»).
 - Capturas: `ACTION=1 EPIC=0,1,2,3,4` (jefe del nivel 10 de cada mundo) y `ACTION=1 CEPIC=0,1,2,3,4` (Costa de cada mundo, selector de Modos y Bestiario) con `xvfb-run -a ./gradlew :desktop:shots`.
 - Bots: `NIVELES=10 CASOS="0:2,1:6" ./gradlew :core:sim` (campaña) y `ZI=3 PERM=8 MODOS=costa ./gradlew :core:simModes`.
+
+## 1 dic (tarde-noche) — ventanas de la partida pulidas como la web
+- Bendiciones (`Hud.drawCards`: cinta morada, tarjetas `.bcard` con ícono pintado, color `BLESS_COL`, «YA TIENES n · SE ACUMULA», RE-TIRAR), globo del tutorial y «NUEVA CRIATURA» con el mismo globo (`tipBubble`, textos `CREATURE_TXT`), Costa: tarjetas de huecos `.up.slot` (`costaCards`, 178 px), elegir arma (`#wpick`) y árbol de especialización, Andanada y herramientas junto al Destello con los segundos que faltan, subtítulo de cada modo como `#best`.
+- Capturas: `ACTION=1 CARDS=1` y `ACTION=1 COSTAUI=1`. Victor pidió **no compilar APK hasta que él lo diga**.

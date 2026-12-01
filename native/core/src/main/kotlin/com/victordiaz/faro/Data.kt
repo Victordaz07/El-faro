@@ -292,3 +292,19 @@ val CREATURES = listOf(EType.SEAHORSE, EType.STAR, EType.LOBSTER, EType.LIONFISH
 private val PEARL_CURVE2 = intArrayOf(0, 0, 16, 37, 62, 106, 160, 253, 383, 566, 743, 960, 1177, 1570, 1872, 2308, 2949, 3542, 4414, 5254, 6285, 6985)
 fun pearlsAt(w: Int) = Math.round(0.9 * PEARL_CURVE2[min(w, PEARL_CURVE2.size - 1)]).toInt()
 private fun min(a: Int, b: Int) = if (a < b) a else b
+
+/** Ficha corta de cada criatura nueva (CREATURES de la web: nombre y descripción en es/en). */
+val CREATURE_TXT = mapOf(
+    "seahorse" to arrayOf("Caballito sanador", "Healer seahorse", "Se queda lejos y cura a las criaturas cercanas. Elimínalo primero: tócalo o pon el objetivo en PELIGRO.", "Stays back and heals nearby creatures. Take it out first: tap it or set the target to DANGER."),
+    "star" to arrayOf("Estrella de mar", "Starfish", "Al hundirse se parte en dos estrellas pequeñas.", "When it sinks, it splits into two small stars."),
+    "lobster" to arrayOf("Langosta acorazada", "Armored lobster", "Su caparazón resiste la luz del faro. Tócala, o usa el Arponero y el Ancla, para romperlo.", "Its shell resists the light. Tap it, or use the Harpooner and the Anchor, to crack it."),
+    "lionfish" to arrayOf("Pez león", "Lionfish", "Sus púas envenenan el faro: pierde vida durante unos segundos después de cada picadura.", "Its spines poison the lighthouse: it loses health for a few seconds after every sting."),
+    "narwhal" to arrayOf("Narval", "Narwhal", "Se detiene, apunta y embiste con fuerza. Tócalo mientras apunta para aturdirlo.", "It stops, aims and rams hard. Tap it while it aims to stun it."),
+    "seal" to arrayOf("Foca", "Seal", "Se sumerge y la luz no la alcanza. Tócala bajo el agua para sacarla a la superficie.", "It dives where the light can't reach. Tap it underwater to bring it up."),
+    "firefish" to arrayOf("Pez ígneo", "Firefish", "Lanza bolas de fuego desde lejos. Toca las bolas en el aire para apagarlas.", "Lobs fireballs from afar. Tap the fireballs in the air to put them out."),
+    "volturtle" to arrayOf("Tortuga volcánica", "Volcanic turtle", "Muy resistente. Al hundirse suelta cuatro cangrejitos de lava.", "Very tough. When it sinks, it releases four little lava crabs."),
+    "angler" to arrayOf("Rape abisal", "Abyssal anglerfish", "Su farolillo debilita tu luz: el faro dispara más lento mientras esté cerca.", "Its lure weakens your light: the lighthouse fires slower while it is close."),
+    "ghost" to arrayOf("Medusa fantasma", "Ghost jelly", "A ratos se vuelve intangible y la luz la atraviesa. Tus toques sí la alcanzan.", "Every so often it turns intangible and the light passes through. Your taps still reach it."),
+    "pirate" to arrayOf("Barco pirata", "Pirate ship", "Pasa rodeando el faro y dispara cañonazos en arco. Si se escapa, vuelve con otro barco: húndelo antes de que salga. Toca las balas para desviarlas.", "Sails around the lighthouse lobbing cannonballs. If it escapes it comes back with another ship: sink it before it leaves. Tap the balls to deflect them."),
+    "raider" to arrayOf("Bote de abordaje", "Boarding boat", "Rápido y frágil: rema directo a tu isla. Que no se junten muchos.", "Fast and fragile: rows straight at your island. Don't let them pile up."),
+)

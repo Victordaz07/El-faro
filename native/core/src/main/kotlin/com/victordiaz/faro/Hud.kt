@@ -763,11 +763,32 @@ class Hud(val a: Assets, val scene: Scene) {
         // Barra de arriba de la web (#hud): oleada a la izquierda, perlas, coral y pausa a la derecha
         val ox = (vw - 405 * ui) / 2
         fun X(v: Float) = ox + v * ui
-        val wl = if (g.totalWaves > 0) L("OLEADA ${g.shownWave}/${g.totalWaves}", "WAVE ${g.shownWave}/${g.totalWaves}") else L("OLEADA ${g.wave}", "WAVE ${g.wave}")
+        val modeLike = g.mode in setOf(Mode.ESCOLTA, Mode.TRAVESIA, Mode.AGUANTE, Mode.ASEDIO, Mode.COSTA)
+        val wl = if (modeLike) L("OLEADA", "WAVE") + " " + max(1, g.wave) + (if (g.totalWaves > 0) "/${g.totalWaves}" else "")
+            else if (g.level != null) L("OLEADA ${g.shownWave}/${g.level!!.waves}", "WAVE ${g.shownWave}/${g.level!!.waves}") else L("OLEADA", "WAVE") + " " + max(1, g.wave)
         text("title", wl, X(8f), 17 * ui, 17.5f, WHITE, 0, true)
-        val sub = L(g.zone.name, g.zone.nameEn) + (if (g.mode == Mode.CAMPAIGN && g.level != null) " · " + L("NIVEL ${g.level!!.zi + 1}-${g.level!!.n}", "LEVEL ${g.level!!.zi + 1}-${g.level!!.n}") else "")
-        text("bold", sub, X(8f), 33 * ui, 10.5f, Color(0.7f, 0.78f, 0.85f, 1f), 0, true)
-        val wp = if (g.totalWaves > 0) (g.shownWave / g.totalWaves.toFloat()).coerceIn(0f, 1f) else 0f
+        // subtítulo como #best de la web: modo y su objetivo, prueba, nivel o récord
+        var subIcon: com.badlogic.gdx.graphics.Texture? = null
+        val sub = when {
+            modeLike -> {
+                val info = MODES.first { it.id == g.mode.key }; subIcon = a.img("art/ui/modo-${info.id}.png")
+                t(info.name) + " · " + when (g.mode) {
+                    Mode.ESCOLTA -> L("Entregas ${g.deliveries}/${MR.escoltaTotal}", "Deliveries ${g.deliveries}/${MR.escoltaTotal}") + (g.ship?.let { if (it.phase != "gap") L(" · Barco ", " · Ship ") + ceil(it.hp).toInt() else "" } ?: "")
+                    Mode.TRAVESIA -> L("${(g.missionProgress * 100).toInt()}% del viaje · mejoras ${g.found}", "${(g.missionProgress * 100).toInt()}% sailed · upgrades ${g.found}")
+                    Mode.AGUANTE -> L("Récord ", "Best ") + (save.modes["aguante"] ?: 0)
+                    Mode.COSTA -> L("Defiende la muralla", "Defend the wall")
+                    else -> L("Defiende la bahía", "Defend the bay")
+                }
+            }
+            g.trial != null -> L("Prueba · ", "Trial · ") + (faroDef(g.trial!!.id)?.name ?: "") + " " + g.trial!!.tier
+            g.level != null -> L(g.zone.name, g.zone.nameEn) + " · " + L("NIVEL ${g.level!!.zi + 1}-${g.level!!.n}", "LEVEL ${g.level!!.zi + 1}-${g.level!!.n}")
+            g.daily -> L("Desafío · ", "Challenge · ") + L(g.zone.name, g.zone.nameEn) + " · ${g.score} pts"
+            else -> L(g.zone.name, g.zone.nameEn) + L(" · Récord ", " · Best ") + (save.zoneBest[g.zone.id] ?: 0)
+        }
+        var sx = X(8f)
+        if (subIcon != null) { tex(subIcon, sx, 26 * ui, 13 * ui, 13 * ui); sx += 16 * ui }
+        text("bold", sub, sx, 33 * ui, 10.5f, Color(0.7f, 0.78f, 0.85f, 1f), 0, true)
+        val wp = if (g.mode == Mode.TRAVESIA || g.mode == Mode.ESCOLTA) g.missionProgress.toFloat().coerceIn(0f, 1f) else if (g.totalWaves > 0) (g.shownWave / g.totalWaves.toFloat()).coerceIn(0f, 1f) else 0f
         scene.batch.setColor(1f, 1f, 1f, 0.1f); a.rounded(b, X(8f), 41.5f * ui, 195 * ui, 2.5f * ui, 1.2f * ui)
         if (wp > 0f) { scene.batch.setColor(TEAL); a.rounded(b, X(8f), 41.5f * ui, 195 * ui * wp, 2.5f * ui, 1.2f * ui) }
         scene.batch.setColor(Color.WHITE)
@@ -811,11 +832,11 @@ class Hud(val a: Assets, val scene: Scene) {
         text("title", L("OBJETIVO", "TARGET"), X(45f), fb - 38 * ui, 8.5f, Color(0.66f, 0.74f, 0.82f, 1f), 1, false)
         text("title", L(g.aim.es, g.aim.en), X(45f), fb - 22 * ui, 12f, WHITE, 1, false)
         btns.add(Btn("aim", X(8f), fb - 48 * ui, 74 * ui, 39 * ui))
-        abil("flash", "art/botones/boton-destello.png", L("DESTELLO", "FLASH"), X(336f), fb - 96 * ui, 60 * ui, (1 - g.flashCd / g.flashMax).toFloat(), now)
+        abil("flash", "art/botones/boton-destello.png", L("DESTELLO", "FLASH"), X(336f), fb - 96 * ui, 60 * ui, (1 - g.flashCd / g.flashMax).toFloat(), now, cdText = if (g.flashCd > 0) ceil(g.flashCd).toInt().toString() else "")
         playExtras(g, now)
         if (showPanel) drawPanel(g)
+        if (g.state == State.CARDS) drawCards(g, now)
         overlays(g, now)
-        if (g.state == State.CARDS) drawCards(g)
     }
 
     /* ---------- Panel de mejoras ---------- */
@@ -824,7 +845,7 @@ class Hud(val a: Assets, val scene: Scene) {
     val gapC get() = 7f * ui
     val listX get() = (vw - 405 * ui) / 2 + 109 * ui
     private fun visible(g: Game) = DEFS.filter { it.tab == tab && g.isOpen(it.id) }
-    fun maxScroll(g: Game) = max(0f, (if (g.mode == Mode.COSTA && tab == 3) g.slots.size else visible(g).size) * (cardW + gapC) + listX + 10 * ui - vw)
+    fun maxScroll(g: Game) = max(0f, (if (g.mode == Mode.COSTA && tab == 3) g.slots.size * (slotW + gapC) else visible(g).size * (cardW + gapC)) + listX + 10 * ui - vw)
 
     private fun drawPanel(g: Game) {
         // #bar de la web: caja oscura, 4 pestañas con ícono en 2×2 y la fila de tarjetas .up
@@ -874,21 +895,52 @@ class Hud(val a: Assets, val scene: Scene) {
     }
 
     /* ---------- Cartas de bendición ---------- */
-    fun drawCards(g: Game) {
-        rect(0f, 0f, vw, vh, Color(0f, 0.03f, 0.07f, 0.72f))
-        text("title", L("ELIGE UNA BENDICIÓN", "CHOOSE A BLESSING"), vw / 2, vh * 0.16f, 24f, TEAL, 1)
-        val n = g.cardOpts.size; val w = (vw - 16 * ui - (n - 1) * 8 * ui) / max(1, n).coerceAtMost(3)
-        val cols = min(n, 2); val cw = (vw - 24 * ui) / cols; val chh = 84 * ui
+    /** Color de cada bendición (BLESS_COL de la web). */
+    private val BLESS_COL = mapOf("fuego" to "#ff7a3c", "prisma" to "#7fb8ff", "doble" to "#ffe9a8", "voraz" to "#ffd24a", "gigante" to "#8fd8ff", "coral" to "#ff8a7a", "marea" to "#3fd7c4", "escudo" to "#5fe0ff",
+        "avaricia" to "#f3e2b8", "verdugo" to "#c084fc", "torretas" to "#ffb35c", "hielo" to "#a8e6ff", "tormenta" to "#9aa8ff", "cofre" to "#e8c98a", "vampiro" to "#ff4f6d", "furia" to "#ff5a3c")
+    /** Como #cards de la web: cinta morada, «Dura toda la partida.», tarjetas .bcard con el ícono pintado y RE-TIRAR. */
+    fun drawCards(g: Game, now: Float) {
+        rect(0f, 0f, vw, vh, BG)
+        val ox = (vw - 405 * ui) / 2
+        fun X(v: Float) = ox + v * ui
+        ribbon(L("ELIGE UNA BENDICIÓN", "CHOOSE A BLESSING"), "purple", vw / 2, 24 * ui)
+        text("body", L("Dura toda la partida.", "Lasts the whole run."), vw / 2, 101 * ui, 14f, Color(0.66f, 0.74f, 0.82f, 1f), 1, false)
+        var y = 124 * ui
+        val tw = 250 * ui
         for ((i, c) in g.cardOpts.withIndex()) {
-            val x = 8 * ui + (i % cols) * (cw + 8 * ui) - (if (cols == 2) 0f else 0f); val y = vh * 0.24f + (i / cols) * (chh + 10 * ui)
-            val cwi = cw - (cols - 1) * 4 * ui
-            panel(x, y, cwi, chh, Color(0.08f, 0.2f, 0.3f, 0.97f))
-            text("title", L(c.name, c.nameEn), x + cwi / 2, y + 20 * ui, 14f, Color(1f, 0.9f, 0.5f, 1f), 1, false)
-            text("body", L(c.desc, c.descEn), x + cwi / 2, y + 48 * ui, 10.5f, WHITE, 1, false)
-            text("bold", "${g.bl[c.id]}/${c.max}", x + cwi / 2, y + 70 * ui, 10f, DIM, 1, false)
-            btns.add(Btn("card:${c.id}", x, y, cwi, chh))
+            val bc = Col.parse(BLESS_COL[c.id] ?: "#b496ff")
+            val lv = g.bl[c.id] ?: 0
+            val desc = L(c.desc, c.descEn)
+            val dh = measure("body", desc, tw, 12.5f)
+            val th = 22 * ui + dh + (if (lv > 0) 18 * ui else 0f)
+            val h = max(91 * ui, th + 28 * ui)
+            val x = X(24f); val w = 358 * ui
+            // borde del color de la bendición, fondo morado en degradado y franja a la izquierda
+            scene.batch.setColor(bc.r, bc.g, bc.b, 0.5f); a.rounded(scene.batch, x - 1 * ui, y - 1 * ui, w + 2 * ui, h + 2 * ui, 16 * ui)
+            scene.batch.setColor(bc.r, bc.g, bc.b, 1f); a.rounded(scene.batch, x, y, 18 * ui, h, 15 * ui)
+            scene.batch.setColor(45 / 255f, 37 / 255f, 96 / 255f, 1f); a.rounded(scene.batch, x + 3 * ui, y, w - 3 * ui, h, 14 * ui)
+            for (k in 0 until 8) { val f = k / 8f; scene.batch.setColor(21 / 255f, 18 / 255f, 47 / 255f, 0.13f * (k + 1) / 8f * 7f / 7f); a.rounded(scene.batch, x + 3 * ui, y + h * (0.25f + 0.75f * f), w - 3 * ui, h * (0.75f - 0.75f * f), 14 * ui) }
+            scene.batch.setColor(Color.WHITE)
+            // caja del ícono con aura
+            val ix = X(38f); val iy = y + h / 2 - 31 * ui
+            scene.batch.setColor(bc.r, bc.g, bc.b, 0.45f); a.rounded(scene.batch, ix - 1 * ui, iy - 1 * ui, 64 * ui, 64 * ui, 17 * ui)
+            scene.batch.setColor(8 / 255f, 10 / 255f, 30 / 255f, 0.92f); a.rounded(scene.batch, ix, iy, 62 * ui, 62 * ui, 16 * ui)
+            scene.batch.setBlendFunction(com.badlogic.gdx.graphics.GL20.GL_SRC_ALPHA, com.badlogic.gdx.graphics.GL20.GL_ONE)
+            scene.batch.setColor(bc.r, bc.g, bc.b, 0.4f); scene.batch.draw(a.glow, ix + 4 * ui, iy + 3 * ui, 54 * ui, 54 * ui)
+            scene.batch.setBlendFunction(com.badlogic.gdx.graphics.GL20.GL_SRC_ALPHA, com.badlogic.gdx.graphics.GL20.GL_ONE_MINUS_SRC_ALPHA)
+            val fl = kotlin.math.sin(now * 2.6f + i * 2.1f) * 2.5f * ui
+            val icon = a.img("art/bendiciones/bless-${c.id}.png")
+            if (icon != null) { scene.batch.setColor(0f, 0f, 0f, 0.4f); scene.batch.draw(icon, ix + 3 * ui, iy + 5 * ui + fl, 58 * ui, 58 * ui, 0, 0, icon.width, icon.height, false, true); tex(icon, ix + 2 * ui, iy + 2 * ui + fl, 58 * ui, 58 * ui) }
+            // nombre, descripción y si ya la tienes
+            val ty = y + h / 2 - th / 2
+            text("title", L(c.name, c.nameEn), X(112f), ty + 10 * ui, 16f, WHITE, 0, true)
+            para("body", desc, X(112f), ty + 20 * ui, tw, 12.5f, Color(211 / 255f, 205 / 255f, 245 / 255f, 1f))
+            if (lv > 0) text("title", L("YA TIENES $lv · SE ACUMULA", "YOU HAVE $lv · STACKS"), X(112f), ty + 32 * ui + dh, 10f, Color(191 / 255f, 238 / 255f, 230 / 255f, 1f), 0, false)
+            btns.add(Btn("card:${c.id}", x, y, w, h))
+            y += h + 12 * ui
         }
-        @Suppress("UNUSED_VARIABLE") val u = w
-        if (g.rerolls > 0) bigButton("reroll", L("CAMBIAR (${g.rerolls})", "REROLL (${g.rerolls})"), vw / 2 - 70 * ui, vh * 0.24f + 2 * (chh + 10 * ui) + 14 * ui, 140 * ui, 40 * ui, Color(0.55f, 0.7f, 0.85f, 1f))
+        if (g.rerolls > 0) bigButton("reroll", L("RE-TIRAR (${g.rerolls})", "REROLL (${g.rerolls})"), X(48f), y + 12 * ui, 309 * ui, 46 * ui, Color(0.1f, 0.2f, 0.3f, 1f))
+        helpBtn("cards")
     }
+
 }
