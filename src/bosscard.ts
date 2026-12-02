@@ -88,7 +88,8 @@ function spawn(first: boolean): P {
 
 /** Muestra la tarjeta del jefe de la zona. `fallback` = retrato pintado si aún no hay escena. */
 /** `dur` > 0: se oculta sola a esos segundos (apuro y derrota salen en plena partida). */
-export function showBossCard(zoneId: string, moment: CardMoment, fallback: string | null, dur = 0): boolean {
+/** `bgZone` = escenario distinto al de la zona (la Costa usa `fondo-costa` con el jefe de su mundo). */
+export function showBossCard(zoneId: string, moment: CardMoment, fallback: string | null, dur = 0, bgZone?: string): boolean {
   build();
   const kind = KIND[zoneId], th = THEME[zoneId];
   if (!kind || !th) return false;
@@ -98,7 +99,7 @@ export function showBossCard(zoneId: string, moment: CardMoment, fallback: strin
   img.src = url;
   el.classList.toggle('scene', !!scene);
   el.dataset.m = moment;
-  const bgUrl = sceneBg(zoneId);
+  const bgUrl = sceneBg(bgZone || zoneId);
   bg.style.backgroundImage = bgUrl ? `url(${bgUrl})` : '';
   bg.classList.toggle('paint', !!bgUrl);
   el.style.setProperty('--ca', th.a); el.style.setProperty('--cb', th.b);
