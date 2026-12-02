@@ -137,4 +137,5 @@ Victor quiere una app nativa de verdad (no Capacitor). Proyecto en `native/` (Gr
 - **Arte que esperamos de Victor:** las 29 imágenes de `docs/arte-pendiente-beta.md` (2 chats de ChatGPT). El juego ya las carga solas en cuanto existan (`ui/ic-*`, `ui/kind-*`, `arsenal/gear-linterna|corona`, `catalogo/enemigo-capitan`).
 - Mega barco por capas hecho (las armas rotas desaparecen de verdad).
 - La nativa no se puede compilar en este entorno (Gradle bloqueado): lo de la beta en la nativa quedó anotado en `docs/PENDIENTE-NATIVA.md`.
+- **Entrega de arte para la beta (1 dic, tarde):** integradas 20 de 29 (reliquias Linterna y Corona, las 3 clases de la Costa y 15 íconos: candado, regalo, trofeo, medalla, espadas, mapa, objetivo, ancla, dedo, ola, libro, oro/plata/bronce, brújula). **Faltan en versión final** (Victor los mandó como provisionales y no se copiaron): `ic-calavera`, `ic-corona`, `ic-caja`, `ic-rayo`, `ic-corazon-roto`, `ic-timon`, `ic-provisiones`, `ic-plano` y el retrato pintado `enemigo-capitan`. Mientras tanto siguen con emoji.
 
