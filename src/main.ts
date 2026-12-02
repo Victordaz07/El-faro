@@ -2276,9 +2276,8 @@ function loop(nowMs: number) {
       introWave = g.wave; introT = 2.6;
       stage.classList.add('cine');
       const captain = boss.type === 'captain';
-      const art = captain ? null : bossArt[runZone.id];
-      stage.classList.toggle('art', !!art);
-      if (art) showBossCard(runZone.id, 'entrada', art);
+      const shown = captain ? showBossCard('asedio', 'entrada', null) : bossArt[runZone.id] ? showBossCard(runZone.id, 'entrada', bossArt[runZone.id]) : false;
+      stage.classList.toggle('art', shown);
       banner(bossName() + '\n' + (captain ? t('Terror de la bahía') : runZone.bossTitle), 2.6);
     }
     let slow = 1;

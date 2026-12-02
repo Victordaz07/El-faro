@@ -8,10 +8,15 @@ import { L } from './i18n';
 import { sceneArt, sceneBg } from './art';
 
 export type CardMoment = 'entrada' | 'apuro' | 'derrota';
-const KIND: Record<string, string> = { bahia: 'kraken', arrecife: 'cangrejo', helado: 'serpiente', volcan: 'titan', abismo: 'leviatan' };
+const KIND: Record<string, string> = { bahia: 'kraken', arrecife: 'cangrejo', helado: 'serpiente', volcan: 'titan', abismo: 'leviatan', asedio: 'capitan' };
 
 /** Frases [es, en] de cada jefe en cada momento (el texto nunca va dentro de la imagen). */
 const LINES: Record<string, Record<CardMoment, [string, string]>> = {
+  capitan: {
+    entrada: ['¡Ese faro será mío antes de que termine la noche!', 'That lighthouse will be mine before the night is over!'],
+    apuro: ['¡No permitiré que un simple farero me derrote!', "I won't be beaten by a mere lighthouse keeper!"],
+    derrota: ['¡Maldición! ¡Retirada!', 'Curses! Retreat!'],
+  },
   kraken: {
     entrada: ['Algo enorme despierta…', 'Something huge awakens…'],
     apuro: ['¡Mis tentáculos!', 'My tentacles!'],
@@ -46,6 +51,7 @@ const THEME: Record<string, { a: string; b: string; col: string; fx: Fx }> = {
   helado: { a: '#7fc8ff', b: '#7b6bd6', col: '235,248,255', fx: 'snow' },
   volcan: { a: '#e8561f', b: '#4a1f2a', col: '255,170,70', fx: 'ember' },
   abismo: { a: '#1c3f8f', b: '#12082e', col: '127,233,255', fx: 'bubbles' },
+  asedio: { a: '#ff9a4a', b: '#5b3a8c', col: '255,200,120', fx: 'ember' },
 };
 
 interface P { x: number; y: number; vx: number; vy: number; r: number; ph: number }
@@ -81,13 +87,13 @@ function spawn(first: boolean): P {
 }
 
 /** Muestra la tarjeta del jefe de la zona. `fallback` = retrato pintado si aún no hay escena. */
-export function showBossCard(zoneId: string, moment: CardMoment, fallback: string | null) {
+export function showBossCard(zoneId: string, moment: CardMoment, fallback: string | null): boolean {
   build();
   const kind = KIND[zoneId], th = THEME[zoneId];
-  if (!kind || !th) return;
+  if (!kind || !th) return false;
   const scene = sceneArt(kind, moment);
   const url = scene || fallback;
-  if (!url) return;
+  if (!url) return false;
   img.src = url;
   el.classList.toggle('scene', !!scene);
   el.dataset.m = moment;
@@ -100,11 +106,12 @@ export function showBossCard(zoneId: string, moment: CardMoment, fallback: strin
   fx = th.fx; col = th.col;
   el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
   // Partículas (en pantallas con «reducir movimiento» no hay)
-  if (calm()) { active = false; cv.style.display = 'none'; return; }
+  if (calm()) { active = false; cv.style.display = 'none'; return true; }
   cv.style.display = '';
   cv.width = el.clientWidth || 200; cv.height = el.clientHeight || 250;
   parts = Array.from({ length: 26 }, () => spawn(true));
   clock = 0; active = true;
+  return true;
 }
 
 export function hideBossCard() {

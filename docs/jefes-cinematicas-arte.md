@@ -48,7 +48,10 @@ Mismo estilo del prompt maestro, y añadir `No characters, no creatures, no text
 ### Cómo se anima (en código)
 `src/bosscard.ts`: tarjeta que entra deslizando, fondo con parallax lento, personaje que respira y se balancea (en «derrota», se hunde o se apaga), partículas del color del mundo, frase en los dos idiomas. Respeta *reducir movimiento* (queda quieta). Primero se probó con el Kraken y los retratos pintados.
 
-## Estilo
+## Estilo (aprobado el 1 dic con el Capitán Pirata)
+Pintura de juego con proporciones de dibujo 3D y texturas pintadas con detalle (como `capitan-entrada.webp`). Los demás jefes deben seguir este mismo nivel de detalle. **Integrado:** Capitán (entrada) + `fondo-asedio` en el Asedio. Falta: apuro y derrota del Capitán, los otros 5 jefes y 6 escenarios.
+
+Estilo anterior (solo referencia, descartado):
 Cartoon 3D de juego móvil: formas redondeadas y gruesas, proporciones exageradas, colores dulces saturados, acabado brillante tipo plástico pintado, luz cálida con borde dorado, personajes simpáticos y con carisma, **nada agresivo, sin sangre, sin realismo**. Descrito con palabras propias: no se nombra ningún otro juego ni se copian sus personajes.
 
 ## 1. Cómo trabajar con GPT (importante)
@@ -65,13 +68,12 @@ Create ONE vertical character illustration, 1024x1536 pixels, in a polished
 stylized cartoon 3D mobile-game key-art style, like a premium strategy-game
 promo character.
 
-STYLE: chunky rounded forms, exaggerated proportions (oversized head, big
-hands, short body), thick soft silhouette, smooth glossy painted-clay look with
-hand-painted highlights, saturated candy colors with warm golden rim light and a
-subtle cool fill light, clean shapes, minimal tiny detail. Big expressive face
-with large shiny eyes and strong eyebrows: charismatic, funny and a bit
-mischievous, NOT scary, NOT gory, NO blood, NO realistic textures, NO horror.
-It should look like a collectible toy come to life.
+STYLE (approved with the Pirate Captain): polished painted game-art look,
+semi-stylized 3D-cartoon proportions (big head, big hands, sturdy short body),
+rich hand-painted textures with soft worn details, saturated colors, warm
+golden rim light and a cool fill light, clean readable silhouette. Big
+expressive face and strong attitude: charismatic, a bit cocky or grumpy,
+imposing but NOT horrifying, NOT gory, NO blood, NO photorealism.
 
 CHARACTER: [CHARACTER]
 POSE AND EXPRESSION: [POSE]
