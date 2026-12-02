@@ -33,3 +33,4 @@ Todo lo que la otra cuenta describe está en `main` y ya figuraba en esta lista;
 - 0.10 (1 dic): HUD de la partida como la web + todos los menús.
 
 - [HECHO en código, sin compilar APK] Tarjeta de jefe (entrada/apuro/derrota) portada: `BossCard.kt`, enganche en `FaroGame` (BOSS, ≤25 % de barra, BOSSDOWN), escenas en `art/jefes-escenas` vía `prepare_assets.py`.
+- [HECHO en código, sin compilar APK] Tarjeta del Mega barco (Costa): usa su retrato del bestiario y `fondo-costa` hasta que haya escenas pintadas `megabarco-<momento>`; frases es/en.

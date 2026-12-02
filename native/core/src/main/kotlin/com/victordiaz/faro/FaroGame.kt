@@ -119,7 +119,7 @@ open class FaroGame(private val platform: Platform? = null) : ApplicationAdapter
     /** Jefe con tarjeta animada: el de la zona o el Capitán del Asedio (sin tarjeta para el mega barco). */
     private fun cardKey(g: Game): String? {
         val b = g.enemies.firstOrNull { it.type == EType.BOSS || it.type == EType.CAPTAIN || it.type == EType.MEGA } ?: return null
-        return when (b.type) { EType.CAPTAIN -> "asedio"; EType.BOSS -> g.zone.id; else -> null }
+        return when (b.type) { EType.CAPTAIN -> "asedio"; EType.BOSS -> g.zone.id; else -> "mega" }
     }
     private fun cardBg(g: Game): String? = if (g.mode == Mode.COSTA) "costa" else null
     private fun onEvent(e: GEvent, d: Int) {
@@ -148,7 +148,7 @@ open class FaroGame(private val platform: Platform? = null) : ApplicationAdapter
             GEvent.SHIPHIT -> Audio.play("shiphit")
             GEvent.WRECK -> { Audio.play("wreck$d"); vib(if (d > 0) 220 else 60) }
             GEvent.ESCAPE -> { Audio.play("warn"); vib(60) }
-            GEvent.MEGAHORN -> { see("mega"); Audio.play("megahorn"); vib(200); Audio.setMusic(2) }
+            GEvent.MEGAHORN -> { see("mega"); game?.let { gg -> cardZone = "mega"; apuroWave = -1; hud.showCard("mega", 0, 2.6f, cardBg(gg)) }; Audio.play("megahorn"); vib(200); Audio.setMusic(2) }
             GEvent.MEGATURN -> { Audio.play("megaturn"); vib(40) }; GEvent.MEGASHOT -> { Audio.play("megashot$d"); vib(18) }
             GEvent.MEGABREAK -> { Audio.play("megabreak"); vib(35) }; GEvent.MEGAFLEE -> { Audio.play("megaflee"); vib(80); Audio.setMusic(1) }
             GEvent.MEGASUNK -> { Audio.play("megasunk"); Audio.play("bossdown"); vib(260); Audio.setMusic(1) }
@@ -619,7 +619,7 @@ open class FaroGame(private val platform: Platform? = null) : ApplicationAdapter
                 while (acc > 1.0 / 120 && steps < 8) { val s = min(acc, 1.0 / 60); g.update(s); acc -= s; steps++ }
                 if (steps >= 8) acc = 0.0
                 // Apuro: una vez por oleada, cuando al jefe le queda el 25 % de su barra
-                val bs = g.enemies.firstOrNull { it.type == EType.BOSS || it.type == EType.CAPTAIN }
+                val bs = g.enemies.firstOrNull { it.type == EType.BOSS || it.type == EType.CAPTAIN || it.type == EType.MEGA }
                 if (bs != null && bs.hp > 0 && g.wave != apuroWave && hud.card?.moment != 0 && g.bossFrac(bs) <= 0.25) { apuroWave = g.wave; cardKey(g)?.let { k -> cardZone = k; hud.showCard(k, 1, 2f, cardBg(g)) } }
             }
             if (g.over) {

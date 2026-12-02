@@ -12,7 +12,7 @@ import kotlin.math.*
 /** Tarjeta animada de jefe (entrada / apuro / derrota): espejo de `src/bosscard.ts` de la web. */
 object BossCardData {
     /** Zona (o "asedio") → jefe de las escenas `art/jefes-escenas/<jefe>-<momento>.png`. */
-    val KIND = mapOf("bahia" to "kraken", "arrecife" to "cangrejo", "helado" to "serpiente", "volcan" to "titan", "abismo" to "leviatan", "asedio" to "capitan")
+    val KIND = mapOf("bahia" to "kraken", "arrecife" to "cangrejo", "helado" to "serpiente", "volcan" to "titan", "abismo" to "leviatan", "asedio" to "capitan", "mega" to "megabarco")
     val MOMENTS = listOf("entrada", "apuro", "derrota")
     class Theme(val a: String, val b: String, val col: String, val fx: String)
     val THEME = mapOf(
@@ -23,6 +23,7 @@ object BossCardData {
     /** Frases [es, en] por jefe y momento (entrada, apuro, derrota). */
     val LINES = mapOf(
         "capitan" to listOf("¡Ese faro será mío antes de que termine la noche!" to "That lighthouse will be mine before the night is over!", "¡No permitiré que un simple farero me derrote!" to "I won't be beaten by a mere lighthouse keeper!", "¡Maldición! ¡Retirada!" to "Curses! Retreat!"),
+        "megabarco" to listOf("¡Todos los cañones, apunten al faro!" to "All cannons, aim at the lighthouse!", "¡Nuestras armas! ¡Se están rompiendo!" to "Our guns! They are breaking!", "¡Abandonen el barco!" to "Abandon ship!"),
         "kraken" to listOf("Algo enorme despierta…" to "Something huge awakens…", "¡Mis tentáculos!" to "My tentacles!", "Hasta la vista, farero…" to "See you, keeper…"),
         "cangrejo" to listOf("¡Inclínense ante el rey!" to "Bow before the king!", "¡Mi caparazón!" to "My shell!", "¡Mi corona…!" to "My crown…!"),
         "serpiente" to listOf("El invierno llegó al faro." to "Winter has reached the lighthouse.", "¡Se rompen mis cristales!" to "My crystals are breaking!", "Me deshago como la nieve…" to "I melt away like snow…"),
@@ -40,7 +41,7 @@ private fun hash(i: Int): Float { val x = sin(i * 127.1f + 311.7f) * 43758.5453f
 fun Hud.showCard(zone: String, moment: Int, dur: Float, bgZone: String? = null): Boolean {
     val kind = BossCardData.KIND[zone] ?: return false
     val th = BossCardData.THEME[zone] ?: return false
-    val ch = a.img("art/jefes-escenas/$kind-${BossCardData.MOMENTS[moment]}.png") ?: return false
+    val ch = a.img("art/jefes-escenas/$kind-${BossCardData.MOMENTS[moment]}.png") ?: (if (zone == "mega") a.img("art/catalogo/enemigo-megabarco.png") else null) ?: return false
     val bg = a.img("art/jefes-escenas/fondo-${bgZone ?: zone}.png")
     val (es, en) = BossCardData.LINES[kind]!![moment]
     card = BossCard(zone, moment, ch, bg, "«" + L(es, en) + "»", dur, th)

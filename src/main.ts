@@ -126,9 +126,11 @@ function translateDom() {
 }
 
 /** Zona de la tarjeta de jefe en curso (el Capitán es la del Asedio); sin tarjeta para el mega barco. */
-const cardZone = () => g?.boss?.type === 'captain' ? 'asedio' : g?.boss?.type === 'boss' ? runZone.id : null;
+const cardZone = () => g?.boss?.type === 'captain' ? 'asedio' : g?.boss?.type === 'mega' ? 'mega' : g?.boss?.type === 'boss' ? runZone.id : null;
+/** Retrato de respaldo mientras no haya escenas pintadas (hoy solo el mega barco). */
+const cardFb = (z: string) => z === 'mega' ? BEST_ART.mega || null : null;
 /** En la Costa el escenario de la tarjeta es la muralla; el jefe sigue siendo el de su mundo. */
-const cardBg = () => runMode === 'costa' && g?.boss?.type === 'boss' ? 'costa' : undefined;
+const cardBg = () => runMode === 'costa' && (g?.boss?.type === 'boss' || g?.boss?.type === 'mega') ? 'costa' : undefined;
 function vibrate(ms: number) { try { navigator.vibrate?.(ms); } catch { /* sin vibración */ } }
 function audio() { initAudio(); startMusic(); }
 
@@ -170,7 +172,7 @@ function onEvent(e: GEvent, d?: number) {
       banner(t('OLEADA') + ' ' + (g?.level ? g.shownWave + '/' + g.level.waves : d) + (g?.mod ? '\n' + g.mod.name : '')); sfx.wave(); tutorialFor(d || 0); break;
     case 'win': startEnding(true); break;
     case 'boss': sfx.boss(); vibrate(150); if (g?.boss?.type === 'captain') markSeen('captain'); break;
-    case 'bossdown': if (lastCardZone) showBossCard(lastCardZone, 'derrota', null, 2.8, cardBg()); banner(t('¡JEFE DERROTADO!')); sfx.bossdown(); vibrate(80); break;
+    case 'bossdown': if (lastCardZone) showBossCard(lastCardZone, 'derrota', cardFb(lastCardZone), 2.8, cardBg()); banner(t('¡JEFE DERROTADO!')); sfx.bossdown(); vibrate(80); break;
     case 'flash': sfx.flash(); vibrate(40); break;
     case 'buy': sfx.buy(); break;
     case 'early': sfx.coin(); sfx.wave(); vibrate(40); break;
@@ -1266,7 +1268,7 @@ function updateHud() {
   $('boss').style.display = boss ? 'block' : 'none';
   $('boss').classList.toggle('on', !!boss);
   if (boss) lastCardZone = cardZone();
-  if (boss && boss.hp > 0 && apuroWave !== g.wave && g.bossFrac(boss) <= 0.25 && introT <= 0) { apuroWave = g.wave; const z = cardZone(); if (z) showBossCard(z, 'apuro', null, 2, cardBg()); }
+  if (boss && boss.hp > 0 && apuroWave !== g.wave && g.bossFrac(boss) <= 0.25 && introT <= 0) { apuroWave = g.wave; const z = cardZone(); if (z) showBossCard(z, 'apuro', cardFb(z), 2, cardBg()); }
   if (boss) { $('bossname').textContent = bossName() + (boss.enraged ? L(' · FURIOSO', ' · ENRAGED') : ''); $('bossfill').style.width = g.bossFrac(boss) * 100 + '%'; }
   if (!g.over) playMusic(gameMusic(boss), boss ? 2 : 1);
   g.toolList.slice(0, TOOL_SLOTS).forEach((id, i) => {
@@ -2282,7 +2284,7 @@ function loop(nowMs: number) {
       introWave = g.wave; introT = 2.6;
       stage.classList.add('cine');
       const captain = boss.type === 'captain';
-      const shown = captain ? showBossCard('asedio', 'entrada', null) : bossArt[runZone.id] ? showBossCard(runZone.id, 'entrada', bossArt[runZone.id], 0, cardBg()) : false;
+      const shown = captain ? showBossCard('asedio', 'entrada', null) : boss.type === 'mega' ? showBossCard('mega', 'entrada', cardFb('mega'), 0, cardBg()) : bossArt[runZone.id] ? showBossCard(runZone.id, 'entrada', bossArt[runZone.id], 0, cardBg()) : false;
       stage.classList.toggle('art', shown);
       banner(bossName() + '\n' + (captain ? t('Terror de la bahía') : runZone.bossTitle), 2.6);
     }

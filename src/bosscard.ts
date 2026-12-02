@@ -8,7 +8,7 @@ import { L } from './i18n';
 import { sceneArt, sceneBg } from './art';
 
 export type CardMoment = 'entrada' | 'apuro' | 'derrota';
-const KIND: Record<string, string> = { bahia: 'kraken', arrecife: 'cangrejo', helado: 'serpiente', volcan: 'titan', abismo: 'leviatan', asedio: 'capitan' };
+const KIND: Record<string, string> = { bahia: 'kraken', arrecife: 'cangrejo', helado: 'serpiente', volcan: 'titan', abismo: 'leviatan', asedio: 'capitan', mega: 'megabarco' };
 
 /** Frases [es, en] de cada jefe en cada momento (el texto nunca va dentro de la imagen). */
 const LINES: Record<string, Record<CardMoment, [string, string]>> = {
@@ -37,6 +37,11 @@ const LINES: Record<string, Record<CardMoment, [string, string]>> = {
     apuro: ['¡Mi núcleo arde!', 'My core is burning!'],
     derrota: ['Qué frío…', 'So cold…'],
   },
+  megabarco: {
+    entrada: ['¡Todos los cañones, apunten al faro!', 'All cannons, aim at the lighthouse!'],
+    apuro: ['¡Nuestras armas! ¡Se están rompiendo!', 'Our guns! They are breaking!'],
+    derrota: ['¡Abandonen el barco!', 'Abandon ship!'],
+  },
   leviatan: {
     entrada: ['Algo te observa desde la oscuridad.', 'Something watches you from the dark.'],
     apuro: ['¡Mi luz se agota!', 'My light is fading!'],
@@ -51,6 +56,7 @@ const THEME: Record<string, { a: string; b: string; col: string; fx: Fx }> = {
   helado: { a: '#7fc8ff', b: '#7b6bd6', col: '235,248,255', fx: 'snow' },
   volcan: { a: '#e8561f', b: '#4a1f2a', col: '255,170,70', fx: 'ember' },
   abismo: { a: '#1c3f8f', b: '#12082e', col: '127,233,255', fx: 'bubbles' },
+  mega: { a: '#ff7a3a', b: '#3a2a5c', col: '255,190,110', fx: 'ember' },
   asedio: { a: '#ff9a4a', b: '#5b3a8c', col: '255,200,120', fx: 'ember' },
 };
 
