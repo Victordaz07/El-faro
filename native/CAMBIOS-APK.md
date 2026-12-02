@@ -21,6 +21,11 @@ Victor pidió (1 dic) **no compilar APK hasta que él lo diga**. Aquí se anota 
 - **Música de Suno** (menú y Bahía en 3 estilos Calma/Puerto/Tormenta, selector en Ajustes, bucles con fundido). En la app: usar los mismos `.mp4` de `public/music/` con `Music` de libGDX.
 - **Seguimiento para testers** (pedido para la beta, solo app): Crashlytics/Analytics (necesita `google-services.json`), botón «Enviar comentario» en Ajustes y la versión visible («0.13 beta»).
 
+- **Retrato pintado del Capitán** (`catalogo/enemigo-capitan`, lo espera Victor; prompt en `docs/arte-pendiente-beta-2.md`): cuando llegue, correr `prepare_assets.py`; hoy el Bestiario nativo usa el cuadro de la hoja del barco.
+
+### Revisado el 1 dic (17:55) contra el repo
+Todo lo que la otra cuenta describe está en `main` y ya figuraba en esta lista; no hay commits más nuevos que `4cf36fc`. Se corrigieron dos líneas viejas de `docs/PENDIENTE-NATIVA.md` (decían que los 8 íconos y los jefes épicos seguían pendientes en la nativa).
+
 ## APK entregados
 - 0.12 (1 dic): jefes épicos, Costa por mundo, Bestiario de jefes, faros de nivel en 3D.
 - 0.11 (1 dic): Asedio rediseñado, animaciones de final, criaturas que no se atraviesan.
