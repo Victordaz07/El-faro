@@ -88,6 +88,9 @@ Cambia el sujeto:
 - `boton-joystick.png` — a round brass ship's helm (steering wheel) seen from the front, polished wood spokes. (Es la base del joystick: el centro lo dibuja el juego.)
 - `boton-andanada-barco.png` — three small black cannons side by side firing to the right with orange flashes.
 
+## Estado (2 dic)
+**Llegó el set completo** (13 piezas) y está en `assets/art/travesia/*.webp` (originales en `assets/art/originales/travesia/`). Muelles 1080×720 (eje X=540, borde inferior Y=720; los de Arrecife/Helado/Volcán/Abismo son más chicos que el de Bahía: medir el atracadero al integrarlos), galeón 1536×512 (3 poses: navegar, aviso, disparo; proa a la derecha, vista más de lado que 3/4), faro 512×683, obstáculos 256, botones 160. Al remolino y a la boya se les quitó un pedazo del vecino que traían del recorte. **Todavía no se cargan en el juego** (se conectan en la Fase 2 para no sumar peso al build antes de tiempo; ~1 MB en total).
+
 ## Dónde van
 
 Mándalos como PNG. Yo los recorto, los paso a WebP y los pongo en `assets/art/travesia/` (originales en `assets/art/originales/travesia/`). Mientras no existan, todo se dibuja por código, así que la jugabilidad se puede probar antes.
