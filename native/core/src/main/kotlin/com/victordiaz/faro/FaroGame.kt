@@ -91,7 +91,7 @@ open class FaroGame(private val platform: Platform? = null) : ApplicationAdapter
         hud.showPanel = mode != Mode.AGUANTE && mode != Mode.TRAVESIA
         val spawn = { if (costa) max(260.0, (h - (h - hud.barTop) - 128 * hud.ui) / sc + 40) else hypot(w / 2.0, h / 2.0) / sc + 24 }
         val zone = if (trial != null) ZONES[faroDef(trial.first)!!.trial!!.zi] else if (mode == Mode.CAMPAIGN || mode == Mode.ENDLESS) ZONES[zi] else if (mode == Mode.COSTA) ZONES[hud.costaZi] else ZONES[0]
-        val g = Game(save, zone, ::onEvent, spawn, if (mode == Mode.CAMPAIGN) level else null, seed = if (daily) challengeSeed() else null, daily = daily, mode = mode, trial = trial)
+        val g = Game(save, zone, ::onEvent, spawn, if (mode == Mode.CAMPAIGN) level else null, seed = if (daily) challengeSeed() else null, daily = daily, mode = mode, trial = trial, gearOpt = if (UNLOCK_ALL && !daily) loadoutOf(save.gear, 99) else null)
         if (daily) { save.chDate = today(); save.chScore = 0; save.chWave = 0; SaveIO.save(save) }
         game = g
         // el Asedio usa el borde visible para que los barcos entren y salgan justo por la orilla de la pantalla
@@ -529,7 +529,7 @@ open class FaroGame(private val platform: Platform? = null) : ApplicationAdapter
             // Arsenal
             id.startsWith("ars") && !id.startsWith("arsenal") -> { hud.arsTab = id.substring(3).toInt(); hud.vscroll = 0f }
             id.startsWith("equip:") -> {
-                val d = gearDef(parts[1])!!; val gs = save.gear; val far = levelOf(save.xp).lv
+                val d = gearDef(parts[1])!!; val gs = save.gear; val far = fareroFor(save.xp)
                 fun toggle(l: ArrayList<String>, max: Int) { if (d.id in l) l.remove(d.id) else { while (l.size >= max) l.removeAt(l.size - 1); l.add(d.id) } }
                 when (d.kind) { GKind.RELIC -> toggle(gs.relics, relicSlots(far)); GKind.TOOL -> toggle(gs.tools, TOOL_SLOTS); GKind.CARD -> toggle(gs.cards, cardSlots(far)); GKind.PROV -> gs.use = if (gs.use == d.id) null else d.id; else -> {} }
                 SaveIO.save(save); Audio.play("buy")

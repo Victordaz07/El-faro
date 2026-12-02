@@ -4,7 +4,7 @@ import { MODES, MODE_RULES, LEVELS_PER_WORLD, LEVEL_WAVES, levelClearCoral, star
 import {
   load, persist, ensureDaily, track, zoneUnlocked, readyMissions, checkAchievements,
   researchTotal, zonesOpen, achCtx, challengeZone, challengeSeed, today, chestState,
-  starsOf, levelUnlocked, nextLevel, endlessUnlocked, totalStars,
+  starsOf, levelUnlocked, nextLevel, endlessUnlocked, totalStars, UNLOCK_ALL,
 } from './save';
 import { Game, GEvent, AIMS, TAP_MAX, Mode, P, EPIC_KINDS } from './game';
 import '@fontsource/lilita-one/latin-400.css';
@@ -15,7 +15,7 @@ import { draw, camFocus, view, lastCam, setBeam, setSkin, skinnedFaro } from './
 import { ICONS, TAB_ICONS, PERM_ICONS, BRANCH_ICONS } from './icons';
 import { emo, iconize, weaponArt as weaponArtOf, hasEvoArt, hasMaxArt, weaponIcon, hasWeaponIcon, menuArt, menuFaroArt, bossArt, BUTTON_ART, GEAR_ART, gearIcon, BLESS_ART, RES_ART, ACH_ART, BULB_ART, ELEM_ART, UI_ART, BEST_ART, UP_ART, sheetFor, krakenSheet, jefeSheet } from './art';
 import { TRIAL_NAMES, FAROS, BULBS, ELEMENTS, FaroDef, ElemId, MAX_LV, elemDef, faroDef, bulbDef, faroFx, bulbFx, fxLines, collBonus, canPay, recipeFor, craftBulb, trialSpec, nextTier, addElems, winTrial } from './collection';
-import { GEAR, gearDef, RARITY, relicSlots, cardSlots, cardStart, TOOL_SLOTS, gearRewards, fragReward, forgeCost, forge, Drop, ToolId, GearKind } from './gear';
+import { GEAR, gearDef, RARITY, relicSlots, cardSlots, cardStart, TOOL_SLOTS, loadoutOf, gearRewards, fragReward, forgeCost, forge, Drop, ToolId, GearKind } from './gear';
 import { initAudio, setMuted, sfx } from './audio';
 import { startMenuFx } from './menufx';
 import { HELP, SCREEN_HELP, type HelpTopic, type Tx } from './help';
@@ -241,7 +241,10 @@ let runMode: Mode = 'campaign';
 let runTrial: { id: string; tier: number } | null = null;
 const bossName = () => (g?.boss?.type === 'captain' ? t('CAPITÁN PIRATA') + (g.boss.cap ? ' · ' + g.capLabel(g.boss) : '') : g?.boss?.type === 'mega' ? t('MEGA BARCO PIRATA') + ' · ' + g.megaLabel(g.boss) : g?.boss?.kr ? runZone.boss + ' · ' + g.krakenLabel(g.boss) : runZone.boss);
 /** Un modo está abierto si se superó su nivel de campaña. */
-const modeOpen = (id: keyof typeof MODE_RULES) => { const [zi, n] = MODE_RULES[id].unlock.split('-').map(Number); return starsOf(save, zi, n) > 0; };
+const modeOpen = (id: keyof typeof MODE_RULES) => { if (UNLOCK_ALL) return true; const [zi, n] = MODE_RULES[id].unlock.split('-').map(Number); return starsOf(save, zi, n) > 0; };
+/** Con todo desbloqueado, las ranuras del Arsenal están todas abiertas (farero como si fuera nivel 99). */
+const farero = () => UNLOCK_ALL ? 99 : levelOf(save.xp || 0).lv;
+const runGear = () => UNLOCK_ALL ? loadoutOf(save.gear, 99) : undefined;
 const lvName = (zi: number, n: number) => `${zi + 1}-${n}`;
 
 /** Mundo elegido para la Costa (cada mundo trae su jefe épico frente a la muralla). */
@@ -249,7 +252,7 @@ let costaZi = 0;
 /** Récord de la Costa por mundo: 'costa' (Bahía) y 'costa-1'…'costa-4'. */
 const costaKey = (zi: number) => (zi ? 'costa-' + zi : 'costa');
 /** Un mundo de la Costa se abre al ganar la Costa del mundo anterior y llegar a ese mundo en la campaña. */
-function costaOpen(zi: number) { return zi === 0 ? modeOpen('costa') : !!save.modes?.[costaKey(zi - 1)]?.stars && levelUnlocked(save, zi, 1); }
+function costaOpen(zi: number) { return UNLOCK_ALL || zi === 0 ? modeOpen('costa') : !!save.modes?.[costaKey(zi - 1)]?.stars && levelUnlocked(save, zi, 1); }
 function start(daily = false, level: { zi: number; n: number } | null = null, mode: Mode = level ? 'campaign' : 'endless') {
   stopHold();
   endT = -1; view.dim = view.death = view.win = 0; $('app').classList.remove('ending');
@@ -271,7 +274,7 @@ function start(daily = false, level: { zi: number; n: number } | null = null, mo
   } else if (level) {
     recordFrom = 0;
     runZone = ZONES[level.zi];
-    g = new Game(save, runZone, onEvent, spawnR, { level });
+    g = new Game(save, runZone, onEvent, spawnR, { level, gear: runGear() });
     // Mejoras nuevas que trae este nivel
     const ups = DEFS.filter(x => x.at === g!.level!.g && g!.level!.g > 1);
     ups.forEach(x => freshUps.add(x.id));
@@ -283,20 +286,20 @@ function start(daily = false, level: { zi: number; n: number } | null = null, mo
     recordFrom = 0;
     const f = faroDef(runTrial.id)!, sp = trialSpec(f, runTrial.tier);
     runZone = ZONES[sp.zi];
-    g = new Game(save, runZone, onEvent, spawnR, { trial: runTrial });
+    g = new Game(save, runZone, onEvent, spawnR, { trial: runTrial, gear: runGear() });
     const nm = SKINS.find(s => s.id === runTrial!.id)!.name;
     setTimeout(() => banner('🗼 ' + L('PRUEBA', 'TRIAL') + ' · ' + nm.toUpperCase() + '\n' + L(`Hunde ${sp.n} ${tName(sp.type)}`, `Sink ${sp.n} ${tName(sp.type)}`), 2.6), 300);
   } else if (mode !== 'endless' && mode !== 'campaign') {
     recordFrom = 0;
     runZone = ZONES[mode === 'costa' ? costaZi : 0];
-    g = new Game(save, runZone, onEvent, spawnR, { mode });
+    g = new Game(save, runZone, onEvent, spawnR, { mode, gear: runGear() });
     g.viewHalf = viewHalf;
     const info = MODES.find(m => m.id === mode)!;
     setTimeout(() => banner(info.icon + ' ' + info.name.toUpperCase() + (mode === 'costa' && costaZi ? ' · ' + runZone.name.toUpperCase() : '') + '\n' + (mode === 'aguante' ? t('Sin tienda: aguanta todo lo que puedas') : mode === 'travesia' ? t('Toca lo que flota para mejorar el barco') : mode === 'escolta' ? t('Protege los barcos de suministros') : mode === 'costa' ? t('Arma tu muralla y resiste 15 oleadas') : t('Resiste 12 oleadas')), 2.4), 300);
   } else {
     recordFrom = save.zoneBest[zone().id] || 0;
     runZone = zone();
-    g = new Game(save, runZone, onEvent, spawnR);
+    g = new Game(save, runZone, onEvent, spawnR, { gear: runGear() });
   }
   // Arsenal: la provisión puesta se gasta al empezar
   if (g.gear.prov && save.gear && !g.daily) {
@@ -2097,7 +2100,7 @@ function buildModes() {
 /* ---------- Arsenal ---------- */
 let atab: GearKind = 'relic';
 function buildArsenal() {
-  const gs = save.gear!, far = levelOf(save.xp || 0).lv, slots = relicSlots(far);
+  const gs = save.gear!, far = farero(), slots = relicSlots(far);
   $('arsinfo').innerHTML = L('Equipo para la campaña y los modos. Cada modo fabrica un tipo de equipo.', 'Gear for the campaign and modes. Each mode makes one kind of gear.');
   const tabs = $('atabs'); tabs.innerHTML = '';
   const names: [GearKind, string][] = [['relic', t('RELIQUIAS')], ['tool', t('HERRAMIENTAS')], ['prov', t('PROVISIONES')], ['plan', t('PLANOS')], ['card', t('CARTAS')]];

@@ -56,7 +56,7 @@ fun achProg(id: String, sv: Save): Pair<Int, Int> {
     fun n(v: Int, g: Int) = minOf(v, g) to g
     fun b(v: Boolean) = (if (v) 1 else 0) to 1
     val research = sv.perm.values.sum()
-    val zones = (0 until 5).count { it == 0 || sv.levelUnlocked(it, 1) }
+    val zones = (0 until 5).count { it == 0 || sv.stars(it - 1, 10) > 0 } // progreso real, aunque todo esté abierto para probar
     val worldBosses = (0 until 5).count { sv.stars(it, 10) > 0 }
     return when (id) {
         "w5" -> n(sv.bestWave, 5); "w20" -> n(sv.bestWave, 20); "w30" -> n(sv.bestWave, 30); "w40" -> n(sv.bestWave, 40)

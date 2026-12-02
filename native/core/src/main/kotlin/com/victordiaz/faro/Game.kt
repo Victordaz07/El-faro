@@ -172,10 +172,10 @@ class Save {
     var authEmail = ""; var authName = ""; var authProv = ""; var syncAt = 0L; var pgName = ""
     val bestZone get() = zoneBest.maxByOrNull { it.value }?.key ?: "bahia"
     fun stars(zi: Int, n: Int) = camp["$zi-$n"] ?: 0
-    fun levelUnlocked(zi: Int, n: Int) = (zi == 0 && n == 1) || (if (n == 1) zi > 0 && stars(zi - 1, 10) > 0 else stars(zi, n - 1) > 0)
+    fun levelUnlocked(zi: Int, n: Int) = UNLOCK_ALL || (zi == 0 && n == 1) || (if (n == 1) zi > 0 && stars(zi - 1, 10) > 0 else stars(zi, n - 1) > 0)
     fun totalStars() = camp.values.sum()
-    fun endlessUnlocked() = stars(0, 10) > 0
-    fun unlocked(code: String) = code.split("-").let { stars(it[0].toInt(), it[1].toInt()) > 0 }
+    fun endlessUnlocked() = UNLOCK_ALL || stars(0, 10) > 0
+    fun unlocked(code: String) = UNLOCK_ALL || code.split("-").let { stars(it[0].toInt(), it[1].toInt()) > 0 }
     fun nextLevel(): Pair<Int, Int> { for (zi in 0 until 5) for (n in 1..10) if (levelUnlocked(zi, n) && stars(zi, n) == 0) return zi to n; return 4 to 10 }
 }
 class LifeStats { var kills = 0; var bosses = 0; var elites = 0; var puffers = 0; var crits = 0; var runs = 0; var cards = 0; var time = 0.0; var flashes = 0; var dailyDone = 0

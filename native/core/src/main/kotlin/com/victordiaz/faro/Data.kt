@@ -308,3 +308,9 @@ val CREATURE_TXT = mapOf(
     "pirate" to arrayOf("Barco pirata", "Pirate ship", "Pasa rodeando el faro y dispara cañonazos en arco. Si se escapa, vuelve con otro barco: húndelo antes de que salga. Toca las balas para desviarlas.", "Sails around the lighthouse lobbing cannonballs. If it escapes it comes back with another ship: sink it before it leaves. Tap the balls to deflect them."),
     "raider" to arrayOf("Bote de abordaje", "Boarding boat", "Rápido y frágil: rema directo a tu isla. Que no se junten muchos.", "Fast and fragile: rows straight at your island. Don't let them pile up."),
 )
+
+/** Beta de pruebas: todo abierto (niveles, mundos, modos, Costa por mundo, Pruebas, Infinito y ranuras del Arsenal).
+ *  Poner en false para volver a los desbloqueos normales. No cambia la partida ni los bots. */
+const val UNLOCK_ALL = true
+/** Nivel de farero con que se cuentan las ranuras del Arsenal. */
+fun fareroFor(xp: Int) = if (UNLOCK_ALL) 99 else levelOf(xp).lv

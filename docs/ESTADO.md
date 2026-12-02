@@ -140,3 +140,5 @@ Victor quiere una app nativa de verdad (no Capacitor). Proyecto en `native/` (Gr
 - **Entrega de arte para la beta (1 dic, tarde):** integradas 20 de 29 (reliquias Linterna y Corona, las 3 clases de la Costa y 15 íconos: candado, regalo, trofeo, medalla, espadas, mapa, objetivo, ancla, dedo, ola, libro, oro/plata/bronce, brújula). **Faltan en versión final** (Victor los mandó como provisionales y no se copiaron): `ic-calavera`, `ic-corona`, `ic-caja`, `ic-rayo`, `ic-corazon-roto`, `ic-timon`, `ic-provisiones`, `ic-plano` y el retrato pintado `enemigo-capitan`. Mientras tanto siguen con emoji.
 
 - **Segunda tanda (1 dic, noche):** integrados los 8 íconos que faltaban (calavera, corona, caja, rayo, corazón roto, timón, provisiones, plano; originales en `originales/ui/`). Del arte de la beta solo falta el retrato pintado `catalogo/enemigo-capitan` (prompt en `docs/arte-pendiente-beta-2.md`).
+
+- **1 dic — Beta: todo desbloqueado** (`UNLOCK_ALL` en `src/save.ts` y `native/.../Data.kt`) para probar todas las funciones; los logros siguen el progreso real. Cuando se verifique el equilibrio, poner `false`.

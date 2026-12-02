@@ -151,9 +151,13 @@ export function zoneUnlocked(s: Save, i: number) {
 }
 
 /* ---------- Campaña ---------- */
+/** Beta de pruebas: todo abierto (niveles, mundos, modos, Costa por mundo, Pruebas, Infinito y ranuras del Arsenal).
+ *  Poner en false para volver a los desbloqueos normales. No toca la partida ni los bots. */
+export const UNLOCK_ALL = true;
 export const starsOf = (s: Save, zi: number, n: number) => s.camp?.[zi + '-' + n] || 0;
 /** Un nivel se abre al superar el anterior; el nivel 1 de un mundo, al superar el 10 del anterior. */
-export function levelUnlocked(s: Save, zi: number, n: number): boolean {
+export function levelUnlocked(s: Save, zi: number, n: number, real = false): boolean {
+  if (UNLOCK_ALL && !real) return true;
   if (zi === 0 && n === 1) return true;
   return n === 1 ? starsOf(s, zi - 1, LEVELS_PER_WORLD) > 0 : starsOf(s, zi, n - 1) > 0;
 }
@@ -164,7 +168,7 @@ export function nextLevel(s: Save) {
   return { zi: ZONES.length - 1, n: LEVELS_PER_WORLD };
 }
 /** El modo infinito se abre al superar el primer mundo. */
-export const endlessUnlocked = (s: Save) => starsOf(s, 0, LEVELS_PER_WORLD) > 0;
+export const endlessUnlocked = (s: Save) => UNLOCK_ALL || starsOf(s, 0, LEVELS_PER_WORLD) > 0;
 export const totalStars = (s: Save) => Object.values(s.camp || {}).reduce((a, b) => a + b, 0);
 
 export function freshStats(): LifeStats {
@@ -172,7 +176,8 @@ export function freshStats(): LifeStats {
 }
 
 export const researchTotal = (s: Save) => PERM.reduce((a, p) => a + (s.perm[p.id] || 0), 0);
-export const zonesOpen = (s: Save) => ZONES.filter((_, i) => zoneUnlocked(s, i)).length;
+// Para logros cuenta el progreso de verdad (aunque esté todo abierto para probar)
+export const zonesOpen = (s: Save) => ZONES.filter((_, i) => i === 0 || (s.zoneBest[ZONES[i - 1].id] || 0) >= UNLOCK_WAVE || levelUnlocked(s, i, 1, true)).length;
 
 /** Revisa logros nuevos, da su coral y devuelve los que se acaban de lograr. */
 export function achCtx(s: Save): AchCtx {

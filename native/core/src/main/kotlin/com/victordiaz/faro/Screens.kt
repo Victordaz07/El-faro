@@ -126,7 +126,7 @@ private fun gearIcon(a: Assets, id: String): Texture? = if (id.startsWith("c-"))
 /* ---------- Modos ---------- */
 fun costaKey(zi: Int) = if (zi > 0) "costa-$zi" else "costa"
 /** Un mundo de la Costa se abre al ganar la Costa del mundo anterior y llegar a ese mundo en la campaña. */
-fun Hud.costaOpen(sv: Save, zi: Int) = if (zi == 0) sv.unlocked(MODES.first { it.id == "costa" }.unlock) else (sv.modes[costaKey(zi - 1) + "*"] ?: 0) > 0 && sv.levelUnlocked(zi, 1)
+fun Hud.costaOpen(sv: Save, zi: Int) = UNLOCK_ALL || if (zi == 0) sv.unlocked(MODES.first { it.id == "costa" }.unlock) else (sv.modes[costaKey(zi - 1) + "*"] ?: 0) > 0 && sv.levelUnlocked(zi, 1)
 fun Hud.drawModes(sv: Save) {
     btns.clear()
     rect(0f, 0f, vw, vh, BG)
@@ -195,7 +195,7 @@ fun Hud.dashedBox(x: Float, y: Float, w: Float, h: Float, c: Color) {
 fun Hud.drawArsenal(sv: Save) {
     btns.clear()
     rect(0f, 0f, vw, vh, BG)
-    val gs = sv.gear; val far = levelOf(sv.xp).lv
+    val gs = sv.gear; val far = fareroFor(sv.xp)
     val ox = (vw - 405 * ui) / 2
     fun X(v: Float) = ox + v * ui
     val kinds = listOf(GKind.RELIC, GKind.TOOL, GKind.PROV, GKind.PLAN, GKind.CARD)
@@ -765,8 +765,15 @@ fun Hud.playExtras(g: Game, now: Float) {
     // Costa: lo que viene y ¡QUE VENGAN!
     if (g.mode == Mode.COSTA) {
         g.costaPreviewFull()?.let { pv ->
-            if (g.wave >= 1) costaNext(g, pv)
-            if (g.wave >= 1 && g.pauseT > 0.3) bigButton("early", L("¡QUE VENGAN! +${g.earlyBonus}", "BRING THEM! +${g.earlyBonus}"), vw / 2 - 90 * ui, barTop - 150 * ui, 180 * ui, 40 * ui, Color(1f, 0.85f, 0.45f, 1f))
+            if (g.wave >= 1) {
+                // ¡QUE VENGAN! va pegado debajo del aviso de arriba (como en la web), lejos del mar donde se juega
+                val bottom = costaNext(g, pv)
+                if (g.pauseT > 0.3) {
+                    val lab = L("¡QUE VENGAN!", "BRING THEM!") + (if (g.earlyBonus > 0) "  +${g.earlyBonus}" else "")
+                    val bw = measureW("title", lab, 13f) + 30 * ui
+                    bigButton("early", lab, vw / 2 - bw / 2, bottom + 6 * ui, bw, 32 * ui, Color(1f, 0.6f, 0.32f, 1f))
+                }
+            }
         }
         abil("volley", "art/botones/boton-andanada.png", L("ANDANADA", "VOLLEY"), (vw - 405 * ui) / 2 + 268 * ui, barTop - 96 * ui, 60 * ui, (1 - g.volleyCd / COSTA.volleyCd).toFloat(), now, armed = pendingTool == "volley", cdText = if (g.volleyCd > 0) ceil(g.volleyCd).toInt().toString() else "")
     }
@@ -958,7 +965,7 @@ fun Hud.overlays(g: Game, now: Float) {
 }
 
 /** Aviso de la próxima oleada de la Costa (#cnext de la web): una ficha por clase con sus criaturas y el arma que las vence. */
-fun Hud.costaNext(g: Game, pv: Game.Preview) {
+fun Hud.costaNext(g: Game, pv: Game.Preview): Float {
     val y0 = 118 * ui
     val order = listOf(CKind.ARMOR, CKind.FAST, CKind.SWARM).filter { (pv.c[it] ?: 0) > 0 }
     val mega = pv.types.values.any { it.containsKey(EType.MEGA) }
@@ -981,7 +988,7 @@ fun Hud.costaNext(g: Game, pv: Game.Preview) {
         text("bold", t("MEGA BARCO PIRATA"), x + cw / 2, y + 10 * ui, 11f, kc, 1, false)
         a.roundImg("art/catalogo/enemigo-megabarco.png")?.let { tex(it, x + cw / 2 - 17 * ui, y + 18 * ui, 34 * ui, 34 * ui) }
         para("body", L("Rompe sus armas (mira naranja) y luego hunde el casco", "Break its weapons (orange reticle), then sink the hull"), x + 8 * ui, y + 56 * ui, cw - 16 * ui, 10.5f, Color(0.85f, 0.9f, 0.95f, 1f), Align.center)
-        return
+        return y0 + ph
     }
     for (k in order) {
         val ki = KIND_INFO[k]!!; val kc = Col.parse(ki.col); val th = pv.theme == k
@@ -1006,6 +1013,7 @@ fun Hud.costaNext(g: Game, pv: Game.Preview) {
         x += cw + gap
     }
     text("bold", L("«Vence» = tu arma más eficaz contra ellos", "«Beat» = your most effective weapon against them"), vw / 2, y + 94 * ui, 9.5f, Color(0.66f, 0.74f, 0.82f, 1f), 1, false)
+    return y0 + ph
 }
 
 /** Globo blanco del tutorial de la web (.tip), con su punta hacia OBJETIVO, encima de la barra de mejoras. */
