@@ -132,3 +132,9 @@ Victor quiere una app nativa de verdad (no Capacitor). Proyecto en `native/` (Gr
 - Ya preparado para las que faltan (caen a la procedural mientras tanto): `victoria`/`derrota` (jingle de 18 s al terminar), `pausa` (suena bajito; sin ella baja el volumen de la partida), jefes (`kraken`…`leviatan`, `megabarco`, `capitan`; sin pista propia sigue la del mundo), `taller` (pantallas del menú; sin ella, la del menú), mundos 2-5 y modos.
 - Para agregar: guardar los MP3 con el nombre `<ánimo>-<pista>.mp3` y correr `python3 tools/musica/procesar.py <carpeta>`. Los MP3 originales no van al repo.
 
+### 1 dic — Inventario para la beta
+- Inventario completo en un doc: https://claude.ai/artifact/DDBxXdCsfRNNswScgA2qfF (arte, música, app nativa, seguimiento de la beta, reparto del APK, tareas de Victor).
+- **Arte que esperamos de Victor:** las 29 imágenes de `docs/arte-pendiente-beta.md` (2 chats de ChatGPT). El juego ya las carga solas en cuanto existan (`ui/ic-*`, `ui/kind-*`, `arsenal/gear-linterna|corona`, `catalogo/enemigo-capitan`).
+- Mega barco por capas hecho (las armas rotas desaparecen de verdad).
+- La nativa no se puede compilar en este entorno (Gradle bloqueado): lo de la beta en la nativa quedó anotado en `docs/PENDIENTE-NATIVA.md`.
+

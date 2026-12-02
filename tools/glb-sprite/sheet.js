@@ -114,7 +114,10 @@ function rot(o, name, ax, v) { const n = node(o, name); if (n) n.rotation[ax] = 
 function bob(o, name, v) { const n = node(o, name); if (n) n.position.y = base.get(n).p.y + v; }
 function scl(o, name, x, y, z) { const n = node(o, name); if (n) { const b = base.get(n).s; n.scale.set(b.x * x, b.y * y, b.z * z); } }
 
-window.makeSheet = async (url, kind, px, dirs = 16, frames = 4, elevDeg = 32, half = 0.72) => {
+/** layers (opcional): un cuadro por capa, cada una con { only } o { hide } (ver `layer`); p. ej. el mega barco
+ *  sin armas (casco) y cada arma sola en su columna, con el mismo encuadre que la hoja completa. */
+window.makeSheet = async (url, kind, px, dirs = 16, frames = 4, elevDeg = 32, half = 0.72, layers = null) => {
+  if (layers) frames = layers.length;
   base.clear();
   const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   r.setPixelRatio(1); r.setSize(px, px); r.outputColorSpace = THREE.SRGBColorSpace; r.setClearColor(0, 0);
@@ -137,7 +140,7 @@ window.makeSheet = async (url, kind, px, dirs = 16, frames = 4, elevDeg = 32, ha
     const h = (d / dirs) * TAU;
     pivot.rotation.y = Math.PI / 2 - h; // +Z del modelo apunta al rumbo
     for (let f = 0; f < frames; f++) {
-      anim(model, f / frames);
+      if (layers) layer(model, layers[f]); else anim(model, f / frames);
       r.render(scene, cam);
       g.drawImage(r.domElement, f * px, d * px);
     }
@@ -181,12 +184,20 @@ const POSE = {
 };
 /* ---------- Jefes épicos: capas (cuerpo sin piezas + cada pieza sola, mismo encuadre) ---------- */
 /** q.only = nodos que se ven (con sus hijos); q.hide = nodos ocultos (con sus hijos). */
+const ORIG_MAT = new WeakMap();
+let OCCLUDER = null;
 function layer(o, q) {
   o.traverse(m => {
     if (!m.isMesh) return;
     let n = m, keep = false, hid = false;
     while (n) { if (q.only && q.only.includes(n.name)) keep = true; if (q.hide && q.hide.includes(n.name)) hid = true; n = n.parent; }
-    m.visible = (!q.only || keep) && !hid;
+    const show = (!q.only || keep) && !hid;
+    if (!ORIG_MAT.has(m)) ORIG_MAT.set(m, m.material);
+    // q.occlude: lo que no se ve igual tapa (solo profundidad), para que una pieza sola no salga por encima de las velas
+    if (q.occlude && !show) {
+      OCCLUDER = OCCLUDER || new THREE.MeshBasicMaterial({ colorWrite: false });
+      m.material = OCCLUDER; m.visible = true; m.renderOrder = -1; // primero, para que su profundidad tape lo de atrás
+    } else { m.material = ORIG_MAT.get(m); m.visible = show; m.renderOrder = 0; }
   });
 }
 /** Brillo de los materiales emisivos bajo esos nodos (k = 0 apaga). */

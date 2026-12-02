@@ -13,7 +13,7 @@ import '@fontsource/nunito/latin-800.css';
 import '@fontsource/nunito/latin-900.css';
 import { draw, camFocus, view, lastCam, setBeam, setSkin, skinnedFaro } from './render';
 import { ICONS, TAB_ICONS, PERM_ICONS, BRANCH_ICONS } from './icons';
-import { weaponArt as weaponArtOf, hasEvoArt, hasMaxArt, weaponIcon, hasWeaponIcon, menuArt, menuFaroArt, bossArt, BUTTON_ART, GEAR_ART, gearIcon, BLESS_ART, RES_ART, ACH_ART, BULB_ART, ELEM_ART, UI_ART, BEST_ART, UP_ART, sheetFor, krakenSheet, jefeSheet } from './art';
+import { emo, iconize, weaponArt as weaponArtOf, hasEvoArt, hasMaxArt, weaponIcon, hasWeaponIcon, menuArt, menuFaroArt, bossArt, BUTTON_ART, GEAR_ART, gearIcon, BLESS_ART, RES_ART, ACH_ART, BULB_ART, ELEM_ART, UI_ART, BEST_ART, UP_ART, sheetFor, krakenSheet, jefeSheet } from './art';
 import { TRIAL_NAMES, FAROS, BULBS, ELEMENTS, FaroDef, ElemId, MAX_LV, elemDef, faroDef, bulbDef, faroFx, bulbFx, fxLines, collBonus, canPay, recipeFor, craftBulb, trialSpec, nextTier, addElems, winTrial } from './collection';
 import { GEAR, gearDef, RARITY, relicSlots, cardSlots, cardStart, TOOL_SLOTS, gearRewards, fragReward, forgeCost, forge, Drop, ToolId, GearKind } from './gear';
 import { initAudio, setMuted, sfx } from './audio';
@@ -130,7 +130,7 @@ function audio() { initAudio(); startMusic(); }
 function banner(text: string, dur = 1.5) {
   const [head, ...rest] = text.split('\n');
   const b = $('banner');
-  b.innerHTML = esc(head) + (rest.length ? '<small>' + esc(rest.join(' ')) + '</small>' : '');
+  b.innerHTML = emo(esc(head)) + (rest.length ? '<small>' + emo(esc(rest.join(' '))) + '</small>' : '');
   b.classList.add('on');
   bannerT = dur;
 }
@@ -138,7 +138,7 @@ function banner(text: string, dur = 1.5) {
 function toast(title: string, sub: string) {
   const t = document.createElement('div');
   t.className = 'toast';
-  t.innerHTML = esc(title) + '<small>' + esc(sub) + '</small>';
+  t.innerHTML = emo(esc(title)) + '<small>' + esc(sub) + '</small>';
   const box = $('toasts');
   box.appendChild(t);
   while (box.children.length > 3) box.firstElementChild!.remove();
@@ -513,7 +513,7 @@ function endRun() {
     html += `<div style="margin-top:10px"><b style="color:#ffe9a8">${L('✦ Elementos encontrados', '✦ Elements found')}</b></div><div class="drops">` +
       Object.entries(cnt).map(([id, n]) => { const d = elemDef(id)!; return `<span style="--rc:${d.col}">${elIcon(id, 20)} ${esc(d.name)} ×${n}</span>`; }).join('') + `</div><small>${L('Fabrica bombillas en COLECCIÓN', 'Craft bulbs in COLLECTION')}</small>`;
   }
-  $('overinfo').innerHTML = html;
+  $('overinfo').innerHTML = emo(html);
   setTimeout(() => {
     const oc = document.getElementById('overcoral'); if (oc) countUp(oc, g ? g.earned : 0);
     const ox = document.getElementById('overxp'); if (ox) ox.style.width = (after.rest / after.need) * 100 + '%';
@@ -695,7 +695,7 @@ function buildColl() {
   }
   const on = ctab === 0 ? fo === id : bo === id;
   if (lv) acts.unshift(`<button class="cact" data-a="equip"${on ? ' disabled' : ''}>${on ? L('EN USO', 'IN USE') : L('EQUIPAR', 'EQUIP')}</button>`);
-  det.innerHTML = html + (acts.length ? `<div class="acts">${acts.join('')}</div>` : '');
+  det.innerHTML = emo(html) + (acts.length ? `<div class="acts">${acts.join('')}</div>` : '');
   const pv = det.querySelector('.dpv')!;
   if (ctab === 0) pv.appendChild(faroCanvas(id, 56, 70)); else pv.innerHTML = bulbArt(id);
   det.querySelectorAll<HTMLButtonElement>('.cact').forEach(btn => btn.addEventListener('click', () => {
@@ -1189,26 +1189,26 @@ function updateHud() {
     $('wave').firstChild!.nodeValue = t('OLEADA') + ' ' + Math.max(1, g.wave) + (tw ? '/' + tw : '');
     const info = MODES.find(m => m.id === g!.mode)!;
     const rec = save.modes?.[g.mode]?.best || 0;
-    $('best').textContent = info.icon + ' ' + info.name + ' · ' + (
+    setIco($('best'), info.icon + ' ' + info.name + ' · ' + (
       g.mode === 'escolta' ? L(`Entregas ${g.deliveries}/${MODE_RULES.escolta.total}`, `Deliveries ${g.deliveries}/${MODE_RULES.escolta.total}`) + (g.ship && g.ship.phase !== 'gap' ? L(' · Barco ', ' · Ship ') + Math.ceil(g.ship.hp) : '')
       : g.mode === 'travesia' ? L(`${Math.floor(g.missionProgress * 100)}% del viaje · mejoras ${g.found}`, `${Math.floor(g.missionProgress * 100)}% sailed · upgrades ${g.found}`)
       : g.mode === 'aguante' ? L(' Récord ', ' Best ') + rec
       : g.mode === 'costa' ? L('Defiende la muralla', 'Defend the wall')
-      : L('Defiende la bahía', 'Defend the bay'));
+      : L('Defiende la bahía', 'Defend the bay')));
     if (g.mode === 'travesia' || g.mode === 'escolta') $('wprog').style.width = g.missionProgress * 100 + '%';
   } else if (g.trial) {
     const T = g.trial, cr = tName(T.type);
     $('wave').firstChild!.nodeValue = t('OLEADA') + ' ' + g.shownWave + '/' + g.level!.waves;
-    $('best').textContent = '🗼 ' + L('Prueba', 'Trial') + ' · ' + SKINS.find(s => s.id === T.id)!.name + ' ' + T.tier;
+    setIco($('best'), '🗼 ' + L('Prueba', 'Trial') + ' · ' + SKINS.find(s => s.id === T.id)!.name + ' ' + T.tier);
     const th = $('trialhud'), met = T.kills >= T.n;
     th.classList.add('on'); th.classList.toggle('ok', met);
-    th.textContent = (met ? '✓ ' : '🎯 ') + `${cr} ${Math.min(T.kills, T.n)}/${T.n}` + (T.hpMin ? L(` · vida ≥ ${Math.round(T.hpMin * 100)}%`, ` · health ≥ ${Math.round(T.hpMin * 100)}%`) : '');
+    setIco(th, (met ? '✓ ' : '🎯 ') + `${cr} ${Math.min(T.kills, T.n)}/${T.n}` + (T.hpMin ? L(` · vida ≥ ${Math.round(T.hpMin * 100)}%`, ` · health ≥ ${Math.round(T.hpMin * 100)}%`) : ''));
   } else if (g.level) {
     $('wave').firstChild!.nodeValue = t('OLEADA') + ' ' + g.shownWave + '/' + g.level.waves;
-    $('best').textContent = runZone.name + ' · ' + t('NIVEL') + ' ' + lvName(g.level.zi, g.level.n);
+    setIco($('best'), runZone.name + ' · ' + t('NIVEL') + ' ' + lvName(g.level.zi, g.level.n));
   } else {
     $('wave').firstChild!.nodeValue = t('OLEADA') + ' ' + Math.max(1, g.wave);
-    $('best').textContent = (g.daily ? L('⭐ Desafío · ', '⭐ Challenge · ') : '') + runZone.name + (g.daily ? ' · ' + num(g.score) + ' pts' : L(' · Récord ', ' · Best ') + best());
+    setIco($('best'), (g.daily ? L('⭐ Desafío · ', '⭐ Challenge · ') : '') + runZone.name + (g.daily ? ' · ' + num(g.score) + ' pts' : L(' · Récord ', ' · Best ') + best()));
   }
   // Preparación antes de la primera oleada de un nivel: comprar con calma y tocar LISTO
   $('ready').classList.toggle('on', !!g.level && g.state === 'pause' && g.wave < g.level.start && g.pauseT > 0.4);
@@ -1233,7 +1233,7 @@ function updateHud() {
       const info = mega
         ? '<div class="crow"><div class="ck th" style="--kc:#ffb35c"><div class="kn">☠️ ' + t('MEGA BARCO PIRATA') + '</div><div class="kf">' + (BEST_ART.mega ? `<img src="${BEST_ART.mega}" alt="">` : '') + '</div><div class="kb">' + L('Rompe sus armas (mira naranja) y luego hunde el casco', 'Break its weapons (orange reticle), then sink the hull') + '</div></div></div>'
         : '<div class="crow">' + cards + '</div><div class="cft">' + L('«Vence» = tu arma más eficaz contra ellos', '«Beat» = your most effective weapon against them') + '</div>';
-      $('cnexttxt').innerHTML = '<div class="chd">' + L('PRÓXIMA OLEADA ', 'NEXT WAVE ') + '<b>' + pv.w + '</b>' + (pv.boss ? ' ☠️' : '') + '</div>' + info;
+      $('cnexttxt').innerHTML = emo('<div class="chd">' + L('PRÓXIMA OLEADA ', 'NEXT WAVE ') + '<b>' + pv.w + '</b>' + (pv.boss ? ' ☠️' : '') + '</div>' + info);
       $('earlyb').textContent = g.earlyBonus > 0 ? '+' + g.earlyBonus + ' ●' : '';
     }
   }
@@ -1271,12 +1271,20 @@ function updateHud() {
   fb.querySelector('em')!.textContent = g.flashCd > 0 ? String(Math.ceil(g.flashCd)) : '';
 }
 
+/** Texto del HUD que puede llevar íconos: solo se rehace cuando cambia. */
+function setIco(el: HTMLElement, text: string) {
+  if (el.dataset.t === text) return;
+  el.dataset.t = text;
+  el.innerHTML = emo(esc(text));
+}
+
 /* ---------- Pantallas ---------- */
 const OVS = ['settings', 'stars', 'market', 'trials', 'arsenal', 'menu', 'over', 'shop', 'map', 'missions', 'pauseov', 'cards', 'achs', 'rank', 'coll', 'dailyrw', 'endless', 'modes', 'bestiary'];
 let backTo = 'menu';
 function hideAll() { OVS.forEach(i => $(i).classList.remove('on')); }
 function open(id: string, from = 'menu') {
   audio(); sfx.click(); hideAll(); backTo = from; $(id).classList.add('on');
+  iconize($(id)); window.setTimeout(() => iconize($(id)), 400);
   if (TALLER.has(id)) playMusic(['taller', 'menu'], 0);
 }
 /** Pantallas del «taller» (mapa, arsenal, colección...): tienen su propia música; si no hay, la del menú. */
@@ -1662,7 +1670,7 @@ function showBeast(i: number) {
     ];
     for (const [ic, k, v, c] of rows) {
       const r = document.createElement('div'); r.className = 'brow'; r.style.setProperty('--c', c);
-      r.innerHTML = `<em>${ic}</em><div><b>${k}</b><span>${esc(v)}</span></div>`;
+      r.innerHTML = `<em>${emo(ic)}</em><div><b>${k}</b><span>${esc(v)}</span></div>`;
       card.appendChild(r);
     }
   }
@@ -1671,6 +1679,7 @@ function showBeast(i: number) {
   nav.append(mk('‹', 'sec', () => showBeast(beastIdx - 1)), mk(t('CERRAR'), '', () => $('bmod').classList.remove('on')), mk('›', 'sec', () => showBeast(beastIdx + 1)));
   card.appendChild(nav);
   $('bmod').classList.add('on');
+  iconize($('bmod'));
 }
 $('bmod').addEventListener('click', ev => { if (ev.target === $('bmod')) $('bmod').classList.remove('on'); });
 $('bestbtn').addEventListener('click', () => { buildBestiary(); open('bestiary'); });
@@ -1956,7 +1965,7 @@ async function buildRank() {
   shown.slice(0, 50).forEach((r, i) => {
     const row = document.createElement('div');
     row.className = 'rrow' + (r.me ? ' me' : '');
-    const pos = document.createElement('span'); pos.className = 'pos'; pos.textContent = ['🥇', '🥈', '🥉'][i] || String(i + 1);
+    const pos = document.createElement('span'); pos.className = 'pos'; pos.innerHTML = emo(['🥇', '🥈', '🥉'][i] || String(i + 1));
     const nm = document.createElement('span'); nm.className = 'nm';
     const zn = ZONES.find(z => z.id === r.zone)?.name || '';
     nm.textContent = (r.me ? (b.needsName ? r.name || t('Tú') : r.name + L(' (tú)', ' (you)')) : r.name) + (rankKind === 'best' && zn ? ' · ' + zn : '');
@@ -1999,8 +2008,8 @@ function setPaused(p: boolean) {
   const bl = Object.entries(g.bl).filter(([, v]) => v > 0);
   const tile = (ic: string, v: string | number, k: string) => `<div><em>${ic}</em><b>${v}</b><span>${k}</span></div>`;
   const wv = g.level ? g.shownWave + '/' + g.level.waves : g.mode === 'costa' ? Math.max(1, g.wave) + '/' + MODE_RULES.costa.waves : Math.max(1, g.wave);
-  $('pauseinfo').innerHTML = `<div class="pstats">${tile('🌊', wv, t('OLEADA'))}${tile('⚔️', g.kills, L('Hundidas', 'Sunk'))}${tile('⚪', Math.floor(g.pearls), L('Perlas', 'Pearls'))}${tile('🪸', Math.floor(g.coral), L('Coral', 'Coral'))}</div>` +
-    (bl.length ? '<div class="pbl">' + bl.map(([k, v]) => `<i>${esc(BLESSINGS.find(b => b.id === k)?.name || k)}${v > 1 ? ' ×' + v : ''}</i>`).join('') + '</div>' : '');
+  $('pauseinfo').innerHTML = emo(`<div class="pstats">${tile('🌊', wv, t('OLEADA'))}${tile('⚔️', g.kills, L('Hundidas', 'Sunk'))}${tile('⚪', Math.floor(g.pearls), L('Perlas', 'Pearls'))}${tile('🪸', Math.floor(g.coral), L('Coral', 'Coral'))}</div>` +
+    (bl.length ? '<div class="pbl">' + bl.map(([k, v]) => `<i>${esc(BLESSINGS.find(b => b.id === k)?.name || k)}${v > 1 ? ' ×' + v : ''}</i>`).join('') + '</div>' : ''));
   $('pauseov').classList.toggle('on', p);
   setMusicPaused(p);
 }
@@ -2046,8 +2055,8 @@ $('endbtn').addEventListener('click', () => {
 /** Pantalla de modos: aventuras distintas que se abren con la campaña. */
 /** Qué tipo de equipo fabrica cada modo (se muestra en la lista de modos y en el Arsenal). */
 const MODE_GEAR: Record<string, string> = {
-  get travesia() { return '🧭 ' + t('Reliquias'); }, get asedio() { return '⛵ ' + t('Herramientas'); },
-  get escolta() { return '🧰 ' + t('Provisiones'); }, get costa() { return '💣 ' + t('Planos'); },
+  get travesia() { return '🧭 ' + t('Reliquias'); }, get asedio() { return '🛠️ ' + t('Herramientas'); },
+  get escolta() { return '🧰 ' + t('Provisiones'); }, get costa() { return '📜 ' + t('Planos'); },
   get aguante() { return '🃏 ' + t('Cartas'); }, get endless() { return '✦ ' + t('Fragmentos'); },
 };
 const KIND_SRC: Record<GearKind, string> = { relic: 'travesia', tool: 'asedio', prov: 'escolta', plan: 'costa', card: 'aguante' };

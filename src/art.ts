@@ -151,6 +151,8 @@ import bSuministrosUrl from '../assets/art/barcos/barco-suministros.webp';
 import bPirataUrl from '../assets/art/barcos/barco-pirata.webp';
 import bCapitanUrl from '../assets/art/barcos/barco-capitan.webp';
 import bMegaUrl from '../assets/art/barcos/barco-mega.webp';
+import bMegaCascoUrl from '../assets/art/barcos/barco-mega-casco.webp';
+import bMegaArmasUrl from '../assets/art/barcos/barco-mega-armas.webp';
 import bAbordadorUrl from '../assets/art/barcos/barco-abordador.webp';
 import oBarrilUrl from '../assets/art/barcos/objeto-barril.webp';
 import oRestosUrl from '../assets/art/barcos/objeto-restos.webp';
@@ -169,6 +171,9 @@ const BARCOS: Record<string, Sheet> = {
   cofre: mkB(oCofreUrl, 'objeto-cofre', 24, 5),
   guerra: mkB(bGuerraUrl, 'barco-guerra', 64, 6),
   mega: mkB(bMegaUrl, 'barco-mega', 230, 1),
+  // Por capas: casco sin armas + cada arma sola (columna = arma en el orden de MEGA.guns), para que las rotas desaparezcan de verdad
+  megaCasco: mkB(bMegaCascoUrl, 'barco-mega-casco', 230, 1),
+  megaArmas: mkB(bMegaArmasUrl, 'barco-mega-armas', 230, 1),
 };
 /** Hoja de un barco u objeto, o null (dibujo por código) mientras la imagen no cargue. */
 /* ---------- Mega Kraken de la Costa (assets/models/kraken-*.glb → tools/glb-sprite/bake-kraken.py) ---------- */
@@ -325,6 +330,9 @@ import bRed from '../assets/art/botones/boton-red.webp';
 BUTTON_ART.barril = bBarril; BUTTON_ART.red = bRed;
 /** Ícono de cada pieza de equipo (id → url). Si falta, el Arsenal usa el emoji. */
 export const GEAR_ART: Record<string, string> = { 'ancla': gi_gear_ancla, 'andanada': gi_gear_andanada, 'barril': gi_gear_barril, 'brea': gi_gear_brea, 'brujula': gi_gear_brujula, 'buque': gi_gear_buque, 'caracola': gi_gear_caracola, 'cofre': gi_gear_cofre, 'escama-hielo': gi_gear_escama_hielo, 'farol': gi_gear_farol, 'lente': gi_gear_lente, 'llama': gi_gear_llama, 'nacar': gi_gear_nacar, 'nucleo-magma': gi_gear_nucleo_magma, 'ojo-kraken': gi_gear_ojo_kraken, 'p-ballesta': gi_gear_p_ballesta, 'p-canon': gi_gear_p_canon, 'p-luz': gi_gear_p_luz, 'p-mortero': gi_gear_p_mortero, 'perla': gi_gear_perla, 'perla-abismo': gi_gear_perla_abismo, 'pinza-rey': gi_gear_pinza_rey, 'red': gi_gear_red, 'sacos': gi_gear_sacos, 'timon': gi_gear_timon };
+// Las piezas que no están en la lista de arriba (p. ej. las reliquias de logros) se cargan solas si existe assets/art/arsenal/gear-<id>.webp.
+const gearFiles = import.meta.glob('../assets/art/arsenal/gear-*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+for (const [k, v] of Object.entries(gearFiles)) { const id = k.split('/').pop()!.replace(/^gear-|\.webp$/g, ''); if (!GEAR_ART[id]) GEAR_ART[id] = v; }
 /** Etiqueta <img> del ícono de una pieza, o su emoji si no hay imagen. */
 export const gearIcon = (id: string, emoji: string, size = 36) => (GEAR_ART[id] || (id.startsWith('c-') && BLESS_ART[id.slice(2)])) ? `<img src="${GEAR_ART[id] || BLESS_ART[id.slice(2)]}" alt="" width="${size}" height="${size}" style="width:${size}px;height:${size}px;object-fit:contain;vertical-align:middle">` : emoji;
 
@@ -362,6 +370,33 @@ for (const [k, v] of Object.entries(uiFiles)) UI_ART[k.split('/').pop()!.replace
 // La moneda de coral nueva (ui/coral.webp), si existe, reemplaza a la de investigación en todo el juego.
 if (UI_ART.coral) RES_ART.coral = UI_ART.coral;
 
+/* ---------- Íconos de interfaz que reemplazan a los emoji (ChatGPT, docs/arte-pendiente-beta.md) ----------
+   ui/ic-<nombre>.webp, ui/kind-<clase>.webp y otros de ui/. Mientras falte la imagen, queda el emoji. */
+const EMO_ART: [string, string][] = [
+  ['🔒', 'ic-candado'], ['🎁', 'ic-regalo'], ['🏆', 'ic-trofeo'], ['🎖', 'ic-medalla'], ['⚔', 'ic-espadas'], ['🗺', 'ic-mapa'],
+  ['🎯', 'ic-objetivo'], ['☠', 'ic-calavera'], ['👑', 'ic-corona'], ['⚓', 'ic-ancla'], ['📦', 'ic-caja'], ['👆', 'ic-dedo'],
+  ['🌊', 'ic-ola'], ['📖', 'ic-libro'], ['⚡', 'ic-rayo'], ['💔', 'ic-corazon-roto'], ['🥇', 'ic-oro'], ['🥈', 'ic-plata'], ['🥉', 'ic-bronce'],
+  ['🧭', 'ic-brujula'], ['🛠', 'ic-timon'], ['🧰', 'ic-provisiones'], ['📜', 'ic-plano'], ['⚪', 'perla'], ['🪸', 'coral'], ['⭐', 'estrella'],
+  ['🗼', 'menu-pruebas'], ['🎮', 'menu-modos'], ['🛡', 'kind-blindados'], ['💨', 'kind-rapidos'], ['🫧', 'kind-enjambre'],
+  ['🏰', 'modo-costa'], ['⛵', 'modo-travesia'], ['🏴', 'modo-asedio'], ['♾', 'modo-endless'],
+];
+const EMO_ON = EMO_ART.filter(([, k]) => UI_ART[k]);
+const EMO_RE = EMO_ON.length ? new RegExp('(' + EMO_ON.map(([e]) => e).join('|') + ')\uFE0F?', 'gu') : null;
+const EMO_URL: Record<string, string> = Object.fromEntries(EMO_ON.map(([e, k]) => [e, UI_ART[k]]));
+/** Cambia en un texto HTML los emoji que ya tienen ícono pintado por su imagen. */
+export const emo = (html: string) => EMO_RE ? html.replace(EMO_RE, (_m, e: string) => `<img class="ico" src="${EMO_URL[e]}" alt="">`) : html;
+/** Lo mismo sobre una pantalla ya armada (recorre sus textos). */
+export function iconize(root: HTMLElement) {
+  if (!EMO_RE) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), hits: Text[] = [];
+  for (let n = w.nextNode(); n; n = w.nextNode()) { EMO_RE.lastIndex = 0; if (EMO_RE.test(n.nodeValue || '')) hits.push(n as Text); }
+  for (const n of hits) {
+    const span = document.createElement('span');
+    span.innerHTML = emo((n.nodeValue || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!)));
+    n.replaceWith(...Array.from(span.childNodes));
+  }
+}
+
 /* ---------- Bestiario: retratos de las criaturas nuevas (ChatGPT, 512 px, assets/art/catalogo/) ---------- */
 const bestFiles = import.meta.glob('../assets/art/catalogo/enemigo-*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const BEST_FILE: Record<string, string> = {
@@ -369,7 +404,7 @@ const BEST_FILE: Record<string, string> = {
   'pez-igneo': 'firefish', 'tortuga-volcanica': 'volturtle', rape: 'angler', 'medusa-fantasma': 'ghost',
   // Básicas y barcos pirata (retratos pendientes, ver docs/bestiario-retratos.md)
   cangrejo: 'crab', medusa: 'jelly', sardina: 'sardine', anguila: 'eel', 'pez-globo': 'puffer', tortuga: 'turtle', ermitano: 'hermit',
-  pirata: 'pirate', abordador: 'raider', megabarco: 'mega',
+  pirata: 'pirate', abordador: 'raider', megabarco: 'mega', capitan: 'captain',
 };
 export const BEST_ART: Record<string, string> = {};
 for (const [k, v] of Object.entries(bestFiles)) {

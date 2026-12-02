@@ -686,7 +686,7 @@ function drawWreck(ctx: CanvasRenderingContext2D, f: Game['fx'][number], now: nu
   const dark = 1 - 0.5 * Math.min(1, k * 2.5);
   ctx.filter = `brightness(${dark.toFixed(2)})`;
   if (mega) {
-    const sh = boatSheet('mega');
+    const sh = boatSheet('megaCasco') || boatSheet('mega');
     if (sh) {
       const hs = megaHd(f.h || 0), dir = Math.round(hs / (TAU / MEGA.dirs)) % MEGA.dirs, kk = MEGA.L / sh.ppu, w = sh.px * kk;
       ctx.drawImage(sh.img, 0, dir * sh.px, sh.px, sh.px, -sh.ox * kk, -sh.oy * kk, w, w);
@@ -969,7 +969,28 @@ function drawMega(ctx: CanvasRenderingContext2D, e: Enemy, time: number, g: Game
   ctx.save();
   ctx.translate(0, Math.sin(t * 1.5) * 1.6);
   ctx.rotate(Math.sin(t * 1.1) * 0.012);
-  if (sh) {
+  const casco = boatSheet('megaCasco'), armas = boatSheet('megaArmas');
+  if (casco && armas) {
+    // Casco sin armas y encima solo las armas que siguen enteras
+    const k = L / casco.ppu, w = casco.px * k;
+    ctx.drawImage(casco.img, 0, dir * casco.px, casco.px, casco.px, -casco.ox * k, -casco.oy * k, w, w);
+    const k2 = L / armas.ppu, w2 = armas.px * k2;
+    MEGA.guns.forEach((_gd, i) => {
+      const gun = g.enemies.find(o => o.gun && o.gun.hull === e && o.gun.i === i && !o.dead);
+      if (m.dead[i] && !gun) return;
+      ctx.drawImage(armas.img, i * armas.px, dir * armas.px, armas.px, armas.px, -armas.ox * k2, -armas.oy * k2, w2, w2);
+      if (gun && gun.hitT > 0) {
+        ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, gun.hitT * 6);
+        ctx.drawImage(armas.img, i * armas.px, dir * armas.px, armas.px, armas.px, -armas.ox * k2, -armas.oy * k2, w2, w2);
+        ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+      }
+    });
+    if (open && e.hitT > 0) {
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, e.hitT * 6);
+      ctx.drawImage(casco.img, 0, dir * casco.px, casco.px, casco.px, -casco.ox * k, -casco.oy * k, w, w);
+      ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    }
+  } else if (sh) {
     const k = L / sh.ppu, w = sh.px * k;
     ctx.drawImage(sh.img, 0, dir * sh.px, sh.px, sh.px, -sh.ox * k, -sh.oy * k, w, w);
     if (open && e.hitT > 0) {
