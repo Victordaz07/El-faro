@@ -100,6 +100,23 @@ class Assets : Disposable {
         }
         src.dispose(); gen(pm)
     }
+    /** Cualquier imagen recortada en círculo sobre un fondo oscuro (retratos pequeños del aviso de la Costa). */
+    fun roundImg(path: String, n: Int = 96): Texture? = rounds.getOrPut("r:$path") {
+        val f = Gdx.files.internal(path); if (!f.exists()) return@getOrPut null
+        val src = Pixmap(f)
+        val sc = Pixmap(n, n, Pixmap.Format.RGBA8888); sc.filter = Pixmap.Filter.BiLinear
+        sc.setColor(11 / 255f, 22 / 255f, 38 / 255f, 1f); sc.fill(); sc.blending = Pixmap.Blending.SourceOver
+        val m = min(src.width, src.height)
+        sc.drawPixmap(src, (src.width - m) / 2, (src.height - m) / 2, m, m, 0, 0, n, n)
+        val pm = Pixmap(n, n, Pixmap.Format.RGBA8888); pm.blending = Pixmap.Blending.None
+        val c = n / 2f
+        for (y in 0 until n) for (x in 0 until n) {
+            val col = sc.getPixel(x, y); val d = hypot(x + 0.5f - c, y + 0.5f - c)
+            val a = ((c - d) * 1.2f).coerceIn(0f, 1f)
+            pm.drawPixel(x, y, (col and 0xffffff00.toInt()) or ((col and 0xff) * a).toInt())
+        }
+        src.dispose(); sc.dispose(); gen(pm)
+    }
     var arpon: Still? = null
     private lateinit var f2: JsonValue
     private lateinit var enemyMeta: JsonValue
@@ -153,7 +170,10 @@ class Assets : Disposable {
         fun boat(k: String, file: String, len: Float, fps: Float) { val m = bm.get(file) ?: return; boats[k] = Sheet(tex("art/barcos/$file.png"), m.getInt("px"), m.getInt("dirs"), m.getInt("frames"), m.getFloat("ox"), m.getFloat("oy"), m.getFloat("ppu"), len, fps) }
         boat("jugador", "barco-jugador", 52f, 6f); boat("suministros", "barco-suministros", 54f, 6f); boat("pirate", "barco-pirata", 5.6f, 1f)
         boat("captain", "barco-capitan", 5.6f, 1f); boat("raider", "barco-abordador", 2.6f, 8f); boat("barril", "objeto-barril", 22f, 1f)
-        boat("restos", "objeto-restos", 28f, 2f); boat("cofre", "objeto-cofre", 24f, 5f); boat("guerra", "barco-guerra", 64f, 6f); boat("mega", "barco-mega", 230f, 1f)
+        boat("restos", "objeto-restos", 28f, 2f); boat("cofre", "objeto-cofre", 24f, 5f); boat("guerra", "barco-guerra", 64f, 6f)
+        // Mega barco por capas (casco sin armas + cada arma sola, columna = arma); si faltan, el barco entero
+        if (bm.get("barco-mega-casco") != null && bm.get("barco-mega-armas") != null && Gdx.files.internal("art/barcos/barco-mega-armas.png").exists()) { boat("megaCasco", "barco-mega-casco", 230f, 1f); boat("megaArmas", "barco-mega-armas", 230f, 1f) }
+        else boat("mega", "barco-mega", 230f, 1f)
         boats["pirate"]?.let { sheets[EType.PIRATE] = it }; boats["captain"]?.let { sheets[EType.CAPTAIN] = it }; boats["raider"]?.let { sheets[EType.RAIDER] = it }
         costaMeta = js.parse(Gdx.files.internal("art/costa/meta.json"))
         for (d in DEFS) optTex("art/mejoras/up-${d.id}.png")?.let { upIcons[d.id] = it }

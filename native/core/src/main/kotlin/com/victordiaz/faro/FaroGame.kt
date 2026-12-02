@@ -449,6 +449,8 @@ open class FaroGame(private val platform: Platform? = null) : ApplicationAdapter
     fun testScroll(v: Float) { hud.vscroll = v }
     fun testCosta(z: Int) { hud.costaZi = z; begin(null, 0, Mode.COSTA) }
     fun testBoss() { val g = game ?: return; g.wave = g.lastWave - 1; g.pauseT = 0.2 }
+    fun inCostaPause() = game?.let { it.wave >= 1 && it.costaPreviewFull() != null } ?: false
+    fun testHold() { game?.let { it.pauseT = 30.0 } }
     fun testSkipTo(w: Int) { val g = game ?: return; g.wave = w - 1; g.pauseT = 0.2; for (s in g.slots) { s.open = true; s.w = Wpn.entries[s.x.toInt().mod(4)]; s.lv = 3 } }
 
     fun press(id: String) {

@@ -537,6 +537,15 @@ class Game(
         return Plan(w, q, xs, rng, theme)
     }
     /** Lo que trae la próxima oleada por clase (aviso entre oleadas). */
+    /** Aviso de la Costa: qué trae la próxima oleada por clase (cuántas, qué criaturas), la clase temática y si hay jefe. */
+    class Preview(val w: Int, val c: Map<CKind, Int>, val types: Map<CKind, Map<EType, Int>>, val theme: CKind?, val boss: Boolean)
+    fun costaPreviewFull(): Preview? {
+        val p = plan ?: return null
+        if (mode != Mode.COSTA || state != State.PAUSE) return null
+        val c = HashMap<CKind, Int>(); val types = HashMap<CKind, HashMap<EType, Int>>()
+        for (ty in p.q) { val k = costaKind(ty); c[k] = (c[k] ?: 0) + (if (ty == EType.SARDINE) 4 else 1); val m = types.getOrPut(k) { HashMap() }; m[ty] = (m[ty] ?: 0) + 1 }
+        return Preview(p.w, c, types, p.theme, p.q.any { it == EType.BOSS || it == EType.CAPTAIN || it == EType.MEGA })
+    }
     fun costaPreview(): Map<CKind, Int>? {
         val p = plan ?: return null
         if (mode != Mode.COSTA || state != State.PAUSE) return null

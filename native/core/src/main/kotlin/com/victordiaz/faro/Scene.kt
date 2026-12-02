@@ -844,7 +844,7 @@ class Scene(val a: Assets) : Disposable {
         val alpha = (1 - max(0.0, (k - 0.86) / 0.14)).toFloat(); val dark = (1 - 0.5 * min(1.0, k * 2.5)).toFloat()
         batch.setColor(dark, dark, dark, alpha)
         if (mega) {
-            a.boats["mega"]?.let { sp -> val hs = megaHd(f.h); val dir = (hs / (2 * PI / MEGA.dirs)).roundToInt().mod(MEGA.dirs); spr(sp.tex, 0, dir * sp.px, sp.px, sp.px, f.x, f.y + dy, sp.ox, sp.oy, (MEGA.L / sp.ppu).toFloat(), rot.toFloat()) }
+            (a.boats["megaCasco"] ?: a.boats["mega"])?.let { sp -> val hs = megaHd(f.h); val dir = (hs / (2 * PI / MEGA.dirs)).roundToInt().mod(MEGA.dirs); spr(sp.tex, 0, dir * sp.px, sp.px, sp.px, f.x, f.y + dy, sp.ox, sp.oy, (MEGA.L / sp.ppu).toFloat(), rot.toFloat()) }
         } else {
             val sh = f.et?.let { a.sheets[it] }
             if (sh != null) {
@@ -986,7 +986,8 @@ class Scene(val a: Assets) : Disposable {
         batch.setColor(1f, 1f, 1f, 1f)
     }
     private fun drawMega(e: Enemy, g: Game, t: Float) {
-        val sp = a.boats["mega"]; val m = e.mega!!; val L = MEGA.L
+        val casco = a.boats["megaCasco"]; val armas = a.boats["megaArmas"]
+        val sp = casco ?: a.boats["mega"]; val m = e.mega!!; val L = MEGA.L
         val hs = megaHd(e.hd); val open = g.megaOpen(e)
         val sx = abs(cos(hs)); val sy = abs(sin(hs))
         val rx = L * (0.18 + 0.32 * sx); val ry = L * (0.1 + 0.07 * sx + 0.08 * sy)
@@ -995,14 +996,25 @@ class Scene(val a: Assets) : Disposable {
         batch.setColor(1f, 1f, 1f, 1f)
         if (sp != null) {
             val k = (L / sp.ppu).toFloat(); val dir = (hs / (2 * PI / MEGA.dirs)).roundToInt().mod(MEGA.dirs)
-            spr(sp.tex, 0, dir * sp.px, sp.px, sp.px, e.x, e.y + sin(t * 1.5) * 1.6, sp.ox, sp.oy, k)
+            val by = e.y + sin(t * 1.5) * 1.6
+            spr(sp.tex, 0, dir * sp.px, sp.px, sp.px, e.x, by, sp.ox, sp.oy, k)
+            if (armas != null) {
+                // encima, solo las armas que siguen enteras
+                val k2 = (L / armas.ppu).toFloat()
+                for (i in MEGA.guns.indices) {
+                    val gun = g.enemies.firstOrNull { it.gun?.hull === e && it.gun!!.i == i && !it.dead }
+                    if (m.dead[i] && gun == null) continue
+                    spr(armas.tex, i * armas.px, dir * armas.px, armas.px, armas.px, e.x, by, armas.ox, armas.oy, k2)
+                    if (gun != null && gun.hitT > 0) { batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE); batch.setColor(1f, 1f, 1f, min(1f, gun.hitT.toFloat() * 6)); spr(armas.tex, i * armas.px, dir * armas.px, armas.px, armas.px, e.x, by, armas.ox, armas.oy, k2); batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA); batch.setColor(Color.WHITE) }
+                }
+            }
             if (open && e.hitT > 0) { batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE); batch.setColor(1f, 1f, 1f, min(1f, e.hitT.toFloat() * 6)); spr(sp.tex, 0, dir * sp.px, sp.px, sp.px, e.x, e.y, sp.ox, sp.oy, k); batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA) }
         } else { col(0.29f, 0.2f, 0.11f, 1f); disc(e.x, e.y - 20, L * 0.3, L * 0.14) }
         for ((i, gd) in MEGA.guns.withIndex()) {
             val (qx0, qy0) = megaPt(hs, gd.p); val qx = e.x + qx0; val qy = e.y + qy0
             val gun = g.enemies.firstOrNull { it.gun?.hull === e && it.gun!!.i == i && !it.dead }
             if (m.dead[i] && gun == null) {
-                col(0.06f, 0.05f, 0.04f, 0.82f); disc(qx, qy + 2, 11.0, 7.0)
+                if (armas == null) { col(0.06f, 0.05f, 0.04f, 0.82f); disc(qx, qy + 2, 11.0, 7.0) } // sin capas: tapa el arma horneada
                 val f = 0.5f + 0.5f * sin(t * 9 + i * 2.1f)
                 for (s2 in 0 until 3) { val ph = (t * 0.7 + s2 / 3.0 + i * 0.13) % 1; col(0.24f, 0.24f, 0.26f, (0.5 * (1 - ph)).toFloat()); disc(qx + sin(ph * 6 + s2) * 4, qy - 4 - ph * 26, 3 + ph * 5, 3 + ph * 5) }
                 batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE); col(1f, 0.67f, 0.27f, 0.55f * f); glow(qx, qy, 11.0); batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)

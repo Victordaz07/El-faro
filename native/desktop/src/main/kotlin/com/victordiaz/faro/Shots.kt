@@ -60,6 +60,12 @@ fun main() {
         step(5) { it.press("tab3"); null }; step(10) { "90-costa-hud" }
         step(5) { it.press("wpick:2"); null }; step(10) { "91-costa-arma" }; step(5) { it.press("closepick"); null }
         step(5) { it.testSlots(3); null }; step(5) { it.press("branch:0"); null }; step(10) { "92-costa-rama" }
+        step(5) { it.press("closepick"); null }
+        var got = false
+        var fr = 0
+        repeat(2400) { step(1) { g -> if (!got && g.inCostaPause()) { got = true; g.testHold(); "93-costa-proxima" } else { if (!got && ++fr % 30 == 0) g.testBot(); null } } }
+        step(5) { it.press("pause"); null }; step(10) { "94-pausa" }; step(5) { it.press("resume"); null }
+        step(5) { it.testRich(10); it.testSkipTo(8); null }; play(420); shot("95-mega")
         step(1) { Gdx.app.exit(); null }
     }
     if (System.getenv("CARDS") != null) {

@@ -712,7 +712,9 @@ class Hud(val a: Assets, val scene: Scene) {
             if (y > vh - 50 * ui) break
             panel(14 * ui, y, vw - 28 * ui, 42 * ui, if (r.me) Color(0.1f, 0.38f, 0.4f, 0.97f) else Color(0.06f, 0.14f, 0.2f, 0.92f))
             val medal = listOf(Color(1f, 0.82f, 0.3f, 1f), Color(0.8f, 0.85f, 0.9f, 1f), Color(0.85f, 0.55f, 0.3f, 1f)).getOrNull(i)
-            text("title", "${i + 1}", 36 * ui, y + 21 * ui, 15f, medal ?: DIM, 1, false)
+            // medallas pintadas para los 3 primeros (🥇🥈🥉 de la web)
+            val mi = listOf("ic-oro", "ic-plata", "ic-bronce").getOrNull(i)?.let { a.img("art/ui/$it.png") }
+            if (mi != null) tex(mi, 24 * ui, y + 8 * ui, 26 * ui, 26 * ui) else text("title", "${i + 1}", 36 * ui, y + 21 * ui, 15f, medal ?: DIM, 1, false)
             val zn = ZONES.firstOrNull { it.id == r.zone }?.let { L(it.name, it.nameEn) } ?: ""
             val nm = (if (r.me) "${r.name} " + L("(tú)", "(you)") else r.name) + if (rankTab == 0 && zn.isNotEmpty()) " · $zn" else ""
             text("bold", nm, 92 * ui, y + 21 * ui, 11.5f, WHITE, 0, false)
@@ -780,9 +782,9 @@ class Hud(val a: Assets, val scene: Scene) {
                     else -> L("Defiende la bahía", "Defend the bay")
                 }
             }
-            g.trial != null -> L("Prueba · ", "Trial · ") + (faroDef(g.trial!!.id)?.name ?: "") + " " + g.trial!!.tier
+            g.trial != null -> { subIcon = a.img("art/ui/menu-pruebas.png"); L("Prueba · ", "Trial · ") + (faroDef(g.trial!!.id)?.name ?: "") + " " + g.trial!!.tier }
             g.level != null -> L(g.zone.name, g.zone.nameEn) + " · " + L("NIVEL ${g.level!!.zi + 1}-${g.level!!.n}", "LEVEL ${g.level!!.zi + 1}-${g.level!!.n}")
-            g.daily -> L("Desafío · ", "Challenge · ") + L(g.zone.name, g.zone.nameEn) + " · ${g.score} pts"
+            g.daily -> { subIcon = a.img("art/ui/estrella.png"); L("Desafío · ", "Challenge · ") + L(g.zone.name, g.zone.nameEn) + " · ${g.score} pts" }
             else -> L(g.zone.name, g.zone.nameEn) + L(" · Récord ", " · Best ") + (save.zoneBest[g.zone.id] ?: 0)
         }
         var sx = X(8f)

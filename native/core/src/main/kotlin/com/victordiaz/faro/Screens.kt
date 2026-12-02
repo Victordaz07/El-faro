@@ -145,7 +145,12 @@ fun Hud.drawModes(sv: Save) {
         kit("card", X(29f), y, 348 * ui, h, if (open) 1f else 0.55f)
         tex(a.img("art/ui/modo-${m.id}.png"), X(39f), y + h / 2 - 28 * ui, 56 * ui, 56 * ui, if (open) 1f else 0.35f)
         text("title", t(m.name), X(103f), y + 18 * ui, 15f, if (open) WHITE else dim)
-        MODE_GEAR[m.id]?.let { text("bold", L("Fabrica: ", "Makes: ") + t(it), X(103f), y + 36 * ui, 11.5f, Color(0.4f, 0.9f, 0.82f, 1f), 0, false) }
+        MODE_GEAR[m.id]?.let {
+            // como la web: el ícono pintado de lo que fabrica (brújula, timón, provisiones, plano...)
+            val ic = mapOf("travesia" to "ic-brujula", "asedio" to "ic-timon", "escolta" to "ic-provisiones", "costa" to "ic-plano")[m.id]?.let { n -> a.img("art/ui/$n.png") }
+            var tx = X(103f); if (ic != null) { tex(ic, tx, y + 29 * ui, 15 * ui, 15 * ui); tx += 18 * ui }
+            text("bold", L("Fabrica: ", "Makes: ") + t(it), tx, y + 36 * ui, 11.5f, Color(0.4f, 0.9f, 0.82f, 1f), 0, false)
+        }
         para("body", desc, X(103f), y + 46 * ui, 190 * ui, 12f, dim)
         if (rec > 0) text("bold", L("Récord: ", "Best: ") + (if (m.id == "travesia") "$rec%" else rec.toString()), X(103f), y + 54 * ui + dh, 11f, Color(1f, 0.82f, 0.4f, 1f), 0, false)
         if (open) { bigButton("", L("JUGAR", "PLAY"), X(303f), y + h / 2 - 19 * ui, 64 * ui, 38 * ui, TEAL); lbtn("mode:${m.id}", X(29f), y, 348 * ui, h) }
@@ -756,12 +761,11 @@ fun Hud.playExtras(g: Game, now: Float) {
         y += 30 * ui
     }
     // (las entregas y el avance de la travesía van en el subtítulo y la línea de arriba, como en la web)
-    g.trial?.let { T -> val nm = TRIAL_NAMES[T.type]?.let { L(it.first, it.second) } ?: ""; text("bold", L("Hunde $nm: ${min(T.kills, T.n)}/${T.n}", "Sink $nm: ${min(T.kills, T.n)}/${T.n}") + (if (T.hpMin > 0) L(" · vida ≥${Math.round(T.hpMin * 100)}%", " · health ≥${Math.round(T.hpMin * 100)}%") else ""), 12 * ui, y + 4 * ui, 11f, if (T.kills >= T.n) GOOD else GOLD); y += 18 * ui }
+    g.trial?.let { T -> val nm = TRIAL_NAMES[T.type]?.let { L(it.first, it.second) } ?: ""; if (T.kills < T.n) tex(a.img("art/ui/ic-objetivo.png"), 12 * ui, y - 4 * ui, 16 * ui, 16 * ui); text("bold", (if (T.kills >= T.n) "✓ " else "") + L("Hunde $nm: ${min(T.kills, T.n)}/${T.n}", "Sink $nm: ${min(T.kills, T.n)}/${T.n}") + (if (T.hpMin > 0) L(" · vida ≥${Math.round(T.hpMin * 100)}%", " · health ≥${Math.round(T.hpMin * 100)}%") else ""), 12 * ui, y + 4 * ui, 11f, if (T.kills >= T.n) GOOD else GOLD); y += 18 * ui }
     // Costa: lo que viene y ¡QUE VENGAN!
     if (g.mode == Mode.COSTA) {
-        g.costaPreview()?.let { pv ->
-            val s = L("Próxima: ", "Next: ") + pv.entries.joinToString("  ") { (k, n) -> t(KIND_INFO[k]!!.name) + " $n" }
-            text("bold", s, vw / 2, y + 6 * ui, 10f, Color(1f, 0.86f, 0.6f, 1f), 1); y += 18 * ui
+        g.costaPreviewFull()?.let { pv ->
+            if (g.wave >= 1) costaNext(g, pv)
             if (g.wave >= 1 && g.pauseT > 0.3) bigButton("early", L("¡QUE VENGAN! +${g.earlyBonus}", "BRING THEM! +${g.earlyBonus}"), vw / 2 - 90 * ui, barTop - 150 * ui, 180 * ui, 40 * ui, Color(1f, 0.85f, 0.45f, 1f))
         }
         abil("volley", "art/botones/boton-andanada.png", L("ANDANADA", "VOLLEY"), (vw - 405 * ui) / 2 + 268 * ui, barTop - 96 * ui, 60 * ui, (1 - g.volleyCd / COSTA.volleyCd).toFloat(), now, armed = pendingTool == "volley", cdText = if (g.volleyCd > 0) ceil(g.volleyCd).toInt().toString() else "")
@@ -915,22 +919,24 @@ fun Hud.overlays(g: Game, now: Float) {
         rect(0f, 0f, vw, vh, BG)
         val ox = (vw - 405 * ui) / 2
         fun X(v: Float) = ox + v * ui
-        val info = listOf(L("Oleada", "Wave") to "${g.shownWave}", L("Hundidas", "Sunk") to "${g.kills}", L("Perlas", "Pearls") to "${g.pearls}",
-            L("Daño", "Damage") to "${Math.round(g.st.dmg)}", L("Cadencia", "Rate") to String.format(java.util.Locale.US, "%.2f", g.st.spd), L("Vida", "Health") to "${Math.round(g.st.hp)}")
+        // 4 casillas con ícono, como .pstats de la web
+        val wv = if (g.level != null) "${g.shownWave}/${g.level!!.waves}" else if (g.mode == Mode.COSTA) "${max(1, g.wave)}/${g.totalWaves}" else "${max(1, g.wave)}"
+        val info = listOf(Triple("ui/ic-ola", wv, L("OLEADA", "WAVE")), Triple("ui/ic-espadas", "${g.kills}", L("Hundidas", "Sunk")), Triple("ui/perla", "${g.pearls}", L("Perlas", "Pearls")), Triple("ui/coral", "${g.coral.toInt()}", "Coral"))
         val bl = BLESSINGS.filter { (g.bl[it.id] ?: 0) > 0 }
-        val blTxt = if (bl.isEmpty()) "" else L("Bendiciones: ", "Blessings: ") + bl.joinToString(", ") { L(it.name, it.nameEn) + " ×" + g.bl[it.id] }
+        val blTxt = if (bl.isEmpty()) "" else L("Bendiciones: ", "Blessings: ") + bl.joinToString(", ") { L(it.name, it.nameEn) + (if ((g.bl[it.id] ?: 0) > 1) " ×" + g.bl[it.id] else "") }
         val blH = if (blTxt.isEmpty()) 0f else measure("body", blTxt, 316 * ui, 12f) + 12 * ui
-        val cardH = 112 * ui + blH
+        val cardH = 84 * ui + blH
         val total = 60 * ui + cardH + 16 * ui + 52 * ui + 10 * ui + 48 * ui + 10 * ui + 48 * ui
         var y = max(20 * ui, (vh - total) / 2)
         ribbon(L("PAUSA", "PAUSED"), "slate", vw / 2, y); y += 62 * ui
         kit("card", X(29f), y, 348 * ui, cardH)
         for ((k, it) in info.withIndex()) {
-            val cx = X(29f + 58f + (k % 3) * 116f); val cy = y + 14 * ui + (k / 3) * 48 * ui
-            text("title", it.second, cx, cy + 12 * ui, 17f, WHITE, 1)
-            text("body", it.first, cx, cy + 32 * ui, 10.5f, Color(0.66f, 0.74f, 0.82f, 1f), 1, false)
+            val cx = X(29f + 43.5f + k * 87f); val cy = y + 12 * ui
+            tex(a.img("art/${it.first}.png"), cx - 11 * ui, cy, 22 * ui, 22 * ui)
+            text("title", it.second, cx, cy + 36 * ui, 19f, Color(0.91f, 0.98f, 1f, 1f), 1)
+            text("body", it.third, cx, cy + 55 * ui, 10.5f, Color(0.66f, 0.74f, 0.82f, 1f), 1, false)
         }
-        if (blTxt.isNotEmpty()) para("body", blTxt, X(45f), y + 110 * ui, 316 * ui, 12f, Color(1f, 0.82f, 0.45f, 1f), Align.center)
+        if (blTxt.isNotEmpty()) para("body", blTxt, X(45f), y + 82 * ui, 316 * ui, 12f, Color(1f, 0.82f, 0.45f, 1f), Align.center)
         y += cardH + 16 * ui
         bigButton("resume", L("CONTINUAR", "RESUME"), X(48f), y, 309 * ui, 52 * ui, TEAL); y += 62 * ui
         bigButton("sound", L("SONIDO", "SOUND") + if (save.sound) " ✓" else " ✕", X(48f), y, 150 * ui, 48 * ui, Color(0.1f, 0.2f, 0.3f, 1f))
@@ -949,6 +955,57 @@ fun Hud.overlays(g: Game, now: Float) {
         if (c != null) tipBubble(L("NUEVA CRIATURA", "NEW CREATURE") + ": " + L(c[0], c[1]), L(c[2], c[3]), "closebeastnew")
         else btns.add(Hud.Btn("closebeastnew", 0f, 0f, vw, vh))
     }
+}
+
+/** Aviso de la próxima oleada de la Costa (#cnext de la web): una ficha por clase con sus criaturas y el arma que las vence. */
+fun Hud.costaNext(g: Game, pv: Game.Preview) {
+    val y0 = 118 * ui
+    val order = listOf(CKind.ARMOR, CKind.FAST, CKind.SWARM).filter { (pv.c[it] ?: 0) > 0 }
+    val mega = pv.types.values.any { it.containsKey(EType.MEGA) }
+    val cw = if (mega) 250 * ui else 92 * ui; val gap = 6 * ui
+    val rowW = if (mega) cw else order.size * cw + (order.size - 1) * gap
+    val pw = max(rowW, 180 * ui) + 22 * ui
+    val ph = 28 * ui + 84 * ui + (if (mega) 0f else 18 * ui)
+    val px = vw / 2 - pw / 2
+    pill(px, y0, pw, ph, Color(0.04f, 0.08f, 0.13f, 0.86f), Color(1f, 1f, 1f, 0.1f), 12 * ui)
+    // cabecera: PRÓXIMA OLEADA n (+ calavera si viene jefe)
+    val hd = L("PRÓXIMA OLEADA ", "NEXT WAVE "); val hw = measureW("title", hd, 12f) + measureW("title", "${pv.w}", 15f) + (if (pv.boss) 20 * ui else 0f)
+    var hx = vw / 2 - hw / 2
+    text("title", hd, hx, y0 + 14 * ui, 12f, Color(0.66f, 0.74f, 0.82f, 1f), 0, false); hx += measureW("title", hd, 12f)
+    text("title", "${pv.w}", hx, y0 + 14 * ui, 15f, WHITE, 0, false); hx += measureW("title", "${pv.w}", 15f) + 4 * ui
+    if (pv.boss) tex(a.img("art/ui/ic-calavera.png"), hx, y0 + 6 * ui, 16 * ui, 16 * ui)
+    var x = vw / 2 - rowW / 2; val y = y0 + 26 * ui
+    if (mega) {
+        val kc = Col.parse("#ffb35c")
+        pill(x, y, cw, 84 * ui, Color(kc.r * 0.2f + 0.03f, kc.g * 0.2f + 0.07f, kc.b * 0.2f + 0.11f, 1f), kc, 12 * ui)
+        text("bold", t("MEGA BARCO PIRATA"), x + cw / 2, y + 10 * ui, 11f, kc, 1, false)
+        a.roundImg("art/catalogo/enemigo-megabarco.png")?.let { tex(it, x + cw / 2 - 17 * ui, y + 18 * ui, 34 * ui, 34 * ui) }
+        para("body", L("Rompe sus armas (mira naranja) y luego hunde el casco", "Break its weapons (orange reticle), then sink the hull"), x + 8 * ui, y + 56 * ui, cw - 16 * ui, 10.5f, Color(0.85f, 0.9f, 0.95f, 1f), Align.center)
+        return
+    }
+    for (k in order) {
+        val ki = KIND_INFO[k]!!; val kc = Col.parse(ki.col); val th = pv.theme == k
+        if (th) { scene.batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE); scene.batch.setColor(kc.r, kc.g, kc.b, 0.3f); scene.batch.draw(a.glow, x - 10 * ui, y - 10 * ui, cw + 20 * ui, 104 * ui); scene.batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA) }
+        pill(x, y, cw, 84 * ui, if (th) Color(kc.r * 0.2f + 0.03f, kc.g * 0.2f + 0.07f, kc.b * 0.2f + 0.11f, 1f) else Color(0.08f, 0.12f, 0.17f, 1f), if (th) kc else Color(kc.r * 0.45f + 0.04f, kc.g * 0.45f + 0.07f, kc.b * 0.45f + 0.1f, 1f), 12 * ui)
+        if (th) { disc(x + cw - 2 * ui, y + 1 * ui, 8 * ui, kc); text("title", "!", x + cw - 2 * ui, y + 1 * ui, 11f, Color(0.08f, 0.13f, 0.17f, 1f), 1, false) }
+        // nombre con su ícono pintado
+        val kic = a.img("art/ui/kind-${when (k) { CKind.ARMOR -> "blindados"; CKind.FAST -> "rapidos"; else -> "enjambre" }}.png")
+        val nm = t(ki.name); val nw = measureW("bold", nm, 11f) + (if (kic != null) 15 * ui else 0f)
+        var nx = x + cw / 2 - nw / 2
+        if (kic != null) { tex(kic, nx - 2 * ui, y + 1 * ui, 16 * ui, 16 * ui); nx += 16 * ui }
+        text("bold", nm, nx, y + 10 * ui, 11f, kc, 0, false)
+        // retratos de las criaturas (las más numerosas primero)
+        val faces = (pv.types[k] ?: emptyMap()).entries.sortedByDescending { it.value }.take(3).mapNotNull { BEAST_FILE[it.key.key]?.let { f -> a.roundImg("art/catalogo/enemigo-$f.png") } }
+        var fx = x + cw / 2 - (faces.size * 26 * ui + 8 * ui) / 2
+        for (f in faces) { disc(fx + 17 * ui, y + 35 * ui, 18 * ui, Color(kc.r * 0.6f, kc.g * 0.6f, kc.b * 0.6f, 1f)); tex(f, fx + 0.5f * ui, y + 18.5f * ui, 33 * ui, 33 * ui); fx += 26 * ui }
+        text("title", "×${pv.c[k]}", x + cw / 2, y + 62 * ui, 20f, WHITE, 1, false)
+        // «Vence:» y el arma que mejor les va
+        val vl = L("Vence: ", "Beat: "); val vw2 = measureW("bold", vl, 10.5f) + 18 * ui
+        text("bold", vl, x + cw / 2 - vw2 / 2, y + 76 * ui, 10.5f, Color(0.8f, 0.85f, 0.92f, 1f), 0, false)
+        tex(a.img("art/armas/wi-${ki.best.key}.png"), x + cw / 2 + vw2 / 2 - 18 * ui, y + 68 * ui, 17 * ui, 17 * ui)
+        x += cw + gap
+    }
+    text("bold", L("«Vence» = tu arma más eficaz contra ellos", "«Beat» = your most effective weapon against them"), vw / 2, y + 94 * ui, 9.5f, Color(0.66f, 0.74f, 0.82f, 1f), 1, false)
 }
 
 /** Globo blanco del tutorial de la web (.tip), con su punta hacia OBJETIVO, encima de la barra de mejoras. */
