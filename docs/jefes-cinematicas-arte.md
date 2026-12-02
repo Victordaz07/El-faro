@@ -15,6 +15,39 @@ Orden sugerido: primero las 6 de **entrada** (fase 1), luego desesperación y de
 - Tamaño: pedir 1024×1536, guardar en WebP de ~512×768 (`assets/art/jefes-escenas/<jefe>-<entrada|apuro|derrota>.webp`, originales en `assets/art/originales/jefes-escenas/`). Cargarlas solo al llegar a ese jefe (todo `assets/art` se incrusta en el HTML único: 18 imágenes grandes lo hincharían).
 - Nativa: anotar en `PENDIENTE-NATIVA.md` al integrarlas (arte + pantalla).
 
+## Enfoque por capas (decidido 1 dic, estilo del menú)
+Como el menú (`menufx.ts`): imágenes quietas por capas y **el movimiento lo pone el código** (sin video). Reparto:
+
+| Capa | Quién | Cuántas |
+|---|---|---|
+| Escenario de cada mundo (cielo, mar, fondo) | GPT | 7: Bahía, Arrecife, Helado, Volcán, Abismo, Costa, Asedio (se reusan en todos sus jefes) |
+| Personaje recortado (entrada, apuro, derrota) | GPT, sobre fondo liso | 3 por jefe = 18 |
+| Espuma, humo, chispas, lluvia, destellos | código | 0 |
+| Respiración, balanceo, entrada deslizando, parallax | código | 0 |
+
+Archivos (el juego los toma solos si existen; si no, usa el retrato pintado del jefe como respaldo):
+```
+assets/art/jefes-escenas/<jefe>-<entrada|apuro|derrota>.webp   (personaje, ~512x768, fondo transparente)
+assets/art/jefes-escenas/fondo-<mundo>.webp                    (escenario, ~512x768, sin personaje)
+```
+Jefes: `kraken`, `cangrejo`, `serpiente`, `titan`, `leviatan`, `capitan`. Mundos: `bahia`, `arrecife`, `helado`, `volcan`, `abismo`, `costa`, `asedio`.
+
+### Prompt de personaje sobre fondo liso (después del prompt maestro)
+Añadir al final de cada prompt de la sección 2: `Isolated on a flat solid pure green (#00FF00) background, no ground, no shadow on the background, full character visible with a little margin, nothing cropped.` Luego se recorta el verde (o se pide «transparent background» si GPT lo entrega).
+
+### Prompts de escenarios (sin personajes, tamaño vertical)
+Mismo estilo del prompt maestro, y añadir `No characters, no creatures, no text. Empty scene with a calm center area where a big character will be placed. Top 15% free.`
+- **fondo-bahia:** `Colorful stormy bay at dusk, small lighthouse island far away, teal sea, purple-pink sky with soft rounded clouds, golden rim light.`
+- **fondo-arrecife:** `Bright coral reef shallows seen from the surface, turquoise water, big coral formations and glowing sea plants, warm sun rays, floating bubbles.`
+- **fondo-helado:** `Frozen sea with floating ice floes and tall ice crystals, pale blue and lilac sky, aurora glow, soft falling snow.`
+- **fondo-volcan:** `Volcanic coast with dark basalt rocks and lava rivers glowing into a steaming sea, orange-red sky with ember sparks, smoke shaped as soft clouds.`
+- **fondo-abismo:** `Deep ocean twilight with dark blue water, glowing jellyfish and floating lanterns, light rays from far above, mysterious but friendly.`
+- **fondo-costa:** `Stone sea wall and beach at sunset seen from the sea side, pirate-ship silhouettes far away, warm orange sky, foamy waves.`
+- **fondo-asedio:** `Open sea at night with a storm brewing, many small pirate-ship lanterns on the horizon, dark teal water, golden moonlight.`
+
+### Cómo se anima (en código)
+`src/bosscard.ts`: tarjeta que entra deslizando, fondo con parallax lento, personaje que respira y se balancea (en «derrota», se hunde o se apaga), partículas del color del mundo, frase en los dos idiomas. Respeta *reducir movimiento* (queda quieta). Primero se probó con el Kraken y los retratos pintados.
+
 ## Estilo
 Cartoon 3D de juego móvil: formas redondeadas y gruesas, proporciones exageradas, colores dulces saturados, acabado brillante tipo plástico pintado, luz cálida con borde dorado, personajes simpáticos y con carisma, **nada agresivo, sin sangre, sin realismo**. Descrito con palabras propias: no se nombra ningún otro juego ni se copian sus personajes.
 

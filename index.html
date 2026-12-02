@@ -57,11 +57,27 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #mod i{font-style:normal;font-family:var(--ff);font-weight:800;color:var(--txt2)}
 #boss.on~#mod{top:calc(104px + env(safe-area-inset-top))}
 #frostw{position:absolute;right:10px;top:calc(74px + env(safe-area-inset-top));padding:4px 10px;border-radius:999px;background:var(--glass);border:1px solid #bfe8ff;color:#e6f7ff;font-family:var(--fd);font-size:11.5px;display:none;z-index:2}
-#bossart{position:absolute;left:50%;top:15%;width:min(46%,200px);aspect-ratio:1;transform:translateX(-50%) scale(.85);border-radius:50%;overflow:hidden;opacity:0;z-index:5;pointer-events:none;
-  box-shadow:0 0 0 3px rgba(255,255,255,.85),0 0 40px rgba(120,170,255,.45);transition:opacity .45s,transform .6s cubic-bezier(.2,.9,.3,1.3)}
-#bossart.on{opacity:1;transform:translateX(-50%) scale(1)}
-#bossart img{width:100%;height:100%;object-fit:cover;display:block}
-#stage.cine.art #banner{top:calc(15% + min(46vw,200px) + 16px)}
+#bossart{--ca:#2a8c9c;--cb:#5b3a8c;position:absolute;left:50%;top:12%;width:min(52vw,210px);margin-left:calc(min(52vw,210px)/-2);aspect-ratio:4/5;border-radius:22px;overflow:hidden;opacity:0;z-index:5;pointer-events:none;
+  background:linear-gradient(160deg,var(--ca),var(--cb));transform:translateX(70%) rotate(5deg) scale(.88);
+  box-shadow:0 0 0 3px rgba(255,255,255,.9),0 10px 30px rgba(0,0,0,.5),0 0 44px color-mix(in srgb,var(--ca) 60%,transparent);
+  transition:opacity .35s,transform .6s cubic-bezier(.2,.9,.3,1.25)}
+#bossart.on{opacity:1;transform:none}
+#bossart .bcbg{position:absolute;inset:-8%;background:radial-gradient(ellipse at 50% 38%,rgba(255,255,255,.38),transparent 62%) center/cover;background-size:cover}
+#bossart .bcbg.paint{background-position:center;background-size:cover}
+#bossart img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;transform-origin:50% 80%}
+#bossart.scene img{object-fit:contain;inset:6% 0 18% 0;height:76%}
+#bossart .bcfx{position:absolute;inset:0;width:100%;height:100%}
+#bossart .bcq{position:absolute;left:0;right:0;bottom:0;padding:22px 10px 9px;text-align:center;font-family:var(--fd);font-size:13.5px;line-height:1.15;color:#fff;text-shadow:0 2px 6px #000;background:linear-gradient(transparent,rgba(8,12,30,.78))}
+#bossart.on .bcbg{animation:bcdrift 5s ease-in-out infinite alternate}
+#bossart.on img{animation:bcbreath 2.4s ease-in-out infinite}
+#bossart[data-m=apuro].on{box-shadow:0 0 0 3px #ffd0d0,0 10px 30px rgba(0,0,0,.5),0 0 50px rgba(255,70,70,.7);animation:bcshake .35s linear 3}
+#bossart[data-m=derrota].on img{filter:grayscale(.6) brightness(.8);animation:bcsink 2.4s ease-in forwards}
+@keyframes bcdrift{from{transform:translateX(-3.5%) scale(1.08)}to{transform:translateX(3.5%) scale(1.14)}}
+@keyframes bcbreath{0%,100%{transform:scale(1) rotate(-1deg)}50%{transform:scale(1.045) rotate(1.2deg)}}
+@keyframes bcshake{0%,100%{translate:0}25%{translate:3px 1px}75%{translate:-3px -1px}}
+@keyframes bcsink{to{transform:translateY(26%) scale(.96)}}
+@media (prefers-reduced-motion:reduce){#bossart.on .bcbg,#bossart.on img,#bossart[data-m]{animation:none!important}#bossart{transition:opacity .35s}}
+#stage.cine.art #banner{top:calc(12% + min(52vw,210px)*1.25 + 14px)}
 #stage::before,#stage::after{content:'';position:absolute;left:0;right:0;height:0;background:#000;z-index:4;transition:height .45s ease;pointer-events:none}
 #stage::before{top:0}#stage::after{bottom:0}
 #stage.cine::before,#stage.cine::after{height:11%}

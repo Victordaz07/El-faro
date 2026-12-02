@@ -429,3 +429,10 @@ for (const [k, v] of Object.entries(wiFiles)) WI_IMG[k.split('/').pop()!.replace
 export function weaponIcon(id: string): HTMLImageElement | null { const i = WI_IMG[id]; return i && ready(i) ? i : null; }
 /** ¿Existe el archivo de ese ícono? (aunque aún no haya cargado) */
 export const hasWeaponIcon = (id: string) => !!WI_IMG[id];
+
+/* ---------- Escenas de jefes (tarjeta animada, ver docs/jefes-cinematicas-arte.md) ---------- */
+// Personajes recortados `<jefe>-<entrada|apuro|derrota>.webp` y escenarios `fondo-<mundo>.webp`; si no existen, la tarjeta usa el retrato pintado.
+const SCENE_URL = import.meta.glob('../assets/art/jefes-escenas/*.webp', { eager: true, import: 'default' }) as Record<string, string>;
+const sceneFile = (name: string) => SCENE_URL[`../assets/art/jefes-escenas/${name}.webp`] || null;
+export const sceneArt = (kind: string, moment: string) => sceneFile(`${kind}-${moment}`);
+export const sceneBg = (zoneId: string) => sceneFile(`fondo-${zoneId}`);

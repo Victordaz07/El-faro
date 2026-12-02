@@ -6,6 +6,7 @@ import {
   researchTotal, zonesOpen, achCtx, challengeZone, challengeSeed, today, chestState,
   starsOf, levelUnlocked, nextLevel, endlessUnlocked, totalStars, UNLOCK_ALL,
 } from './save';
+import { showBossCard, hideBossCard, tickBossCard } from './bosscard';
 import { Game, GEvent, AIMS, TAP_MAX, Mode, P, EPIC_KINDS } from './game';
 import '@fontsource/lilita-one/latin-400.css';
 import '@fontsource/nunito/latin-700.css';
@@ -2265,6 +2266,7 @@ function loop(nowMs: number) {
   const now = nowMs / 1000;
   const dt = Math.min(0.05, now - last || 0);
   last = now;
+  tickBossCard(dt);
   if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('banner').classList.remove('on'); }
   if (endT >= 0) tickEnding(dt);
   if (g && !paused && !g.over) {
@@ -2276,7 +2278,7 @@ function loop(nowMs: number) {
       const captain = boss.type === 'captain';
       const art = captain ? null : bossArt[runZone.id];
       stage.classList.toggle('art', !!art);
-      if (art) { $<HTMLImageElement>('bossart').querySelector('img')!.src = art; $('bossart').classList.add('on'); }
+      if (art) showBossCard(runZone.id, 'entrada', art);
       banner(bossName() + '\n' + (captain ? t('Terror de la bahía') : runZone.bossTitle), 2.6);
     }
     let slow = 1;
@@ -2287,7 +2289,7 @@ function loop(nowMs: number) {
       const bx = boss ? boss.x : camFocus.x / 0.75, by = boss ? boss.y : camFocus.y / 0.75;
       camFocus.x = bx * 0.75 * e; camFocus.y = by * 0.75 * e; camFocus.z = 1 + 0.75 * e;
       slow = 0.25 + 0.75 * (1 - e);
-      if (introT <= 0.5) $('bossart').classList.remove('on');
+      if (introT <= 0.5) hideBossCard();
       if (introT <= 0) { stage.classList.remove('cine', 'art'); camFocus.x = camFocus.y = 0; camFocus.z = 1; }
     }
     let acc = dt * speed * slow;
