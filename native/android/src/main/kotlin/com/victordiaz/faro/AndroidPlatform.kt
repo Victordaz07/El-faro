@@ -19,6 +19,8 @@ import java.util.concurrent.Executor
 
 /** Inicio de sesión del teléfono: Google (Credential Manager) y Google Play Juegos. */
 class AndroidPlatform(private val act: Activity) : Platform {
+    override val versionName: String get() = try { act.packageManager.getPackageInfo(act.packageName, 0).versionName ?: "" } catch (e: Exception) { "" }
+    override val deviceName: String get() = android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL + " (Android " + android.os.Build.VERSION.RELEASE + ")"
     private val ui = Executor { act.runOnUiThread(it) }
     private val cm by lazy { CredentialManager.create(act) }
     private fun es() = Lang.code != "en"

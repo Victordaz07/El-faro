@@ -151,7 +151,7 @@ class Save {
     var streakDay = 0; var streakLast = ""
     var chestFrom = 0L
     var dailyDate = ""; var missions: MutableList<Mission> = ArrayList(); var dailyBonus = false
-    var lang = ""; var music = true; var sound = true
+    var lang = ""; var music = true; var sound = true; var mood = 0
     /** Estrellas por nivel de campaña: 'mundo-nivel' → 1..3. */
     val camp: MutableMap<String, Int> = HashMap()
     /** Mejor oleada del modo infinito por zona y récords de cada modo. */

@@ -220,8 +220,36 @@ object Audio {
         for (i in b.d.indices) { y += (a * (b.d[i] - y)).toFloat(); b.d[i] = y }
         return b.d
     }
+    /* ---------- Música grabada (Suno): ánimo 0 Calma, 1 Puerto, 2 Tormenta, 3 Clásica (la de arriba) ---------- */
+    var mood = 0
+    /** Pista de la partida en curso: el mundo o el modo (`bahia`, `costa`…); las que no tienen archivo caen a la procedural. */
+    var base = "bahia"
+    private val MOODS = arrayOf("calma", "puerto", "tormenta")
+    private val rec = HashMap<String, Music?>()
+    private var recName = ""
+    private fun recorded(id: String): Music? {
+        if (mood !in 0..2) return null
+        val key = MOODS[mood] + "-" + id
+        return rec.getOrPut(key) { try { val f = Gdx.files.internal("music/$key.mp4"); if (f.exists()) Gdx.audio.newMusic(f).also { it.isLooping = true } else null } catch (e: Throwable) { null } }
+    }
+    private fun stopRec() { rec[recName]?.stop(); recName = "" }
     /** 0 = menú, 1 = partida, 2 = jefe. */
     fun setMusic(level: Int) {
+        // El jefe sigue con la pista grabada que ya suena (como el '*' de la web)
+        if (level == 2 && recName.isNotEmpty() && music && rec[recName]?.isPlaying == true) { musicLevel = 2; return }
+        val id = if (level == 0) "menu" else base
+        val r = if (music) recorded(id) else null
+        if (r != null) {
+            val key = MOODS[mood] + "-" + id
+            if (recName == key && r.isPlaying) { musicLevel = level; return }
+            current?.stop(); stopRec(); musicLevel = level
+            recName = key; r.volume = 0.8f; r.play()
+            if (rain == null || rain?.isPlaying == true) rain?.stop()
+            return
+        }
+        stopRec(); setProcedural(level)
+    }
+    private fun setProcedural(level: Int) {
         if (level == musicLevel && (current?.isPlaying == true || !music)) return
         musicLevel = level
         current?.stop()
@@ -234,7 +262,9 @@ object Audio {
         } catch (_: Exception) {}
         if (sound) rain?.play() else rain?.stop()
     }
-    fun applySettings() { if (!music) { current?.stop() } else { val l = musicLevel; musicLevel = -1; setMusic(if (l < 0) 0 else l) }; if (!sound) rain?.stop() else rain?.play() }
-    fun pause() { current?.pause(); rain?.pause() }
-    fun resume() { if (music) current?.play(); if (sound) rain?.play() }
+    fun applySettings() { if (!music) { current?.stop(); stopRec() } else { val l = musicLevel; musicLevel = -1; setMusic(if (l < 0) 0 else l) }; if (!sound) rain?.stop() else if (recName.isEmpty()) rain?.play() }
+    /** Cambia el ánimo de la música (Calma / Puerto / Tormenta / Clásica) y la vuelve a pedir. */
+    fun changeMood(m: Int) { mood = m; stopRec(); current?.stop(); val l = musicLevel; musicLevel = -1; setMusic(if (l < 0) 0 else l) }
+    fun pause() { current?.pause(); rec[recName]?.pause(); rain?.pause() }
+    fun resume() { if (music) { current?.play(); rec[recName]?.play() }; if (sound && recName.isEmpty()) rain?.play() }
 }

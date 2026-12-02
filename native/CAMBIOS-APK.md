@@ -34,3 +34,7 @@ Todo lo que la otra cuenta describe está en `main` y ya figuraba en esta lista;
 
 - [HECHO en código, sin compilar APK] Tarjeta de jefe (entrada/apuro/derrota) portada: `BossCard.kt`, enganche en `FaroGame` (BOSS, ≤25 % de barra, BOSSDOWN), escenas en `art/jefes-escenas` vía `prepare_assets.py`.
 - [HECHO en código, sin compilar APK] Tarjeta del Mega barco (Costa): usa su retrato del bestiario y `fondo-costa` hasta que haya escenas pintadas `megabarco-<momento>`; frases es/en.
+- [HECHO en código, sin compilar APK] Música Suno: 7 pistas en `assets/music/`, selector ÁNIMO (Calma/Puerto/Tormenta/Clásica) en Ajustes (`save.mood`); menú y Bahía tienen pista, el resto cae a la procedural (igual que la web); el jefe sigue con la pista que suena. Faltan jingles/pausa (no existen archivos).
+- [HECHO en código, sin compilar APK] Testers: versión visible en Ajustes, botón COMENTAR (Firestore `feedback`), eventos `events` (app_open, run_start, run_end, boss_down) y fallos `crashes` (se mandan en el siguiente arranque). Sin SDK de Firebase, así que no hace falta `google-services.json`.
+- AL COMPILAR: subir a versionCode 13 / "0.13" y revisar reglas de Firestore (abajo).
+- Reglas de Firestore necesarias: en `feedback`, `events` y `crashes` -> `allow create: if request.auth != null; allow read: if false;`

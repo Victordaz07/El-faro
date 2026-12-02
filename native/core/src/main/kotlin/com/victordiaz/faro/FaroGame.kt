@@ -43,7 +43,9 @@ open class FaroGame(private val platform: Platform? = null) : ApplicationAdapter
         scene = Scene(assets); hud = Hud(assets, scene)
         save = SaveIO.load(); hud.save = save
         Lang.code = if (save.lang.isNotEmpty()) save.lang else if (java.util.Locale.getDefault().language == "en") "en" else "es"
-        Audio.sound = save.sound; Audio.music = save.music
+        Audio.sound = save.sound; Audio.music = save.music; Audio.mood = save.mood
+        Feedback.version = platform?.versionName ?: ""; Feedback.device = platform?.deviceName ?: ""
+        Feedback.installCrashHandler(); Feedback.sendPendingCrash(); Feedback.event("app_open")
         Audio.warmup(); Audio.setMusic(0)
         applyLook()
         if (save.dailyPending()) screen = Screen.DAILY
@@ -101,7 +103,8 @@ open class FaroGame(private val platform: Platform? = null) : ApplicationAdapter
         g.gear.prov?.let { pv -> save.gear.prov[pv] = max(0, (save.gear.prov[pv] ?: 0) - 1); if ((save.gear.prov[pv] ?: 0) == 0) save.gear.use = null; SaveIO.save(save); hud.say(gearDef(pv)!!.name) }
         screen = Screen.PLAY; acc = 0.0; hud.scroll = 0f; hud.tab = if (costa) 3 else 0; settled = false; hud.paused = false; hud.pendingTool = null; hud.wpick = -1; hud.bpick = -1; hud.newBeast = null; endT = -1f; endDone = false; scene.dim = 0f; scene.death = 0f; scene.win = 0f
         costaY = 0f
-        Audio.setMusic(1)
+        Audio.base = when (g.mode) { Mode.COSTA, Mode.ASEDIO, Mode.TRAVESIA, Mode.ESCOLTA -> g.mode.key; else -> g.zone.id }; Audio.setMusic(1)
+        Feedback.event("run_start", "mode" to g.mode.key, "zone" to g.zone.id, "level" to (g.level?.let { "${it.zi + 1}-${it.n}" } ?: ""))
         val title = when {
             trial != null -> L("PRUEBA", "TRIAL") + " · " + (faroDef(trial.first)?.name ?: "") + "\n" + g.trial!!.let { T -> L("Hunde ${T.n} ", "Sink ${T.n} ") + (TRIAL_NAMES[T.type]?.let { L(it.first, it.second) } ?: "") }
             level != null -> L("NIVEL", "LEVEL") + " ${level.first + 1}-${level.second}\n" + (if (level.second == 10) L("¡JEFE!", "BOSS!") else L("${g.totalWaves} oleadas", "${g.totalWaves} waves"))
@@ -129,7 +132,7 @@ open class FaroGame(private val platform: Platform? = null) : ApplicationAdapter
             GEvent.HURT -> { Audio.play("hurt"); vib(15) }
             GEvent.WAVE -> { tutorialFor(d); Audio.play("wave"); if (g != null) hud.showBanner(L("OLEADA", "WAVE") + " " + (if (g.level != null || g.totalWaves > 0) "${g.shownWave}/${g.totalWaves}" else "$d") + (g.mod?.let { "\n" + L(it.name, it.nameEn) } ?: "")) }
             GEvent.BOSS -> { game?.let { gg -> cardKey(gg)?.let { k -> cardZone = k; apuroWave = -1; hud.showCard(k, 0, 2.6f, cardBg(gg)) } }; Audio.play("boss"); vib(150); Audio.setMusic(2); if (g != null) hud.showBanner(L("¡JEFE!", "BOSS!") + "\n" + (if (g.mode == Mode.ASEDIO) t("CAPITÁN PIRATA") else g.zone.boss)) }
-            GEvent.BOSSDOWN -> { game?.let { gg -> cardZone?.let { k -> hud.showCard(k, 2, 2.8f, cardBg(gg)) } }; Audio.play("bossdown"); vib(80); Audio.setMusic(1); hud.showBanner(L("¡JEFE DERROTADO!", "BOSS DEFEATED!")) }
+            GEvent.BOSSDOWN -> { game?.let { gg -> cardZone?.let { k -> hud.showCard(k, 2, 2.8f, cardBg(gg)) } }; Audio.play("bossdown"); vib(80); Audio.setMusic(1); Feedback.event("boss_down", "zone" to (game?.zone?.id ?: "")); hud.showBanner(L("¡JEFE DERROTADO!", "BOSS DEFEATED!")) }
             GEvent.FLASH -> { Audio.play("flash"); vib(40) }; GEvent.BUY -> Audio.play("buy")
             GEvent.EARLY -> { Audio.play("coin"); Audio.play("wave"); vib(40) }
             GEvent.FLEET -> { Audio.play("wave"); hud.showBanner(t("¡Llega el buque de guerra!"), 1.6f) }
@@ -257,6 +260,7 @@ open class FaroGame(private val platform: Platform? = null) : ApplicationAdapter
     /* ---------- Fin de partida: recompensas (igual que endRun de la web) ---------- */
     private fun settle(g: Game) {
         if (settled) return; settled = true
+        Feedback.event("run_end", "mode" to g.mode.key, "zone" to g.zone.id, "level" to (g.level?.let { "${it.zi + 1}-${it.n}" } ?: ""), "wave" to g.wave, "won" to (if (g.won) 1 else 0))
         hud.newBeast = null; hud.wpick = -1; hud.bpick = -1; hud.pendingTool = null
         val lines = ArrayList<Pair<String, Color>>()
         val WHITE = Color.WHITE; val TEAL = Color(0.5f, 0.95f, 0.88f, 1f); val GOLD = Color(1f, 0.86f, 0.45f, 1f); val VIO = Color(0.78f, 0.6f, 1f, 1f)
@@ -518,6 +522,14 @@ open class FaroGame(private val platform: Platform? = null) : ApplicationAdapter
             id == "bonus" -> { if (!save.dailyBonus && save.missions.all { it.claimed }) { save.dailyBonus = true; save.coral += DAILY_BONUS; SaveIO.save(save); hud.say("+$DAILY_BONUS coral"); Audio.play("bossdown") } }
             id == "lang" -> { Lang.code = if (Lang.code == "en") "es" else "en"; save.lang = Lang.code; SaveIO.save(save) }
             id == "music" -> { save.music = !save.music; Audio.music = save.music; Audio.applySettings(); SaveIO.save(save) }
+            id.startsWith("mood") -> { save.mood = id.substring(4).toInt(); Audio.changeMood(save.mood); SaveIO.save(save) }
+            id == "feedback" -> Gdx.input.getTextInput(object : com.badlogic.gdx.Input.TextInputListener {
+                override fun input(text: String) {
+                    if (text.isBlank()) return
+                    Feedback.send(text.trim(), screen.name, { ok -> Gdx.app.postRunnable { hud.say(if (ok) L("¡Gracias! Comentario enviado", "Thanks! Feedback sent") else L("No se pudo enviar (¿sin internet?)", "Couldn't send (offline?)")) } })
+                }
+                override fun canceled() {}
+            }, L("Enviar comentario", "Send feedback"), "", L("Cuéntanos qué pasó o qué mejorarías", "Tell us what happened or what to improve"))
             id == "sound" -> { save.sound = !save.sound; Audio.sound = save.sound; Audio.applySettings(); SaveIO.save(save) }
             id == "stars" -> go(Screen.STARS)
             id.startsWith("lvjump:") -> { hud.mapWorld = parts[1].toInt(); hud.mapSel = parts[2].toInt(); go(Screen.MAP) }

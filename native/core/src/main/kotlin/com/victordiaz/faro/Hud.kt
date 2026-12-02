@@ -336,7 +336,7 @@ class Hud(val a: Assets, val scene: Scene) {
         val ox = (vw - 405 * ui) / 2
         fun X(v: Float) = ox + v * ui
         var y = 93 * ui
-        kit("card", X(29f), y, 348 * ui, 167 * ui)
+        kit("card", X(29f), y, 348 * ui, 225 * ui)
         // Idioma: selector de dos botones (.seg)
         text("title", L("IDIOMA", "LANGUAGE"), X(45f), y + 35 * ui, 15f, WHITE)
         kit("seg", X(195f), y + 17 * ui, 166 * ui, 38 * ui)
@@ -352,7 +352,14 @@ class Hud(val a: Assets, val scene: Scene) {
             kit(if (row.second) "sw-on" else "sw-off", X(299f), ry - 17 * ui, 62 * ui, 34 * ui)
             btns.add(Btn(row.third, X(290f), ry - 22 * ui, 80 * ui, 44 * ui))
         }
-        y += 167 * ui + 12 * ui
+        // Ánimo de la música (pistas grabadas): Calma / Puerto / Tormenta / Clásica
+        run {
+            val ry = y + 182 * ui
+            text("title", L("ÁNIMO", "MOOD"), X(45f), ry - 8 * ui, 15f, WHITE)
+            val names = listOf(L("CALMA", "CALM"), L("PUERTO", "HARBOR"), L("TORMENTA", "STORM"), L("CLÁSICA", "CLASSIC"))
+            for (i in 0 until 4) bigButton("mood$i", names[i], X(45f + i * 79f), ry + 6 * ui, 75 * ui, 30 * ui, if (sv.mood == i) TEAL else Color(0.18f, 0.28f, 0.38f, 1f))
+        }
+        y += 225 * ui + 12 * ui
         // Cuenta (solo en la app nativa)
         text("title", L("CUENTA", "ACCOUNT"), X(41f), y + 8 * ui, 13f, TEAL, 0, false)
         y += 22 * ui
@@ -381,7 +388,13 @@ class Hud(val a: Assets, val scene: Scene) {
             text("body", if (sv.pgName.isNotBlank()) L("Conectado: ", "Connected: ") + sv.pgName else L("Sin conectar", "Not connected"), X(45f), y + 40 * ui, 10f, DIM, 0, false)
             if (sv.pgName.isBlank()) bigButton("acc-pg", L("CONECTAR", "CONNECT"), X(255f), y + 10 * ui, 106 * ui, 36 * ui, TEAL)
         }
-        backY = y + (if (platform?.playGamesReady == true) 56 * ui else -10 * ui)
+        if (platform?.playGamesReady == true) y += 66 * ui else y -= 0f
+        // Beta: versión visible y botón para mandar comentarios
+        kit("card", X(29f), y, 348 * ui, 64 * ui)
+        text("bold", L("Versión", "Version") + " " + Feedback.version, X(45f), y + 22 * ui, 13f, WHITE, 0, false)
+        text("body", L("¿Algo falló o tienes una idea?", "Found a bug or have an idea?"), X(45f), y + 44 * ui, 10f, DIM, 0, false)
+        bigButton("feedback", L("COMENTAR", "FEEDBACK"), X(255f), y + 14 * ui, 106 * ui, 36 * ui, TEAL)
+        backY = y + 64 * ui
     }
 
     /** Al entrar: la nube y el teléfono tienen progresos distintos; el jugador elige cuál queda. */

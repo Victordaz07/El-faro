@@ -10,6 +10,9 @@ interface Platform {
     fun googleSignOut() {}
     /** Play Juegos: true si la app tiene configurado su id de Play Games Services. */
     val playGamesReady: Boolean get() = false
+    /** Versión de la app y modelo del teléfono (para los comentarios de los testers). */
+    val versionName: String get() = ""
+    val deviceName: String get() = ""
     fun playGamesSignIn(cb: (player: String?, err: String?) -> Unit) { cb(null, "no") }
 }
 
@@ -23,7 +26,7 @@ object Cloud {
     val ready get() = Rank.online && WEB_CLIENT_ID.isNotEmpty()
 
     /** Claves que se quedan en cada teléfono (ajustes del aparato y la sesión). */
-    private val LOCAL = setOf("lang", "music", "sound", "rankUid", "rankRefresh", "auth.email", "auth.name", "auth.prov", "syncAt", "pg.name")
+    private val LOCAL = setOf("lang", "music", "sound", "mood", "rankUid", "rankRefresh", "auth.email", "auth.name", "auth.prov", "syncAt", "pg.name")
 
     class Snap(val data: String, val xp: Int, val stars: Int, val updated: Long)
 

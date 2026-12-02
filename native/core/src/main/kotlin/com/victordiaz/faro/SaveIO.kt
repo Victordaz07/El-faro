@@ -19,7 +19,7 @@ object SaveIO {
         sv.missions = parseL(pr.getString("missions", "")).mapNotNull {
             val p = it.split(":"); if (p.size < 5) null else Mission(p[0], p[1].toInt(), p[2].toInt(), p[3].toInt(), p[4] == "1")
         }.toMutableList()
-        sv.lang = pr.getString("lang", ""); sv.music = pr.getBoolean("music", true); sv.sound = pr.getBoolean("sound", true)
+        sv.lang = pr.getString("lang", ""); sv.music = pr.getBoolean("music", true); sv.sound = pr.getBoolean("sound", true); sv.mood = pr.getInteger("mood", 0)
         // Arsenal
         val g = sv.gear
         parse(pr.getString("g.own", ""), g.own); parse(pr.getString("g.prov", ""), g.prov)
@@ -53,7 +53,7 @@ object SaveIO {
         pr.putInteger("streakDay", sv.streakDay); pr.putString("streakLast", sv.streakLast); pr.putLong("chestFrom", sv.chestFrom)
         pr.putString("dailyDate", sv.dailyDate); pr.putBoolean("dailyBonus", sv.dailyBonus)
         pr.putString("missions", sv.missions.joinToString(";") { "${it.kind}:${it.goal}:${it.reward}:${it.prog}:${if (it.claimed) 1 else 0}" })
-        pr.putString("lang", sv.lang); pr.putBoolean("music", sv.music); pr.putBoolean("sound", sv.sound)
+        pr.putString("lang", sv.lang); pr.putBoolean("music", sv.music); pr.putBoolean("sound", sv.sound); pr.putInteger("mood", sv.mood)
         val g = sv.gear
         pr.putString("g.own", map(g.own)); pr.putString("g.prov", map(g.prov)); pr.putString("g.relics", list(g.relics)); pr.putString("g.tools", list(g.tools)); pr.putString("g.cards", list(g.cards))
         pr.putString("g.use", g.use ?: ""); pr.putInteger("g.frag", g.frag)

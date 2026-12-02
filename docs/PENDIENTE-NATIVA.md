@@ -32,3 +32,4 @@ se pone al día **en tandas**, leyendo este archivo. Así no se pierde ningún c
 - **1 dic (nativa 0.11):** Asedio pirata rediseñado (`SIEGE`, rutas en L, regresos, capitán por los 4 lados con `capgun`, `capLabel`), animaciones de final (`shipHit`, `wreck`, `deathBlast`, `tickFx`; Scene `shipWake`/`shipDamage`/`drawWreck`/`drawEnd`, FaroGame `tickEnding`; sonidos `shiphit`, `wreck0/1`, `lightout`) y `separate()`. Bot nativo (N=10): Asedio taller Nv0/Nv3 ≈ 0/60 % (web 0/62 %), Escolta ≈ 30/80 %. (Los jefes épicos se portaron después, en la 0.12.)
 - Hasta `ed0c924`: ver `native/HANDOFF.md`.
 - Tarjeta de jefe del Mega barco (pantalla + datos): `mega` en KIND/THEME/LINES de bosscard.ts; respaldo = retrato del bestiario. Arte pintado pendiente (`megabarco-entrada/apuro/derrota`).
+- Música/ánimo y seguimiento de testers ya hechos en nativa (lógica + pantalla de Ajustes); solo nativa, no aplica a la web.
