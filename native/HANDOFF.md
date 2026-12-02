@@ -181,3 +181,6 @@ xvfb-run -a ./gradlew :desktop:shots           # capturas en /tmp/shots
 ## 1 dic (tarde-noche) — ventanas de la partida pulidas como la web
 - Bendiciones (`Hud.drawCards`: cinta morada, tarjetas `.bcard` con ícono pintado, color `BLESS_COL`, «YA TIENES n · SE ACUMULA», RE-TIRAR), globo del tutorial y «NUEVA CRIATURA» con el mismo globo (`tipBubble`, textos `CREATURE_TXT`), Costa: tarjetas de huecos `.up.slot` (`costaCards`, 178 px), elegir arma (`#wpick`) y árbol de especialización, Andanada y herramientas junto al Destello con los segundos que faltan, subtítulo de cada modo como `#best`.
 - Capturas: `ACTION=1 CARDS=1` y `ACTION=1 COSTAUI=1`. Victor pidió **no compilar APK hasta que él lo diga**.
+
+## Lista de cambios para el próximo APK
+Todo lo que cambia en la app y aún no está en un APK entregado se anota en [`native/CAMBIOS-APK.md`](CAMBIOS-APK.md). Victor decide cuándo se compila.
