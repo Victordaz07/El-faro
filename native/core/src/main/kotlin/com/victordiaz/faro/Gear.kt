@@ -68,7 +68,12 @@ class GearSave {
     val own = HashMap<String, Int>(); val prov = HashMap<String, Int>()
     val relics = ArrayList<String>(); val tools = ArrayList<String>(); var use: String? = null
     val cards = ArrayList<String>(); var frag = 0
+    /** Piezas recién ganadas que el jugador todavía no ha visto (bolita del Arsenal). */
+    val nuevo = ArrayList<String>()
 }
+val ARS_KINDS = listOf(GKind.RELIC, GKind.TOOL, GKind.PROV, GKind.PLAN, GKind.CARD)
+fun newCount(gs: GearSave, kind: GKind? = null) = gs.nuevo.count { kind == null || gearDef(it)?.kind == kind }
+fun clearNew(gs: GearSave, kind: GKind) { gs.nuevo.removeAll { gearDef(it)?.kind == kind } }
 class Loadout { val relics = HashMap<String, Int>(); val plans = HashMap<String, Int>(); val tools = LinkedHashMap<String, Int>(); var prov: String? = null; val cards = HashMap<String, Int>() }
 
 fun loadoutOf(gs: GearSave, farero: Int): Loadout {
@@ -91,12 +96,11 @@ fun gearBonus(L: Loadout): Bonus {
 class Drop(val id: String, val lv: Int, val isNew: Boolean, var n: Int = 1)
 fun grant(gs: GearSave, id: String, n: Int = 1): Drop {
     val d = gearDef(id)!!
-    if (d.kind == GKind.PROV) { val isNew = id !in gs.prov; gs.prov[id] = (gs.prov[id] ?: 0) + n; if (gs.use == null) gs.use = id; return Drop(id, 0, isNew, n) }
+    if (d.kind == GKind.PROV) { val isNew = id !in gs.prov; gs.prov[id] = (gs.prov[id] ?: 0) + n; if (isNew && id !in gs.nuevo) gs.nuevo.add(id); return Drop(id, 0, isNew, n) }
     val isNew = (gs.own[id] ?: 0) == 0
     gs.own[id] = min(GEAR_MAX_LV, (gs.own[id] ?: 0) + 1)
-    if (isNew && d.kind == GKind.RELIC && gs.relics.size < 3) gs.relics.add(id)
-    if (isNew && d.kind == GKind.TOOL && gs.tools.size < TOOL_SLOTS) gs.tools.add(id)
-    if (isNew && d.kind == GKind.CARD && gs.cards.size < 3) gs.cards.add(id)
+    // Nada se equipa solo: queda marcado como nuevo y el jugador decide
+    if (isNew && id !in gs.nuevo) gs.nuevo.add(id)
     return Drop(id, gs.own[id]!!, isNew)
 }
 private fun <T> pickW(items: List<T>, w: (T) -> Double, r: () -> Double): T {
@@ -126,11 +130,11 @@ fun gearRewards(gs: GearSave, mode: String, won: Boolean, wave: Int, progress: D
     val out = ArrayList<Drop>()
     fun push(d: Drop?) { if (d != null) out.add(d) }
     when (mode) {
-        "travesia" -> { if (progress >= 0.5 || won) push(rollRelic(gs, r)); if (won) push(rollRelic(gs, r)); if (chests >= 2) push(rollRelic(gs, r)) }
+        "travesia" -> { if (won) push(rollRelic(gs, r)); gs.frag += chests }
         "asedio" -> if (won) push(rollTool(gs, r)) else if (wave >= 6 && (gs.own["buque"] ?: 0) == 0) push(grant(gs, "buque"))
-        "escolta" -> repeat(deliveries + (if (won) 2 else 0)) { push(rollProv(gs, r)) }
-        "costa" -> repeat(wave / 5 + (if (won) 1 else 0)) { push(rollPlan(gs, r)) }
-        "aguante" -> repeat(min(4, wave / 5)) { push(rollCard(gs, r)) }
+        "escolta" -> repeat(deliveries / 2 + (if (won) 1 else 0)) { push(rollProv(gs, r)) }
+        "costa" -> repeat(wave / 8 + (if (won) 1 else 0)) { push(rollPlan(gs, r)) }
+        "aguante" -> repeat(min(3, wave / 8)) { push(rollCard(gs, r)) }
         "campaign" -> if (won && boss >= 0) { val leg = GEAR.firstOrNull { it.boss == boss }; if (leg != null && (firstBoss || (gs.own[leg.id] ?: 0) < GEAR_MAX_LV)) push(grant(gs, leg.id)) }
     }
     val merged = ArrayList<Drop>()

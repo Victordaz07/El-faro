@@ -67,7 +67,7 @@ open class FaroGame(private val platform: Platform? = null) : ApplicationAdapter
         scene.beamRgb = b.rgb.split(",").map { it.trim().toFloat() / 255f }.toFloatArray()
     }
     private fun vib(ms: Int) { try { Gdx.input.vibrate(ms) } catch (_: Exception) {} }
-    private fun go(s: Screen) { screen = s; hud.vscroll = 0f; Audio.play("click") }
+    private fun go(s: Screen) { if (screen == Screen.ARSENAL && s != Screen.ARSENAL) { clearNew(save.gear, ARS_KINDS[hud.arsTab]); SaveIO.save(save) }; screen = s; hud.vscroll = 0f; Audio.play("click") }
 
     private fun onBack() {
         when {
@@ -81,7 +81,7 @@ open class FaroGame(private val platform: Platform? = null) : ApplicationAdapter
             else -> go(Screen.MENU)
         }
     }
-    private fun toMenu() { game = null; screen = Screen.MENU; hud.paused = false; Audio.setMusic(0) }
+    private fun toMenu() { if (screen == Screen.ARSENAL) { clearNew(save.gear, ARS_KINDS[hud.arsTab]); SaveIO.save(save) }; game = null; screen = Screen.MENU; hud.paused = false; Audio.setMusic(0) }
 
     /* ---------- Empezar una partida ---------- */
     private var curDaily = false
@@ -274,7 +274,7 @@ open class FaroGame(private val platform: Platform? = null) : ApplicationAdapter
             if (g.won) {
                 resStars = starsFor(max(0.0, g.hp) / g.st.hp)
                 firstClear = prev == 0
-                if (firstClear) lvBonus += Math.round((8 + 4 * (lv.first * 10 + lv.second)) * z.reward).toInt()
+                if (firstClear) lvBonus += Math.round((6 + 3 * (lv.first * 10 + lv.second)) * z.reward).toInt()
                 if (resStars > prev) { lvBonus += 5 * (resStars - prev); save.camp[key] = resStars }
             }
         }
@@ -374,7 +374,7 @@ open class FaroGame(private val platform: Platform? = null) : ApplicationAdapter
         for (l in before + 1..after) resCoral += levelCoral(l)
         save.coral += resCoral
         val got = checkAchs(save)
-        for (a in got) lines.add(L("Logro: ", "Achievement: ") + a.name + " +${a.reward}" to GOLD)
+        for (a in got) lines.add(L("¡Logro completado! ", "Achievement unlocked! ") + a.name + L(" · reclámalo en Logros", " · claim it in Awards") to GOLD)
         if (save.readyMissions() > 0) lines.add(L("Hay misiones listas para cobrar", "Missions are ready to claim") to TEAL)
         hud.overLines = lines
         SaveIO.save(save)
@@ -498,7 +498,7 @@ open class FaroGame(private val platform: Platform? = null) : ApplicationAdapter
             id == "shop" -> go(Screen.SHOP)
             id == "modes" -> go(Screen.MODES)
             id == "endless" -> if (save.endlessUnlocked()) go(Screen.ENDLESS)
-            id == "arsenal" -> { game = null; go(Screen.ARSENAL); Audio.setMusic(0) }
+            id == "arsenal" -> { game = null; listOf(GKind.RELIC, GKind.TOOL, GKind.PROV, GKind.PLAN, GKind.CARD).indexOfFirst { newCount(save.gear, it) > 0 }.let { if (it >= 0) hud.arsTab = it }; go(Screen.ARSENAL); Audio.setMusic(0) }
             id == "coll" -> go(Screen.COLL)
             id == "achs" -> go(Screen.ACHS)
             id == "market" -> go(Screen.MARKET)
@@ -547,7 +547,8 @@ open class FaroGame(private val platform: Platform? = null) : ApplicationAdapter
             id.startsWith("cw:") -> { val zi = parts[1].toInt(); if (hud.costaOpen(save, zi)) { hud.costaZi = zi; Audio.play("click") } else hud.say(if (zi > 0 && (save.modes[costaKey(zi - 1) + "*"] ?: 0) == 0) L("Gana la Costa de ${ZONES[zi - 1].name}", "Win the Coast of ${ZONES[zi - 1].nameEn}") else L("Llega a ${ZONES[zi].name} en la campaña", "Reach ${ZONES[zi].nameEn} in the campaign")) }
             id.startsWith("mode:") -> { if (parts[1] == "endless") { if (save.endlessUnlocked()) go(Screen.ENDLESS) } else begin(null, 0, Mode.of(parts[1])) }
             // Arsenal
-            id.startsWith("ars") && !id.startsWith("arsenal") -> { hud.arsTab = id.substring(3).toInt(); hud.vscroll = 0f }
+            id.startsWith("ars") && !id.startsWith("arsenal") -> { clearNew(save.gear, ARS_KINDS[hud.arsTab]); SaveIO.save(save); hud.arsTab = id.substring(3).toInt(); hud.vscroll = 0f }
+            id.startsWith("achclaim:") -> claimAch(save, id.substring(9))?.let { a -> SaveIO.save(save); Audio.play("ach"); Audio.play("coin"); vib(30); hud.say("+${a.reward} coral · " + a.name) }
             id.startsWith("equip:") -> {
                 val d = gearDef(parts[1])!!; val gs = save.gear; val far = fareroFor(save.xp)
                 fun toggle(l: ArrayList<String>, max: Int) { if (d.id in l) l.remove(d.id) else { while (l.size >= max) l.removeAt(l.size - 1); l.add(d.id) } }

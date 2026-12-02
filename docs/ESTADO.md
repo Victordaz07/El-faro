@@ -52,6 +52,7 @@ _Última actualización: 28 nov 2026 (tarde, Bestiario y logo)._
 - Nada de código a medias: todo lo de arriba está en `main`, publicado y con pruebas pasando.
 
 ## Pendientes conocidos (29 nov, en orden aproximado)
+0. **Dificultad (2 dic, Victor: «muy fácil»).** Fase 1 hecha (web + nativa, sin APK): economía más dura (`npm run sim:ritmo`: la Bahía pasa de ~13 a ~19-24 partidas), Arsenal sin autoequipo y con NUEVO, logros por reclamar. **Fase 2:** Travesía nueva «Ruta de entrega» (muelle → faro con vuelta en 3D → muelle; joystick flotante + disparo automático en la mitad inferior; barcos enemigos; galeón pirata invencible que cruza a media ruta con disparos marcados; rutas por ciudad/mundo; premios por cantidad de entregas). Arte pedido en `docs/travesia-arte.md`. Después, revisar si la dificultad de combate también debe subir.
 1. **App nativa al día** (la otra cuenta, desde el 1 dic): terminar Investigación en árbol, Arsenal y Colección (quedaron sin subir) y luego Logros, Bestiario y la pantalla de partida; después portar todo lo de `docs/PENDIENTE-NATIVA.md` (jefes épicos, Costa por mundos, menú nuevo, ajustes, ayuda…).
 2. **Play Store** (depende de Victor): página con la política de privacidad, crear la app en Play Console, huella SHA-1 de Play en Firebase, id definitivo de la app, branding de la pantalla de OAuth.
 3. **Peso del build web:** `dist/index.html` ya va en ~12 MB (arte incrustado en base64); revisar el arte más pesado o cargar parte aparte.

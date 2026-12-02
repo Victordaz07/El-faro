@@ -3,7 +3,10 @@
 Victor pidió (1 dic) **no compilar APK hasta que él lo diga**. Aquí se anota todo lo que cambió desde el último APK entregado, para saber qué trae el siguiente. Al compilar: subir `versionCode`/`versionName` en `native/android/build.gradle.kts`, `./gradlew :android:assembleRelease`, entregar, y mover esta lista a «APK entregados».
 
 ## Pendiente de compilar (desde la 0.13, entregada el 1 dic ~22:50)
-Nada todavía.
+1. **Juego más difícil de subir:** menos coral por criatura, oleada y modo; investigación más cara (×1.4 y curva ×1.7); menos coral al subir de farero, al ganar un nivel por primera vez y en el cofre; menos elementos, sobre todo en las primeras oleadas.
+2. **Arsenal:** nada se equipa solo; lo nuevo sale con etiqueta NUEVO, punto en su pestaña y bolita en el menú. Travesía da 1 reliquia solo al ganar (cofres = fragmentos); Escolta, Costa y Aguante dan menos.
+3. **Logros por reclamar:** bolita en LOGROS, sección «¡Por reclamar!» con botón RECLAMAR; los bonos permanentes cuentan al reclamar.
+4. Textos de ayuda actualizados (`help.json`, `en.json`).
 
 Antes de lanzar: `UNLOCK_ALL = false` en `Data.kt` (y en `src/save.ts` de la web). Reglas de Firestore: `feedback`, `events` y `crashes` con `allow create: if request.auth != null; allow read: if false;`.
 

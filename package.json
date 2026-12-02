@@ -13,6 +13,7 @@
     "android:open": "npx cap open android",
     "sim:zonas": "esbuild tests/zonas.ts --bundle --platform=node --outfile=tests/.zonas.cjs --log-level=warning && node tests/.zonas.cjs",
     "sim:tune": "esbuild tests/tune.ts --bundle --platform=node --outfile=tests/.tune.cjs --log-level=warning && node tests/.tune.cjs",
+    "sim:ritmo": "esbuild tests/ritmo.ts --bundle --platform=node --outfile=tests/.ritmo.cjs --log-level=warning && node tests/.ritmo.cjs",
     "sim:camp": "esbuild tests/campaign.ts --bundle --platform=node --outfile=tests/.camp.cjs --log-level=warning && node tests/.camp.cjs",
     "sim:trials": "esbuild tests/trials.ts --bundle --platform=node --outfile=tests/.trials.cjs --log-level=warning && node tests/.trials.cjs",
     "sim:modes": "esbuild tests/modes.ts --bundle --platform=node --outfile=tests/.modes.cjs --log-level=warning && node tests/.modes.cjs",

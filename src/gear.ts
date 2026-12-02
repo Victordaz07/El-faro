@@ -102,6 +102,7 @@ export interface GearSave {
   cards: string[]; // mazo puesto (ids 'c-…')
   frag: number; // fragmentos del Infinito
   seen?: string[]; // equipo ya mostrado como nuevo
+  nuevo?: string[]; // piezas recién ganadas que el jugador todavía no ha visto en el Arsenal (bolita del menú)
 }
 export const freshGear = (): GearSave => ({ own: {}, prov: {}, relics: [], tools: [], use: null, cards: [], frag: 0 });
 
@@ -141,17 +142,20 @@ export function grant(gs: GearSave, id: string, n = 1): Drop {
   if (d.kind === 'prov') {
     const isNew = !(id in gs.prov);
     gs.prov[id] = (gs.prov[id] || 0) + n;
-    if (!gs.use) gs.use = id;
+    if (isNew) markNew(gs, id);
     return { id, lv: 0, isNew, n };
   }
   const isNew = !gs.own[id];
   gs.own[id] = Math.min(GEAR_MAX_LV, (gs.own[id] || 0) + 1);
-  // Lo nuevo se equipa solo si hay ranura libre
-  if (isNew && d.kind === 'relic' && gs.relics.length < 3) gs.relics.push(id);
-  if (isNew && d.kind === 'tool' && gs.tools.length < TOOL_SLOTS) gs.tools.push(id);
-  if (isNew && d.kind === 'card' && gs.cards.length < 3) gs.cards.push(id);
+  // Nada se equipa solo: queda marcado como nuevo y el jugador decide
+  if (isNew) markNew(gs, id);
   return { id, lv: gs.own[id], isNew };
 }
+function markNew(gs: GearSave, id: string) { (gs.nuevo ||= []); if (!gs.nuevo.includes(id)) gs.nuevo.push(id); }
+/** Piezas nuevas sin ver (todas o de un tipo). */
+export const newCount = (gs: GearSave, kind?: GearKind) => (gs.nuevo || []).filter(id => !kind || gearDef(id)?.kind === kind).length;
+/** El jugador ya vio las piezas nuevas de ese tipo. */
+export function clearNew(gs: GearSave, kind: GearKind) { gs.nuevo = (gs.nuevo || []).filter(id => gearDef(id)?.kind !== kind); }
 const pickW = <T>(items: T[], w: (x: T) => number, r: () => number) => {
   const tot = items.reduce((s, x) => s + w(x), 0);
   let k = r() * tot;
@@ -195,10 +199,9 @@ export function gearRewards(gs: GearSave, R: RunResult, r: () => number = Math.r
   const push = (d: Drop | null) => { if (d) out.push(d); };
   switch (R.mode) {
     case 'travesia': {
-      // Una reliquia si llegaste a la mitad, otra al llegar, y otra si juntaste 2+ cofres
-      if ((R.progress || 0) >= 0.5 || R.won) push(rollRelic(gs, r));
+      // Solo una reliquia, y solo al llegar; los cofres dan fragmentos (dic 2026: daba hasta 3 por partida)
       if (R.won) push(rollRelic(gs, r));
-      if ((R.chests || 0) >= 2) push(rollRelic(gs, r));
+      if (R.chests) gs.frag = (gs.frag || 0) + R.chests;
       break;
     }
     case 'asedio':
@@ -206,20 +209,20 @@ export function gearRewards(gs: GearSave, R: RunResult, r: () => number = Math.r
       else if (R.wave >= 6 && !gs.own.buque) push(grant(gs, 'buque')); // el primer Buque llega antes
       break;
     case 'escolta': {
-      // Una provisión por entrega, y dos más si ganas
-      const n = (R.deliveries || 0) + (R.won ? 2 : 0);
+      // Una provisión cada 2 entregas y otra si ganas
+      const n = Math.floor((R.deliveries || 0) / 2) + (R.won ? 1 : 0);
       for (let i = 0; i < n; i++) push(rollProv(gs, r));
       break;
     }
     case 'costa': {
-      // Un plano cada 5 oleadas aguantadas y otro al ganar
-      const n = Math.floor(R.wave / 5) + (R.won ? 1 : 0);
+      // Un plano cada 8 oleadas aguantadas y otro al ganar
+      const n = Math.floor(R.wave / 8) + (R.won ? 1 : 0);
       for (let i = 0; i < n; i++) push(rollPlan(gs, r));
       break;
     }
     case 'aguante': {
-      // Una carta cada 5 oleadas aguantadas (hasta 4)
-      const n = Math.min(4, Math.floor(R.wave / 5));
+      // Una carta cada 8 oleadas aguantadas (hasta 3)
+      const n = Math.min(3, Math.floor(R.wave / 8));
       for (let i = 0; i < n; i++) push(rollCard(gs, r));
       break;
     }

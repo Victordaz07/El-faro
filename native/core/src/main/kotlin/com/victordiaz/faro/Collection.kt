@@ -23,9 +23,9 @@ fun rollDrop(type: EType, zi: Int, elite: Boolean, r: () -> Double, k: Double = 
         if (r() < 0.12) out.add("perlanegra")
         return out
     }
-    if (common != null && r() < (if (elite) 0.06 else 0.006) * k) out.add(common.id)
+    if (common != null && r() < (if (elite) 0.06 else 0.004) * k) out.add(common.id)
     val own = ELEMENTS.firstOrNull { it.from == type }
-    if (own != null && own.zi <= zi && r() < 0.025 * k) out.add(own.id)
+    if (own != null && own.zi <= zi && r() < 0.015 * k) out.add(own.id)
     return out
 }
 

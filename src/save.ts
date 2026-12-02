@@ -25,6 +25,8 @@ export interface Save {
   daily: { date: string; list: Mission[]; bonus: boolean };
   stats: LifeStats;
   ach: string[];
+  /** Logros cumplidos que el jugador todavía no ha reclamado (su premio se da al tocar RECLAMAR). */
+  achClaim?: string[];
   tut: number;
   name: string;
   challenge: { date: string; score: number; wave: number; zone: string } | null;
@@ -193,7 +195,7 @@ export function achCtx(s: Save): AchCtx {
     stars: totalStars(s),
   };
 }
-/** Revisa logros nuevos, da su coral (y elementos, reliquias o títulos) y devuelve los que se acaban de lograr. */
+/** Revisa logros nuevos y devuelve los que se acaban de lograr; quedan por reclamar (no dan nada solos). */
 export function checkAchievements(s: Save) {
   const x = achCtx(s);
   const got = [];
@@ -201,12 +203,23 @@ export function checkAchievements(s: Save) {
     if (s.ach.includes(a.id)) continue;
     const [v, g] = a.prog(s.stats, x);
     if (v < g) continue;
-    s.ach.push(a.id); s.coral += a.reward; got.push(a);
-    if (a.el) for (const [k, n] of Object.entries(a.el)) s.coll!.el[k as ElemId] = (s.coll!.el[k as ElemId] || 0) + n;
-    if (a.gear && s.gear) grant(s.gear, a.gear);
-    if (a.title && !s.coll!.titles.includes(a.id)) s.coll!.titles.push(a.id);
+    s.ach.push(a.id); (s.achClaim ||= []).push(a.id); got.push(a);
   }
   return got;
+}
+/** Logros ya reclamados (los que cuentan para los bonos «para siempre»). */
+export const claimedAch = (s: Save) => s.ach.filter(id => !(s.achClaim || []).includes(id));
+/** Reclama un logro cumplido: da su coral, elementos, reliquia o título. Devuelve el logro o null. */
+export function claimAchievement(s: Save, id: string) {
+  const i = (s.achClaim || []).indexOf(id);
+  const a = ACHIEVEMENTS.find(x => x.id === id);
+  if (i < 0 || !a) return null;
+  s.achClaim!.splice(i, 1);
+  s.coral += a.reward;
+  if (a.el) for (const [k, n] of Object.entries(a.el)) s.coll!.el[k as ElemId] = (s.coll!.el[k as ElemId] || 0) + n;
+  if (a.gear && s.gear) grant(s.gear, a.gear);
+  if (a.title && !s.coll!.titles.includes(a.id)) s.coll!.titles.push(a.id);
+  return a;
 }
 
 /** Zona del desafío diario: rota entre las 3 primeras, igual para todos. */

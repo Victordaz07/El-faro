@@ -34,7 +34,7 @@ export const ELEMENTS: ElemDef[] = [
 localize(ELEMENTS, ['name']);
 export const elemDef = (id: string) => ELEMENTS.find(e => e.id === id);
 /** Probabilidades de caída: el elemento común del mapa con cualquier baja, el raro solo de su criatura, y los jefes sueltan más. */
-export const DROP = { common: 0.006, rare: 0.025, bossCommon: 2, bossRare: 0.35, bossPearl: 0.12, elite: 0.06 };
+export const DROP = { common: 0.004, rare: 0.015, bossCommon: 2, bossRare: 0.35, bossPearl: 0.12, elite: 0.06 };
 
 /** Decide qué elementos suelta una baja (lo usa game.ts). `r` es el azar; zi el mundo. */
 export function rollDrop(type: EType, zi: number, elite: boolean, r: () => number, k = 1): ElemId[] {

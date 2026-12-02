@@ -76,7 +76,8 @@ val PERM = listOf(
     PermDef("start", 2, "Reservas del faro", 7, 15), PermDef("interest", 2, "Banquero", 20, 5, "pearl"),
     PermDef("cards", 2, "Cartógrafo", 100, 1, "start", true), PermDef("reroll", 2, "Brújula", 60, 3, "cards"),
 )
-fun permCost(p: PermDef, lv: Int) = Math.ceil(p.base * Math.pow(1.6, lv.toDouble())).toInt()
+fun permCost(p: PermDef, lv: Int) = Math.ceil(p.base * 1.4 * Math.pow(1.7, lv.toDouble())).toInt()
+const val CORAL_KILL = 0.015; const val CORAL_WAVE = 1.0; const val CORAL_MODE = 12
 
 class Blessing(val id: String, val name: String, val nameEn: String, val desc: String, val descEn: String, val max: Int)
 val BLESSINGS = listOf(

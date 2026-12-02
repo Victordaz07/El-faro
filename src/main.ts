@@ -2,7 +2,7 @@
 import { BEASTS, BeastInfo } from './bestiary';
 import { MODES, MODE_RULES, LEVELS_PER_WORLD, LEVEL_WAVES, levelClearCoral, starsFor, levelOf, runXp, levelCoral, SKINS, BEAMS, STREAK, CHEST_HOURS, CREATURES, DEFS, tabName, branchName, BLESSINGS, PERM, BRANCHES, TABS, ZONES, MPOOL, DAILY_BONUS, UNLOCK_WAVE, HINTS, ACHIEVEMENTS, permCost, Zone, FLEET, COSTA, WEAPONS, WeaponId, WBRANCHES, WBRANCH_COL, WBRANCH_CHIPS, KIND_INFO, CostaKind } from './data';
 import {
-  load, persist, ensureDaily, track, zoneUnlocked, readyMissions, checkAchievements,
+  load, persist, ensureDaily, track, zoneUnlocked, readyMissions, checkAchievements, claimAchievement,
   researchTotal, zonesOpen, achCtx, challengeZone, challengeSeed, today, chestState,
   starsOf, levelUnlocked, nextLevel, endlessUnlocked, totalStars, UNLOCK_ALL,
 } from './save';
@@ -16,7 +16,7 @@ import { draw, camFocus, view, lastCam, setBeam, setSkin, skinnedFaro } from './
 import { ICONS, TAB_ICONS, PERM_ICONS, BRANCH_ICONS } from './icons';
 import { emo, iconize, weaponArt as weaponArtOf, hasEvoArt, hasMaxArt, weaponIcon, hasWeaponIcon, menuArt, menuFaroArt, bossArt, BUTTON_ART, GEAR_ART, gearIcon, BLESS_ART, RES_ART, ACH_ART, BULB_ART, ELEM_ART, UI_ART, BEST_ART, UP_ART, sheetFor, krakenSheet, jefeSheet } from './art';
 import { TRIAL_NAMES, FAROS, BULBS, ELEMENTS, FaroDef, ElemId, MAX_LV, elemDef, faroDef, bulbDef, faroFx, bulbFx, fxLines, collBonus, canPay, recipeFor, craftBulb, trialSpec, nextTier, addElems, winTrial } from './collection';
-import { GEAR, gearDef, RARITY, relicSlots, cardSlots, cardStart, TOOL_SLOTS, loadoutOf, gearRewards, fragReward, forgeCost, forge, Drop, ToolId, GearKind } from './gear';
+import { GEAR, gearDef, RARITY, relicSlots, cardSlots, cardStart, TOOL_SLOTS, loadoutOf, gearRewards, fragReward, forgeCost, forge, Drop, ToolId, GearKind, newCount, clearNew } from './gear';
 import { initAudio, setMuted, sfx } from './audio';
 import { startMenuFx } from './menufx';
 import { HELP, SCREEN_HELP, type HelpTopic, type Tx } from './help';
@@ -153,8 +153,8 @@ function toast(title: string, sub: string) {
 }
 
 function achievements() {
-  for (const a of checkAchievements(save)) { toast('🏆 ' + a.name, a.desc + ' · +' + a.reward + ' ◆' + (a.fxText ? ' · ' + a.fxText : '') + (a.title ? ' · 🎖 ' + a.title : '')); sfx.ach(); }
-  persist(save);
+  for (const a of checkAchievements(save)) { toast('🏆 ' + L('¡Logro completado!', 'Achievement unlocked!'), a.name + ' · ' + L('reclámalo en Logros', 'claim it in Achievements')); sfx.ach(); }
+  persist(save); arsBadge();
 }
 
 function markSeen(id: string) {
@@ -548,6 +548,7 @@ function levelUI() {
   $('lvltxt').textContent = ti ? ti.toUpperCase() : L('FARERO', 'KEEPER');
   $('lvlsub').textContent = L('NIVEL', 'LEVEL') + ' ' + L0.lv;
   document.querySelector<HTMLElement>('#lvl .ring')!.style.setProperty('--p', Math.round((L0.rest / L0.need) * 100) + '%');
+  arsBadge();
   const b = $('collbadge'), n = craftable();
   b.textContent = n > 0 ? String(n) : ''; b.classList.toggle('on', n > 0);
 }
@@ -1315,6 +1316,7 @@ function gameMusic(boss: Game['enemies'][number] | null): string[] {
 
 function showMenu() {
   g = null;
+  if (arsSeen && save.gear) { clearNew(save.gear, arsSeen); arsSeen = null; persist(save); }
   endT = -1; view.dim = view.death = view.win = 0; $('app').classList.remove('ending');
   introT = 0; camFocus.x = camFocus.y = 0; camFocus.z = 1; stage.classList.remove('cine');
   setMusicPaused(false); playMusic(['menu'], 0);
@@ -1906,8 +1908,9 @@ function buildAchs() {
   ];
   $('statgrid').innerHTML = cells.map(([k, v]) => `<div><b>${v}</b><small>${k}</small></div>`).join('');
   const x = achCtx(save);
-  const rows = ACHIEVEMENTS.map(a => { const [v, goal] = a.prog(S, x); return { a, v, goal, done: save.ach.includes(a.id), r: Math.min(1, v / goal) }; });
-  const done = rows.filter(r => r.done), todo = rows.filter(r => !r.done).sort((p, q) => q.r - p.r);
+  const pend = save.achClaim || [];
+  const rows = ACHIEVEMENTS.map(a => { const [v, goal] = a.prog(S, x); return { a, v, goal, done: save.ach.includes(a.id) && !pend.includes(a.id), claim: pend.includes(a.id), r: Math.min(1, v / goal) }; });
+  const claim = rows.filter(r => r.claim), done = rows.filter(r => r.done), todo = rows.filter(r => !r.done && !r.claim).sort((p, q) => q.r - p.r);
   const earned = done.reduce((s, r) => s + r.a.reward, 0), total = rows.reduce((s, r) => s + r.a.reward, 0);
   $('achhead').innerHTML = `<div class="ahring" style="--p:${done.length / rows.length}"><span><b>${done.length}</b>/${rows.length}</span></div>
     <div><b>${L('Logros del farero', 'Keeper achievements')}</b><small>${L('Coral ganado', 'Coral earned')}: ${earned} / ${total}</small><div class="prog"><div style="width:${(earned / total) * 100}%"></div></div>
@@ -1921,14 +1924,17 @@ function buildAchs() {
   const list = $('achlist'); list.innerHTML = '';
   const card = (o: typeof rows[number], i: number) => {
     const tier = achTier(o.a.reward), el = document.createElement('div');
-    el.className = 'ach' + (o.done ? ' done' : '') + (!o.done && o.r >= 0.75 ? ' near' : '');
+    el.className = 'ach' + (o.done ? ' done' : '') + (o.claim ? ' claim' : '') + (!o.done && !o.claim && o.r >= 0.75 ? ' near' : '');
     el.style.setProperty('--tc', TIER_COL[tier]); el.style.animationDelay = Math.min(i, 10) * 0.03 + 's';
     const prog = o.goal > 1 && !o.done ? `<div class="abar"><div style="width:${o.r * 100}%"></div></div><em>${num(Math.min(o.v, o.goal))} / ${num(o.goal)}</em>` : '';
     el.innerHTML = `<div class="med${ACH_ART[o.a.id] ? ' img' : ''}">${achMedal(o.a.id, tier)}${o.done ? '<i class="ok">✓</i>' : ''}</div>
-      <div class="abody"><b>${esc(o.a.name)}</b><span>${esc(o.a.desc)}</span>${prog}${achExtra(o.a)}</div>${o.done ? `<span class="got">${L('LOGRADO', 'DONE')}</span>` : coralChip(o.a.reward)}`;
+      <div class="abody"><b>${esc(o.a.name)}</b><span>${esc(o.a.desc)}</span>${prog}${achExtra(o.a)}</div>${o.done ? `<span class="got">${L('LOGRADO', 'DONE')}</span>` : o.claim ? `<button class="aclaim">${t('RECLAMAR')}${coralChip(o.a.reward)}</button>` : coralChip(o.a.reward)}`;
+    if (o.claim) el.querySelector<HTMLButtonElement>('.aclaim')!.addEventListener('click', ev => claimAch(o.a.id, ev.currentTarget as HTMLElement));
     return el;
   };
-  todo.forEach((o, i) => list.appendChild(card(o, i)));
+  if (claim.length) { const h = document.createElement('div'); h.className = 'adiv claimh'; h.textContent = L(`¡Por reclamar! · ${claim.length}`, `Ready to claim! · ${claim.length}`); list.appendChild(h); }
+  claim.forEach((o, i) => list.appendChild(card(o, i)));
+  todo.forEach((o, i) => list.appendChild(card(o, claim.length + i)));
   if (done.length) {
     const h = document.createElement('button');
     h.className = 'adiv'; h.innerHTML = `${L('Conseguidos', 'Unlocked')} · ${done.length} <i>${achShowDone ? '▲' : '▼'}</i>`;
@@ -1936,6 +1942,26 @@ function buildAchs() {
     list.appendChild(h);
     if (achShowDone) done.forEach((o, i) => list.appendChild(card(o, i)));
   }
+}
+
+/** Reclama un logro: el coral sale volando del botón, suena y se rehace la lista. */
+function claimAch(id: string, btn: HTMLElement) {
+  const a = claimAchievement(save, id);
+  if (!a) return;
+  persist(save); sfx.ach(); vibrate(30);
+  const r = btn.getBoundingClientRect(), n = Math.min(10, 3 + Math.round(a.reward / 5));
+  for (let i = 0; i < n; i++) {
+    const c = document.createElement('div'); c.className = 'coralfly'; c.innerHTML = coralIco(22);
+    c.style.left = r.left + r.width / 2 + 'px'; c.style.top = r.top + r.height / 2 + 'px';
+    c.style.setProperty('--dx', (Math.random() - 0.5) * 160 + 'px'); c.style.setProperty('--dy', -(120 + Math.random() * 220) + 'px');
+    c.style.animationDelay = i * 0.04 + 's';
+    document.body.appendChild(c); setTimeout(() => c.remove(), 1300);
+  }
+  const p = document.createElement('div'); p.className = 'coralplus'; p.textContent = '+' + a.reward;
+  p.style.left = r.left + r.width / 2 + 'px'; p.style.top = r.top + 'px'; document.body.appendChild(p); setTimeout(() => p.remove(), 1300);
+  const card = btn.closest('.ach'); if (card) card.classList.add('claimed');
+  toast('🏆 ' + a.name, '+' + a.reward + ' ◆' + (a.fxText ? ' · ' + a.fxText : '') + (a.title ? ' · 🎖 ' + a.title : '') + (a.gear ? ' · ' + (gearDef(a.gear)?.name || '') : ''));
+  setTimeout(() => { buildAchs(); levelUI(); }, 650);
 }
 
 /* ---------- Ranking ---------- */
@@ -2107,14 +2133,18 @@ function buildModes() {
   }
 }
 /* ---------- Arsenal ---------- */
-let atab: GearKind = 'relic';
+let atab: GearKind = 'relic', arsSeen: GearKind | null = null;
 function buildArsenal() {
   const gs = save.gear!, far = farero(), slots = relicSlots(far);
+  // Lo nuevo de la pestaña anterior ya se vio
+  if (arsSeen && arsSeen !== atab) { clearNew(gs, arsSeen); persist(save); }
+  arsSeen = atab;
   $('arsinfo').innerHTML = L('Equipo para la campaña y los modos. Cada modo fabrica un tipo de equipo.', 'Gear for the campaign and modes. Each mode makes one kind of gear.');
   const tabs = $('atabs'); tabs.innerHTML = '';
   const names: [GearKind, string][] = [['relic', t('RELIQUIAS')], ['tool', t('HERRAMIENTAS')], ['prov', t('PROVISIONES')], ['plan', t('PLANOS')], ['card', t('CARTAS')]];
   for (const [k, nm] of names) {
     const b = document.createElement('button'); b.textContent = nm; b.className = k === atab ? 'on' : '';
+    if (k !== atab && newCount(gs, k) > 0) b.insertAdjacentHTML('beforeend', '<span class="dot"></span>');
     b.addEventListener('click', () => { atab = k; sfx.click(); buildArsenal(); });
     tabs.appendChild(b);
   }
@@ -2150,7 +2180,9 @@ function buildArsenal() {
     const rc = d.rarity ? RARITY[d.rarity].col : '#7ff0e0';
     row.style.setProperty('--rc', rc);
     const lvTxt = d.kind === 'prov' ? `×${cnt}` : has ? `${L('Nv ', 'Lv ')}${lv}/3` : '';
-    const tag = `<small>${[d.rarity ? esc(RARITY[d.rarity].name) : '', lvTxt].filter(Boolean).join(' · ')}</small>`;
+    const isNew = (gs.nuevo || []).includes(d.id);
+    if (isNew) row.classList.add('new');
+    const tag = `<small>${[d.rarity ? esc(RARITY[d.rarity].name) : '', lvTxt].filter(Boolean).join(' · ')}</small>` + (isNew ? `<em class="newtag">${t('NUEVO')}</em>` : '');
 
     const how = !has ? (d.boss !== undefined ? L(`🔒 Lo suelta el jefe de ${ZONES[d.boss].name}`, `🔒 Dropped by the boss of ${ZONES[d.boss].name}`) : '🔒 ' + L('Aún no lo tienes', 'Not found yet')) : '';
     const cardTxt = d.kind === 'card' && has ? '<br>' + L(`Empiezas con ${cardStart(lv)} ${cardStart(lv) > 1 ? 'niveles' : 'nivel'} de esta bendición`, `You start with ${cardStart(lv)} level${cardStart(lv) > 1 ? 's' : ''} of this blessing`) : '';
@@ -2184,8 +2216,15 @@ function buildArsenal() {
     list.appendChild(row);
   }
 }
-$('arsbtn').addEventListener('click', () => { buildArsenal(); open('arsenal'); });
-$('overars').addEventListener('click', () => { buildArsenal(); open('arsenal', 'over'); });
+$('arsbtn').addEventListener('click', () => { arsOpenNew(); buildArsenal(); open('arsenal'); });
+/** Al entrar al Arsenal, abre la pestaña que tiene piezas nuevas. */
+function arsOpenNew() { const k = (['relic', 'tool', 'prov', 'plan', 'card'] as GearKind[]).find(x => newCount(save.gear!, x) > 0); if (k) atab = k; arsSeen = null; }
+/** Bolita del Arsenal en el menú: piezas nuevas sin ver. */
+function arsBadge() {
+  const b = $('arsbadge'), n = newCount(save.gear!); b.textContent = n > 0 ? String(n) : ''; b.classList.toggle('on', n > 0);
+  const c = $('achbadge'), k = (save.achClaim || []).length; c.textContent = k > 0 ? String(k) : ''; c.classList.toggle('on', k > 0);
+}
+$('overars').addEventListener('click', () => { arsOpenNew(); buildArsenal(); open('arsenal', 'over'); });
 
 function open2(id: string) { hideAll(); $(id).classList.add('on'); }
 $('tomenu').addEventListener('click', () => { sfx.click(); showMenu(); });

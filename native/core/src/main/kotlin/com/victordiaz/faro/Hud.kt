@@ -242,10 +242,10 @@ class Hud(val a: Assets, val scene: Scene) {
         tile("map", a.img("art/ui/menu-niveles.png"), L("NIVELES", "LEVELS"), tx(0), r1, tw, th)
         tile("modes", a.img("art/ui/menu-modos.png"), L("MODOS", "MODES"), tx(1), r1, tw, th, 0, sv.unlocked("0-2"))
         tile("trials", a.img("art/ui/menu-pruebas.png"), L("PRUEBAS", "TRIALS"), tx(2), r1, tw, th, 0, sv.levelUnlocked(0, 3))
-        tile("arsenal", a.img("art/ui/menu-arsenal.png"), L("ARSENAL", "ARSENAL"), tx(3), r1, tw, th)
+        tile("arsenal", a.img("art/ui/menu-arsenal.png"), L("ARSENAL", "ARSENAL"), tx(3), r1, tw, th, newCount(sv.gear))
         tile("shop", a.img("art/ui/menu-investigar.png"), L("INVESTIGAR", "RESEARCH"), tx(0), r2, tw, th)
         tile("coll", a.img("art/coleccion/bulb-calida.png"), L("COLECCIÓN", "COLLECTION"), tx(1), r2, tw, th)
-        tile("achs", a.img("art/ui/menu-logros.png"), L("LOGROS", "AWARDS"), tx(2), r2, tw, th, Achs.list.count { it.id !in sv.ach && achProg(it.id, sv).let { p -> p.first >= p.second } })
+        tile("achs", a.img("art/ui/menu-logros.png"), L("LOGROS", "AWARDS"), tx(2), r2, tw, th, sv.achClaim.size)
         tile("missions", a.img("art/ui/menu-misiones.png"), L("MISIONES", "MISSIONS"), tx(3), r2, tw, th, sv.readyMissions())
         if (sv.dailyPending()) bigButton("daily", L("PREMIO DIARIO · DÍA ${sv.streakDay + 1}", "DAILY REWARD · DAY ${sv.streakDay + 1}"), vw / 2 - 120 * ui, by(440f), 240 * ui, 40 * ui, Color(1f, 0.8f, 0.4f, 1f))
     }

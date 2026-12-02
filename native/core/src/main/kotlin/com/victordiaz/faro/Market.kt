@@ -73,19 +73,26 @@ fun achProg(id: String, sv: Save): Pair<Int, Int> {
 }
 /** Bono permanente de los logros conseguidos. */
 fun achFxOf(ach: Set<String>): Bonus { val b = Bonus(); for (a in Achs.list) if (a.id in ach) for ((k, v) in a.fx) b.add(k, v); return b }
-/** Revisa los logros: los nuevos dan coral, elementos, reliquia o título. Devuelve los conseguidos ahora. */
+/** Revisa los logros: los nuevos quedan por reclamar (no dan nada solos). Devuelve los conseguidos ahora. */
 fun checkAchs(sv: Save): List<AchDef> {
     val got = ArrayList<AchDef>()
     for (a in Achs.list) {
         if (a.id in sv.ach) continue
         val (v, g) = achProg(a.id, sv)
         if (v < g) continue
-        sv.ach.add(a.id); sv.coral += a.reward
-        for ((id, n) in a.el) addElems(sv.coll, List(n) { id })
-        a.gear?.let { grant(sv.gear, it) }
-        if (a.titleEs != null && a.id !in sv.coll.titles) sv.coll.titles.add(a.id)
+        sv.ach.add(a.id); sv.achClaim.add(a.id)
         got.add(a)
     }
-    if (got.isNotEmpty()) sv.achFx = achFxOf(sv.ach)
     return got
+}
+/** Reclama un logro cumplido: da su coral, elementos, reliquia o título. */
+fun claimAch(sv: Save, id: String): AchDef? {
+    if (!sv.achClaim.remove(id)) return null
+    val a = Achs.list.firstOrNull { it.id == id } ?: return null
+    sv.coral += a.reward
+    for ((eid, n) in a.el) addElems(sv.coll, List(n) { eid })
+    a.gear?.let { grant(sv.gear, it) }
+    if (a.titleEs != null && a.id !in sv.coll.titles) sv.coll.titles.add(a.id)
+    sv.achFx = achFxOf(sv.ach - sv.achClaim)
+    return a
 }

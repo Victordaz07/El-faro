@@ -1,7 +1,7 @@
 // Lógica pura de una partida (sin DOM): se puede simular en Node.
 import { Loadout, loadoutOf, gearBonus, emptyLoadout, TOOLS, ToolId, toolCd, toolPow } from './gear';
 import { collBonus, emptyCB, rollDrop, faroDef, trialSpec, ElemId, CBKey } from './collection';
-import { DEFS, MODS, ModDef, Zone, BLESSINGS, Blessing, ZONES, CREATURES, LEVEL_WAVES, LEVEL_START, levelPearls, pearlsAt, levelOf, MODE_RULES, COSTA, WEAPONS, WeaponId, costaKind, WEAK, KIND_POOL, CostaKind, DIFFICULTY, FLEET } from './data';
+import { CORAL_KILL, CORAL_WAVE, CORAL_MODE, DEFS, MODS, ModDef, Zone, BLESSINGS, Blessing, ZONES, CREATURES, LEVEL_WAVES, LEVEL_START, levelPearls, pearlsAt, levelOf, MODE_RULES, COSTA, WEAPONS, WeaponId, costaKind, WEAK, KIND_POOL, CostaKind, DIFFICULTY, FLEET } from './data';
 import { localize, t, L } from './i18n';
 import type { Save } from './save';
 
@@ -501,7 +501,7 @@ export class Game {
     // Arsenal: el desafío diario se juega sin equipo para que sea igual para todos
     this.gear = this.daily ? emptyLoadout() : opts.gear || loadoutOf(save.gear, levelOf(save.xp || 0).lv);
     this.gb = gearBonus(this.gear);
-    if (!this.daily) this.cb = collBonus(save.coll, save.skin, save.beam, save.ach);
+    if (!this.daily) this.cb = collBonus(save.coll, save.skin, save.beam, save.ach.filter(id => !(save.achClaim || []).includes(id)));
     for (const id of Object.keys(this.gear.tools)) this.toolCds[id] = TOOLS[id as ToolId]?.first ?? 10;
     if (this.gear.tools.buque) this.fleetCd = TOOLS.buque.first;
     this.spareLife = this.gear.prov === 'llama';
@@ -572,7 +572,7 @@ export class Game {
       pw: 3 * lv.pw * (1 + 0.1 * Q('pearl')),
       int: Math.min(0.25, 0.02 * lv.int + 0.01 * Q('interest')),
       ck: (1 + 0.15 * lv.ck) * (1 + 0.1 * Q('coral')) * (1 + C.ck),
-      cw: 0.3 * lv.cw * (1 + 0.1 * Q('coral')),
+      cw: 0.2 * lv.cw * (1 + 0.1 * Q('coral')),
       fcd: 25 * Math.pow(0.92, Q('flash')) * Math.max(0.5, 1 - 0.06 * lv.fcd) * Math.max(0.5, 1 - G.fcd) * Math.max(0.5, 1 - C.fcd),
       tA: turret(lv.tA, 1.1), tR: turret(lv.tR, 0.35), tN: turret(lv.tN, 0.7),
       tap: dmg * (0.8 + 0.25 * (lv.tap || 0)) * (1 + G.tap) * (1 + C.tap),
@@ -1360,13 +1360,15 @@ export class Game {
     if (this.trial && e.type === this.trial.type) this.trial.kills++;
     if (e.mini) { this.bosses++; this.shake = 0.5; this.emit('bossdown'); }
     if (!this.daily && (this.mode === 'campaign' || this.mode === 'endless' || this.mode === 'prueba')) {
-      const got = rollDrop(e.type, this.zoneIndex, e.elite, Math.random, this.trial ? 0.4 : 1);
+      // Las primeras oleadas casi no sueltan nada: los elementos se ganan avanzando
+      const early = Math.min(1, 0.35 + 0.065 * this.wave);
+      const got = rollDrop(e.type, this.zoneIndex, e.elite, Math.random, (this.trial ? 0.4 : 1) * early);
       for (const id of got) { this.drops.push(id); this.emit('elem'); this.text(e.x, e.y - 18, '✦', '#ffe9a8', true, 1.1); }
     }
     let pr = Math.max(1, Math.round(e.rew * this.st.pk * (1 + 0.06 * (this.wave - 1))));
     if (this.mod?.id === 'tregua') pr = Math.round(pr * 1.6);
     this.gain(pr);
-    this.coral += 0.03 * e.rew * this.st.ck * this.zone.reward;
+    this.coral += CORAL_KILL * e.rew * this.st.ck * this.zone.reward;
     if (this.st.vamp > 0) this.hp = Math.min(this.st.hp, this.hp + this.st.vamp);
     if (this.bl.voraz) this.flashCd = Math.max(0, this.flashCd - 0.25 * this.bl.voraz);
     this.text(e.x, e.y, '+' + pr, '#8fe9ff');
@@ -1876,7 +1878,7 @@ export class Game {
     if (h.mega) h.mega.dead[gu.i] = true;
     const pr = Math.max(1, Math.round(e.rew * this.st.pk * (1 + 0.06 * (this.wave - 1))));
     this.gain(pr);
-    this.coral += 0.03 * e.rew * this.st.ck * this.zone.reward;
+    this.coral += CORAL_KILL * e.rew * this.st.ck * this.zone.reward;
     this.kills++;
     this.text(e.x, e.y - 10, '+' + pr, '#8fe9ff');
     this.fx.push({ kind: 'boom', x: e.x, y: e.y, vx: 0, vy: 0, t: 0.6, max: 0.6, c: '#ffb35c', r: 34 });
@@ -1968,7 +1970,7 @@ export class Game {
   private gameOver() {
     this.over = true;
     this.hp = Math.max(0, this.hp);
-    this.earned = Math.floor(this.coral + this.wave * 1.5 * this.zone.reward);
+    this.earned = Math.floor(this.coral + this.wave * CORAL_WAVE * this.zone.reward);
     this.emit('over');
   }
 
@@ -1979,7 +1981,7 @@ export class Game {
   winLevel() {
     this.won = true;
     this.over = true;
-    this.earned = Math.floor(this.coral + this.shownWave * 1.5 * this.zone.reward) + (this.mode !== 'campaign' ? 20 : 0);
+    this.earned = Math.floor(this.coral + this.shownWave * CORAL_WAVE * this.zone.reward) + (this.mode !== 'campaign' ? CORAL_MODE : 0);
     this.emit('win');
   }
 

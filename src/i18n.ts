@@ -148,7 +148,7 @@ const EN: Record<string, string> = {
   'Cegadora': 'Blinding', 'Cada poco deslumbra y aturde a todo lo que alumbra.': 'Every few seconds it dazzles and stuns everything it lights.',
   'Lupa ardiente': 'Burning lens', 'Haz más estrecho que quema el doble.': 'A narrower beam that burns twice as hard.',
   '¡Llega el buque de guerra!': 'The warship is here!', 'BUQUE': 'WARSHIP',
-  "¡NUEVO!": "NEW!",
+  "¡NUEVO!": "NEW!", NUEVO: 'NEW',
   "Reliquias": "Relics",
   "Herramientas": "Tools",
   "Provisiones": "Supplies",

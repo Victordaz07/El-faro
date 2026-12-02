@@ -7,12 +7,12 @@ import kotlin.math.*
 /** Experiencia que pide el nivel lv para pasar al siguiente. */
 fun xpNeed(lv: Int) = 80 + 55 * (lv - 1)
 fun runXp(wave: Int, kills: Int, bosses: Int) = wave * 12 + kills / 4 + bosses * 60
-fun levelCoral(lv: Int) = 10 + 5 * lv
+fun levelCoral(lv: Int) = 8 + 3 * lv
 class LvInfo(val lv: Int, val rest: Int, val need: Int)
 fun levelOf(xp: Int): LvInfo { var lv = 1; var rest = xp; while (rest >= xpNeed(lv)) { rest -= xpNeed(lv); lv++ }; return LvInfo(lv, rest, xpNeed(lv)) }
 
 val STREAK = intArrayOf(10, 15, 20, 30, 40, 55, 100)
-fun chestRate(bestWave: Int) = 2 + bestWave * 0.25
+fun chestRate(bestWave: Int) = 1.5 + bestWave * 0.15
 const val CHEST_HOURS = 8.0
 const val DAILY_BONUS = 25
 

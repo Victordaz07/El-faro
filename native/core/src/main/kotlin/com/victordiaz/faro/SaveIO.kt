@@ -24,14 +24,14 @@ object SaveIO {
         val g = sv.gear
         parse(pr.getString("g.own", ""), g.own); parse(pr.getString("g.prov", ""), g.prov)
         g.relics.addAll(parseL(pr.getString("g.relics", ""))); g.tools.addAll(parseL(pr.getString("g.tools", ""))); g.cards.addAll(parseL(pr.getString("g.cards", "")))
-        g.use = pr.getString("g.use", "").ifEmpty { null }; g.frag = pr.getInteger("g.frag", 0)
+        g.use = pr.getString("g.use", "").ifEmpty { null }; g.frag = pr.getInteger("g.frag", 0); g.nuevo.addAll(parseL(pr.getString("g.nuevo", "")))
         // Colección
         val c = sv.coll
         parse(pr.getString("c.faros", "clasico=1"), c.faros); parse(pr.getString("c.bulbs", "calida=1"), c.bulbs); parse(pr.getString("c.el", ""), c.el); parse(pr.getString("c.trials", ""), c.trials)
         if (c.faros.isEmpty()) c.faros["clasico"] = 1; if (c.bulbs.isEmpty()) c.bulbs["calida"] = 1
         c.rares = pr.getInteger("c.rares", 0); c.pf = pr.getInteger("c.pf", 0); c.titles.addAll(parseL(pr.getString("c.titles", ""))); c.title = pr.getString("c.title", "")
         sv.skin = pr.getString("skin", "clasico"); sv.beam = pr.getString("beam", "calida")
-        sv.ach.addAll(parseL(pr.getString("ach", ""))); sv.seen.addAll(parseL(pr.getString("seen", "")))
+        sv.ach.addAll(parseL(pr.getString("ach", ""))); sv.achClaim.addAll(parseL(pr.getString("achClaim", ""))); sv.seen.addAll(parseL(pr.getString("seen", "")))
         val S = sv.stats
         S.kills = pr.getInteger("s.kills", 0); S.bosses = pr.getInteger("s.bosses", 0); S.elites = pr.getInteger("s.elites", 0); S.puffers = pr.getInteger("s.puffers", 0)
         S.crits = pr.getInteger("s.crits", 0); S.runs = pr.getInteger("s.runs", 0); S.cards = pr.getInteger("s.cards", 0); S.flashes = pr.getInteger("s.flashes", 0)
@@ -43,7 +43,7 @@ object SaveIO {
         sv.authEmail = pr.getString("auth.email", ""); sv.authName = pr.getString("auth.name", ""); sv.authProv = pr.getString("auth.prov", ""); sv.syncAt = pr.getLong("syncAt", 0L); sv.pgName = pr.getString("pg.name", "")
         if (sv.stats.runs > 0 && sv.tut == 0) sv.tut = 99
         sv.ensureDaily()
-        sv.achFx = achFxOf(sv.ach)
+        sv.achFx = achFxOf(sv.ach - sv.achClaim)
         return sv
     }
     fun save(sv: Save) {
@@ -56,11 +56,11 @@ object SaveIO {
         pr.putString("lang", sv.lang); pr.putBoolean("music", sv.music); pr.putBoolean("sound", sv.sound); pr.putInteger("mood", sv.mood)
         val g = sv.gear
         pr.putString("g.own", map(g.own)); pr.putString("g.prov", map(g.prov)); pr.putString("g.relics", list(g.relics)); pr.putString("g.tools", list(g.tools)); pr.putString("g.cards", list(g.cards))
-        pr.putString("g.use", g.use ?: ""); pr.putInteger("g.frag", g.frag)
+        pr.putString("g.use", g.use ?: ""); pr.putInteger("g.frag", g.frag); pr.putString("g.nuevo", list(g.nuevo))
         val c = sv.coll
         pr.putString("c.faros", map(c.faros)); pr.putString("c.bulbs", map(c.bulbs)); pr.putString("c.el", map(c.el)); pr.putString("c.trials", map(c.trials))
         pr.putInteger("c.rares", c.rares); pr.putInteger("c.pf", c.pf); pr.putString("c.titles", list(c.titles)); pr.putString("c.title", c.title)
-        pr.putString("skin", sv.skin); pr.putString("beam", sv.beam); pr.putString("ach", list(sv.ach)); pr.putString("seen", list(sv.seen))
+        pr.putString("skin", sv.skin); pr.putString("beam", sv.beam); pr.putString("ach", list(sv.ach)); pr.putString("achClaim", list(sv.achClaim)); pr.putString("seen", list(sv.seen))
         val S = sv.stats
         pr.putInteger("s.kills", S.kills); pr.putInteger("s.bosses", S.bosses); pr.putInteger("s.elites", S.elites); pr.putInteger("s.puffers", S.puffers)
         pr.putInteger("s.crits", S.crits); pr.putInteger("s.runs", S.runs); pr.putInteger("s.cards", S.cards); pr.putInteger("s.flashes", S.flashes)

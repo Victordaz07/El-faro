@@ -96,7 +96,10 @@ export const PERM: PermDef[] = [
   { id: 'reroll', branch: 2, name: 'Brújula', desc: '+1 re-tirada de cartas por partida', base: 60, max: 3, req: 'cards' },
 ];
 
-export const permCost = (p: PermDef, lv: number) => Math.ceil(p.base * Math.pow(1.6, lv));
+/** Investigación: más cara desde el principio y con curva más empinada (dic 2026: se subía demasiado fácil). */
+export const permCost = (p: PermDef, lv: number) => Math.ceil(p.base * 1.4 * Math.pow(1.7, lv));
+/** Coral de la partida: por criatura (× recompensa), por oleada superada y extra al ganar un modo. */
+export const CORAL_KILL = 0.015, CORAL_WAVE = 1, CORAL_MODE = 12;
 
 /* ---------- Bendiciones (cartas cada 5 oleadas) ---------- */
 export interface Blessing { id: string; name: string; desc: string; icon: string; max: number; }
@@ -134,7 +137,7 @@ export const LEVEL_PEARL_MULT = [1, 1.55, 2.2, 1.75, 1.3, 1.15, 1, 1, 0.5, 0.9];
 export const pearlsAt = (w: number) => Math.round(0.9 * (PEARL_CURVE[Math.min(w, PEARL_CURVE.length - 1)] || 0));
 export const levelPearls = (n: number) => Math.round(LEVEL_PEARL_MULT[n - 1] * (PEARL_CURVE[LEVEL_START[n - 1]] || 0));
 /** Coral por superar un nivel por primera vez (índice global 1-50). */
-export const levelClearCoral = (g: number) => 8 + 4 * g;
+export const levelClearCoral = (g: number) => 6 + 3 * g;
 /** Estrellas según la vida que quede al ganar. */
 export const starsFor = (hpRatio: number) => (hpRatio >= 0.7 ? 3 : hpRatio >= 0.35 ? 2 : 1);
 
@@ -250,7 +253,7 @@ export const xpNeed = (lv: number) => 80 + 55 * (lv - 1);
 /** Experiencia que da una partida. */
 export const runXp = (wave: number, kills: number, bosses: number) => wave * 12 + Math.floor(kills / 4) + bosses * 60;
 /** Coral al subir al nivel lv. */
-export const levelCoral = (lv: number) => 10 + 5 * lv;
+export const levelCoral = (lv: number) => 8 + 3 * lv;
 /** Nivel y experiencia dentro del nivel a partir de la experiencia total. */
 export function levelOf(xp: number) {
   let lv = 1, rest = xp;
@@ -293,7 +296,7 @@ export const BEAMS: BeamDef[] = [
 /** Premio diario: 7 días que se repiten; perder un día no reinicia la racha. */
 export const STREAK = [10, 15, 20, 30, 40, 55, 100];
 /** Cofre del faro: coral por hora sin jugar, según tu mejor oleada; se llena en 8 horas. */
-export const chestRate = (bestWave: number) => 2 + bestWave * 0.25;
+export const chestRate = (bestWave: number) => 1.5 + bestWave * 0.15;
 export const CHEST_HOURS = 8;
 
 /* ---------- Criaturas nuevas por mundo ---------- */

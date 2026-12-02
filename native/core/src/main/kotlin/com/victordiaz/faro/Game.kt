@@ -161,6 +161,8 @@ class Save {
     var coll = CollSave()
     var skin = "clasico"; var beam = "calida"
     val ach = HashSet<String>()
+    /** Logros cumplidos sin reclamar (su premio se da al tocar RECLAMAR). */
+    val achClaim = LinkedHashSet<String>()
     /** Bono permanente de los logros conseguidos (se calcula al cargar, no se guarda). */
     var achFx = Bonus()
     val seen = HashSet<String>()
@@ -396,7 +398,7 @@ class Game(
             pw = 3 * v("pw") * (1 + 0.1 * Q("pearl")),
             int = min(0.25, 0.02 * v("int") + 0.01 * Q("interest")),
             ck = (1 + 0.15 * v("ck")) * (1 + 0.1 * Q("coral")) * (1 + C.ck),
-            cw = 0.3 * v("cw") * (1 + 0.1 * Q("coral")),
+            cw = 0.2 * v("cw") * (1 + 0.1 * Q("coral")),
             fcd = 25 * 0.92.pow(Q("flash")) * max(0.5, 1 - 0.06 * v("fcd")) * max(0.5, 1 - G.fcd) * max(0.5, 1 - C.fcd),
             tA = turret(v("tA"), 1.1), tR = turret(v("tR"), 0.35), tN = turret(v("tN"), 0.7),
             tap = dmg * (0.8 + 0.25 * v("tap")) * (1 + G.tap) * (1 + C.tap),
@@ -982,12 +984,12 @@ class Game(
         trial?.let { if (e.type == it.type) it.kills++ }
         if (e.mini) { bosses++; shake = 0.5; emit(GEvent.BOSSDOWN, 0) }
         if (!daily && (mode == Mode.CAMPAIGN || mode == Mode.ENDLESS || mode == Mode.PRUEBA)) {
-            for (id in rollDrop(e.type, zoneIndex, e.elite, { rr }, if (trial != null) 0.4 else 1.0)) { drops.add(id); emit(GEvent.ELEM, 0); text(e.x, e.y - 18, "✦", "#ffe9a8", true, 1.1) }
+            for (id in rollDrop(e.type, zoneIndex, e.elite, { rr }, (if (trial != null) 0.4 else 1.0) * min(1.0, 0.35 + 0.065 * wave))) { drops.add(id); emit(GEvent.ELEM, 0); text(e.x, e.y - 18, "✦", "#ffe9a8", true, 1.1) }
         }
         var pr = max(1, Math.round(e.rew * st.pk * (1 + 0.06 * (wave - 1))).toInt())
         if (mod?.id == "tregua") pr = Math.round(pr * 1.6).toInt()
         gain(pr)
-        coral += 0.03 * e.rew * st.ck * zone.reward
+        coral += CORAL_KILL * e.rew * st.ck * zone.reward
         if (st.vamp > 0) hp = min(st.hp, hp + st.vamp)
         if (bl["voraz"]!! > 0) flashCd = max(0.0, flashCd - 0.25 * bl["voraz"]!!)
         text(e.x, e.y, "+$pr", "#8fe9ff")
@@ -1486,7 +1488,7 @@ class Game(
         val gu = e.gun!!; val h = gu.hull
         h.mega?.dead?.set(gu.i, true)
         val pr = max(1, Math.round(e.rew * st.pk * (1 + 0.06 * (wave - 1))).toInt())
-        gain(pr); coral += 0.03 * e.rew * st.ck * zone.reward; kills++
+        gain(pr); coral += CORAL_KILL * e.rew * st.ck * zone.reward; kills++
         text(e.x, e.y - 10, "+$pr", "#8fe9ff")
         fx.add(Fx("boom", e.x, e.y, 0.0, 0.0, 0.6, 0.6, "#ffb35c", 34.0)); fx.add(Fx("ring", e.x, e.y, 0.0, 0.0, 0.45, 0.45, "#fff1b8"))
         burst(e.x, e.y, "#ff9a3d", 16, 130.0); burst(e.x, e.y, "#3a3a40", 8, 70.0)
@@ -1566,14 +1568,14 @@ class Game(
     private fun gameOver() {
         over = true
         hp = max(0.0, hp)
-        earned = floor(coral + wave * 1.5 * zone.reward).toInt()
+        earned = floor(coral + wave * CORAL_WAVE * zone.reward).toInt()
         emit(GEvent.OVER, 0)
     }
     val trialMet get() = trial?.let { it.kills >= it.n && (it.hpMin == 0.0 || hp / st.hp >= it.hpMin) } ?: true
     fun winLevel() {
         if (over) return
         won = true; over = true
-        earned = floor(coral + shownWave * 1.5 * zone.reward).toInt() + (if (mode != Mode.CAMPAIGN) 20 else 0)
+        earned = floor(coral + shownWave * CORAL_WAVE * zone.reward).toInt() + (if (mode != Mode.CAMPAIGN) CORAL_MODE else 0)
         emit(GEvent.WIN, 0)
     }
 

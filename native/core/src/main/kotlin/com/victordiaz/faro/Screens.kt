@@ -207,6 +207,7 @@ fun Hud.drawArsenal(sv: Save) {
     var y = 90 * ui - vscroll
     y += para("body", L("Equipo para la campaña y los modos. Cada modo fabrica un tipo de equipo.", "Gear for the campaign and modes. Each mode makes one kind of gear."), X(40f), y, 326 * ui, 13f, dim, 1) + 10 * ui
     tabs("ars", names, arsTab, y)
+    for ((i, kk) in kinds.withIndex()) if (i != arsTab && newCount(gs, kk) > 0) { val tw = 348 * ui / kinds.size; disc(X(29f) + (i + 1) * tw - 9 * ui, y + 8 * ui, 4.5f * ui, Color(1f, 0.3f, 0.43f, 1f)) }
     btns.removeAll { it.id.startsWith("ars") && it.y < top }
     y += 50 * ui
     // ranuras de lo que llevas puesto
@@ -258,6 +259,11 @@ fun Hud.drawArsenal(sv: Save) {
         text("title", d.name, X(90f), y + 18 * ui, 14f, Color(1f, 1f, 1f, al), 0, true)
         val tag = listOfNotNull(d.rarity?.let { t(it.es) }, if (k == GKind.PROV) "×$cnt" else if (have) L("Nv $lv/3", "Lv $lv/3") else null).joinToString(" · ")
         text("bold", tag, X(90f), y + 34 * ui, 10.5f, Color(rc.r, rc.g, rc.b, al), 0, false)
+        if (d.id in gs.nuevo) {
+            gl.setText(a.font("bold", fontPx(10.5f)), tag); val nx = X(90f) + gl.width + 8 * ui
+            pill(nx, y + 27 * ui, 46 * ui, 15 * ui, Color(1f, 0.3f, 0.43f, 1f), Color(1f, 0.82f, 0.4f, 0.9f))
+            text("title", L("NUEVO", "NEW"), nx + 23 * ui, y + 35 * ui, 9.5f, Color.WHITE, 1, false)
+        }
         var by = y + 44 * ui + para("body", body, X(90f), y + 44 * ui, bw, 12f, Color(dim.r, dim.g, dim.b, al))
         if (how.isNotEmpty()) { lockIcon(X(96f), by + 8 * ui, 12 * ui, Color(dim.r, dim.g, dim.b, al)); text("body", how, X(106f), by + 8 * ui, 11.5f, Color(dim.r, dim.g, dim.b, al), 0, false) }
         // botones a la derecha (apilados)
@@ -429,7 +435,8 @@ fun Hud.drawAchs(sv: Save) {
     listBegin(top)
     var y = 92 * ui - vscroll
     val rows = Achs.list.map { a2 -> val (v, g) = achProg(a2.id, sv); Triple(a2, v, g) }
-    val done = rows.filter { it.first.id in sv.ach }; val todo = rows.filter { it.first.id !in sv.ach }.sortedByDescending { min(1f, it.second.toFloat() / it.third) }
+    val done = rows.filter { it.first.id in sv.ach && it.first.id !in sv.achClaim }; val claim = rows.filter { it.first.id in sv.achClaim }
+    val todo = rows.filter { it.first.id !in sv.ach }.sortedByDescending { min(1f, it.second.toFloat() / it.third) }
     val earned = done.sumOf { it.first.reward }; val total = rows.sumOf { it.first.reward }
     // cabecera con anillo
     val titles = Achs.list.filter { it.id in sv.ach && it.titleEs != null }
@@ -463,14 +470,15 @@ fun Hud.drawAchs(sv: Save) {
     }
     y += 118 * ui
     fun card(r: Triple<AchDef, Int, Int>) {
-        val a2 = r.first; val isDone = a2.id in sv.ach; val tc = TIER_COL[achTier(a2.reward)]
+        val a2 = r.first; val isClaim = a2.id in sv.achClaim; val isDone = a2.id in sv.ach && !isClaim; val tc = TIER_COL[achTier(a2.reward)]
         val extras = ArrayList<Pair<String, Color>>()
         a2.fxText?.let { extras.add(("⬆ $it") to Color(0.5f, 0.95f, 0.7f, 1f)) }
         for ((k, n) in a2.el) extras.add(("${elemDef(k)?.name} ×$n") to Color(1f, 0.88f, 0.6f, 1f))
         a2.gear?.let { g -> gearDef(g)?.let { extras.add(it.name to Color(0.6f, 0.82f, 1f, 1f)) } }
         a2.title?.let { extras.add((L("Título: ", "Title: ") + it) to Color(0.85f, 0.78f, 1f, 1f)) }
-        val prog = a2.id !in sv.ach && r.third > 1
+        val prog = !isDone && r.third > 1
         val h = 62 * ui + (if (prog) 36 * ui else 0f) + extras.size * 28 * ui
+        if (isClaim) { val pu = 0.5f + 0.5f * kotlin.math.sin(System.currentTimeMillis() / 260f); pill(X(27f), y - 2 * ui, 352 * ui, h + 4 * ui, Color(1f, 0.82f, 0.4f, 0.25f + 0.25f * pu), Color(1f, 0.85f, 0.45f, 0.9f), 16 * ui) }
         kit("card", X(29f), y, 348 * ui, h)
         scene.batch.setColor(tc); scene.batch.draw(a.white, X(30f), y + 10 * ui, 3 * ui, h - 20 * ui); scene.batch.setColor(Color.WHITE)
         tex(a.img("art/logros/ach-${a2.id}.png"), X(41f), y + h / 2 - 26 * ui, 52 * ui, 52 * ui, if (isDone) 1f else 0.85f)
@@ -492,13 +500,20 @@ fun Hud.drawAchs(sv: Save) {
             text("bold", tx, X(111f), yy + 11 * ui, 11.5f, c, 0, false); yy += 28 * ui
         }
         if (isDone) text("title", L("LOGRADO", "DONE"), X(364f), y + h / 2, 11.5f, TEAL, 2, false)
-        else {
+        else if (isClaim) {
+            cardButton(null, X(282f), y + h / 2 - 24 * ui, 86 * ui, 48 * ui, true, Color(1f, 0.82f, 0.4f, 1f))
+            text("title", L("RECLAMAR", "CLAIM"), X(325f), y + h / 2 - 9 * ui, 11f, INK, 1, false)
+            tex(a.coralIcon, X(304f), y + h / 2 + 2 * ui, 18 * ui, 18 * ui)
+            text("title", "${a2.reward}", X(325f), y + h / 2 + 11 * ui, 12f, INK, 0, false)
+            lbtn("achclaim:${a2.id}", X(282f), y + h / 2 - 24 * ui, 86 * ui, 48 * ui)
+        } else {
             scene.batch.setColor(0.45f, 0.2f, 0.15f, 0.5f); a.rounded(scene.batch, X(312f), y + h / 2 - 15 * ui, 52 * ui, 30 * ui, 15 * ui); scene.batch.setColor(Color.WHITE)
             tex(a.coralIcon, X(315f), y + h / 2 - 12 * ui, 24 * ui, 24 * ui)
             text("title", "${a2.reward}", X(340f), y + h / 2, 13f, Color(1f, 0.84f, 0.66f, 1f), 0, false)
         }
         y += h + 10 * ui
     }
+    if (claim.isNotEmpty()) { text("title", L("¡Por reclamar! · ${claim.size}", "Ready to claim! · ${claim.size}"), X(33f), y + 12 * ui, 13f, Color(1f, 0.82f, 0.4f, 1f)); y += 28 * ui; for (r in claim) card(r) }
     for (r in todo) card(r)
     if (done.isNotEmpty()) {
         text("title", L("Conseguidos · ${done.size} ", "Unlocked · ${done.size} ") + if (achShowDone) "▲" else "▼", vw / 2, y + 14 * ui, 13f, dim, 1)
