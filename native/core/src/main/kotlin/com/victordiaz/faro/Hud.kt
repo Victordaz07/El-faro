@@ -26,6 +26,7 @@ class Hud(val a: Assets, val scene: Scene) {
     var banner = ""; var bannerT = 0f; var bannerMax = 1f
     var helpScreen: String? = null; var beastSel = -1
     var tip: TutStep? = null
+    var card: BossCard? = null
     var overTitle = ""; var overLines: List<Pair<String, Color>> = emptyList(); var overNext = false; var overAgain = ""
     fun showBanner(s: String, tt: Float = 1.8f) { banner = s; bannerT = tt; bannerMax = tt }
     var vw = 1f; var vh = 1f; var ui = 1f

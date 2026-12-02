@@ -91,6 +91,7 @@ open class FaroGame(private val platform: Platform? = null) : ApplicationAdapter
         hud.showPanel = mode != Mode.AGUANTE && mode != Mode.TRAVESIA
         val spawn = { if (costa) max(260.0, (h - (h - hud.barTop) - 128 * hud.ui) / sc + 40) else hypot(w / 2.0, h / 2.0) / sc + 24 }
         val zone = if (trial != null) ZONES[faroDef(trial.first)!!.trial!!.zi] else if (mode == Mode.CAMPAIGN || mode == Mode.ENDLESS) ZONES[zi] else if (mode == Mode.COSTA) ZONES[hud.costaZi] else ZONES[0]
+        hud.card = null; cardZone = null; apuroWave = -1
         val g = Game(save, zone, ::onEvent, spawn, if (mode == Mode.CAMPAIGN) level else null, seed = if (daily) challengeSeed() else null, daily = daily, mode = mode, trial = trial, gearOpt = if (UNLOCK_ALL && !daily) loadoutOf(save.gear, 99) else null)
         if (daily) { save.chDate = today(); save.chScore = 0; save.chWave = 0; SaveIO.save(save) }
         game = g
@@ -114,14 +115,21 @@ open class FaroGame(private val platform: Platform? = null) : ApplicationAdapter
     }
 
     /* ---------- Eventos de la partida: sonido, vibración y avisos ---------- */
+    private var cardZone: String? = null; private var apuroWave = -1
+    /** Jefe con tarjeta animada: el de la zona o el Capitán del Asedio (sin tarjeta para el mega barco). */
+    private fun cardKey(g: Game): String? {
+        val b = g.enemies.firstOrNull { it.type == EType.BOSS || it.type == EType.CAPTAIN || it.type == EType.MEGA } ?: return null
+        return when (b.type) { EType.CAPTAIN -> "asedio"; EType.BOSS -> g.zone.id; else -> null }
+    }
+    private fun cardBg(g: Game): String? = if (g.mode == Mode.COSTA) "costa" else null
     private fun onEvent(e: GEvent, d: Int) {
         val g = game
         when (e) {
             GEvent.SHOT -> Audio.play("shot"); GEvent.CRIT -> Audio.play("crit"); GEvent.KILL -> Audio.play("kill")
             GEvent.HURT -> { Audio.play("hurt"); vib(15) }
             GEvent.WAVE -> { tutorialFor(d); Audio.play("wave"); if (g != null) hud.showBanner(L("OLEADA", "WAVE") + " " + (if (g.level != null || g.totalWaves > 0) "${g.shownWave}/${g.totalWaves}" else "$d") + (g.mod?.let { "\n" + L(it.name, it.nameEn) } ?: "")) }
-            GEvent.BOSS -> { Audio.play("boss"); vib(150); Audio.setMusic(2); if (g != null) hud.showBanner(L("¡JEFE!", "BOSS!") + "\n" + (if (g.mode == Mode.ASEDIO) t("CAPITÁN PIRATA") else g.zone.boss)) }
-            GEvent.BOSSDOWN -> { Audio.play("bossdown"); vib(80); Audio.setMusic(1); hud.showBanner(L("¡JEFE DERROTADO!", "BOSS DEFEATED!")) }
+            GEvent.BOSS -> { game?.let { gg -> cardKey(gg)?.let { k -> cardZone = k; apuroWave = -1; hud.showCard(k, 0, 2.6f, cardBg(gg)) } }; Audio.play("boss"); vib(150); Audio.setMusic(2); if (g != null) hud.showBanner(L("¡JEFE!", "BOSS!") + "\n" + (if (g.mode == Mode.ASEDIO) t("CAPITÁN PIRATA") else g.zone.boss)) }
+            GEvent.BOSSDOWN -> { game?.let { gg -> cardZone?.let { k -> hud.showCard(k, 2, 2.8f, cardBg(gg)) } }; Audio.play("bossdown"); vib(80); Audio.setMusic(1); hud.showBanner(L("¡JEFE DERROTADO!", "BOSS DEFEATED!")) }
             GEvent.FLASH -> { Audio.play("flash"); vib(40) }; GEvent.BUY -> Audio.play("buy")
             GEvent.EARLY -> { Audio.play("coin"); Audio.play("wave"); vib(40) }
             GEvent.FLEET -> { Audio.play("wave"); hud.showBanner(t("¡Llega el buque de guerra!"), 1.6f) }
@@ -610,6 +618,9 @@ open class FaroGame(private val platform: Platform? = null) : ApplicationAdapter
                 var steps = 0
                 while (acc > 1.0 / 120 && steps < 8) { val s = min(acc, 1.0 / 60); g.update(s); acc -= s; steps++ }
                 if (steps >= 8) acc = 0.0
+                // Apuro: una vez por oleada, cuando al jefe le queda el 25 % de su barra
+                val bs = g.enemies.firstOrNull { it.type == EType.BOSS || it.type == EType.CAPTAIN }
+                if (bs != null && bs.hp > 0 && g.wave != apuroWave && hud.card?.moment != 0 && g.bossFrac(bs) <= 0.25) { apuroWave = g.wave; cardKey(g)?.let { k -> cardZone = k; hud.showCard(k, 1, 2f, cardBg(g)) } }
             }
             if (g.over) {
                 // animación final antes de los resultados (rendirse la salta)
@@ -654,7 +665,7 @@ open class FaroGame(private val platform: Platform? = null) : ApplicationAdapter
             Screen.ACHS -> hud.drawAchs(save)
             Screen.BESTIARY -> { hud.drawBestiary(save); if (hud.beastSel >= 0) { hud.btns.clear(); hud.drawBeastCard(hud.beastSel) } }
             Screen.MARKET -> hud.drawMarket(save)
-            Screen.PLAY -> if (endingFade > 0.5f) hud.drawPlay(game!!, now)
+            Screen.PLAY -> if (endingFade > 0.5f) { hud.drawPlay(game!!, now); hud.drawCard(dt) }
             Screen.OVER -> { hud.drawPlay(game!!, now); hud.drawOver(game!!, now, resStars, resCoral, curLevel != null) }
         }
         if (screen != Screen.PLAY && screen != Screen.OVER && hud.beastSel < 0 && hud.syncChoice == null) hud.backBar()

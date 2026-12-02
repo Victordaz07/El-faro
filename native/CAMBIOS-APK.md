@@ -31,3 +31,5 @@ Todo lo que la otra cuenta describe está en `main` y ya figuraba en esta lista;
 - 0.12 (1 dic): jefes épicos, Costa por mundo, Bestiario de jefes, faros de nivel en 3D.
 - 0.11 (1 dic): Asedio rediseñado, animaciones de final, criaturas que no se atraviesan.
 - 0.10 (1 dic): HUD de la partida como la web + todos los menús.
+
+- [HECHO en código, sin compilar APK] Tarjeta de jefe (entrada/apuro/derrota) portada: `BossCard.kt`, enganche en `FaroGame` (BOSS, ≤25 % de barra, BOSSDOWN), escenas en `art/jefes-escenas` vía `prepare_assets.py`.

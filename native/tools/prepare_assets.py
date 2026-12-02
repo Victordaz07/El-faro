@@ -13,7 +13,7 @@ GROUPS = [
     ('enemigos', None), ('fase2', None), ('mejoras', None),
     ('ui', None), ('barcos', None), ('costa', None), ('armas', None), ('arsenal', None), ('catalogo', None),
     ('botones', None), ('bendiciones', None), ('investigacion', None), ('coleccion', None), ('logros', None),
-    ('menu', None),
+    ('menu', None), ('jefes-escenas', None),
 ]
 
 def wanted(name, pats):
