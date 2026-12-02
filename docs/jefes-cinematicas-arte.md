@@ -51,63 +51,118 @@ Mismo estilo del prompt maestro, y añadir `No characters, no creatures, no text
 ## Estilo
 Cartoon 3D de juego móvil: formas redondeadas y gruesas, proporciones exageradas, colores dulces saturados, acabado brillante tipo plástico pintado, luz cálida con borde dorado, personajes simpáticos y con carisma, **nada agresivo, sin sangre, sin realismo**. Descrito con palabras propias: no se nombra ningún otro juego ni se copian sus personajes.
 
-## 1. Prompt maestro (pegar una vez por chat, con el retrato del jefe adjunto)
+## 1. Cómo trabajar con GPT (importante)
+1. **Un chat por jefe.** Adjunta el retrato pintado del jefe (`assets/art/jefe-<jefe>.webp`) como referencia de diseño.
+2. Pega el **PROMPT DE PERSONAJE** (sección 2) con el bloque del jefe y el momento «entrada».
+3. Para **apuro** y **derrota**, adjunta la imagen de «entrada» que te gustó y pega la **PLANTILLA DE CAMBIO** (sección 3): así conserva el mismo diseño y solo cambia pose y expresión.
+4. Los **escenarios** (sección 4) van en un chat aparte, sin personajes.
+5. Pide siempre **PNG con fondo transparente**; si no puede, el verde plano de los prompts se recorta fácil. Los personajes no deben llevar verde.
+
+## 2. PROMPT DE PERSONAJE (completo, se pega tal cual)
+Reemplaza `[CHARACTER]` y `[POSE]` con el bloque del jefe (sección 2.1).
 ```
-Create a vertical illustration, 1024x1536, in a stylized cartoon 3D mobile-game
-key art style: chunky rounded shapes, exaggerated proportions (big head, big
-hands, small body), thick soft edges, glossy painted-plastic look, saturated
-candy colors, warm golden rim light with a soft glow, subtle sparkles and
-confetti-like particles, dramatic but cheerful lighting, clouds and sea spray
-as soft rounded shapes. Characters have big expressive faces, big eyes with
-shiny highlights, funny and charming attitudes: they look mischievous,
-cocky or grumpy, never scary, never gory, no blood, no realistic textures,
-no dark horror mood. Rich background with depth: lighthouse island, stormy
-but colorful sea, purple-teal sky. Cinematic low-angle composition with the
-character centered and large, leaving the top 15% free for a title banner.
-No text, no logos, no watermark. Keep the SAME character design in every
-image I ask for in this chat.
+Create ONE vertical character illustration, 1024x1536 pixels, in a polished
+stylized cartoon 3D mobile-game key-art style, like a premium strategy-game
+promo character.
+
+STYLE: chunky rounded forms, exaggerated proportions (oversized head, big
+hands, short body), thick soft silhouette, smooth glossy painted-clay look with
+hand-painted highlights, saturated candy colors with warm golden rim light and a
+subtle cool fill light, clean shapes, minimal tiny detail. Big expressive face
+with large shiny eyes and strong eyebrows: charismatic, funny and a bit
+mischievous, NOT scary, NOT gory, NO blood, NO realistic textures, NO horror.
+It should look like a collectible toy come to life.
+
+CHARACTER: [CHARACTER]
+POSE AND EXPRESSION: [POSE]
+
+COMPOSITION: full character visible, centered, filling about 80% of the image
+height, slight low camera angle, a small margin on every side, nothing cropped.
+Only a little splash/water/smoke touching the character, no scenery.
+
+BACKGROUND: transparent. If transparency is not possible, a flat solid pure
+green (#00FF00) with no gradient, no ground, no cast shadow, no vignette.
+
+NO text, NO letters, NO logos, NO watermark, NO frame.
+Use the attached image only as the design reference for this character; redraw
+it in the cartoon style described above.
 ```
-Con el retrato pintado del jefe (`assets/art/originales/`) adjunto: «Same character as the attached image, redesigned in this style».
 
-## 2. Un bloque por jefe
+### 2.1 Bloques por jefe
+**Capitán pirata** (sin retrato: diseño nuevo)
+- `[CHARACTER]`: `A cocky pirate captain, round chubby body, huge tricorn hat with a long red feather, thick black beard braided with small beads, golden teeth, red long coat with gold buttons, big boots, a toy-like cutlass, a tiny parrot on his shoulder. Palette: deep red, navy, gold.`
+- entrada: `Standing proud and arrogant, chest out, one fist on his hip, the other arm pointing the cutlass forward, big cocky grin, coat and feather flying in the wind.`
+- apuro: `Furious and desperate: hat tilted, coat torn and smoking, beard messy, one eye twitching, mouth wide open shouting, shaking his fist.`
+- derrota: `Sitting dizzy and defeated on a small wooden barrel, stars spinning around his head, hat in his hands, tongue out, white flag stick in his boot.`
 
-### Capitán pirata
-- **Entrada:** `The pirate captain standing proudly on the bow of his big galleon, chest out, one hand on his hip, the other pointing a cutlass at a tiny lighthouse in the distance, cocky grin, huge feathered hat, shiny golden teeth, cannons behind him. Confident and arrogant.`
-- **Desesperación:** `Same captain, hat knocked sideways, coat torn and smoking, hair messy, one eye twitching, shouting with an angry funny face, shaking his fist, ship with some broken planks and patched sails.`
-- **Derrota:** `Same captain sitting dizzy on a floating barrel with stars spinning around his head, hat in his hands, his galleon sinking behind him with a cartoon splash, a white flag on a stick, comic defeated expression.`
+**Kraken**
+- `[CHARACTER]`: `A giant friendly-grumpy kraken: round purple-violet head with big glowing amber eyes and thick eyebrows, eight curled thick tentacles with round pink suction cups, glossy skin, small barnacles. Palette: violet, magenta, amber.`
+- entrada: `Rising up with arms spread wide, tentacles curling high, confident smirk, eyes glowing amber.`
+- apuro: `Two tentacles tied in knots and bandaged, eyes glowing bright orange and crossed, puffed cheeks, steam coming out, furious but funny.`
+- derrota: `Eyes closed with a tired smile, half sunk with tentacles limp and waving goodbye, bubbles and little stars rising.`
 
-### Kraken
-- **Entrada:** `A giant friendly-grumpy kraken emerging from a glowing teal sea, huge round head with big shiny eyes and thick eyebrows, curled tentacles with round suction cups, water splashing like soft shapes, a tiny lighthouse beam crossing its face.`
-- **Desesperación:** `Same kraken, two tentacles bandaged and tangled in knots, eyes glowing bright orange and cross, puffed cheeks, furious steam coming out, but still funny.`
-- **Derrota:** `Same kraken with eyes closed and a tired smile, slowly sinking under the waves, bubbles and stars rising, tentacles waving goodbye.`
+**Rey Cangrejo**
+- `[CHARACTER]`: `A huge crab king: round glossy red shell like polished candy, a coral-and-pearl crown, two giant claws, short stalk eyes with big shiny pupils, curly antennae like a mustache, small pearls on the shell. Palette: red, coral, pearl white, gold.`
+- entrada: `Both claws raised high in a victorious pose, chest out, proud grin.`
+- apuro: `One claw cracked and bandaged, shell with cartoon cracks, crown tilted, sweating, angry eyebrows.`
+- derrota: `Lying on his back with legs up, crown fallen beside him, stars around his head, dizzy face.`
 
-### Rey Cangrejo
-- **Entrada:** `A huge crab king with a shiny coral crown, round red shell polished like candy, two giant claws raised high with a victorious pose, tiny pearls decorating the shell, proud mustache-like antennae.`
-- **Desesperación:** `Same crab king, one claw cracked and bandaged, shell with cartoon cracks, crown tilted, sweating, angry eyebrows.`
-- **Derrota:** `Same crab king lying on his back with legs up, crown rolling on the sand, stars around his head, tiny crabs fanning him.`
+**Serpiente de Hielo**
+- `[CHARACTER]`: `A majestic cute-grumpy ice serpent: long glossy icy-blue body in big coils, pale lilac belly, a crest of ice crystals on its back, small frosty horns, large sparkling eyes. Palette: ice blue, lilac, white.`
+- entrada: `Rising from coils with a proud arched neck, calm confident smile, cold breath of glittering mist.`
+- apuro: `Crystals chipped and scales cracked, mouth open angrily, bright cyan glow in the eyes, flinching.`
+- derrota: `Bursting into big friendly ice crystals and snowflakes, smiling peacefully as it dissolves into sparkles.`
 
-### Serpiente de Hielo
-- **Entrada:** `A majestic cute-grumpy ice serpent coiling around ice crystals, glossy blue scales, big sparkling eyes, small frosty horns, a cold breath of glitter, snowflakes around.`
-- **Desesperación:** `Same serpent, crystals chipped and scales cracked with cartoon sparkles, mouth open angrily, bright cyan glow in the eyes.`
-- **Derrota:** `Same serpent bursting into big friendly ice crystals and snowflakes, smiling as it dissolves into sparkles.`
+**Titán de Magma**
+- `[CHARACTER]`: `A giant lava titan built from chunky dark basalt blocks with glowing orange cracks, huge square fists, small glowing eyes, short horns of rock, a grumpy-proud face. Palette: charcoal, orange, ember yellow.`
+- entrada: `Arms spread wide beating his chest, roaring proudly, steam and ember sparks around.`
+- apuro: `Armor plates broken off, a bright glowing lava core exposed on the chest, steam puffs, angry shocked face.`
+- derrota: `Turned into cold grey rock, sitting like a statue with a peaceful face, tiny cracks of faint light, small birds on his head.`
 
-### Titán de Magma
-- **Entrada:** `A giant lava titan made of chunky dark basalt blocks with glowing orange cracks, big square fists, small glowing eyes, a grumpy-proud expression, ember sparks like confetti, volcano behind.`
-- **Desesperación:** `Same titan with armor plates broken off, a bright glowing lava core exposed on the chest, steam puffs, angry face, bigger sparks.`
-- **Derrota:** `Same titan turning into cold grey rock, sitting like a statue with a peaceful face, small cracks of soft light fading, little birds landing on his head.`
+**Leviatán**
+- `[CHARACTER]`: `A huge mysterious deep-sea leviathan: dark navy body with glowing cyan dots and fins, big round luminous eyes, wide grin with cute rounded teeth, a lantern-like glowing lure on its head. Palette: navy, cyan, soft white glow.`
+- entrada: `Emerging with fins spread and a wide mysterious grin, glow pulsing softly.`
+- apuro: `Mouth wide open, intense bright glow, fins flared, angry funny expression, bubbles all around.`
+- derrota: `Eyes closed, glow fading softly, drifting downward with tiny glowing jellyfish following it.`
 
-### Leviatán
-- **Entrada:** `A huge mysterious deep-sea leviathan emerging from dark teal water, glowing blue dots and fins, big round eyes, wide toothy grin (cute teeth, not scary), floating lantern lights around it.`
-- **Desesperación:** `Same leviathan with mouth wide open, intense bright glow, fins spread, angry funny expression, bubbles everywhere.`
-- **Derrota:** `Same leviathan with glow fading softly, eyes closed, sinking into dark blue water, tiny glowing jellyfish following it down.`
+## 3. PLANTILLA DE CAMBIO (para apuro y derrota)
+Adjunta la imagen de «entrada» y pega:
+```
+Use the attached image as the EXACT character: same design, proportions,
+colors, materials, art style, lighting and camera. Redraw it in a new pose
+and expression only: [POSE del momento]. Keep the same 1024x1536 vertical
+composition, character centered at about 80% of the height, transparent
+background (or flat pure green #00FF00 with no shadow), no text, no logos.
+```
 
-## 3. Si GPT se desvía
-- Cambia de diseño entre imágenes → generar las 3 de un jefe **en el mismo chat** y decir «same character as before».
-- Sale agresivo → `make it cuter, rounder, friendlier, like a toy figure`.
-- Sale realista → `less detail, simpler shapes, flat-ish painted colors, thick outlines in a darker tone of each color`.
-- El fondo compite → `simple soft background, strong focus on the character`.
+## 4. Escenarios (un chat aparte, sin personajes)
+```
+Create a vertical background illustration, 1024x1536, in a polished stylized
+cartoon 3D mobile-game style: chunky rounded shapes, smooth glossy
+painted-clay look, saturated candy colors, warm golden rim light, soft rounded
+clouds and foam, gentle depth with 3 layers (far sky, middle sea, near water).
+Friendly and charming, not dark or realistic. NO characters, NO creatures,
+NO text, NO logos. The center of the image is calm and empty, because a big
+character will be placed there. Keep the top 15% simple.
 
-## 4. Frases de la tarjeta (español / English) — las pone el código, no la imagen
+SCENE: [SCENE]
+```
+- **bahia:** `Stormy bay at dusk, tiny lighthouse island far away, teal sea, purple-pink sky, golden light.`
+- **arrecife:** `Bright coral reef shallows, turquoise water, big coral formations and glowing sea plants, warm sun rays, floating bubbles.`
+- **helado:** `Frozen sea with floating ice floes and tall ice crystals, pale blue and lilac sky, aurora glow, soft snowfall.`
+- **volcan:** `Volcanic coast with dark basalt rocks and lava rivers glowing into a steaming sea, orange-red sky with ember sparks, smoke as soft clouds.`
+- **abismo:** `Deep ocean twilight, dark blue water, glowing jellyfish and floating lanterns, light rays from far above, mysterious but friendly.`
+- **costa:** `Stone sea wall and beach at sunset seen from the sea side, pirate-ship silhouettes far away, warm orange sky, foamy waves.`
+- **asedio:** `Open sea at night with a storm brewing, many tiny pirate-ship lanterns on the horizon, dark teal water, golden moonlight.`
+
+## 5. Si GPT se desvía
+- Agresivo → `make it cuter, rounder, friendlier, like a toy figure`.
+- Realista → `less detail, simpler shapes, thick soft outlines, flat painted colors`.
+- Cambia el diseño → adjunta de nuevo la imagen de «entrada» y usa la plantilla de cambio.
+- Se corta el personaje → `show the full character with a margin, zoom out 15%`.
+- Se ve borroso al recortar → pedir `sharp clean edges, no fuzzy halo`.
+
+## 6. Frases de la tarjeta (español / English) — las pone el código, no la imagen
 | Jefe | Entrada | Desesperación | Derrota |
 |---|---|---|---|
 | Capitán | «¡Ese faro será mío antes de que termine la noche!» / "That lighthouse will be mine before the night is over!" | «¡No permitiré que un simple farero me derrote!» / "I won't be beaten by a mere lighthouse keeper!" | «¡Maldición! ¡Retirada!» / "Curses! Retreat!" |
