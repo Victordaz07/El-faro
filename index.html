@@ -72,6 +72,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #bossart.on img{animation:bcbreath 2.4s ease-in-out infinite}
 #bossart[data-m=apuro].on{box-shadow:0 0 0 3px #ffd0d0,0 10px 30px rgba(0,0,0,.5),0 0 50px rgba(255,70,70,.7);animation:bcshake .35s linear 3}
 #bossart[data-m=derrota].on img{filter:grayscale(.6) brightness(.8);animation:bcsink 2.4s ease-in forwards}
+#bossart[data-m=apuro],#bossart[data-m=derrota]{left:auto;right:10px;margin-left:0;top:17%;width:min(40vw,160px)}
 @keyframes bcdrift{from{transform:translateX(-3.5%) scale(1.08)}to{transform:translateX(3.5%) scale(1.14)}}
 @keyframes bcbreath{0%,100%{transform:scale(1) rotate(-1deg)}50%{transform:scale(1.045) rotate(1.2deg)}}
 @keyframes bcshake{0%,100%{translate:0}25%{translate:3px 1px}75%{translate:-3px -1px}}

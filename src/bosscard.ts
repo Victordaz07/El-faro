@@ -57,7 +57,7 @@ const THEME: Record<string, { a: string; b: string; col: string; fx: Fx }> = {
 interface P { x: number; y: number; vx: number; vy: number; r: number; ph: number }
 let built = false, active = false, fx: Fx = 'bubbles', col = '255,255,255';
 let el: HTMLElement, bg: HTMLElement, img: HTMLImageElement, cv: HTMLCanvasElement, quote: HTMLElement, ctx: CanvasRenderingContext2D | null;
-let parts: P[] = [], clock = 0;
+let parts: P[] = [], clock = 0, hideIn = 0;
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function build() {
@@ -87,7 +87,8 @@ function spawn(first: boolean): P {
 }
 
 /** Muestra la tarjeta del jefe de la zona. `fallback` = retrato pintado si aún no hay escena. */
-export function showBossCard(zoneId: string, moment: CardMoment, fallback: string | null): boolean {
+/** `dur` > 0: se oculta sola a esos segundos (apuro y derrota salen en plena partida). */
+export function showBossCard(zoneId: string, moment: CardMoment, fallback: string | null, dur = 0): boolean {
   build();
   const kind = KIND[zoneId], th = THEME[zoneId];
   if (!kind || !th) return false;
@@ -104,6 +105,7 @@ export function showBossCard(zoneId: string, moment: CardMoment, fallback: strin
   const [es, en] = LINES[kind][moment];
   quote.textContent = '«' + L(es, en) + '»';
   fx = th.fx; col = th.col;
+  hideIn = dur;
   el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
   // Partículas (en pantallas con «reducir movimiento» no hay)
   if (calm()) { active = false; cv.style.display = 'none'; return true; }
@@ -121,6 +123,7 @@ export function hideBossCard() {
 
 /** Avanza y dibuja las partículas (se llama desde el bucle del juego). */
 export function tickBossCard(dt: number) {
+  if (hideIn > 0) { hideIn -= dt; if (hideIn <= 0) hideBossCard(); }
   if (!active || !ctx) return;
   clock += dt;
   const w = cv.width, h = cv.height;

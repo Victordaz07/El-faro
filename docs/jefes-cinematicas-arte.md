@@ -49,7 +49,7 @@ Mismo estilo del prompt maestro, y añadir `No characters, no creatures, no text
 `src/bosscard.ts`: tarjeta que entra deslizando, fondo con parallax lento, personaje que respira y se balancea (en «derrota», se hunde o se apaga), partículas del color del mundo, frase en los dos idiomas. Respeta *reducir movimiento* (queda quieta). Primero se probó con el Kraken y los retratos pintados.
 
 ## Estilo (aprobado el 1 dic con el Capitán Pirata)
-Pintura de juego con proporciones de dibujo 3D y texturas pintadas con detalle (como `capitan-entrada.webp`). Los demás jefes deben seguir este mismo nivel de detalle. **Integrado:** Capitán (entrada) + `fondo-asedio` en el Asedio. Falta: apuro y derrota del Capitán, los otros 5 jefes y 6 escenarios.
+Pintura de juego con proporciones de dibujo 3D y texturas pintadas con detalle (como `capitan-entrada.webp`). Los demás jefes deben seguir este mismo nivel de detalle. **Integrado:** Capitán (entrada) + `fondo-asedio` en el Asedio; **Kraken** (entrada, apuro, derrota) + `fondo-bahia`. Apuro sale al quedar ≤25 % de la barra del jefe (tarjeta chica a la derecha, 2 s) y derrota con «¡JEFE DERROTADO!» (2.8 s). Falta: apuro y derrota del Capitán, Rey Cangrejo, Serpiente, Titán y Leviatán, y 5 escenarios. Nota: las poses apuro/derrota del Kraken traen un brillo rosado en el borde (se ve poco sobre el fondo).
 
 Estilo anterior (solo referencia, descartado):
 Cartoon 3D de juego móvil: formas redondeadas y gruesas, proporciones exageradas, colores dulces saturados, acabado brillante tipo plástico pintado, luz cálida con borde dorado, personajes simpáticos y con carisma, **nada agresivo, sin sangre, sin realismo**. Descrito con palabras propias: no se nombra ningún otro juego ni se copian sus personajes.

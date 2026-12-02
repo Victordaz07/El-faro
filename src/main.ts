@@ -40,7 +40,7 @@ setMusicEnabled(save.music);
 setMood((MOODS as string[]).includes(save.mood || '') ? save.mood as Mood : 'calma');
 let g: Game | null = null;
 let runZone: Zone = ZONES[0];
-let introT = 0, introWave = -1;
+let introT = 0, introWave = -1, apuroWave = -1, lastCardZone: string | null = null;
 /** Récord de la zona al empezar la partida (para avisar cuando se supera). */
 let recordFrom = 0;
 let comboShown = 0;
@@ -125,6 +125,8 @@ function translateDom() {
   // El título del menú lo arma decorateUi() (logo pintado o texto), también en inglés
 }
 
+/** Zona de la tarjeta de jefe en curso (el Capitán es la del Asedio); sin tarjeta para el mega barco. */
+const cardZone = () => g?.boss?.type === 'captain' ? 'asedio' : g?.boss?.type === 'boss' ? runZone.id : null;
 function vibrate(ms: number) { try { navigator.vibrate?.(ms); } catch { /* sin vibración */ } }
 function audio() { initAudio(); startMusic(); }
 
@@ -166,7 +168,7 @@ function onEvent(e: GEvent, d?: number) {
       banner(t('OLEADA') + ' ' + (g?.level ? g.shownWave + '/' + g.level.waves : d) + (g?.mod ? '\n' + g.mod.name : '')); sfx.wave(); tutorialFor(d || 0); break;
     case 'win': startEnding(true); break;
     case 'boss': sfx.boss(); vibrate(150); if (g?.boss?.type === 'captain') markSeen('captain'); break;
-    case 'bossdown': banner(t('¡JEFE DERROTADO!')); sfx.bossdown(); vibrate(80); break;
+    case 'bossdown': if (lastCardZone) showBossCard(lastCardZone, 'derrota', null, 2.8); banner(t('¡JEFE DERROTADO!')); sfx.bossdown(); vibrate(80); break;
     case 'flash': sfx.flash(); vibrate(40); break;
     case 'buy': sfx.buy(); break;
     case 'early': sfx.coin(); sfx.wave(); vibrate(40); break;
@@ -321,7 +323,7 @@ function start(daily = false, level: { zi: number; n: number } | null = null, mo
   tab = g.mode === 'costa' ? 3 : 0;
   $('dock').classList.remove('closed');
   setMusicPaused(false); playMusic(gameMusic(null), 1);
-  introT = 0; introWave = -1; camFocus.x = camFocus.y = 0; camFocus.z = 1; stage.classList.remove('cine');
+  introT = 0; introWave = -1; apuroWave = -1; camFocus.x = camFocus.y = 0; camFocus.z = 1; stage.classList.remove('cine');
   updatePanel(); updateHud();
   if (save.tut === 0) setTimeout(() => tutorialFor(0), 400);
 }
@@ -1261,6 +1263,8 @@ function updateHud() {
   const boss = g.boss;
   $('boss').style.display = boss ? 'block' : 'none';
   $('boss').classList.toggle('on', !!boss);
+  if (boss) lastCardZone = cardZone();
+  if (boss && boss.hp > 0 && apuroWave !== g.wave && g.bossFrac(boss) <= 0.25 && introT <= 0) { apuroWave = g.wave; const z = cardZone(); if (z) showBossCard(z, 'apuro', null, 2); }
   if (boss) { $('bossname').textContent = bossName() + (boss.enraged ? L(' · FURIOSO', ' · ENRAGED') : ''); $('bossfill').style.width = g.bossFrac(boss) * 100 + '%'; }
   if (!g.over) playMusic(gameMusic(boss), boss ? 2 : 1);
   g.toolList.slice(0, TOOL_SLOTS).forEach((id, i) => {
@@ -2346,4 +2350,4 @@ resize();
 requestAnimationFrame(loop);
 achievements();
 // Solo para pruebas (capturas): con #dev en la dirección, expone la partida y start()
-if (/dev/.test(location.hash)) (window as unknown as { __faro: unknown }).__faro = { get g() { return g; }, get endT() { return endT; }, start, costa(zi: number) { costaZi = zi; } };
+if (/dev/.test(location.hash)) (window as unknown as { __faro: unknown }).__faro = { get g() { return g; }, get endT() { return endT; }, start, card: showBossCard, costa(zi: number) { costaZi = zi; } };
