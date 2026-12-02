@@ -21,7 +21,7 @@ Victor pidió (1 dic) **no compilar APK hasta que él lo diga**. Aquí se anota 
 - **Música de Suno** (menú y Bahía en 3 estilos Calma/Puerto/Tormenta, selector en Ajustes, bucles con fundido). En la app: usar los mismos `.mp4` de `public/music/` con `Music` de libGDX.
 - **Seguimiento para testers** (pedido para la beta, solo app): Crashlytics/Analytics (necesita `google-services.json`), botón «Enviar comentario» en Ajustes y la versión visible («0.13 beta»).
 
-- **Tarjeta animada del jefe** (web, prototipo del 1 dic): intro de jefe de la campaña con tarjeta que entra deslizando, parallax, partículas y frase es/en (`src/bosscard.ts`). Falta pasarla a la app (dibujo en `Scene`/`Hud`, mismas frases). Capitán (entrada) y Kraken (entrada, apuro, derrota) ya integrados en la web con arte pintado, con apuro/derrota enganchados; faltan sus 2 escenas más, los otros 5 jefes y 6 escenarios (los espera Victor).
+- **Tarjeta animada del jefe** (web, prototipo del 1 dic): intro de jefe de la campaña con tarjeta que entra deslizando, parallax, partículas y frase es/en (`src/bosscard.ts`). Falta pasarla a la app (dibujo en `Scene`/`Hud`, mismas frases). Capitán (entrada), Kraken y Rey Cangrejo (entrada, apuro, derrota) ya integrados en la web con arte pintado, con apuro/derrota enganchados; faltan sus 2 escenas más, los otros 5 jefes y 6 escenarios (los espera Victor).
 - **Retrato pintado del Capitán** (`catalogo/enemigo-capitan`, lo espera Victor; prompt en `docs/arte-pendiente-beta-2.md`): cuando llegue, correr `prepare_assets.py`; hoy el Bestiario nativo usa el cuadro de la hoja del barco.
 
 ### Revisado el 1 dic (17:55) contra el repo
