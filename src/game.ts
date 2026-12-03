@@ -242,7 +242,7 @@ export const ROUTE = {
   /** Vuelta al faro: duración (s) y radio del giro. */
   turnT: 5.2, lhR: 74,
   /** Galeón: en qué punto del viaje cruza (fracción del total), velocidad, cada cuánto dispara y aviso antes de caer. */
-  galAt: [0.27, 0.74], galSpd: 34, galEvery: 2.5, warn: 1.25, markR: 30,
+  galAt: [0.2, 0.74], galSpd: 22, galEvery: +(globalThis.process?.env?.GALE ?? 1.8), warn: 1.2, markR: 32,
   /** Daño por bala del galeón y por golpe de obstáculo (fracción de la vida máxima). */
   markDmg: +(globalThis.process?.env?.MARK ?? 0.24), rockDmg: 0.1, mineDmg: 0.22,
   /** Andanada del barco: recarga, balas y daño (× daño del faro). */
@@ -2194,7 +2194,8 @@ export class Game {
       if (d < o.r + 30 && d > 2) this.moveShip(o.x / d * 26 * dt, o.y / d * 26 * dt);
     }
     // Avance
-    this.voyage += sp * dt;
+    if (tv.phase === 'out' && tv.lh) sp = 0;
+    this.voyage = Math.min(tv.phase === 'out' ? leg : total, this.voyage + sp * dt);
     this.scrollSea(sp * dt);
     if (tv.dock && !tv.dock.arrive && tv.dock.y - tv.dock.h * 0 > hh + 40 - tv.sy) tv.dock = null;
     if (tv.lh && tv.lh.y > hh + 140 - tv.sy) tv.lh = null;
@@ -2239,6 +2240,9 @@ export class Game {
     if (!tv.gal && tv.galDone < R.galAt.length && frac >= R.galAt[tv.galDone]) {
       tv.gal = { x: -hw - 150 - tv.sx, y: -hh * 0.6 - tv.sy, t: 0, shot: 2.2, pose: 0, strong: tv.galDone > 0 };
       tv.galDone++;
+      // Mientras cruza, el mar queda despejado: solo tú contra sus balas
+      this.calmSea(true);
+      for (const o of tv.obst) if (!o.gone) { o.gone = true; this.fx.push({ kind: 'splash', x: o.x, y: o.y, vx: 0, vy: 0, t: 0.6, max: 0.6, c: '#bfe8ff', r: 20 }); }
       this.emit('galeon');
       this.text(-tv.sx, -hh * 0.3 - tv.sy, t('¡GALEÓN PIRATA! Esquiva sus balas'), '#ffcf7a', true, 2.2);
     }
@@ -2251,11 +2255,12 @@ export class Game {
       if (gl.shot <= 0) {
         gl.shot = every;
         if (onScreen) {
-          const n = gl.strong ? 5 : 4;
+          const n = gl.strong ? 6 : 5;
           for (let i = 0; i < n; i++) {
             // La primera apunta adonde vas a estar; las demás cubren tu zona
-            const x = i === 0 ? tv.vx * R.warn * 0.8 : (this.wr() - 0.5) * 1.8 * hw - tv.sx;
-            const y = i === 0 ? tv.vy * R.warn * 0.8 : (this.wr() * 0.9 - 0.05) * hh - tv.sy;
+            // 1.ª: donde estás · 2.ª: adonde vas · las demás: alrededor de ti
+            const x = i === 0 ? 0 : i === 1 ? tv.vx * R.warn * 0.9 : (this.wr() - 0.5) * 220;
+            const y = i === 0 ? 0 : i === 1 ? tv.vy * R.warn * 0.9 : (this.wr() - 0.5) * 220;
             tv.marks.push({ x, y, t: 0, max: R.warn + i * 0.08, R: R.markR, gx: gl.x + (i - n / 2) * 16, gy: gl.y + 10 });
           }
           this.emit('galfire');
@@ -2276,8 +2281,18 @@ export class Game {
     }
     tv.marks = tv.marks.filter(m => m.t < m.max);
     // Llegada al faro: se rodea y se vuelve
-    if (tv.phase === 'out' && !tv.lh && this.voyage >= leg - (hh + 60 + tv.sy)) tv.lh = { x: -tv.sx, y: -hh - 60 - tv.sy };
-    if (tv.phase === 'out' && tv.lh && tv.lh.y >= -8) this.startTurn();
+    if (tv.phase === 'out' && !tv.lh && !tv.gal && this.voyage >= leg) {
+      // Llega el faro por arriba: el mar se despeja y ya no aparece nada hasta rodearlo
+      tv.lh = { x: -tv.sx, y: -hh - 60 - tv.sy };
+      this.calmSea(); for (const o of tv.obst) o.gone = true; this.pickups = [];
+      this.text(-tv.sx, -hh * 0.3 - tv.sy, t('¡EL FARO! Ve hacia él'), '#ffe9a8', true, 1.8);
+    }
+    if (tv.phase === 'out' && tv.lh) {
+      // Se acerca rápido y no se puede atravesar: al tocarlo (o al llegar a tu altura) empieza la vuelta
+      const dl = Math.hypot(tv.lh.x, tv.lh.y);
+      tv.lh.y += R.speed * 2.5 * dt;
+      if (dl < R.lhR + 6 || tv.lh.y >= -8) this.startTurn();
+    }
     // Llegada al muelle de vuelta
     if (tv.phase === 'back' && !tv.dock && this.voyage >= total - (hh * 0.35 + hh + dh * (1 - DOCK_BERTH_ARR))) {
       tv.dock = { x: -tv.sx, y: -hh - dh - tv.sy, w: dw, h: dh, arrive: true };
@@ -2285,11 +2300,12 @@ export class Game {
     if (tv.phase === 'back' && this.voyage >= total) { this.voyage = total; tv.phase = 'arrive'; tv.t = 0; this.calmSea(); this.emit('arrive'); }
   }
   /** Al rodear el faro o atracar: las criaturas se van y no quedan balas en el aire. */
-  private calmSea() {
+  private calmSea(keepGal = false) {
     const tv = this.tv!;
     for (const e of this.enemies) if (!e.dead) { e.dead = true; this.fx.push({ kind: 'sink', x: e.x, y: e.y, vx: 0, vy: 0, t: 0.55, max: 0.55, c: '', r: e.r, et: e.type, h: e.hd }); }
     this.enemies = this.enemies.filter(e => !e.dead);
-    this.fireballs = []; this.shells = []; tv.marks = []; tv.gal = null;
+    this.fireballs = []; this.shells = [];
+    if (!keepGal) { tv.marks = []; tv.gal = null; }
     this.queue = []; this.state = 'clear';
   }
   private mineBoom(o: TvObst, ship: boolean) {
@@ -2755,7 +2771,7 @@ export class Game {
     if (this.siegeBack.length) this.siegeReturns(dt);
     if (this.state === 'spawn') {
       this.spawnT -= dt;
-      if (this.spawnT <= 0 && this.queue.length && (!this.tv || this.tv.phase === 'out' || this.tv.phase === 'back')) {
+      if (this.spawnT <= 0 && this.queue.length && (!this.tv || ((this.tv.phase === 'out' || this.tv.phase === 'back') && !this.tv.gal && !(this.tv.phase === 'out' && this.tv.lh)))) {
         this.spawn(this.queue.shift()!);
         this.spawnT = Math.max(0.18, 0.95 - this.wave * 0.025);
       }

@@ -812,21 +812,25 @@ function joyStart(ev: PointerEvent) {
   const j = $('joy'); j.style.left = joyX + 'px'; j.style.top = joyY + 'px'; j.classList.add('on');
   $('joyk').style.transform = 'translate(-50%,-50%)';
   try { cv.setPointerCapture(ev.pointerId); } catch { /* sin captura */ }
+  ev.preventDefault();
 }
-cv.addEventListener('pointermove', ev => {
+// Se escucha en toda la ventana: el dedo puede salir del timón (y del mar) sin soltar el joystick
+window.addEventListener('pointermove', ev => {
   if (ev.pointerId !== joyId || !g?.tv) return;
   let dx = ev.clientX - joyX, dy = ev.clientY - joyY; const d = Math.hypot(dx, dy);
   if (d > JOY_R) { dx *= JOY_R / d; dy *= JOY_R / d; }
   $('joyk').style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
-  // Zona muerta pequeña para que no derive
-  const k = d < 6 ? 0 : 1;
+  // Zona muerta pequeña para que no derive; el timón sigue al dedo si se aleja mucho
+  const k = d < 5 ? 0 : 1;
   g.steer(dx / JOY_R * k, dy / JOY_R * k);
+  const far = Math.hypot(ev.clientX - joyX, ev.clientY - joyY);
+  if (far > JOY_R * 1.6) { const f = (far - JOY_R * 1.6) / far; joyX += (ev.clientX - joyX) * f; joyY += (ev.clientY - joyY) * f; const j = $('joy'); j.style.left = joyX + 'px'; j.style.top = joyY + 'px'; }
 });
 function joyEnd(ev: PointerEvent) {
   if (ev.pointerId !== joyId) return;
   joyId = -1; $('joy').classList.remove('on'); g?.steer(0, 0);
 }
-cv.addEventListener('pointerup', joyEnd); cv.addEventListener('pointercancel', joyEnd);
+window.addEventListener('pointerup', joyEnd); window.addEventListener('pointercancel', joyEnd);
 // Modo Costa: Andanada (el siguiente toque en el mar elige dónde caen todos los disparos)
 let volleyArm = false;
 $('volley').addEventListener('click', () => {
