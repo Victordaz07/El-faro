@@ -1,5 +1,5 @@
 // Dibujo en canvas: agua animada, faro 2.5D, criaturas sombreadas, efectos y clima.
-import { Game, Enemy, EType, LAMP_Y, TURRET_POS, Ship, Pickup, MEGA, megaPt, megaHd, GALEON, galMuzzle, KRAKEN, EPX, epicW, Voyage, TvObst } from './game';
+import { Game, Enemy, EType, LAMP_Y, TURRET_POS, Ship, Pickup, MEGA, megaPt, megaHd, GALEON, galMuzzle, TVF, tvfPt, KRAKEN, EPX, epicW, Voyage, TvObst } from './game';
 import type { Zone, SkinDef } from './data';
 import { MODE_RULES, COSTA, WEAPONS, WBRANCHES, WBRANCH_COL } from './data';
 import { L } from './i18n';
@@ -1983,7 +1983,14 @@ function lighting(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, vw:
   } else if (g?.tv) {
     const lit = 1 - view.dim, tv = g.tv;
     light(0, -4, 120, '255,210,150', 0.6 * lit); light(0, 0, 280, '130,150,205', 0.28 * lit);
-    if (tv.lh) light(tv.lh.x, tv.lh.y - 50, 150, '190,205,255', 0.4 * lit);
+    if (tv.lh) {
+      // Linterna del faro, ventanas y farol del muelle (posiciones del modelo)
+      const lp = tvfPt(TVF.lamp), pl = tvfPt(TVF.pierLamp);
+      light(tv.lh.x, tv.lh.y - 40, 170, '190,205,255', 0.35 * lit);
+      light(tv.lh.x + lp.x, tv.lh.y + lp.y, 90, '255,225,140', 0.8 * lit);
+      light(tv.lh.x - 20, tv.lh.y - 30, 60, '255,210,130', 0.45 * lit);
+      light(tv.lh.x + pl.x, tv.lh.y + pl.y, 50, '255,215,130', 0.6 * lit);
+    }
     if (tv.dock) light(tv.dock.x, tv.dock.y + tv.dock.h * 0.7, tv.dock.w * 0.6, '255,200,130', 0.5 * lit);
     if (tv.gal) {
       const gl = tv.gal, L = GALEON.L;
@@ -2947,6 +2954,28 @@ function drawObst(ctx: CanvasRenderingContext2D, o: TvObst, t: number) {
 }
 /** Faro de la vuelta: siempre derecho aunque la cámara gire. */
 function drawTvFaro(ctx: CanvasRenderingContext2D, tv: Voyage, L: { x: number; y: number }, t: number) {
+  const sp = boatSheet('faroTv');
+  if (!sp) return drawTvFaroFlat(ctx, L);
+  ctx.save(); ctx.translate(L.x, L.y);
+  // Oleaje alrededor del islote y de los pilotes del muelle
+  const sn = Math.sin(TVF.elev);
+  ctx.strokeStyle = `rgba(225,245,255,${0.28 + 0.12 * Math.sin(t * 2.2)})`; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.ellipse(0, 2, 0.5 * TVF.L + 6 + Math.sin(t * 1.7) * 2, 0.42 * sn * TVF.L + 4, 0, 0, TAU); ctx.stroke();
+  blitSheet(ctx, sp, 0, Math.floor(t * sp.fps), TVF.L / sp.ppu, 0);
+  // Cajas entregadas: se apilan en la punta del muelle (Supply_Drop) mientras se descarga, y se quedan
+  const n = tv.phase === 'turn' ? Math.max(0, Math.min(5, Math.floor((tv.turnP - 0.36) / 0.065))) : tv.phase === 'back' ? 5 : 0;
+  const D = tvfPt(TVF.drop), spots = [[-7, 0], [6, 1], [-1, -5], [-8, -8], [5, -9]];
+  for (let i = 0; i < n; i++) {
+    const [ox, oy] = spots[i], x = D.x + ox, y = D.y + oy - (i >= 2 ? 6 : 0);
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(x - 5, y + 1, 11, 3);
+    ctx.fillStyle = '#9a7442'; ctx.fillRect(x - 5, y - 6, 10, 7);
+    ctx.fillStyle = '#c9a265'; ctx.fillRect(x - 5, y - 9, 10, 3.5);
+    ctx.strokeStyle = '#5b4128'; ctx.lineWidth = 0.8; ctx.strokeRect(x - 5, y - 9, 10, 10);
+  }
+  ctx.restore();
+}
+/** Respaldo mientras no cargue el modelo: el dibujo plano de antes. */
+function drawTvFaroFlat(ctx: CanvasRenderingContext2D, L: { x: number; y: number }) {
   const im = tvArt('faro-vuelta'), W = 150, H = W * 683 / 512;
   ctx.save(); ctx.translate(L.x, L.y);
   ctx.strokeStyle = 'rgba(225,245,255,.45)'; ctx.lineWidth = 2;

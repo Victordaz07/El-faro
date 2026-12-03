@@ -155,6 +155,7 @@ import bMegaCascoUrl from '../assets/art/barcos/barco-mega-casco.webp';
 import bMegaArmasUrl from '../assets/art/barcos/barco-mega-armas.webp';
 import bAbordadorUrl from '../assets/art/barcos/barco-abordador.webp';
 import bGaleonUrl from '../assets/art/barcos/barco-galeon.webp';
+import fTravesiaUrl from '../assets/art/barcos/faro-travesia.webp';
 import oBarrilUrl from '../assets/art/barcos/objeto-barril.webp';
 import oRestosUrl from '../assets/art/barcos/objeto-restos.webp';
 import oCofreUrl from '../assets/art/barcos/objeto-cofre.webp';
@@ -177,6 +178,8 @@ const BARCOS: Record<string, Sheet> = {
   megaArmas: mkB(bMegaArmasUrl, 'barco-mega-armas', 230, 1),
   // Galeón de la Travesía (2 vistas: rumbo 0 y π; 4 cuadros de velas al viento)
   galeon: mkB(bGaleonUrl, 'barco-galeon', 220, 3),
+  // Faro de la Travesía con su muelle (1 vista de frente; 4 cuadros: lente, bandera y espuma)
+  faroTv: mkB(fTravesiaUrl, 'faro-travesia', 250, 4),
 };
 /** Hoja de un barco u objeto, o null (dibujo por código) mientras la imagen no cargue. */
 /* ---------- Mega Kraken de la Costa (assets/models/kraken-*.glb → tools/glb-sprite/bake-kraken.py) ---------- */

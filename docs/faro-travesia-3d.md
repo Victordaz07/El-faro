@@ -74,7 +74,10 @@ If any check fails, fix it and re-run before giving me the files.
 Reply now only with the checklist, then build the asset.
 ```
 
-## Cómo lo usaremos en el juego (cuando llegue el .glb)
+## Estado (3 dic): integrado
+Llegó `Faro-de-la-Travesia` (39.492 triángulos, 13 marcadores + `Pier_End`, todas las pruebas en PASS). Modelo en `assets/models/faro-travesia.glb`, vistas y reporte en `assets/art/originales/faro-travesia/`. Horneado con `ONLY=faro-travesia python3 tools/glb-sprite/bake-barcos.py` (1024 px, 1 vista, 4 cuadros; `ANIM['faro-travesia']` gira el modelo de frente, oculta `Markers` y anima lente, bandera, gancho y espuma). Marcadores copiados en `TVF` (game.ts), escala 250 px por unidad.
+
+## Cómo lo usamos en el juego
 - Se hornea una sola vista de frente, a 768-1024 px, con unos cuadros para la lente que gira, la bandera, el farol del muelle y la espuma (los marcadores se ocultan).
 - `drawTvFaro` (render.ts) dibuja esa hoja en lugar de `faro-vuelta`, más grande que hoy.
 - El barco atraca con la proa en `Berth`, las cajas aparecen en `Supply_Drop` y la luz del farol sale de `Lamp`. Los puntos `Shore_*` forman el contorno sólido, en lugar del círculo de `ROUTE.lhR`. Esto reemplaza `ROUTE.lhDock`.

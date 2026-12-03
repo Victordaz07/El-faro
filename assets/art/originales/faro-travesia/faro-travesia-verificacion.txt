@@ -1,0 +1,122 @@
+FARO DE LA TRAVESIA | Export inspection
+Reloaded with trimesh 5.2.2
+Triangles: 39,492
+Bounding box min: [-0.52303988, -0.009, -0.41372386]
+Bounding box max: [0.51434165, 1.204, 0.828]
+Rock footprint width x depth: 1.004051 x 0.804503
+Roof crown Y: 1.153900
+Pier end Z: 0.802000
+Berth to closest point on a rock triangle: 0.421220
+Entire stationary turn: bounding radius 0.128160, minimum forward clearance 0.011840
+Shoreline distances: {"Shore_N": 2.0609962838975458e-09, "Shore_S": 8.366962330978266e-09, "Shore_E": 5.1878376062476036e-09, "Shore_W": 9.683817295509877e-10, "Shore_NE": 2.0018603998091716e-09, "Shore_NW": 7.19798838770168e-09, "Shore_SE": 5.680468946218037e-09, "Shore_SW": 6.882454038791052e-09}
+Nodes: Parts, Markers, Parts/Islet, Parts/Rocks_Front, Parts/Moss, Parts/Foam, Parts/Seabirds, Parts/Tower, Parts/Gallery, Parts/Door, Parts/Tower_Windows, Parts/Lantern_Room, Parts/Lens, Parts/Roof, Parts/Weather_Vane, Parts/Flag, Parts/Cottage, Parts/Cottage_Window, Parts/Stairs, Parts/Path_Lanterns, Parts/Pier, Parts/Pier_Pilings, Parts/Bollards, Parts/Crane, Parts/Crane_Hook, Parts/Pier_Lantern, Parts/Cargo, Markers/Berth, Markers/Supply_Drop, Markers/Lamp, Markers/Door, Markers/Pier_End, Markers/Shore_N, Markers/Shore_S, Markers/Shore_E, Markers/Shore_W, Markers/Shore_NE, Markers/Shore_NW, Markers/Shore_SE, Markers/Shore_SW
+Materials | metallic | roughness | emissive RGB (linear) | texture
+Storm slate | 0 | 0.67 | [0, 0, 0] | embedded PNG 1024 x 1024
+Limewash and cut masonry | 0 | 0.84 | [0, 0, 0] | embedded PNG 1024 x 1024
+Oiled timber | 0 | 0.75 | [0, 0, 0] | embedded PNG 1024 x 1024
+Maritime metalwork | 0.27 | 0.53 | [0, 0, 0] | embedded PNG 1024 x 1024
+Coastal vegetation | 0 | 0.84 | [0, 0, 0] | embedded PNG 1024 x 1024
+Rope, shell and feathers | 0 | 0.8 | [0, 0, 0] | embedded PNG 1024 x 1024
+Painted marine fittings | 0 | 0.71 | [0, 0, 0] | embedded PNG 1024 x 1024
+Amber beacon and windows | 0 | 0.46 | [0.92, 0.699683, 0.179048] | none
+Sea glass panels | 0 | 0.45 | [0.055473, 0.10987, 0.129112] | none
+Tide pool enamel | 0 | 0.46 | [0.0, 0.0, 0.0] | none
+Salt foam | 0 | 0.84 | [0.0, 0.0, 0.0] | none
+Marker | 0 | 1 | [0.0, 0.0, 0.0] | none
+Checks
+PASS Triangle budget 25,000-40,000
+PASS All closed, consistently wound, positive-volume primitives, no degenerate or duplicate triangles
+PASS Unit NORMAL and finite UV / positions
+PASS Waterline floor >= -0.02
+PASS Rock width 1.00 +/- .04
+PASS Roof crown Y 1.15 +/- .02
+PASS 25 named parts
+PASS 13 named marker nodes
+PASS Marker spheres radius .006, 8 azimuth segments
+PASS JSON matches GLB world positions
+PASS Berth on axis at Y=.020 and .020 ahead of pier
+PASS Berth closest rock >= .2
+PASS Forward .2 berth free of model geometry
+PASS Boat swept turning circle clears hardware and rocks forward of pier
+PASS Supply_Drop centered .06 inboard on plank top
+PASS Supply_Drop area .045 x .045 clear of cargo and crane
+PASS Lens pivot equals Lamp marker
+PASS Eight shoreline markers on section at Y=.020
+PASS All materials explicit metal/roughness and OPAQUE
+PASS At most 12 visual materials plus Marker
+PASS Textures embedded 1024 x 1024 PNG
+PASS No cameras, lights, animations
+Mesh findings: []
+Normal/UV findings: []
+World-space markers in model units:
+{
+  "Berth": [
+    0.0,
+    0.02,
+    0.822
+  ],
+  "Supply_Drop": [
+    0.0,
+    0.061,
+    0.742
+  ],
+  "Lamp": [
+    0.039,
+    0.971,
+    -0.118
+  ],
+  "Door": [
+    0.039,
+    0.204216667,
+    0.071083333
+  ],
+  "Pier_End": [
+    0.0,
+    0.061,
+    0.802
+  ],
+  "Shore_N": [
+    0.0,
+    0.02,
+    -0.400352516
+  ],
+  "Shore_S": [
+    0.0,
+    0.02,
+    0.400079156
+  ],
+  "Shore_E": [
+    0.488336708,
+    0.02,
+    0.0
+  ],
+  "Shore_W": [
+    -0.482910534,
+    0.02,
+    0.0
+  ],
+  "Shore_NE": [
+    0.266506651,
+    0.02,
+    -0.266506651
+  ],
+  "Shore_NW": [
+    -0.324405323,
+    0.02,
+    -0.324405323
+  ],
+  "Shore_SE": [
+    0.281407409,
+    0.02,
+    0.281407409
+  ],
+  "Shore_SW": [
+    -0.318514973,
+    0.02,
+    0.318514973
+  ]
+}
+Connected solid components verified outward and closed: 1153.
+All marker spheres have exactly 8 longitudinal segments.
+Door marker to stair walking surface: 0.0000000001.
+Supply_Drop marker to plank surface: 0.0000000001.

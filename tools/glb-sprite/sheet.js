@@ -93,6 +93,17 @@ const ANIM = {
   'barco-guerra'(o, p) { const s = Math.sin(p * TAU); rot(o, 'Sails', 'y', 0.05 * s); rot(o, 'Flag', 'y', 0.4 * Math.sin(p * TAU + 1)); bob(o, 'Hull', 0.006 * s); },
   'barco-suministros'(o, p) { const s = Math.sin(p * TAU); rot(o, 'Sail', 'y', 0.05 * s); rot(o, 'Flag', 'y', 0.35 * Math.sin(p * TAU + 1)); bob(o, 'Hull', 0.006 * s); },
   'barco-pirata'(o, p) { const s = Math.sin(p * TAU); rot(o, 'Sail_Fore', 'y', 0.05 * s); rot(o, 'Sail_Main', 'y', -0.05 * s); rot(o, 'Flag', 'y', 0.4 * Math.sin(p * TAU + 1)); },
+  // Faro de la Travesía (estático, siempre de frente): el giro del pivote (h = 0 → π/2) se deshace aquí para que el
+  // muelle (+Z) mire a la cámara; los marcadores no se dibujan; gira la lente, se mecen bandera y gancho, late la espuma
+  'faro-travesia'(o, p) {
+    o.rotation.y = -Math.PI / 2;
+    const mk = o.getObjectByName('Markers'); if (mk) mk.visible = false;
+    const s = Math.sin(p * TAU);
+    rot(o, 'Lens', 'y', p * TAU);
+    rot(o, 'Flag', 'y', 0.35 * s); rot(o, 'Crane_Hook', 'z', 0.08 * Math.sin(p * TAU + 1));
+    scl(o, 'Foam', 1 + 0.012 * s, 1, 1 + 0.012 * s);
+    for (const n of ['Lens', 'Pier_Lantern', 'Path_Lanterns']) { const e = o.getObjectByName(n); if (e) e.traverse(m => { if (m.material) m.material.emissiveIntensity = 1 + 0.18 * Math.sin(p * TAU * 2 + n.length); }); }
+  },
   // Galeón de la Travesía: velas y banderas se mecen; los marcadores de las bocas (Muzzle_*) no se dibujan
   'barco-galeon'(o, p) {
     const s = Math.sin(p * TAU);
