@@ -183,6 +183,7 @@ function onEvent(e: GEvent, d?: number) {
     case 'galeon': sfx.megahorn(); vibrate(200); markSeen('captain'); break;
     case 'galfire': sfx.megashot(1); vibrate(30); break;
     case 'turn': sfx.wave(); vibrate(40); break;
+    case 'supply': sfx.coin(); sfx.ach(); vibrate(50); break;
     case 'arrive': sfx.ach(); vibrate(60); banner(t('¡Llegamos al muelle!'), 1.8); break;
     case 'blind': sfx.flash(); break;
     case 'thunder': sfx.thunder(); break;

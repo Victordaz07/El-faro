@@ -148,7 +148,7 @@ const EN: Record<string, string> = {
   'Cegadora': 'Blinding', 'Cada poco deslumbra y aturde a todo lo que alumbra.': 'Every few seconds it dazzles and stuns everything it lights.',
   'Lupa ardiente': 'Burning lens', 'Haz más estrecho que quema el doble.': 'A narrower beam that burns twice as hard.',
   '¡Llega el buque de guerra!': 'The warship is here!', 'BUQUE': 'WARSHIP',
-  "¡NUEVO!": "NEW!", NUEVO: 'NEW', '¡Zarpamos! Lleva el barco al faro y vuelve': 'Cast off! Take the ship to the lighthouse and back', '¡Llegamos al muelle!': 'Back at the dock!', '¡GALEÓN PIRATA! Esquiva sus balas': 'PIRATE GALLEON! Dodge its cannonballs', '¡EL FARO! Damos la vuelta': 'THE LIGHTHOUSE! Turning around', '¡De vuelta al muelle!': 'Back to the dock!', fragmento: 'shard', '¡EL FARO! Ve hacia él': 'THE LIGHTHOUSE! Head for it',
+  "¡NUEVO!": "NEW!", NUEVO: 'NEW', '¡Zarpamos! Lleva el barco al faro y vuelve': 'Cast off! Take the ship to the lighthouse and back', '¡Llegamos al muelle!': 'Back at the dock!', '¡GALEÓN PIRATA! Esquiva sus balas': 'PIRATE GALLEON! Dodge its cannonballs', '¡EL FARO! Damos la vuelta': 'THE LIGHTHOUSE! Turning around', '¡De vuelta al muelle!': 'Back to the dock!', fragmento: 'shard', '¡El faro! Lleva las provisiones a su muelle': 'The lighthouse! Bring the supplies to its pier', 'Entregando provisiones…': 'Unloading supplies…', '¡Provisiones entregadas!': 'Supplies delivered!', '¡EL FARO! Ve hacia él': 'THE LIGHTHOUSE! Head for it',
   "Reliquias": "Relics",
   "Herramientas": "Tools",
   "Provisiones": "Supplies",

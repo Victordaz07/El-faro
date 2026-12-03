@@ -94,3 +94,15 @@ Cambia el sujeto:
 ## Dónde van
 
 Mándalos como PNG. Yo los recorto, los paso a WebP y los pongo en `assets/art/travesia/` (originales en `assets/art/originales/travesia/`). Mientras no existan, todo se dibuja por código, así que la jugabilidad se puede probar antes.
+
+## 7. `faro-muelle.png` — el faro con su muelle de provisiones (opcional, 768×1024)
+
+El barco ahora se detiene frente al faro a dejar provisiones. Con este dibujo la parada se vería natural (hoy atraca frente a la escalera de `faro-vuelta`).
+
+```
+[Estilo común]
+
+The same tall stone lighthouse on its small rocky islet (white tower with red stripes, glowing lantern room, iron balcony, wet dark rocks, a few seagulls and seaweed), seen from a high 3/4 top-down view. At the FRONT of the islet (bottom of the image, facing the camera) there is a short wooden supply pier going straight DOWN toward the camera, about 160 px wide and 220 px long, with two mooring posts, a lantern on a pole, a few crates and barrels and a rope coil. The end of the pier is an EMPTY berth (clear water between the last two posts) where the player's ship will stop: keep it empty. 768x1024 PNG, transparent background, no water around (the game draws the sea).
+
+File name: faro-muelle.png
+```

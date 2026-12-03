@@ -154,7 +154,8 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, 
   ctx.lineWidth = 1;
   for (let i = 0; i < 26; i++) {
     const cyc = now * 1.1 + i * 0.377, ph = cyc % 1, n = Math.floor(cyc);
-    const x = (hash(i * 13 + n) - 0.5) * (vw / sc), y = (hash(i * 7 + n + 3) - 0.5) * (vh / sc);
+    // (en la Travesía el mundo sigue al barco: se restan su posición para que las gotas queden en el mar)
+    const x = (hash(i * 13 + n) - 0.5) * (vw / sc) - (tv ? tv.sx : 0), y = (hash(i * 7 + n + 3) - 0.5) * (vh / sc) - (tv ? tv.sy : 0);
     ctx.globalAlpha = 1 - ph;
     ctx.beginPath(); ctx.ellipse(x, y, 1 + ph * 7, (1 + ph * 7) * 0.5, 0, 0, TAU); ctx.stroke();
   }
@@ -848,11 +849,7 @@ function drawTower(ctx: CanvasRenderingContext2D, t: number, g: Game | null) {
     c.fillStyle = '#2a2f3a'; c.beginPath(); c.arc(0, LAMP_Y - 10.5, 1.4, 0, TAU); c.fill();
   });
   if (g?.mode === 'travesia') {
-    const v = g.tv;
-    ctx.save();
-    if (v) ctx.rotate(v.heading + Math.PI / 2);
-    drawPlayerShip(ctx, t);
-    ctx.restore();
+    drawPlayerShip(ctx, t, g.tv ? g.tv.heading : -Math.PI / 2);
   }
   else if (ready(faroArt.img)) {
     // Faro renderizado desde faro-solo.glb, parado en el claro de la isla (linterna en LAMP_Y)
@@ -1734,11 +1731,12 @@ function drawTurretOld(ctx: CanvasRenderingContext2D, g: Game, key: 'tA' | 'tR' 
 }
 
 /** Travesía: tu barco, con el farol en lo alto del mástil (donde estaría la linterna del faro). */
-function drawPlayerShip(ctx: CanvasRenderingContext2D, t: number) {
+function drawPlayerShip(ctx: CanvasRenderingContext2D, t: number, hd = -Math.PI / 2) {
   const sp = boatSheet('jugador');
-  if (sp) { drawPlayerShipSprite(ctx, sp, t); return; }
+  if (sp) { drawPlayerShipSprite(ctx, sp, t, hd); return; }
   const rock = Math.sin(t * 1.4) * 0.04;
-  ctx.save(); ctx.rotate(rock);
+  // dibujo por código (visto desde arriba): ahí sí se puede girar
+  ctx.save(); ctx.rotate(hd + Math.PI / 2 + rock);
   // estela
   ctx.strokeStyle = 'rgba(225,242,255,.35)'; ctx.lineWidth = 2;
   for (const sg of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sg * 10, 14); ctx.quadraticCurveTo(sg * 20, 40, sg * 34, 80); ctx.stroke(); }
@@ -1773,13 +1771,15 @@ function blitSheet(ctx: CanvasRenderingContext2D, sp: Sheet, heading: number, fr
 }
 
 /** Travesía: el barco visto desde atrás; el faro de la proa queda en LAMP_Y, de donde sale la luz. */
-function drawPlayerShipSprite(ctx: CanvasRenderingContext2D, sp: Sheet, t: number) {
-  const rock = Math.sin(t * 1.4) * 0.04;
-  ctx.save(); ctx.rotate(rock);
+function drawPlayerShipSprite(ctx: CanvasRenderingContext2D, sp: Sheet, t: number, hd = -Math.PI / 2) {
+  // La estela y la sombra sí giran con el rumbo; el barco usa la vista de su dirección (16 del modelo 3D)
+  ctx.save(); ctx.rotate(hd + Math.PI / 2);
   ctx.strokeStyle = 'rgba(225,242,255,.35)'; ctx.lineWidth = 2;
   for (const sg of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sg * 10, 14); ctx.quadraticCurveTo(sg * 20, 40, sg * 34, 80); ctx.stroke(); }
-  ctx.fillStyle = 'rgba(0,10,25,.35)'; ctx.beginPath(); ctx.ellipse(3, 6, 19, 26, 0, 0, TAU); ctx.fill();
-  blitSheet(ctx, sp, -Math.PI / 2, Math.floor(t * sp.fps), sp.len / sp.ppu, 4);
+  ctx.restore();
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,10,25,.35)'; ctx.beginPath(); ctx.ellipse(3, 6, 22, 16, 0, 0, TAU); ctx.fill();
+  blitSheet(ctx, sp, hd, Math.floor(t * sp.fps), sp.len / sp.ppu, 4);
   ctx.restore();
 }
 
