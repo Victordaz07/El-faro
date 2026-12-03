@@ -75,7 +75,10 @@ If any check fails, fix it and re-run before giving me the files.
 Reply now only with the checklist, then build the asset.
 ```
 
-## Cómo lo usaremos en el juego (cuando llegue el .glb)
+## Estado (2 dic): integrado
+Llegó `Galeon-Pirata-V2` (37.854 triángulos, 12 bocas verificadas). Modelo en `assets/models/barco-galeon.glb`, vistas y reporte en `assets/art/originales/galeon/`. Horneado con `ONLY=barco-galeon python3 tools/glb-sprite/bake-barcos.py` (640 px, 2 direcciones, 4 cuadros; `ANIM['barco-galeon']` oculta los `Muzzle_*` y mece velas y banderas). Las bocas de estribor están copiadas en `GALEON.muzzles` (game.ts).
+
+## Cómo lo usamos en el juego
 - Se hornea con `bake-barcos.py` (`ONLY=barco-galeon`) a 384-512 px en 16 direcciones, con capas: casco sin tapas/cañones y la pose de disparo (tapas abiertas, cañones afuera). Las esferas `Muzzle_*` se ocultan y su posición se proyecta a cada vista (como `megaPt` del mega barco).
 - `drawGaleon` (render.ts) dibuja esa hoja en vez de `boatSheet('captain')`; el aviso enciende las bocas del costado que mira al jugador y el fogonazo, el humo y la bala salen de cada `Muzzle` real (ya no de 5 puntos fijos).
 - Si llega `barco-galeon-muzzles.json`, se usa para comprobar los puntos.

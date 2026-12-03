@@ -1,5 +1,5 @@
 // Dibujo en canvas: agua animada, faro 2.5D, criaturas sombreadas, efectos y clima.
-import { Game, Enemy, EType, LAMP_Y, TURRET_POS, Ship, Pickup, MEGA, megaPt, megaHd , KRAKEN, EPX, epicW, Voyage, TvObst } from './game';
+import { Game, Enemy, EType, LAMP_Y, TURRET_POS, Ship, Pickup, MEGA, megaPt, megaHd, GALEON, galMuzzle, KRAKEN, EPX, epicW, Voyage, TvObst } from './game';
 import type { Zone, SkinDef } from './data';
 import { MODE_RULES, COSTA, WEAPONS, WBRANCHES, WBRANCH_COL } from './data';
 import { L } from './i18n';
@@ -336,6 +336,8 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, 
       ctx.fillRect(-600, -600, 1200, 1200);
       // El buque se distingue entre la niebla: se vuelve a dibujar encima, con su propia luz
       if (g.fleet) { ctx.globalAlpha = 0.85; drawWarship(ctx, g.fleet, t); ctx.globalAlpha = 1; }
+      // El galeón también: es enorme y hay que ver de dónde salen sus balas
+      if (g.tv?.gal) { ctx.globalAlpha = 0.8; drawGaleon(ctx, g.tv.gal, t); ctx.globalAlpha = 1; drawTvBalls(ctx, g.tv); }
     }
     ctx.globalCompositeOperation = 'lighter';
     if (g.fleet) drawWarshipLights(ctx, g.fleet, now, g.mod?.id === 'niebla');
@@ -1983,7 +1985,13 @@ function lighting(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, vw:
     light(0, -4, 120, '255,210,150', 0.6 * lit); light(0, 0, 280, '130,150,205', 0.28 * lit);
     if (tv.lh) light(tv.lh.x, tv.lh.y - 50, 150, '190,205,255', 0.4 * lit);
     if (tv.dock) light(tv.dock.x, tv.dock.y + tv.dock.h * 0.7, tv.dock.w * 0.6, '255,200,130', 0.5 * lit);
-    if (tv.gal) light(tv.gal.x, tv.gal.y, 170, '255,190,120', 0.4 * lit);
+    if (tv.gal) {
+      const gl = tv.gal, L = GALEON.L;
+      light(gl.x, gl.y - L * 0.15, 190, '255,190,120', 0.38 * lit);
+      // Farol y ventanales de popa
+      light(gl.x - gl.dir * L * 0.52, gl.y - L * 0.2, 70, '255,215,130', 0.55 * lit);
+      if (gl.pose === 1) for (let i = 0; i < 6; i++) { const m = galMuzzle(i, gl.dir); light(gl.x + m.x, gl.y + m.y, 34, '255,160,70', 0.5 * lit); }
+    }
     for (const b of g.bolts) if (b.kind === 'cball') light(b.x, b.y, 22, '255,170,90', 0.45);
   } else {
   const lit = 1 - view.dim;
@@ -2902,7 +2910,7 @@ function drawTvFlat(ctx: CanvasRenderingContext2D, g: Game, tv: Voyage, t: numbe
   }
   // Marcas donde caerán las balas del galeón: círculo rojo que se cierra
   for (const m of tv.marks) {
-    const k = Math.min(1, m.t / m.max), blink = 0.5 + 0.5 * Math.sin(t * 18);
+    const k = Math.max(0, Math.min(1, m.t / m.max)), blink = 0.5 + 0.5 * Math.sin(t * 18);
     ctx.save(); ctx.translate(m.x, m.y); ctx.scale(1, 0.62);
     ctx.fillStyle = `rgba(255,60,50,${0.1 + 0.22 * k})`; ctx.beginPath(); ctx.arc(0, 0, m.R, 0, TAU); ctx.fill();
     ctx.strokeStyle = `rgba(255,90,70,${0.55 + 0.4 * blink * k})`; ctx.lineWidth = 2.5; ctx.setLineDash([6, 4]);
@@ -2915,6 +2923,7 @@ function drawTvFlat(ctx: CanvasRenderingContext2D, g: Game, tv: Voyage, t: numbe
 /** Balas del galeón en el aire (encima de todo). */
 function drawTvBalls(ctx: CanvasRenderingContext2D, tv: Voyage) {
   for (const m of tv.marks) {
+    if (m.t < 0) continue; // su cañón todavía no dispara
     const p = Math.min(1, m.t / m.max), x = m.gx + (m.x - m.gx) * p, y0 = m.gy + (m.y - m.gy) * p, h = Math.sin(Math.PI * p) * 110;
     ctx.fillStyle = 'rgba(0,10,25,.3)'; ctx.beginPath(); ctx.ellipse(x, y0, 5, 2.5, 0, 0, TAU); ctx.fill();
     ctx.fillStyle = '#2a2d33'; ctx.beginPath(); ctx.arc(x, y0 - h, 4.5, 0, TAU); ctx.fill();
@@ -2952,28 +2961,54 @@ function drawTvFaro(ctx: CanvasRenderingContext2D, tv: Voyage, L: { x: number; y
 }
 /** Galeón pirata que cruza: el barco del capitán en 3D (16 vistas), tocando el agua, con estela y espuma en la proa. */
 const GAL_R = 36;
+/** Galeón pirata de la Travesía: modelo 3D propio (barco-galeon), cruza de lado y dispara por las bocas reales de estribor. */
 function drawGaleon(ctx: CanvasRenderingContext2D, gl: NonNullable<Voyage['gal']>, t: number) {
-  const hd = gl.dir > 0 ? 0 : Math.PI, sp = boatSheet('captain');
-  // Estela, espuma en la proa y onda al aparecer (como los demás barcos)
+  const d = gl.dir, hd = d > 0 ? 0 : Math.PI, L = GALEON.L, sp = boatSheet('galeon');
+  if (!sp) return drawGaleonOld(ctx, gl, t, hd);
+  const bob = Math.sin(t * 1.3) * 1.2;
+  // Estela en V desde la popa, espuma en la proa y agua revuelta a lo largo del casco
+  const sx = gl.x - d * L * 0.5, sy = gl.y;
+  ctx.lineCap = 'round';
+  for (const sg of [-1, 1]) for (let k = 0; k < 2; k++) {
+    const ex = sx - d * L * (1.1 + k * 0.5), ey = sy + sg * L * (0.16 + k * 0.12);
+    const gr = ctx.createLinearGradient(sx, sy, ex, ey);
+    gr.addColorStop(0, `rgba(235,247,255,${k ? 0.3 : 0.55})`); gr.addColorStop(1, 'rgba(235,247,255,0)');
+    ctx.strokeStyle = gr; ctx.lineWidth = k ? 1.4 : 2.4;
+    ctx.beginPath(); ctx.moveTo(sx, sy + sg * L * 0.05); ctx.quadraticCurveTo((sx + ex) / 2, (sy + ey) / 2 + Math.sin(t * 3 + sg + k) * 3, ex, ey); ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(0,10,25,.38)'; ctx.beginPath(); ctx.ellipse(gl.x, gl.y + 2, L * 0.56, L * 0.12, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = `rgba(230,245,255,${0.3 + 0.15 * Math.sin(t * 3)})`; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.ellipse(gl.x, gl.y + 2, L * 0.58 + Math.sin(t * 2) * 2, L * 0.135, 0, 0, TAU); ctx.stroke();
+  // Espuma que levanta la proa (manchas sueltas, no una flecha)
+  const bx = gl.x + d * L * 0.5;
+  for (let i = 0; i < 5; i++) {
+    const q = (t * 0.9 + i / 5) % 1, sg = i % 2 ? 1 : -1;
+    ctx.fillStyle = `rgba(240,250,255,${0.5 * (1 - q)})`;
+    ctx.beginPath(); ctx.ellipse(bx - d * q * 26, gl.y + 4 + sg * (6 + q * 14), 7 + q * 5, 2.5 + q * 1.5, 0, 0, TAU); ctx.fill();
+  }
+  ctx.save(); ctx.translate(gl.x, gl.y + bob);
+  blitSheet(ctx, sp, hd, Math.floor(t * sp.fps), L / sp.ppu, 0);
+  ctx.restore();
+  // Aviso antes de la andanada: las bocas de estribor (las que miran hacia ti) se encienden
+  if (gl.pose === 1) {
+    const k = 0.5 + 0.5 * Math.sin(t * 22);
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 6; i++) {
+      const m = galMuzzle(i, d), x = gl.x + m.x, y = gl.y + m.y + bob;
+      ctx.fillStyle = radial(ctx, x, y, 11, [[0, `rgba(255,190,90,${0.85 * k})`], [1, 'rgba(255,120,40,0)']]);
+      ctx.beginPath(); ctx.arc(x, y, 11, 0, TAU); ctx.fill();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+}
+/** Respaldo mientras no cargue la hoja del galeón: el barco del capitán. */
+function drawGaleonOld(ctx: CanvasRenderingContext2D, gl: NonNullable<Voyage['gal']>, t: number, hd: number) {
+  const sp = boatSheet('captain');
   shipWake(ctx, { x: gl.x, y: gl.y, hd, r: GAL_R, age: gl.t, id: 77, type: 'captain' } as unknown as Enemy, t);
-  // Agua revuelta alrededor del casco y sombra
   ctx.fillStyle = 'rgba(0,10,25,.35)'; ctx.beginPath(); ctx.ellipse(gl.x, gl.y + GAL_R * 0.25, GAL_R * 1.5, GAL_R * 0.45, 0, 0, TAU); ctx.fill();
-  ctx.strokeStyle = `rgba(230,245,255,${0.35 + 0.15 * Math.sin(t * 3)})`; ctx.lineWidth = 1.6;
-  ctx.beginPath(); ctx.ellipse(gl.x, gl.y + GAL_R * 0.25, GAL_R * 1.55, GAL_R * 0.5, 0, 0, TAU); ctx.stroke();
   ctx.save(); ctx.translate(gl.x, gl.y + Math.sin(t * 1.3) * 1.2);
   if (sp) blitSheet(ctx, sp, hd, 0, (GAL_R * sp.len * 1.18) / sp.ppu, 0);
   else { ctx.fillStyle = '#4a2a1a'; ctx.fillRect(-GAL_R * 1.3, -10, GAL_R * 2.6, 26); ctx.fillStyle = '#222'; ctx.fillRect(-4, -GAL_R * 1.6, 6, GAL_R * 1.5); }
   ctx.restore();
-  // Aviso antes de la andanada: las portas se encienden por el costado que mira hacia ti
-  if (gl.pose === 1) {
-    const k = 0.5 + 0.5 * Math.sin(t * 22);
-    ctx.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < (gl.strong ? 6 : 5); i++) {
-      const x = gl.x + (i - (gl.strong ? 2.5 : 2)) * 15, y = gl.y + 8 * gl.dir;
-      ctx.fillStyle = radial(ctx, x, y, 9, [[0, `rgba(255,170,70,${0.8 * k})`], [1, 'rgba(255,120,40,0)']]);
-      ctx.beginPath(); ctx.arc(x, y, 9, 0, TAU); ctx.fill();
-    }
-    ctx.globalCompositeOperation = 'source-over';
-  }
 }
 

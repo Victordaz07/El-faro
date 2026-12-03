@@ -268,7 +268,7 @@ export interface Voyage {
   lh: { x: number; y: number } | null;
   /** Vuelta al faro (solo para dibujar): avance 0-1, giro de la cámara, aplastado y dónde va el barco. */
   turnP: number; rot: number; sq: number; off: { x: number; y: number; hd: number }; turnFrom?: { x: number; y: number };
-  gal: { x: number; y: number; t: number; shot: number; pose: number; strong: boolean; dir: number } | null;
+  gal: { x: number; y: number; t: number; shot: number; pose: number; strong: boolean; dir: number; rip?: number; guns?: number[] } | null;
   galDone: number;
   marks: TvMark[]; obst: TvObst[]; obstT: number;
   bcd: number; heading: number;
@@ -361,6 +361,22 @@ export function megaPt(h: number, p: number[]) {
 }
 /** Rumbo del casco ajustado a las direcciones del sprite (para que las armas caigan donde se ven). */
 export const megaHd = (h: number) => Math.round((((h % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2 / MEGA.dirs)) * (Math.PI * 2 / MEGA.dirs);
+
+/** Galeón de la Travesía (assets/models/barco-galeon.glb): L = píxeles del juego por unidad del modelo (el casco mide 1).
+ *  Bocas de los 6 cañones de estribor (−X, de proa a popa; barco-galeon-muzzles.json): es el costado que siempre mira
+ *  al jugador (en la ida cruza arriba hacia la derecha; en la vuelta, abajo hacia la izquierda). */
+/** Segundos entre cañonazo y cañonazo de la andanada del galeón. */
+const GAL_RIP = 0.11;
+export const GALEON = {
+  L: 220, elev: (32 * Math.PI) / 180,
+  muzzles: [[-0.174, 0.0995, 0.285], [-0.19305, 0.0995, 0.167], [-0.19816, 0.0995, 0.049], [-0.19931, 0.0995, -0.069], [-0.19813, 0.0995, -0.187], [-0.1938, 0.0995, -0.305]],
+};
+/** Boca del cañón i (0-5) del galeón, relativa a su centro, vista con la cámara del juego. */
+export function galMuzzle(i: number, dir: number) {
+  const p = GALEON.muzzles[i], th = Math.PI / 2 - (dir > 0 ? 0 : Math.PI), c = Math.cos(th), s = Math.sin(th);
+  const X = p[0] * c + p[2] * s, Z = -p[0] * s + p[2] * c;
+  return { x: X * GALEON.L, y: (Z * Math.sin(GALEON.elev) - p[1] * Math.cos(GALEON.elev)) * GALEON.L };
+}
 
 /** Posición de cada torreta sobre la isla. */
 export const TURRET_POS: Record<'tA' | 'tR' | 'tN', { x: number; y: number }> = {
@@ -2264,13 +2280,13 @@ export class Game {
     // Galeón pirata: cruza por delante del barco (arriba en la ida, abajo en la vuelta), invencible, y marca dónde caen sus balas
     const frac = this.voyage / total;
     if (!tv.gal && open && tv.galDone < R.galAt.length && frac >= R.galAt[tv.galDone]) {
-      tv.gal = { x: dir * (-hw - 150) - tv.sx, y: dir * (-hh * 0.5) - tv.sy, t: 0, shot: 2.2, pose: 0, strong: tv.galDone > 0, dir };
+      tv.gal = { x: dir * (-hw - 150) - tv.sx, y: (dir > 0 ? -hh * 0.16 : hh * 0.52) - tv.sy, t: 0, shot: 2.2, pose: 0, strong: tv.galDone > 0, dir };
       tv.galDone++;
       // Mientras cruza, el mar queda despejado: solo tú contra sus balas
       this.calmSea(true);
       for (const o of tv.obst) if (!o.gone) { o.gone = true; this.fx.push({ kind: 'splash', x: o.x, y: o.y, vx: 0, vy: 0, t: 0.6, max: 0.6, c: '#bfe8ff', r: 20 }); }
       this.emit('galeon');
-      this.text(-tv.sx, dir * (-hh * 0.3) - tv.sy, t('¡GALEÓN PIRATA! Esquiva sus balas'), '#ffcf7a', true, 2.2);
+      this.text(-tv.sx, (dir > 0 ? hh * 0.12 : -hh * 0.05) - tv.sy, t('¡GALEÓN PIRATA! Esquiva sus balas'), '#ffcf7a', true, 2.2);
     }
     if (tv.gal) {
       const gl = tv.gal;
@@ -2282,17 +2298,30 @@ export class Game {
         gl.shot = every;
         if (onScreen) {
           const n = gl.strong ? 6 : 5;
+          // Andanada en cadena de proa a popa: cada bala sale de la boca de su cañón (galMuzzle)
+          gl.rip = -1e-4; gl.guns = [];
           for (let i = 0; i < n; i++) {
+            const gi = Math.round((i * 5) / (n - 1)), mz = galMuzzle(gi, gl.dir), d = i * GAL_RIP;
+            gl.guns.push(gi);
             // 1.ª: donde estás · 2.ª: adonde vas · las demás: alrededor de ti
             const x = i === 0 ? 0 : i === 1 ? tv.vx * R.warn * 0.9 : (this.wr() - 0.5) * 220;
             const y = i === 0 ? 0 : i === 1 ? tv.vy * R.warn * 0.9 : (this.wr() - 0.5) * 220;
-            tv.marks.push({ x, y, t: 0, max: R.warn + i * 0.08, R: R.markR, gx: gl.x + (i - (n - 1) / 2) * 15, gy: gl.y + 8 * gl.dir });
+            tv.marks.push({ x, y, t: -d, max: R.warn, R: R.markR, gx: gl.x + mz.x, gy: gl.y + mz.y });
           }
-          // Fogonazos por el costado que mira hacia ti
-          for (let i = 0; i < n; i++) this.fx.push({ kind: 'cannon', x: gl.x + (i - (n - 1) / 2) * 15, y: gl.y + 8 * gl.dir, vx: 0, vy: 0, t: 0.45, max: 0.45, c: 'big', r: 6, h: gl.dir * Math.PI / 2 });
-          this.emit('galfire');
-          this.shake = Math.max(this.shake, 0.1);
         }
+      }
+      // Fogonazos de la andanada, uno tras otro, en la boca de cada cañón
+      if (gl.rip !== undefined && gl.guns) {
+        const prev = gl.rip; gl.rip += dt;
+        gl.guns.forEach((gi, i) => {
+          const d = i * GAL_RIP;
+          if (prev < d && gl.rip! >= d) {
+            const mz = galMuzzle(gi, gl.dir);
+            this.fx.push({ kind: 'cannon', x: gl.x + mz.x, y: gl.y + mz.y, vx: 0, vy: 0, t: 0.5, max: 0.5, c: 'big', r: 4, h: gl.dir * Math.PI / 2 });
+            if (i === 0) { this.emit('galfire'); this.shake = Math.max(this.shake, 0.1); }
+          }
+        });
+        if (gl.rip > gl.guns.length * GAL_RIP) { gl.rip = undefined; gl.guns = undefined; }
       }
       if (gl.dir * (gl.x + tv.sx) > hw + 170) tv.gal = null;
     }

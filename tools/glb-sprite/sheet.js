@@ -93,6 +93,13 @@ const ANIM = {
   'barco-guerra'(o, p) { const s = Math.sin(p * TAU); rot(o, 'Sails', 'y', 0.05 * s); rot(o, 'Flag', 'y', 0.4 * Math.sin(p * TAU + 1)); bob(o, 'Hull', 0.006 * s); },
   'barco-suministros'(o, p) { const s = Math.sin(p * TAU); rot(o, 'Sail', 'y', 0.05 * s); rot(o, 'Flag', 'y', 0.35 * Math.sin(p * TAU + 1)); bob(o, 'Hull', 0.006 * s); },
   'barco-pirata'(o, p) { const s = Math.sin(p * TAU); rot(o, 'Sail_Fore', 'y', 0.05 * s); rot(o, 'Sail_Main', 'y', -0.05 * s); rot(o, 'Flag', 'y', 0.4 * Math.sin(p * TAU + 1)); },
+  // Galeón de la Travesía: velas y banderas se mecen; los marcadores de las bocas (Muzzle_*) no se dibujan
+  'barco-galeon'(o, p) {
+    const s = Math.sin(p * TAU);
+    o.traverse(n => { if (/^Muzzle_/.test(n.name)) n.visible = false; });
+    rot(o, 'Sail_Fore', 'y', 0.035 * s); rot(o, 'Sail_Main', 'y', -0.03 * s); rot(o, 'Sail_Mizzen', 'y', 0.035 * Math.sin(p * TAU + 0.8));
+    rot(o, 'Flag_Main', 'y', 0.35 * Math.sin(p * TAU + 1)); rot(o, 'Flag_Stern', 'y', 0.3 * Math.sin(p * TAU + 2));
+  },
   'barco-capitan'(o, p) { const s = Math.sin(p * TAU); rot(o, 'Sail_1', 'y', 0.04 * s); rot(o, 'Sail_2', 'y', -0.04 * s); rot(o, 'Sail_3', 'y', 0.04 * s); rot(o, 'Pennant', 'y', 0.4 * Math.sin(p * TAU + 1)); },
   'barco-abordador'(o, p) { const s = Math.sin(p * TAU); rot(o, 'Oar_L1', 'y', 0.35 * s); rot(o, 'Oar_L2', 'y', 0.35 * s); rot(o, 'Oar_R1', 'y', -0.35 * s); rot(o, 'Oar_R2', 'y', -0.35 * s); bob(o, 'Crew', 0.008 * Math.abs(s)); },
   'objeto-cofre'(o, p) { const s = Math.sin(p * TAU); scl(o, 'Glow', 1, 1 + 0.25 * s, 1); bob(o, 'Coins', 0.01 * s); rot(o, 'Lid', 'x', -0.04 * s); },

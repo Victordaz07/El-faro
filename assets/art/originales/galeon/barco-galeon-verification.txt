@@ -1,0 +1,88 @@
+GALEON PIRATA | Export verification
+Reloaded with trimesh 5.2.2
+Triangles: 37,854
+AABB min/max: [[-0.2050163391432166, 0.0, -0.5930000034570694], [0.2050163391432166, 0.8992031817659736, 0.6681588373184204]]
+Hull stem to stern: 1.00000000
+Nodes (60): Hull, Deck, Stern_Castle, Forecastle, Stern_Windows, Rudder, Lantern_Stern, Lanterns_Deck, Figurehead, Lid_P1, Cannon_P1, Muzzle_P1, Lid_P2, Cannon_P2, Muzzle_P2, Lid_P3, Cannon_P3, Muzzle_P3, Lid_P4, Cannon_P4, Muzzle_P4, Lid_P5, Cannon_P5, Muzzle_P5, Lid_P6, Cannon_P6, Muzzle_P6, DeckGun_P1, DeckGun_P2, Lid_S1, Cannon_S1, Muzzle_S1, Lid_S2, Cannon_S2, Muzzle_S2, Lid_S3, Cannon_S3, Muzzle_S3, Lid_S4, Cannon_S4, Muzzle_S4, Lid_S5, Cannon_S5, Muzzle_S5, Lid_S6, Cannon_S6, Muzzle_S6, DeckGun_S1, DeckGun_S2, Cargo, Bowsprit, Mast_Fore, Rigging, Sail_Fore, Mast_Main, Sail_Main, Mast_Mizzen, Sail_Mizzen, Flag_Main, Flag_Stern
+Materials: name | metallic | roughness | emission | texture
+Walnut hull | 0 | 0.79 | [0, 0, 0] | 1024 x 1024 embedded PNG
+Oiled deck | 0 | 0.72 | [0, 0, 0] | 1024 x 1024 embedded PNG
+Salt worn iron | 0.3 | 0.56 | [0, 0, 0] | 1024 x 1024 embedded PNG
+Carved and dyed fittings | 0 | 0.69 | [0, 0, 0] | 1024 x 1024 embedded PNG
+Crowned corsair sail | 0 | 0.87 | [0, 0, 0] | 1024 x 1024 embedded PNG
+Patched stormcloth | 0 | 0.87 | [0, 0, 0] | 1024 x 1024 embedded PNG
+Skull standard | 0 | 0.88 | [0, 0, 0] | 1024 x 1024 embedded PNG
+Honey glass | 0 | 0.47 | [1.0, 0.8862745098039215, 0.47843137254901963] | none
+Serpent amber | 0 | 0.5 | [1.0, 0.7019607843137254, 0.2784313725490196] | none
+Embers in ports | 0 | 0.89 | [0.14, 0.06698039215686276, 0.025254901960784316] | none
+MuzzleMarker | 0 | 1 | [0.0, 0.0, 0.0] | none
+Amber leaded glass | 0 | 0.52 | [0.56, 0.4963137254901961, 0.26792156862745103] | 1024 x 1024 embedded PNG
+Verdigris scale carving | 0 | 0.65 | [0, 0, 0] | 1024 x 1024 embedded PNG
+Checks: {'Muzzle_P1': True, 'Muzzle_P2': True, 'Muzzle_P3': True, 'Muzzle_P4': True, 'Muzzle_P5': True, 'Muzzle_P6': True, 'Muzzle_S1': True, 'Muzzle_S2': True, 'Muzzle_S3': True, 'Muzzle_S4': True, 'Muzzle_S5': True, 'Muzzle_S6': True, 'nodes': True, 'hull_length': True, 'floor': True, 'triangles': True, 'geometry': True, 'pbr': True, 'embedded_textures': True}
+Topology findings: []
+Muzzle-to-rim center distances: {'Muzzle_P1': 1.414213483124094e-09, 'Muzzle_P2': 1.840768728984964e-09, 'Muzzle_P3': 1.414213522376404e-09, 'Muzzle_P4': 1.4142135812548727e-09, 'Muzzle_P5': 1.4142135616287163e-09, 'Muzzle_P6': 1.4142135420025599e-09, 'Muzzle_S1': 1.4142135125633288e-09, 'Muzzle_S2': 1.8407687516023424e-09, 'Muzzle_S3': 1.4142135714417934e-09, 'Muzzle_S4': 1.4142136106941052e-09, 'Muzzle_S5': 1.4142135518156382e-09, 'Muzzle_S6': 1.414213591067949e-09}
+Marker coordinates (world space):
+{
+  "Muzzle_P1": [
+    0.174,
+    0.0995,
+    0.285
+  ],
+  "Muzzle_P2": [
+    0.19304545,
+    0.0995,
+    0.167
+  ],
+  "Muzzle_P3": [
+    0.1981625,
+    0.0995,
+    0.049
+  ],
+  "Muzzle_P4": [
+    0.19931,
+    0.0995,
+    -0.069
+  ],
+  "Muzzle_P5": [
+    0.19813,
+    0.0995,
+    -0.187
+  ],
+  "Muzzle_P6": [
+    0.1938,
+    0.0995,
+    -0.305
+  ],
+  "Muzzle_S1": [
+    -0.174,
+    0.0995,
+    0.285
+  ],
+  "Muzzle_S2": [
+    -0.19304545,
+    0.0995,
+    0.167
+  ],
+  "Muzzle_S3": [
+    -0.1981625,
+    0.0995,
+    0.049
+  ],
+  "Muzzle_S4": [
+    -0.19931,
+    0.0995,
+    -0.069
+  ],
+  "Muzzle_S5": [
+    -0.19813,
+    0.0995,
+    -0.187
+  ],
+  "Muzzle_S6": [
+    -0.1938,
+    0.0995,
+    -0.305
+  ]
+}
+V2 compatibility: all 12 world-space muzzle coordinates identical to V1; 12 matching cannon parents.
+Unit normals: PASS. Finite positions and UVs: PASS. No cameras, lights or animations: PASS.

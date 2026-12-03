@@ -35,3 +35,4 @@ se pone al día **en tandas**, leyendo este archivo. Así no se pierde ningún c
 - Música/ánimo y seguimiento de testers ya hechos en nativa (lógica + pantalla de Ajustes); solo nativa, no aplica a la web.
 - **Travesía «Ruta de entrega» (2 dic, solo web por ahora, esperando que Victor la apruebe):** lógica (`ROUTE`, `Voyage`, `updateVoyage`, galeón, obstáculos, vuelta al faro, reliquias por entregas en gear.ts), pantalla (joystick, selector de puertos, andanada) y arte (`assets/art/travesia/`). La Travesía vieja de la nativa sigue igual hasta portarla.
 - Fase 1 de dificultad (economía, Arsenal sin autoequipo y con NUEVO, logros por reclamar): **ya portada** a nativa en la misma tanda.
+- **Galeón 3D nuevo de la Travesía (2 dic, arte + lógica, va con la Travesía nueva):** hoja `assets/art/barcos/barco-galeon.webp` (2 vistas × 4 cuadros), `GALEON`/`galMuzzle` y andanada en cadena desde las bocas (`gl.rip`), posición nueva del galeón en la ida.
