@@ -33,4 +33,5 @@ se pone al día **en tandas**, leyendo este archivo. Así no se pierde ningún c
 - Hasta `ed0c924`: ver `native/HANDOFF.md`.
 - Tarjeta de jefe del Mega barco (pantalla + datos): `mega` en KIND/THEME/LINES de bosscard.ts; respaldo = retrato del bestiario. Arte pintado pendiente (`megabarco-entrada/apuro/derrota`).
 - Música/ánimo y seguimiento de testers ya hechos en nativa (lógica + pantalla de Ajustes); solo nativa, no aplica a la web.
+- **Travesía «Ruta de entrega» (2 dic, solo web por ahora, esperando que Victor la apruebe):** lógica (`ROUTE`, `Voyage`, `updateVoyage`, galeón, obstáculos, vuelta al faro, reliquias por entregas en gear.ts), pantalla (joystick, selector de puertos, andanada) y arte (`assets/art/travesia/`). La Travesía vieja de la nativa sigue igual hasta portarla.
 - Fase 1 de dificultad (economía, Arsenal sin autoequipo y con NUEVO, logros por reclamar): **ya portada** a nativa en la misma tanda.

@@ -436,3 +436,16 @@ const SCENE_URL = import.meta.glob('../assets/art/jefes-escenas/*.webp', { eager
 const sceneFile = (name: string) => SCENE_URL[`../assets/art/jefes-escenas/${name}.webp`] || null;
 export const sceneArt = (kind: string, moment: string) => sceneFile(`${kind}-${moment}`);
 export const sceneBg = (zoneId: string) => sceneFile(`fondo-${zoneId}`);
+
+/* ---------- Travesía «Ruta de entrega» (ver docs/travesia-arte.md): muelles, faro de cerca, galeón, obstáculos ---------- */
+const TV_URL = import.meta.glob('../assets/art/travesia/*.webp', { eager: true, import: 'default' }) as Record<string, string>;
+const TV_IMG: Record<string, HTMLImageElement> = {};
+/** Imagen de la Travesía por nombre (`muelle-bahia`, `galeon-cruce`…); null mientras no cargue o si no existe. */
+export function tvArt(name: string): HTMLImageElement | null {
+  const u = TV_URL[`../assets/art/travesia/${name}.webp`];
+  if (!u) return null;
+  const i = TV_IMG[name] ||= img(u);
+  return ready(i) ? i : null;
+}
+/** URL de una imagen de la Travesía (botones del HUD). */
+export const tvUrl = (name: string) => TV_URL[`../assets/art/travesia/${name}.webp`] || null;

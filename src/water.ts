@@ -21,6 +21,7 @@ uniform vec3 uDeep, uShal, uTint;
 uniform float uLamp, uLampOn, uFlash, uIce, uLava, uQ;
 uniform vec3 uBeam;     // color de la luz del faro
 uniform float uScroll, uShipMode; // Travesía: el mar avanza y no hay isla
+uniform vec2 uOff;      // Travesía: dónde está el barco en la pantalla (el dibujo del mar queda quieto al moverlo)
 
 // Hash sin seno: en GPUs de celular el seno con números grandes se ve en bloques
 float h(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
@@ -47,7 +48,7 @@ void main(){
   // Distancia a la orilla: la isla se ve como elipse achatada por la cámara (en la Travesía no hay isla)
   float re = uShipMode > 0.5 ? 400.0 : length(vec2(w.x, (w.y - 3.0) / 0.62));
   vec2 w0 = w;
-  w = w - vec2(0.0, uScroll); // el mar se desplaza mientras el barco avanza
+  w = w - vec2(0.0, uScroll) + uOff; // el mar se desplaza mientras el barco avanza
   float a = atan(w.y - 3.0, w.x);
   float wob = (fbm(vec2(a * 3.0, t * 0.15)) - 0.5) * 14.0 + (fbm(w * 0.012 + t * 0.02) - 0.5) * 22.0;
 
@@ -134,7 +135,7 @@ export class Water {
   private constructor(canvas: HTMLCanvasElement, gl: WebGLRenderingContext, prog: WebGLProgram) {
     this.canvas = canvas;
     this.gl = gl;
-    for (const k of ['uRes', 'uT', 'uC', 'uS', 'uDeep', 'uShal', 'uTint', 'uLamp', 'uLampOn', 'uFlash', 'uIce', 'uLava', 'uQ', 'uBeam', 'uScroll', 'uShipMode'])
+    for (const k of ['uRes', 'uT', 'uC', 'uS', 'uDeep', 'uShal', 'uTint', 'uLamp', 'uLampOn', 'uFlash', 'uIce', 'uLava', 'uQ', 'uBeam', 'uScroll', 'uShipMode', 'uOff'])
       this.u[k] = gl.getUniformLocation(prog, k);
   }
 
@@ -184,7 +185,7 @@ export class Water {
   }
 
   /** Dibuja el mar; cx, cy y s describen la cámara en píxeles CSS. */
-  render(w: number, h: number, res: number, z: Zone, t: number, cx: number, cy: number, s: number, lamp: number, lampOn: number, flash: number, q = 2, beam = '255,236,160', scroll = 0, shipMode: boolean | number = false) {
+  render(w: number, h: number, res: number, z: Zone, t: number, cx: number, cy: number, s: number, lamp: number, lampOn: number, flash: number, q = 2, beam = '255,236,160', scroll = 0, shipMode: boolean | number = false, off: [number, number] = [0, 0]) {
     const gl = this.gl, W = Math.max(1, Math.round(w * res)), H = Math.max(1, Math.round(h * res));
     if (this.canvas.width !== W || this.canvas.height !== H) { this.canvas.width = W; this.canvas.height = H; }
     gl.viewport(0, 0, W, H);
@@ -203,6 +204,7 @@ export class Water {
     gl.uniform1f(this.u.uLava, z.mech === 'lava' ? 1 : 0);
     gl.uniform1f(this.u.uQ, q);
     gl.uniform1f(this.u.uScroll, scroll % 10000);
+    gl.uniform2f(this.u.uOff, off[0], off[1]);
     gl.uniform1f(this.u.uShipMode, shipMode === true ? 1 : shipMode ? +shipMode : 0);
     const bc = beam.split(',').map(v => +v / 255);
     gl.uniform3f(this.u.uBeam, bc[0], bc[1] * 0.95, bc[2] * 0.85);

@@ -7,16 +7,16 @@ import {
   starsOf, levelUnlocked, nextLevel, endlessUnlocked, totalStars, UNLOCK_ALL,
 } from './save';
 import { showBossCard, hideBossCard, tickBossCard } from './bosscard';
-import { Game, GEvent, AIMS, TAP_MAX, Mode, P, EPIC_KINDS } from './game';
+import { Game, GEvent, AIMS, TAP_MAX, Mode, P, EPIC_KINDS, ROUTE } from './game';
 import '@fontsource/lilita-one/latin-400.css';
 import '@fontsource/nunito/latin-700.css';
 import '@fontsource/nunito/latin-800.css';
 import '@fontsource/nunito/latin-900.css';
 import { draw, camFocus, view, lastCam, setBeam, setSkin, skinnedFaro } from './render';
 import { ICONS, TAB_ICONS, PERM_ICONS, BRANCH_ICONS } from './icons';
-import { emo, iconize, weaponArt as weaponArtOf, hasEvoArt, hasMaxArt, weaponIcon, hasWeaponIcon, menuArt, menuFaroArt, bossArt, BUTTON_ART, GEAR_ART, gearIcon, BLESS_ART, RES_ART, ACH_ART, BULB_ART, ELEM_ART, UI_ART, BEST_ART, UP_ART, sheetFor, krakenSheet, jefeSheet } from './art';
+import { tvUrl, emo, iconize, weaponArt as weaponArtOf, hasEvoArt, hasMaxArt, weaponIcon, hasWeaponIcon, menuArt, menuFaroArt, bossArt, BUTTON_ART, GEAR_ART, gearIcon, BLESS_ART, RES_ART, ACH_ART, BULB_ART, ELEM_ART, UI_ART, BEST_ART, UP_ART, sheetFor, krakenSheet, jefeSheet } from './art';
 import { TRIAL_NAMES, FAROS, BULBS, ELEMENTS, FaroDef, ElemId, MAX_LV, elemDef, faroDef, bulbDef, faroFx, bulbFx, fxLines, collBonus, canPay, recipeFor, craftBulb, trialSpec, nextTier, addElems, winTrial } from './collection';
-import { GEAR, gearDef, RARITY, relicSlots, cardSlots, cardStart, TOOL_SLOTS, loadoutOf, gearRewards, fragReward, forgeCost, forge, Drop, ToolId, GearKind, newCount, clearNew } from './gear';
+import { GEAR, gearDef, RARITY, relicSlots, cardSlots, cardStart, TOOL_SLOTS, loadoutOf, gearRewards, fragReward, forgeCost, forge, Drop, ToolId, GearKind, newCount, clearNew, delivLeft } from './gear';
 import { initAudio, setMuted, sfx } from './audio';
 import { startMenuFx } from './menufx';
 import { HELP, SCREEN_HELP, type HelpTopic, type Tx } from './help';
@@ -178,6 +178,12 @@ function onEvent(e: GEvent, d?: number) {
     case 'early': sfx.coin(); sfx.wave(); vibrate(40); break;
     case 'fleet': sfx.wave(); banner(t('¡Llega el buque de guerra!'), 1.6); break;
     case 'volley': sfx.boom(); vibrate(70); break;
+    case 'zarpa': sfx.megahorn(); banner(t('¡Zarpamos! Lleva el barco al faro y vuelve'), 2); break;
+    case 'rock': sfx.shiphit(); vibrate(60); break;
+    case 'galeon': sfx.megahorn(); vibrate(200); markSeen('captain'); break;
+    case 'galfire': sfx.megashot(1); vibrate(30); break;
+    case 'turn': sfx.wave(); vibrate(40); break;
+    case 'arrive': sfx.ach(); vibrate(60); banner(t('¡Llegamos al muelle!'), 1.8); break;
     case 'blind': sfx.flash(); break;
     case 'thunder': sfx.thunder(); break;
     case 'boom': sfx.boom(); vibrate(90); break;
@@ -255,7 +261,11 @@ const runGear = () => UNLOCK_ALL ? loadoutOf(save.gear, 99) : undefined;
 const lvName = (zi: number, n: number) => `${zi + 1}-${n}`;
 
 /** Mundo elegido para la Costa (cada mundo trae su jefe épico frente a la muralla). */
-let costaZi = 0;
+let costaZi = 0, tvZi = 0;
+/** Travesía: una ruta por ciudad (el puerto de cada mundo). */
+const TV_PORTS = [['Puerto Viejo', 'Old Harbor'], ['Cayo Coral', 'Coral Key'], ['Puerto Escarcha', 'Frost Harbor'], ['Puerto Ceniza', 'Ash Harbor'], ['Muelle Sombrío', 'Gloom Pier']];
+const tvPort = (zi: number) => L(TV_PORTS[zi][0], TV_PORTS[zi][1]);
+function tvOpen(zi: number) { return UNLOCK_ALL || zi === 0 ? modeOpen('travesia') : modeOpen('travesia') && levelUnlocked(save, zi, 1); }
 /** Récord de la Costa por mundo: 'costa' (Bahía) y 'costa-1'…'costa-4'. */
 const costaKey = (zi: number) => (zi ? 'costa-' + zi : 'costa');
 /** Un mundo de la Costa se abre al ganar la Costa del mundo anterior y llegar a ese mundo en la campaña. */
@@ -298,11 +308,11 @@ function start(daily = false, level: { zi: number; n: number } | null = null, mo
     setTimeout(() => banner('🗼 ' + L('PRUEBA', 'TRIAL') + ' · ' + nm.toUpperCase() + '\n' + L(`Hunde ${sp.n} ${tName(sp.type)}`, `Sink ${sp.n} ${tName(sp.type)}`), 2.6), 300);
   } else if (mode !== 'endless' && mode !== 'campaign') {
     recordFrom = 0;
-    runZone = ZONES[mode === 'costa' ? costaZi : 0];
+    runZone = ZONES[mode === 'costa' ? costaZi : mode === 'travesia' ? tvZi : 0];
     g = new Game(save, runZone, onEvent, spawnR, { mode, gear: runGear() });
     g.viewHalf = viewHalf;
     const info = MODES.find(m => m.id === mode)!;
-    setTimeout(() => banner(info.icon + ' ' + info.name.toUpperCase() + (mode === 'costa' && costaZi ? ' · ' + runZone.name.toUpperCase() : '') + '\n' + (mode === 'aguante' ? t('Sin tienda: aguanta todo lo que puedas') : mode === 'travesia' ? t('Toca lo que flota para mejorar el barco') : mode === 'escolta' ? t('Protege los barcos de suministros') : mode === 'costa' ? t('Arma tu muralla y resiste 15 oleadas') : t('Resiste 12 oleadas')), 2.4), 300);
+    setTimeout(() => banner(info.icon + ' ' + info.name.toUpperCase() + (mode === 'costa' && costaZi ? ' · ' + runZone.name.toUpperCase() : mode === 'travesia' ? ' · ' + tvPort(tvZi).toUpperCase() : '') + '\n' + (mode === 'aguante' ? t('Sin tienda: aguanta todo lo que puedas') : mode === 'travesia' ? t('Mueve el barco con el dedo abajo · esquiva y recoge lo que flota') : mode === 'escolta' ? t('Protege los barcos de suministros') : mode === 'costa' ? t('Arma tu muralla y resiste 15 oleadas') : t('Resiste 12 oleadas')), 2.4), 300);
   } else {
     recordFrom = save.zoneBest[zone().id] || 0;
     runZone = zone();
@@ -320,7 +330,9 @@ function start(daily = false, level: { zi: number; n: number } | null = null, mo
   // En Aguante y Travesía no hay tienda
   $('bar').style.display = g.mode === 'aguante' || g.mode === 'travesia' ? 'none' : '';
   for (const id of ['flash', 'aim', 'taps']) $(id).style.display = '';
-  $('volley').classList.toggle('on', g.mode === 'costa');
+  $('volley').classList.toggle('on', g.mode === 'costa' || g.mode === 'travesia');
+  joyId = -1; $('joy').classList.remove('on');
+  if (g.tv) { g.tvHalf = () => { const k = Math.min(vw, vh) / 400; return [vw / 2 / k, vh / 2 / k]; }; }
   setupTools(); volleyArm = false; $('volley').classList.remove('arm');
   $('frostw').style.display = 'none';
   $('aim').querySelector('span')!.textContent = AIMS[0].name;
@@ -452,7 +464,9 @@ function endRun() {
     html = (g.won ? `<div class="stars">${'★'.repeat(stars2)}<i>${'★'.repeat(3 - stars2)}</i></div>` : '') + info.icon + ' ' + info.name + ' · ' + (
       m === 'aguante' ? L(`aguantaste <b>${g.wave} oleadas</b>`, `you held <b>${g.wave} waves</b>`)
       : m === 'escolta' ? L(`entregas <b>${g.deliveries}/${MODE_RULES.escolta.total}</b>`, `deliveries <b>${g.deliveries}/${MODE_RULES.escolta.total}</b>`)
-      : m === 'travesia' ? L(`recorriste <b>${val}%</b> · ${g.found} mejoras recogidas`, `you sailed <b>${val}%</b> · ${g.found} upgrades found`)
+      : m === 'travesia' ? (g.won
+        ? L(`¡entrega <b>${save.gear?.deliv || 1}</b> completada! · próxima reliquia en ${delivLeft(save.gear?.deliv || 1)}`, `delivery <b>${save.gear?.deliv || 1}</b> done! · next relic in ${delivLeft(save.gear?.deliv || 1)}`)
+        : L(`recorriste <b>${val}%</b> de la ruta · ${g.found} cosas recogidas`, `you sailed <b>${val}%</b> of the route · ${g.found} items picked up`))
       : m === 'costa' ? L(`oleada <b>${g.wave}/${MODE_RULES.costa.waves}</b>`, `wave <b>${g.wave}/${MODE_RULES.costa.waves}</b>`)
       : L(`oleada <b>${g.wave}/${MODE_RULES.asedio.waves}</b>`, `wave <b>${g.wave}/${MODE_RULES.asedio.waves}</b>`)) +
       (better && !g.won && rec.best ? L(' <b style="color:#35e0b0">¡nuevo récord!</b>', ' <b style="color:#35e0b0">new best!</b>') : '') +
@@ -772,6 +786,8 @@ function newCreature(i: number) {
 /* ---------- Tocar criaturas ---------- */
 cv.addEventListener('pointerdown', ev => {
   if (!g || paused || g.over || introT > 0) return;
+  // Travesía: la mitad de abajo es el joystick (aparece donde pones el dedo); arriba se toca como siempre
+  if (g.tv && ev.clientY > cv.getBoundingClientRect().top + vh * 0.42 && joyId < 0) { joyStart(ev); return; }
   const r = cv.getBoundingClientRect();
   const x = (ev.clientX - r.left - lastCam.x) / lastCam.s, y = (ev.clientY - r.top - lastCam.y) / lastCam.s;
   audio();
@@ -786,10 +802,36 @@ cv.addEventListener('pointerdown', ev => {
   g.tapAt(x, y);
 });
 function hideToolArm() { toolArm = null; for (const j of [0, 1]) $('tool' + j).classList.remove('arm'); }
+/* ---------- Travesía: joystick flotante ---------- */
+{ const u = tvUrl('boton-joystick'); if (u) { $('joy').style.setProperty('--joyimg', `url(${u})`); $('joy').classList.add('img'); } }
+let joyId = -1, joyX = 0, joyY = 0;
+const JOY_R = 52;
+function joyStart(ev: PointerEvent) {
+  audio();
+  joyId = ev.pointerId; joyX = ev.clientX; joyY = ev.clientY;
+  const j = $('joy'); j.style.left = joyX + 'px'; j.style.top = joyY + 'px'; j.classList.add('on');
+  $('joyk').style.transform = 'translate(-50%,-50%)';
+  try { cv.setPointerCapture(ev.pointerId); } catch { /* sin captura */ }
+}
+cv.addEventListener('pointermove', ev => {
+  if (ev.pointerId !== joyId || !g?.tv) return;
+  let dx = ev.clientX - joyX, dy = ev.clientY - joyY; const d = Math.hypot(dx, dy);
+  if (d > JOY_R) { dx *= JOY_R / d; dy *= JOY_R / d; }
+  $('joyk').style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+  // Zona muerta pequeña para que no derive
+  const k = d < 6 ? 0 : 1;
+  g.steer(dx / JOY_R * k, dy / JOY_R * k);
+});
+function joyEnd(ev: PointerEvent) {
+  if (ev.pointerId !== joyId) return;
+  joyId = -1; $('joy').classList.remove('on'); g?.steer(0, 0);
+}
+cv.addEventListener('pointerup', joyEnd); cv.addEventListener('pointercancel', joyEnd);
 // Modo Costa: Andanada (el siguiente toque en el mar elige dónde caen todos los disparos)
 let volleyArm = false;
 $('volley').addEventListener('click', () => {
   audio();
+  if (g?.tv && !paused) { g.tvVolley(); return; }
   if (!g || g.mode !== 'costa' || paused || g.volleyCd > 0) return;
   volleyArm = !volleyArm; sfx.click();
   $('volley').classList.toggle('arm', volleyArm);
@@ -1223,6 +1265,12 @@ function updateHud() {
   }
   // Preparación antes de la primera oleada de un nivel: comprar con calma y tocar LISTO
   $('ready').classList.toggle('on', !!g.level && g.state === 'pause' && g.wave < g.level.start && g.pauseT > 0.4);
+  if (g.tv) {
+    const vb = $('volley');
+    vb.style.setProperty('--p', String(1 - g.tv.bcd / ROUTE.volleyCd));
+    vb.classList.toggle('cd', g.tv.bcd > 0);
+    vb.querySelector('em')!.textContent = g.tv.bcd > 0 ? String(Math.ceil(g.tv.bcd)) : '';
+  }
   if (g.mode === 'costa') {
     const vb = $('volley'), vm = 24;
     vb.style.setProperty('--p', String(1 - g.volleyCd / vm));
@@ -1259,7 +1307,7 @@ function updateHud() {
   const st = g.st, p = Math.max(0, g.hp) / st.hp;
   $('hpfill').style.width = p * 100 + '%';
   $('hpfill').className = p > 0.6 ? 'ok' : p > 0.3 ? 'mid' : '';
-  $('hpt').textContent = (g.mode === 'costa' ? L('Muralla ', 'Wall ') : L('Faro ', 'Lighthouse ')) + Math.ceil(Math.max(0, g.hp)) + ' / ' + Math.round(st.hp);
+  $('hpt').textContent = (g.mode === 'costa' ? L('Muralla ', 'Wall ') : g.mode === 'travesia' ? L('Barco ', 'Ship ') : L('Faro ', 'Lighthouse ')) + Math.ceil(Math.max(0, g.hp)) + ' / ' + Math.round(st.hp);
   $('sht').textContent = st.bar > 0 ? t('Barrera') + ' ' + Math.ceil(g.shield) + ' / ' + Math.round(st.bar) : '';
   $('shfill').style.width = st.bar > 0 ? (g.shield / st.bar) * 100 + '%' : '0';
   if (g.mode !== 'travesia' && g.mode !== 'escolta') $('wprog').style.width = g.waveProgress * 100 + '%';
@@ -2111,6 +2159,26 @@ function buildModes() {
     b.textContent = t('JUGAR'); b.disabled = !open;
     b.addEventListener('click', () => { if (m.id === 'endless') { buildEndless(); open2('endless'); } else start(false, null, m.id); });
     row.appendChild(b); list.appendChild(row);
+    if (m.id === 'travesia' && open) {
+      // Una ruta por ciudad: sales de su puerto, rodeas su faro y vuelves; las reliquias salen por entregas
+      const wr = document.createElement('div'); wr.className = 'cworlds tvports';
+      ZONES.forEach((z, zi) => {
+        const ok = tvOpen(zi), u = tvUrl('muelle-' + z.id);
+        const c = document.createElement('button');
+        c.className = 'cw' + (zi === tvZi ? ' on' : '') + (ok ? '' : ' lock');
+        c.innerHTML = (u ? `<img src="${u}" alt="">` : '') + (ok ? '' : `<em>${LOCK_SVG}</em>`);
+        c.title = tvPort(zi);
+        c.addEventListener('click', () => {
+          if (!ok) { toast('🔒 ' + tvPort(zi), L(`Llega a ${z.name} en la campaña`, `Reach ${z.name} in the campaign`)); return; }
+          tvZi = zi; sfx.click(); buildModes();
+        });
+        wr.appendChild(c);
+      });
+      const n = save.gear?.deliv || 0;
+      const lbl = document.createElement('p'); lbl.className = 'tiny cwname';
+      lbl.textContent = L(`Ruta: ${tvPort(tvZi)} · entregas ${n} · próxima reliquia en ${delivLeft(n)}`, `Route: ${tvPort(tvZi)} · deliveries ${n} · next relic in ${delivLeft(n)}`);
+      list.appendChild(wr); list.appendChild(lbl);
+    }
     if (m.id === 'costa' && open) {
       // Un mundo por jefe: elige contra cuál defiendes la muralla
       const wr = document.createElement('div'); wr.className = 'cworlds';

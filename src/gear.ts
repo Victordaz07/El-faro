@@ -97,6 +97,7 @@ export const toolPow = (lv: number) => 1 + 0.25 * Math.max(0, lv - 1);
 /** Lo que el jugador tiene y lo que lleva puesto. */
 export interface GearSave {
   own: Record<string, number>; // id → nivel (reliquias, herramientas, planos)
+  deliv?: number; // Travesía: entregas hechas (las reliquias salen por cantidad de entregas)
   prov: Record<string, number>; // id → cantidad
   relics: string[]; tools: string[]; use: string | null; // equipo puesto
   cards: string[]; // mazo puesto (ids 'c-…')
@@ -163,8 +164,14 @@ const pickW = <T>(items: T[], w: (x: T) => number, r: () => number) => {
   return items[items.length - 1];
 };
 /** Una reliquia al azar de la Travesía (prefiere las que no están al máximo). */
-export function rollRelic(gs: GearSave, r: () => number = Math.random) {
-  const pool = GEAR.filter(g => g.kind === 'relic' && g.rarity !== 'legendaria' && (gs.own[g.id] || 0) < GEAR_MAX_LV);
+/** Travesía: cada cuántas entregas sale una reliquia, y si esta entrega paga. */
+export const DELIV_EVERY = 3;
+export const delivPays = (n: number) => n === 1 || n % DELIV_EVERY === 0;
+/** Entregas que faltan para la próxima reliquia. */
+export const delivLeft = (n: number) => n < 1 ? 1 - n : DELIV_EVERY - (n % DELIV_EVERY);
+export function rollRelic(gs: GearSave, r: () => number = Math.random, good = false) {
+  let pool = GEAR.filter(g => g.kind === 'relic' && g.rarity !== 'legendaria' && (gs.own[g.id] || 0) < GEAR_MAX_LV);
+  if (good && pool.some(g => g.rarity !== 'comun')) pool = pool.filter(g => g.rarity !== 'comun');
   if (!pool.length) return null;
   return grant(gs, pickW(pool, g => RARITY[g.rarity!].w, r).id);
 }
@@ -199,8 +206,11 @@ export function gearRewards(gs: GearSave, R: RunResult, r: () => number = Math.r
   const push = (d: Drop | null) => { if (d) out.push(d); };
   switch (R.mode) {
     case 'travesia': {
-      // Solo una reliquia, y solo al llegar; los cofres dan fragmentos (dic 2026: daba hasta 3 por partida)
-      if (R.won) push(rollRelic(gs, r));
+      // Las reliquias salen por cantidad de entregas: la 1.ª, y luego cada 3 (cada 9 asegura rara o mejor); los cofres dan fragmentos
+      if (R.won) {
+        gs.deliv = (gs.deliv || 0) + 1;
+        if (delivPays(gs.deliv)) push(rollRelic(gs, r, gs.deliv % (DELIV_EVERY * 3) === 0));
+      }
       if (R.chests) gs.frag = (gs.frag || 0) + R.chests;
       break;
     }

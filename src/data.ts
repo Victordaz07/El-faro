@@ -156,7 +156,7 @@ export const MODES: ModeInfo[] = [
   { id: 'costa', icon: '🏰', name: 'Modo Costa', desc: 'Defiende tu muralla en la costa: piratas y monstruos vienen del mar. Arma huecos con cañón, ballesta, mortero y luz a medida que avanzas. 15 oleadas.' },
   { id: 'aguante', icon: '⏳', name: 'Aguante', desc: 'Sin comprar nada: juegas con tu investigación y tu nivel de farero. ¿Cuántas oleadas aguantas?' },
   { id: 'escolta', icon: '⚓', name: 'Escolta', desc: 'Llegan barcos con comida y suministros. Protégelos hasta que descarguen: si hunden uno, pierdes. Gana con 6 entregas.' },
-  { id: 'travesia', icon: '⛵', name: 'Travesía', desc: 'Navega hasta una isla lejana. No hay tienda: mejora tu barco tocando barriles, restos y cofres a la deriva.' },
+  { id: 'travesia', icon: '⛵', name: 'Travesía', desc: 'Sal del muelle, rodea el faro y vuelve. Mueves el barco con el dedo, dispara solo y esquivas al galeón pirata. Sin tienda: barriles reparan, restos mejoran.' },
   { id: 'asedio', icon: '🏴', name: 'Asedio pirata', desc: 'Barcos piratas rodean el faro cañoneando: los que escapan vuelven con refuerzos. Resiste 12 oleadas y al capitán, que pasa una y otra vez.' },
   { id: 'endless', icon: '♾️', name: 'Infinito', desc: 'Oleadas sin fin, con todas las mejoras desde el principio. Llega lo más lejos que puedas.' },
 ];
