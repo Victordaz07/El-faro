@@ -2950,15 +2950,30 @@ function drawTvFaro(ctx: CanvasRenderingContext2D, tv: Voyage, L: { x: number; y
   }
   ctx.restore();
 }
-/** Galeón pirata que cruza: 3 poses (navegar, aviso, disparo). */
+/** Galeón pirata que cruza: el barco del capitán en 3D (16 vistas), tocando el agua, con estela y espuma en la proa. */
+const GAL_R = 36;
 function drawGaleon(ctx: CanvasRenderingContext2D, gl: NonNullable<Voyage['gal']>, t: number) {
-  const im = tvArt('galeon-cruce'), W = 250, rock = Math.sin(t * 1.3) * 0.025;
-  ctx.save(); ctx.translate(gl.x, gl.y); ctx.rotate(rock); if (gl.dir < 0) ctx.scale(-1, 1);
-  // estela
-  ctx.strokeStyle = 'rgba(225,245,255,.4)'; ctx.lineWidth = 2;
-  for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(-W * 0.3 - i * 24, 38 + i * 3); ctx.lineTo(-W * 0.3 - i * 24 - 30, 40 + i * 4); ctx.stroke(); }
-  if (im) ctx.drawImage(im, gl.pose * 512, 0, 512, 512, -W / 2, -W * 0.62, W, W);
-  else { ctx.fillStyle = '#4a2a1a'; ctx.fillRect(-W * 0.4, -10, W * 0.8, 40); ctx.fillStyle = '#222'; ctx.fillRect(-W * 0.2, -90, 6, 80); }
+  const hd = gl.dir > 0 ? 0 : Math.PI, sp = boatSheet('captain');
+  // Estela, espuma en la proa y onda al aparecer (como los demás barcos)
+  shipWake(ctx, { x: gl.x, y: gl.y, hd, r: GAL_R, age: gl.t, id: 77, type: 'captain' } as unknown as Enemy, t);
+  // Agua revuelta alrededor del casco y sombra
+  ctx.fillStyle = 'rgba(0,10,25,.35)'; ctx.beginPath(); ctx.ellipse(gl.x, gl.y + GAL_R * 0.25, GAL_R * 1.5, GAL_R * 0.45, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = `rgba(230,245,255,${0.35 + 0.15 * Math.sin(t * 3)})`; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.ellipse(gl.x, gl.y + GAL_R * 0.25, GAL_R * 1.55, GAL_R * 0.5, 0, 0, TAU); ctx.stroke();
+  ctx.save(); ctx.translate(gl.x, gl.y + Math.sin(t * 1.3) * 1.2);
+  if (sp) blitSheet(ctx, sp, hd, 0, (GAL_R * sp.len * 1.18) / sp.ppu, 0);
+  else { ctx.fillStyle = '#4a2a1a'; ctx.fillRect(-GAL_R * 1.3, -10, GAL_R * 2.6, 26); ctx.fillStyle = '#222'; ctx.fillRect(-4, -GAL_R * 1.6, 6, GAL_R * 1.5); }
   ctx.restore();
+  // Aviso antes de la andanada: las portas se encienden por el costado que mira hacia ti
+  if (gl.pose === 1) {
+    const k = 0.5 + 0.5 * Math.sin(t * 22);
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < (gl.strong ? 6 : 5); i++) {
+      const x = gl.x + (i - (gl.strong ? 2.5 : 2)) * 15, y = gl.y + 8 * gl.dir;
+      ctx.fillStyle = radial(ctx, x, y, 9, [[0, `rgba(255,170,70,${0.8 * k})`], [1, 'rgba(255,120,40,0)']]);
+      ctx.beginPath(); ctx.arc(x, y, 9, 0, TAU); ctx.fill();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  }
 }
 

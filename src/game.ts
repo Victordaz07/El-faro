@@ -2258,7 +2258,7 @@ export class Game {
     // Galeón pirata: cruza por delante del barco (arriba en la ida, abajo en la vuelta), invencible, y marca dónde caen sus balas
     const frac = this.voyage / total;
     if (!tv.gal && open && tv.galDone < R.galAt.length && frac >= R.galAt[tv.galDone]) {
-      tv.gal = { x: dir * (-hw - 150) - tv.sx, y: dir * (-hh * 0.6) - tv.sy, t: 0, shot: 2.2, pose: 0, strong: tv.galDone > 0, dir };
+      tv.gal = { x: dir * (-hw - 150) - tv.sx, y: dir * (-hh * 0.5) - tv.sy, t: 0, shot: 2.2, pose: 0, strong: tv.galDone > 0, dir };
       tv.galDone++;
       // Mientras cruza, el mar queda despejado: solo tú contra sus balas
       this.calmSea(true);
@@ -2280,8 +2280,10 @@ export class Game {
             // 1.ª: donde estás · 2.ª: adonde vas · las demás: alrededor de ti
             const x = i === 0 ? 0 : i === 1 ? tv.vx * R.warn * 0.9 : (this.wr() - 0.5) * 220;
             const y = i === 0 ? 0 : i === 1 ? tv.vy * R.warn * 0.9 : (this.wr() - 0.5) * 220;
-            tv.marks.push({ x, y, t: 0, max: R.warn + i * 0.08, R: R.markR, gx: gl.x + (i - n / 2) * 16, gy: gl.y + 10 * gl.dir });
+            tv.marks.push({ x, y, t: 0, max: R.warn + i * 0.08, R: R.markR, gx: gl.x + (i - (n - 1) / 2) * 15, gy: gl.y + 8 * gl.dir });
           }
+          // Fogonazos por el costado que mira hacia ti
+          for (let i = 0; i < n; i++) this.fx.push({ kind: 'cannon', x: gl.x + (i - (n - 1) / 2) * 15, y: gl.y + 8 * gl.dir, vx: 0, vy: 0, t: 0.45, max: 0.45, c: 'big', r: 6, h: gl.dir * Math.PI / 2 });
           this.emit('galfire');
           this.shake = Math.max(this.shake, 0.1);
         }
