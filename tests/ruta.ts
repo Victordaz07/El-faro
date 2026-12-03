@@ -22,7 +22,7 @@ for (let i = 0; i < N; i++) {
       for (const e of g.enemies) { const d = Math.hypot(e.x, e.y); if (!e.dead && d < 70) { fx -= e.x / (d || 1) * 0.6; fy -= e.y / (d || 1) * 0.6; } }
       const want = g.hp < g.st.hp * 0.7 ? g.pickups.find(p => p.kind === 'barril') : g.pickups[0];
       if (want && Math.abs(fx) + Math.abs(fy) < 0.3) { const d = Math.hypot(want.x, want.y) || 1; fx += want.x / d * 0.7; fy += want.y / d * 0.5; }
-      fy += (0.25 * 420 - tv.sy) / 300; // vuelve hacia su zona
+      fy += (g.tvDir * 0.25 * 420 - tv.sy) / 300; // se queda del lado de donde viene el peligro con espacio
       g.steer(fx, fy);
       if (g.enemies.length > 2) g.tvVolley();
       g.useFlash();

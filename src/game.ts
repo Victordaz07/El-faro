@@ -242,13 +242,15 @@ export const ROUTE = {
   /** Vuelta al faro: duración (s) y radio del giro. */
   turnT: 5.2, lhR: 74,
   /** Galeón: en qué punto del viaje cruza (fracción del total), velocidad, cada cuánto dispara y aviso antes de caer. */
-  galAt: [0.2, 0.74], galSpd: 22, galEvery: +(globalThis.process?.env?.GALE ?? 1.8), warn: 1.2, markR: 32,
+  galAt: [0.2, 0.66], galSpd: 22, galEvery: +(globalThis.process?.env?.GALE ?? 1.8), warn: 1.2, markR: 32,
   /** Daño por bala del galeón y por golpe de obstáculo (fracción de la vida máxima). */
-  markDmg: +(globalThis.process?.env?.MARK ?? 0.24), rockDmg: 0.1, mineDmg: 0.22,
+  markDmg: +(globalThis.process?.env?.MARK ?? 0.3), rockDmg: 0.1, mineDmg: 0.22,
   /** Andanada del barco: recarga, balas y daño (× daño del faro). */
   volleyCd: 7, volleyN: 6, volleyDmg: 2.6,
   /** Barriles: cuánto reparan (fracción de la vida máxima). La vida no se regenera sola. */
   barrel: 0.16,
+  /** Cada cuántos segundos (más 0-3) flota un barril mientras cruza el galeón. */
+  galBarrel: +(globalThis.process?.env?.GALB ?? 14),
   /** Probabilidad de que cada criatura llegue con otra. */
   pack: +(globalThis.process?.env?.PACK ?? 0.6),
 };
@@ -263,17 +265,15 @@ export interface Voyage {
   dock: { x: number; y: number; w: number; h: number; arrive: boolean } | null;
   lh: { x: number; y: number } | null;
   /** Vuelta al faro (solo para dibujar): avance 0-1, giro de la cámara, aplastado y dónde va el barco. */
-  turnP: number; rot: number; sq: number; off: { x: number; y: number; hd: number };
-  gal: { x: number; y: number; t: number; shot: number; pose: number; strong: boolean } | null;
+  turnP: number; rot: number; sq: number; off: { x: number; y: number; hd: number }; turnFrom?: { x: number; y: number };
+  gal: { x: number; y: number; t: number; shot: number; pose: number; strong: boolean; dir: number } | null;
   galDone: number;
   marks: TvMark[]; obst: TvObst[]; obstT: number;
   bcd: number; heading: number;
 }
 /** Alto del muelle y punto de atraque (fracción del alto del dibujo, desde arriba). */
 export const DOCK_ASPECT = 720 / 1080, DOCK_BERTH = 0.3;
-/** Muelle de llegada: se dibuja con la orilla arriba y el muelle hacia abajo; ahí el atracadero queda al 70 %. */
-export const DOCK_BERTH_ARR = 0.7, DOCK_SPLIT = 0.64;
-export const dockBerth = (d: { arrive: boolean }) => d.arrive ? DOCK_BERTH_ARR : DOCK_BERTH;
+
 
 export const SIEGE = {
   shipHp: ev('SPHP', 2.7), shipDmg: ev('SPDMG', 1.1), shipSpd: ev('SPSPD', 1.35), shipRate: ev('SPRATE', 2),
@@ -1224,8 +1224,8 @@ export class Game {
     if (this.tv) {
       // Travesía: entran por arriba de la pantalla y a veces por los lados
       const [hw, hh] = this.tvHalf(), tv = this.tv;
-      if (this.wr() < 0.22) { x = (this.wr() < 0.5 ? -1 : 1) * (hw + 40) - tv.sx; y = (this.wr() * 0.6 - 0.75) * hh - tv.sy; }
-      else { x = (this.wr() - 0.5) * 1.8 * hw - tv.sx; y = -hh - 45 - tv.sy; }
+      if (this.wr() < 0.22) { x = (this.wr() < 0.5 ? -1 : 1) * (hw + 40) - tv.sx; y = this.tvDir * (this.wr() * 0.6 - 0.75) * hh - tv.sy; }
+      else { x = (this.wr() - 0.5) * 1.8 * hw - tv.sx; y = this.tvDir * (-hh - 45) - tv.sy; }
       // Llegan en grupitos: más presión mientras esquivas
       if (type !== 'boss' && this.wr() < ROUTE.pack) { const t2 = this.pick(); this.make(t2, x + (this.wr() - 0.5) * 60, y - 30); this.waveTotal++; }
     }
@@ -2092,6 +2092,10 @@ export class Game {
 
   /* ---------- Travesía «Ruta de entrega»: muelle → faro (vuelta) → muelle ---------- */
   /** Joystick: dirección deseada (−1..1). */
+  /** 1 = ida (el mar baja, el barco sube); −1 = vuelta (el mar sube, el barco baja hacia el muelle). */
+  get tvDir() { const p = this.tv?.phase; return p === 'back' || p === 'arrive' ? -1 : 1; }
+  /** Desplazamiento del dibujo del mar (sigue avanzando en el mismo sentido que el barco). */
+  get tvScroll() { const t = MODE_RULES.travesia.total; return this.tvDir < 0 ? t - this.voyage : this.voyage; }
   steer(x: number, y: number) { if (this.tv) { const m = Math.hypot(x, y); const k = m > 1 ? 1 / m : 1; this.tv.jx = x * k; this.tv.jy = y * k; } }
   /** Mueve todo lo que hay en la pantalla: el barco siempre está en (0, 0) del mundo. */
   private shiftWorld(dx: number, dy: number) {
@@ -2121,6 +2125,9 @@ export class Game {
   /** Lo que está en el agua se desplaza hacia atrás mientras el barco avanza. */
   private scrollSea(d: number) {
     const tv = this.tv!;
+    // Lo que está en el agua fluye con el mar: también las marcas del galeón y adonde caen las balas
+    for (const m of tv.marks) m.y += d;
+    for (const f of this.fireballs) f.ty += d;
     for (const p of this.pickups) p.y += d;
     for (const h of this.hazards) h.y += d;
     for (const o of tv.obst) o.y += d;
@@ -2159,14 +2166,16 @@ export class Game {
       tv.dock = { x: 0, y: -dh * DOCK_BERTH, w: dw, h: dh, arrive: false };
     }
     tv.t += dt; tv.bcd = Math.max(0, tv.bcd - dt);
+    if (tv.phase === 'turn') { this.turnUpdate(dt); return; }
+    const dir = this.tvDir;
     let sp = R.speed;
     if (tv.phase === 'dock') {
       sp = R.speed * Math.min(1, Math.max(0, tv.t - 0.6) / 2.4);
       if (tv.t > 0.6 && tv.t < 0.65) this.emit('zarpa');
       if (tv.t >= 3) { tv.phase = 'out'; tv.t = 0; }
     }
-    if (tv.phase === 'turn') { this.turnUpdate(dt); return; }
     if (tv.phase === 'arrive') sp = 0;
+    if (tv.phase === 'out' && tv.lh) sp = 0;
     // Barco: joystick con inercia, por toda la pantalla (menos la franja del HUD arriba)
     const free = tv.phase === 'out' || tv.phase === 'back' || (tv.phase === 'dock' && tv.t > 1.2);
     let slow = 1;
@@ -2176,45 +2185,54 @@ export class Game {
     tv.vx += (tx - tv.vx) * k; tv.vy += (ty - tv.vy) * k;
     if (tv.phase === 'arrive' && tv.dock) {
       // Atraca solo: va al punto del muelle
-      const bx = tv.dock.x, by = tv.dock.y + tv.dock.h * dockBerth(tv.dock), d = Math.hypot(bx, by);
+      const bx = tv.dock.x, by = tv.dock.y + tv.dock.h * DOCK_BERTH, d = Math.hypot(bx, by);
       const v = Math.min(d, 70 * dt + d * dt * 1.6);
-      if (d > 0.5) this.moveShip(bx / d * v, by / d * v);
+      if (d > 0.5) { this.moveShip(bx / d * v, by / d * v); tv.heading = Math.atan2(by, bx); }
+      else tv.heading += (Math.PI / 2 - tv.heading) * Math.min(1, dt * 3);
       tv.vx = tv.vy = 0;
-      if (tv.t > 2.6) { this.deliveries = 1; this.winLevel(); }
+      if (tv.t > 2.8) { this.deliveries = 1; this.winLevel(); }
       return;
     }
     let dx = tv.vx * dt, dy = tv.vy * dt;
     const nx = Math.max(-hw + 26, Math.min(hw - 26, tv.sx + dx)), ny = Math.max(-hh + 70, Math.min(hh - 46, tv.sy + dy));
     dx = nx - tv.sx; dy = ny - tv.sy;
     if (dx || dy) this.moveShip(dx, dy);
-    tv.heading = -Math.PI / 2 + Math.max(-0.45, Math.min(0.45, tv.vx / R.shipSpd * 0.45));
+    // Proa hacia donde va: hacia arriba en la ida y hacia abajo en la vuelta, inclinada al girar
+    const tilt = Math.max(-0.45, Math.min(0.45, tv.vx / R.shipSpd * 0.45));
+    const want = dir > 0 ? -Math.PI / 2 + tilt : Math.PI / 2 - tilt;
+    tv.heading += Math.atan2(Math.sin(want - tv.heading), Math.cos(want - tv.heading)) * Math.min(1, dt * 6);
     // Remolino: te arrastra hacia su centro
     for (const o of tv.obst) if (o.kind === 'remolino') {
       const d = Math.hypot(o.x, o.y);
       if (d < o.r + 30 && d > 2) this.moveShip(o.x / d * 26 * dt, o.y / d * 26 * dt);
     }
+    // El faro es sólido
+    if (tv.lh) { const d = Math.hypot(tv.lh.x, tv.lh.y + 8), Rl = 46; if (d < Rl) this.moveShip(-tv.lh.x / (d || 1) * (Rl - d), -(tv.lh.y + 8) / (d || 1) * (Rl - d)); }
     // Avance
-    if (tv.phase === 'out' && tv.lh) sp = 0;
     this.voyage = Math.min(tv.phase === 'out' ? leg : total, this.voyage + sp * dt);
-    this.scrollSea(sp * dt);
-    if (tv.dock && !tv.dock.arrive && tv.dock.y - tv.dock.h * 0 > hh + 40 - tv.sy) tv.dock = null;
-    if (tv.lh && tv.lh.y > hh + 140 - tv.sy) tv.lh = null;
+    this.scrollSea(dir * sp * dt);
+    const ahead = (y: number) => dir * (-hh - 50) - tv.sy + y * 0; // borde por donde entra lo nuevo
+    const gone = (y: number) => dir > 0 ? y > hh + 80 - tv.sy : y < -hh - 80 - tv.sy;
+    if (tv.dock && !tv.dock.arrive && tv.dock.y > hh + 40 - tv.sy) tv.dock = null;
+    if (tv.lh && tv.phase === 'back' && tv.lh.y + 200 < -hh - tv.sy) tv.lh = null;
+    const open = (tv.phase === 'out' && !tv.lh) || (tv.phase === 'back' && !tv.dock);
     // Objetos a la deriva
     this.pickT -= dt;
-    if (this.pickT <= 0 && (tv.phase === 'out' || tv.phase === 'back')) {
-      this.pickT = 3.2 + this.wr() * 3;
-      const r = this.wr();
-      this.pickups.push({ x: (this.wr() - 0.5) * 1.7 * hw - tv.sx, y: -hh - 30 - tv.sy, kind: r < 0.5 ? 'barril' : r < 0.82 ? 'restos' : 'cofre', id: this.nid++ });
+    if (this.pickT <= 0 && open) {
+      this.pickT = (tv.gal ? ROUTE.galBarrel : 3.2) + this.wr() * 3;
+      // Mientras cruza el galeón solo flotan barriles, pocos (para reparar entre andanadas)
+      const r = tv.gal ? 0 : this.wr();
+      this.pickups.push({ x: (this.wr() - 0.5) * 1.7 * hw - tv.sx, y: ahead(0), kind: r < 0.5 ? 'barril' : r < 0.82 ? 'restos' : 'cofre', id: this.nid++ });
     }
     for (const p of [...this.pickups]) if (Math.hypot(p.x, p.y) < 28) this.collect(p);
-    this.pickups = this.pickups.filter(p => p.y < hh + 60 - tv.sy);
+    this.pickups = this.pickups.filter(p => !gone(p.y));
     // Obstáculos: rocas, minas, remolinos y boyas
     tv.obstT -= dt;
-    if (tv.obstT <= 0 && (tv.phase === 'out' || tv.phase === 'back') && !tv.gal) {
+    if (tv.obstT <= 0 && open && !tv.gal) {
       tv.obstT = 3.4 + this.wr() * 3.2 - Math.min(1.2, this.zoneIndex * 0.3);
       const r = this.wr(), kind = r < 0.38 ? 'roca' : r < 0.68 ? 'mina' : r < 0.88 ? 'remolino' : 'boya';
       const rr = kind === 'roca' ? 26 : kind === 'mina' ? 15 : kind === 'remolino' ? 38 : 13;
-      tv.obst.push({ kind, x: (this.wr() - 0.5) * 1.7 * hw - tv.sx, y: -hh - 50 - tv.sy, r: rr, hitT: 0, id: this.nid++ });
+      tv.obst.push({ kind, x: (this.wr() - 0.5) * 1.7 * hw - tv.sx, y: ahead(0), r: rr, hitT: 0, id: this.nid++ });
     }
     for (const o of tv.obst) {
       o.hitT = Math.max(0, o.hitT - dt);
@@ -2234,21 +2252,21 @@ export class Game {
       // Las minas también explotan si una criatura choca con ellas
       if (o.kind === 'mina') for (const e of this.enemies) if (!e.dead && Math.hypot(e.x - o.x, e.y - o.y) < o.r + e.r * 0.6) { this.mineBoom(o, false); break; }
     }
-    tv.obst = tv.obst.filter(o => !o.gone && o.y < hh + 80 - tv.sy);
-    // Galeón pirata: cruza arriba de izquierda a derecha, invencible, y marca dónde caen sus balas
+    tv.obst = tv.obst.filter(o => !o.gone && !gone(o.y));
+    // Galeón pirata: cruza por delante del barco (arriba en la ida, abajo en la vuelta), invencible, y marca dónde caen sus balas
     const frac = this.voyage / total;
-    if (!tv.gal && tv.galDone < R.galAt.length && frac >= R.galAt[tv.galDone]) {
-      tv.gal = { x: -hw - 150 - tv.sx, y: -hh * 0.6 - tv.sy, t: 0, shot: 2.2, pose: 0, strong: tv.galDone > 0 };
+    if (!tv.gal && open && tv.galDone < R.galAt.length && frac >= R.galAt[tv.galDone]) {
+      tv.gal = { x: dir * (-hw - 150) - tv.sx, y: dir * (-hh * 0.6) - tv.sy, t: 0, shot: 2.2, pose: 0, strong: tv.galDone > 0, dir };
       tv.galDone++;
       // Mientras cruza, el mar queda despejado: solo tú contra sus balas
       this.calmSea(true);
       for (const o of tv.obst) if (!o.gone) { o.gone = true; this.fx.push({ kind: 'splash', x: o.x, y: o.y, vx: 0, vy: 0, t: 0.6, max: 0.6, c: '#bfe8ff', r: 20 }); }
       this.emit('galeon');
-      this.text(-tv.sx, -hh * 0.3 - tv.sy, t('¡GALEÓN PIRATA! Esquiva sus balas'), '#ffcf7a', true, 2.2);
+      this.text(-tv.sx, dir * (-hh * 0.3) - tv.sy, t('¡GALEÓN PIRATA! Esquiva sus balas'), '#ffcf7a', true, 2.2);
     }
     if (tv.gal) {
       const gl = tv.gal;
-      gl.t += dt; gl.x += R.galSpd * dt; gl.shot -= dt;
+      gl.t += dt; gl.x += gl.dir * R.galSpd * dt; gl.shot -= dt;
       const every = gl.strong ? R.galEvery * 0.8 : R.galEvery;
       gl.pose = gl.shot < 0.9 ? 1 : gl.shot > every - 0.45 ? 2 : 0;
       const onScreen = gl.x + tv.sx > -hw - 40 && gl.x + tv.sx < hw + 40;
@@ -2257,17 +2275,16 @@ export class Game {
         if (onScreen) {
           const n = gl.strong ? 6 : 5;
           for (let i = 0; i < n; i++) {
-            // La primera apunta adonde vas a estar; las demás cubren tu zona
             // 1.ª: donde estás · 2.ª: adonde vas · las demás: alrededor de ti
             const x = i === 0 ? 0 : i === 1 ? tv.vx * R.warn * 0.9 : (this.wr() - 0.5) * 220;
             const y = i === 0 ? 0 : i === 1 ? tv.vy * R.warn * 0.9 : (this.wr() - 0.5) * 220;
-            tv.marks.push({ x, y, t: 0, max: R.warn + i * 0.08, R: R.markR, gx: gl.x + (i - n / 2) * 16, gy: gl.y + 10 });
+            tv.marks.push({ x, y, t: 0, max: R.warn + i * 0.08, R: R.markR, gx: gl.x + (i - n / 2) * 16, gy: gl.y + 10 * gl.dir });
           }
           this.emit('galfire');
           this.shake = Math.max(this.shake, 0.1);
         }
       }
-      if (gl.x + tv.sx > hw + 170) tv.gal = null;
+      if (gl.dir * (gl.x + tv.sx) > hw + 170) tv.gal = null;
     }
     for (const m of tv.marks) {
       m.t += dt;
@@ -2280,24 +2297,24 @@ export class Game {
       }
     }
     tv.marks = tv.marks.filter(m => m.t < m.max);
-    // Llegada al faro: se rodea y se vuelve
+    // Llegada al faro (al completar la ida y sin galeón): el mar se despeja y baja rápido hasta tu altura
     if (tv.phase === 'out' && !tv.lh && !tv.gal && this.voyage >= leg) {
-      // Llega el faro por arriba: el mar se despeja y ya no aparece nada hasta rodearlo
-      tv.lh = { x: -tv.sx, y: -hh - 60 - tv.sy };
+      tv.lh = { x: -tv.sx, y: -hh - 70 - tv.sy };
       this.calmSea(); for (const o of tv.obst) o.gone = true; this.pickups = [];
       this.text(-tv.sx, -hh * 0.3 - tv.sy, t('¡EL FARO! Ve hacia él'), '#ffe9a8', true, 1.8);
     }
     if (tv.phase === 'out' && tv.lh) {
-      // Se acerca rápido y no se puede atravesar: al tocarlo (o al llegar a tu altura) empieza la vuelta
-      const dl = Math.hypot(tv.lh.x, tv.lh.y);
-      tv.lh.y += R.speed * 2.5 * dt;
-      if (dl < R.lhR + 6 || tv.lh.y >= -8) this.startTurn();
+      tv.lh.y += Math.min(R.speed * 3 * dt, Math.max(0, -tv.sy - 60 - tv.lh.y));
+      // Empieza la vuelta al tocarlo o cuando ya está a la altura de la parte de arriba de la pantalla
+      if (Math.hypot(tv.lh.x, tv.lh.y) < R.lhR + 10 || tv.lh.y >= -tv.sy - 62) this.startTurn();
     }
-    // Llegada al muelle de vuelta
-    if (tv.phase === 'back' && !tv.dock && this.voyage >= total - (hh * 0.35 + hh + dh * (1 - DOCK_BERTH_ARR))) {
-      tv.dock = { x: -tv.sx, y: -hh - dh - tv.sy, w: dw, h: dh, arrive: true };
+    // Llegada al muelle: aparece por abajo (sin galeón cruzando) y el barco atraca solo
+    if (tv.phase === 'back' && !tv.dock && !tv.gal && this.voyage >= total - (dh + 20)) {
+      tv.dock = { x: -tv.sx, y: hh + 20 - tv.sy, w: dw, h: dh, arrive: true };
+      this.calmSea(); for (const o of tv.obst) o.gone = true;
     }
-    if (tv.phase === 'back' && this.voyage >= total) { this.voyage = total; tv.phase = 'arrive'; tv.t = 0; this.calmSea(); this.emit('arrive'); }
+    if (tv.phase === 'back' && tv.dock && this.voyage >= total) { this.voyage = total; tv.phase = 'arrive'; tv.t = 0; this.calmSea(); this.emit('arrive'); }
+    if (tv.phase === 'back' && !tv.dock && this.voyage >= total - (dh + 20)) this.voyage = total - (dh + 20); // espera a que pase el galeón
   }
   /** Al rodear el faro o atracar: las criaturas se van y no quedan balas en el aire. */
   private calmSea(keepGal = false) {
@@ -2322,36 +2339,28 @@ export class Game {
     this.calmSea();
     this.pickups = []; tv.obst = [];
     tv.phase = 'turn'; tv.t = 0; tv.turnP = 0;
+    tv.turnFrom = { x: tv.sx, y: tv.sy };
     this.text(tv.lh!.x, tv.lh!.y - 70, t('¡EL FARO! Damos la vuelta'), '#ffe9a8', true, 2);
     this.emit('turn');
   }
-  /** Vuelta al faro: el barco lo rodea por la derecha y por arriba; la cámara gira 180° alrededor del faro. */
+  /** Vuelta al faro: el faro queda quieto y el barco lo rodea por la derecha y por arriba, y sale bajando por la izquierda. */
   private turnUpdate(dt: number) {
     const tv = this.tv!, R = ROUTE, L = tv.lh!;
     const p = Math.min(1, tv.t / R.turnT), r = R.lhR;
     const sm = (a: number, b: number, x: number) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
-    // Primero se acomoda al lado derecho del faro; luego da media vuelta por arriba
-    const q = sm(0, 0.22, p), th = -Math.PI * sm(0.18, 1, p);
-    const ex = L.x + r * Math.cos(th), ey = L.y + r * Math.sin(th);
-    const x = ex * q, y = ey * q;
-    const prev = tv.off;
-    const hd = Math.hypot(x - prev.x, y - prev.y) > 0.01 ? Math.atan2(y - prev.y, x - prev.x) : prev.hd;
-    tv.off = { x, y, hd };
-    tv.rot = Math.PI * sm(0.25, 0.97, p);
-    tv.sq = 1 - 0.28 * Math.sin(Math.PI * sm(0.2, 1, p));
+    // Posiciones en la pantalla: el faro en (Lx, Ly); el barco va primero a su derecha y luego da media vuelta por arriba
+    const Lx = L.x + tv.sx, Ly = L.y + tv.sy, f = tv.turnFrom || { x: tv.sx, y: tv.sy };
+    const q = sm(0, 0.25, p), th = -Math.PI * sm(0.2, 1, p);
+    const ax = Lx + r * Math.cos(th), ay = Ly + r * 0.8 * Math.sin(th);
+    const px = f.x + (ax - f.x) * q, py = f.y + (ay - f.y) * q;
+    const dx = px - tv.sx, dy = py - tv.sy;
+    if (Math.hypot(dx, dy) > 0.01) { tv.heading = Math.atan2(dy, dx); this.moveShip(dx, dy); }
     tv.turnP = p;
     if (p >= 1) {
-      // Termina: todo queda girado 180° y el barco sigue hacia arriba con el faro detrás
-      const nx = tv.sx + L.x + r, ny = tv.sy + L.y;
-      tv.sx = nx; tv.sy = ny;
-      tv.lh = { x: -r, y: 0 };
-      tv.off = { x: 0, y: 0, hd: -Math.PI / 2 }; tv.rot = 0; tv.sq = 1; tv.turnP = 0;
-      tv.vx = tv.vy = 0;
-      const [hw, hh] = this.tvHalf();
-      const cx = Math.max(-hw + 26, Math.min(hw - 26, tv.sx)), cy = Math.max(-hh + 70, Math.min(hh - 46, tv.sy));
-      if (cx !== tv.sx || cy !== tv.sy) this.moveShip(cx - tv.sx, cy - tv.sy);
+      // Sale del giro hacia abajo: de vuelta al muelle
+      tv.heading = Math.PI / 2; tv.vx = tv.vy = 0;
       tv.phase = 'back'; tv.t = 0;
-      this.text(0, -60, t('¡De vuelta al muelle!'), '#8fe9ff', true, 1.6);
+      this.text(0, 60, t('¡De vuelta al muelle!'), '#8fe9ff', true, 1.6);
     }
   }
 
@@ -2807,7 +2816,7 @@ export class Game {
     else { this.turrets(dt); this.landNets(dt); this.fleetUpdate(dt); }
 
     // Apuntar y disparar desde la linterna (en la costa disparan los huecos de la muralla)
-    const tg = this.mode === 'costa' ? null : this.target();
+    const tg = this.mode === 'costa' || (this.tv && this.tv.phase !== 'out' && this.tv.phase !== 'back') ? null : this.target();
     if (tg) {
       const want = Math.atan2(tg.y - LAMP_Y, tg.x);
       const diff = Math.atan2(Math.sin(want - this.lamp), Math.cos(want - this.lamp));
@@ -2818,11 +2827,18 @@ export class Game {
       this.cd = Math.max(0, this.cd + 1 / st.spd);
       const fire = (t: Enemy) => {
         const crit = Math.random() < st.cc;
+        if (this.tv) {
+          // Travesía: el barco no es un faro; dispara balas de cañón desde la cubierta
+          const a = Math.atan2(t.y + 4, t.x), ox = Math.cos(a) * 10, oy = -4 + Math.sin(a) * 10;
+          this.bolts.push({ x: ox, y: oy, px: ox, py: oy, t, d: st.dmg * (crit ? st.cf : 1), crit, bounce: false, kind: 'cball', speed: 480 });
+          this.fx.push({ kind: 'cannon', x: ox, y: oy, vx: 0, vy: 0, t: 0.25, max: 0.25, c: '', r: 4, h: a });
+          return;
+        }
         this.bolts.push({ x: 0, y: LAMP_Y, px: 0, py: LAMP_Y, t, d: st.dmg * (crit ? st.cf : 1), crit, bounce: false, kind: 'light', speed: 480 });
       };
       fire(tg);
       if (st.twin > 0 && Math.random() < st.twin) fire(this.nearestTo(tg.x, tg.y, 160, tg) || tg);
-      this.emit('shot');
+      this.emit(this.tv ? 'cannon' : 'shot');
     }
 
     // Proyectiles del faro y arpones
@@ -2833,7 +2849,7 @@ export class Game {
       b.px = b.x; b.py = b.y;
       if (d <= s + e.r * 0.6) {
         b.gone = true;
-        const dealt = this.damage(e, b.d, false, b.kind === 'light' ? 'beam' : 'turret');
+        const dealt = this.damage(e, b.d, false, b.kind === 'light' || (this.tv && b.kind === 'cball') ? 'beam' : 'turret');
         if (b.kind === 'harpoon') { this.burst(e.x, e.y, '#c9a46a', 5, 70); continue; }
         this.burst(e.x, e.y, b.crit ? '#ffe27a' : '#fff6c8', b.crit ? 6 : 2, 60);
         if (e.armor && dealt < b.d * 0.5) this.text(e.x, e.y - 12, t('coraza'), '#e8c39e', false, 0.5);
@@ -2854,7 +2870,7 @@ export class Game {
         }
         if (!b.bounce && Math.random() < st.chain) {
           const n = this.nearestTo(e.x, e.y, 110, e);
-          if (n) this.bolts.push({ x: e.x, y: e.y, px: e.x, py: e.y, t: n, d: b.d * 0.6, crit: false, bounce: true, kind: 'light', speed: 480 });
+          if (n) this.bolts.push({ x: e.x, y: e.y, px: e.x, py: e.y, t: n, d: b.d * 0.6, crit: false, bounce: true, kind: this.tv ? 'cball' : 'light', speed: 480 });
         }
       } else { b.x += (dx / d) * s; b.y += (dy / d) * s; }
     }
@@ -2978,7 +2994,7 @@ export class Game {
       const hitX = tg.x + (rx / d) * R, hitY = tg.y + (ry / d) * R - 6;
       e.hd = Math.atan2(-ry, -rx);
       // Travesía: el mar (y lo que nada en él) se desplaza hacia atrás mientras el barco avanza
-      if (this.tv && d > stop + 20 && (this.tv.phase === 'out' || this.tv.phase === 'back')) e.y += ROUTE.speed * dt;
+      if (this.tv && d > stop + 20 && (this.tv.phase === 'out' || this.tv.phase === 'back')) e.y += this.tvDir * ROUTE.speed * dt;
       e.wakeT -= dt;
       // Foca: bucea 2.2 s y sale 1.6 s mientras se acerca; ya en la orilla, se queda arriba
       if (e.type === 'seal') e.under = d > stop + 4 && e.phase % 3.8 < 2.2;

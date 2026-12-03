@@ -89,7 +89,7 @@ Cambia el sujeto:
 - `boton-andanada-barco.png` — three small black cannons side by side firing to the right with orange flashes.
 
 ## Estado (2 dic)
-**Llegó el set completo** (13 piezas) y está en `assets/art/travesia/*.webp` (originales en `assets/art/originales/travesia/`). Muelles 1080×720 (eje X=540, borde inferior Y=720; los de Arrecife/Helado/Volcán/Abismo son más chicos que el de Bahía: medir el atracadero al integrarlos), galeón 1536×512 (3 poses: navegar, aviso, disparo; proa a la derecha, vista más de lado que 3/4), faro 512×683, obstáculos 256, botones 160. Al remolino y a la boya se les quitó un pedazo del vecino que traían del recorte. **Ya conectados** (2 dic, `tvArt` en art.ts). El muelle de llegada reusa el mismo dibujo: orilla arriba y el muelle volteado hacia abajo; si se nota raro, pedir variantes «muelle-<ciudad>-llegada» con el muelle bajando desde la orilla.
+**Llegó el set completo** (13 piezas) y está en `assets/art/travesia/*.webp` (originales en `assets/art/originales/travesia/`). Muelles 1080×720 (eje X=540, borde inferior Y=720; los de Arrecife/Helado/Volcán/Abismo son más chicos que el de Bahía: medir el atracadero al integrarlos), galeón 1536×512 (3 poses: navegar, aviso, disparo; proa a la derecha, vista más de lado que 3/4), faro 512×683, obstáculos 256, botones 160. Al remolino y a la boya se les quitó un pedazo del vecino que traían del recorte. **Ya conectados** (2 dic, `tvArt` en art.ts). La vuelta baja por la pantalla, así que el muelle de llegada es el mismo dibujo derecho, apareciendo por abajo.
 
 ## Dónde van
 

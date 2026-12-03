@@ -1,5 +1,5 @@
 // Dibujo en canvas: agua animada, faro 2.5D, criaturas sombreadas, efectos y clima.
-import { Game, Enemy, EType, LAMP_Y, TURRET_POS, Ship, Pickup, MEGA, megaPt, megaHd , KRAKEN, EPX, epicW, Voyage, TvObst, DOCK_SPLIT } from './game';
+import { Game, Enemy, EType, LAMP_Y, TURRET_POS, Ship, Pickup, MEGA, megaPt, megaHd , KRAKEN, EPX, epicW, Voyage, TvObst } from './game';
 import type { Zone, SkinDef } from './data';
 import { MODE_RULES, COSTA, WEAPONS, WBRANCHES, WBRANCH_COL } from './data';
 import { L } from './i18n';
@@ -122,13 +122,8 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, 
   // Fondo y agua: shader en la GPU, o patrón 2D si no hay WebGL
   if (water === undefined) water = Water.create();
   if (water) {
-    const c = water.render(vw, vh, quality === 2 ? Math.min(1, dpr * 0.6) : quality === 1 ? 0.45 : 0.3, zone, now, cam.x, cam.y, cam.s, lampA, (costa ? 0 : 1) * (1 - view.dim), g ? g.lightning : 0, quality, BEAM, g?.mode === 'travesia' ? g.voyage : 0, costa ? 2 : g?.mode === 'travesia', tv ? [tv.sx, tv.sy] : [0, 0]);
-    if (tv && tv.phase === 'turn' && tv.lh) {
-      // Vuelta al faro: el mar gira con la cámara alrededor del faro (agrandado para que no se vean los bordes)
-      const px = cam.x + tv.lh.x * cam.s, py = cam.y + tv.lh.y * cam.s;
-      ctx.save(); ctx.translate(px, py); ctx.scale(1, tv.sq); ctx.rotate(tv.rot); ctx.scale(1.9, 1.9); ctx.translate(-px, -py);
-      ctx.drawImage(c, 0, 0, vw, vh); ctx.restore();
-    } else ctx.drawImage(c, 0, 0, vw, vh);
+    const c = water.render(vw, vh, quality === 2 ? Math.min(1, dpr * 0.6) : quality === 1 ? 0.45 : 0.3, zone, now, cam.x, cam.y, cam.s, lampA, (costa || tv ? 0 : 1) * (1 - view.dim), g ? g.lightning : 0, quality, BEAM, g?.mode === 'travesia' ? g.tvScroll : 0, costa ? 2 : g?.mode === 'travesia', tv ? [tv.sx, tv.sy] : [0, 0]);
+    ctx.drawImage(c, 0, 0, vw, vh);
   } else {
     ctx.fillStyle = radial(ctx, vw / 2, vh / 2, Math.max(vw, vh) * 0.8, [[0, zone.sky0], [1, zone.sky1]]);
     ctx.fillRect(0, 0, vw, vh);
@@ -153,7 +148,6 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, 
   ctx.save();
   ctx.translate(cam.x, cam.y);
   ctx.scale(cam.s, cam.s);
-  tvTurnXf(ctx, tv);
 
   // Gotas cayendo al mar
   ctx.strokeStyle = 'rgba(200,225,255,.25)';
@@ -167,7 +161,7 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, 
   ctx.globalAlpha = 1;
 
   // Alcance
-  if (g) {
+  if (g && !tv) {
     ctx.strokeStyle = `rgba(${zone.ring},.16)`;
     ctx.setLineDash([3, 9]);
     ctx.lineDashOffset = -t * 8;
@@ -328,11 +322,10 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, 
   ctx.save();
   ctx.translate(cam.x, cam.y);
   ctx.scale(cam.s, cam.s);
-  tvTurnXf(ctx, tv);
   const lit = 1 - view.dim;
   ctx.globalAlpha = lit;
-  if (!costa) beamDust(ctx, lampA, now);
-  if (!costa) flare(ctx, now);
+  if (!costa && !tv) beamDust(ctx, lampA, now);
+  if (!costa && !tv) flare(ctx, now);
   ctx.globalAlpha = 1;
 
   if (g) {
@@ -347,7 +340,7 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, 
     if (g.fleet) drawWarshipLights(ctx, g.fleet, now, g.mod?.id === 'niebla');
     // Haz del faro (en la costa, los haces salen de las luces de la muralla)
     if (costa) { ctx.globalAlpha = lit; drawCostaBeams(ctx, g); ctx.globalAlpha = 1; }
-    else {
+    else if (!tv) {
     ctx.save();
     ctx.translate(0, LAMP_Y);
     ctx.rotate(g.lamp);
@@ -857,7 +850,7 @@ function drawTower(ctx: CanvasRenderingContext2D, t: number, g: Game | null) {
   if (g?.mode === 'travesia') {
     const v = g.tv;
     ctx.save();
-    if (v) { ctx.translate(v.off.x, v.off.y); ctx.rotate((v.phase === 'turn' ? v.off.hd : v.heading) + Math.PI / 2); }
+    if (v) ctx.rotate(v.heading + Math.PI / 2);
     drawPlayerShip(ctx, t);
     ctx.restore();
   }
@@ -869,7 +862,8 @@ function drawTower(ctx: CanvasRenderingContext2D, t: number, g: Game | null) {
     if (own && ready(own.img)) ctx.drawImage(own.img, -own.ox * own.k, -own.oy * own.k, own.w * own.k, own.h * own.k); // faro con modelo propio
     else { const k = faroArt.k; ctx.drawImage(skinnedFaro(), -faroArt.ox * k, -faroArt.oy * k, faroArt.w * k, faroArt.h * k); }
   } else blit(ctx, tw, 72, 1);
-  // resplandor de la linterna
+  // resplandor de la linterna (el barco de la Travesía no tiene)
+  if (g?.mode === 'travesia') return;
   const pulse = 0.75 + 0.25 * Math.sin(t * 6);
   ctx.globalCompositeOperation = 'lighter';
   ctx.fillStyle = radial(ctx, 0, LAMP_Y, 30, [[0, `rgba(${BEAM},${0.85 * pulse})`], [1, `rgba(${BEAM},0)`]]);
@@ -1768,8 +1762,6 @@ function drawPlayerShip(ctx: CanvasRenderingContext2D, t: number) {
   ctx.fillStyle = '#efe6d2'; ctx.beginPath(); ctx.moveTo(-15, -34); ctx.quadraticCurveTo(0, -30 + sw, 15, -34); ctx.lineTo(13, -12); ctx.quadraticCurveTo(0, -8 + sw, -13, -12); ctx.closePath(); ctx.fill();
   ctx.strokeStyle = '#c9bfa6'; ctx.lineWidth = 0.8; ctx.stroke();
   ctx.strokeStyle = '#3b2a1c'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-16, -34); ctx.lineTo(16, -34); ctx.stroke();
-  ctx.fillStyle = '#2a2f3a'; ctx.fillRect(-4, LAMP_Y - 3, 8, 8);
-  ctx.fillStyle = '#ffe58a'; ctx.fillRect(-3, LAMP_Y - 2, 6, 6);
   ctx.restore();
 }
 
@@ -1788,10 +1780,6 @@ function drawPlayerShipSprite(ctx: CanvasRenderingContext2D, sp: Sheet, t: numbe
   for (const sg of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sg * 10, 14); ctx.quadraticCurveTo(sg * 20, 40, sg * 34, 80); ctx.stroke(); }
   ctx.fillStyle = 'rgba(0,10,25,.35)'; ctx.beginPath(); ctx.ellipse(3, 6, 19, 26, 0, 0, TAU); ctx.fill();
   blitSheet(ctx, sp, -Math.PI / 2, Math.floor(t * sp.fps), sp.len / sp.ppu, 4);
-  // asta con el farol en lo alto (de ahí sale el haz)
-  ctx.strokeStyle = '#3b2a1c'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(0, LAMP_Y + 14); ctx.lineTo(0, LAMP_Y + 6); ctx.stroke();
-  ctx.fillStyle = '#2a2f3a'; ctx.fillRect(-4, LAMP_Y - 3, 8, 8);
-  ctx.fillStyle = '#ffe58a'; ctx.fillRect(-3, LAMP_Y - 2, 6, 6);
   ctx.restore();
 }
 
@@ -1990,6 +1978,13 @@ function lighting(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, vw:
       light(s.x, -12, s.w === 'luz' ? 80 : 46, s.w === 'luz' ? '255,236,170' : '255,200,140', s.w === 'luz' ? 0.8 : 0.4);
       if (s.fire > 0) light(s.x + Math.cos(s.aim) * 16, -8 + Math.sin(s.aim) * 16, 52, '255,190,110', s.fire * 4);
     }
+  } else if (g?.tv) {
+    const lit = 1 - view.dim, tv = g.tv;
+    light(0, -4, 120, '255,210,150', 0.6 * lit); light(0, 0, 280, '130,150,205', 0.28 * lit);
+    if (tv.lh) light(tv.lh.x, tv.lh.y - 50, 150, '190,205,255', 0.4 * lit);
+    if (tv.dock) light(tv.dock.x, tv.dock.y + tv.dock.h * 0.7, tv.dock.w * 0.6, '255,200,130', 0.5 * lit);
+    if (tv.gal) light(tv.gal.x, tv.gal.y, 170, '255,190,120', 0.4 * lit);
+    for (const b of g.bolts) if (b.kind === 'cball') light(b.x, b.y, 22, '255,170,90', 0.45);
   } else {
   const lit = 1 - view.dim;
   light(0, LAMP_Y, 150, '255,214,150', 0.75 * pulse * lit);
@@ -2884,25 +2879,13 @@ function drawToolBarrel(ctx: CanvasRenderingContext2D, sh: { tx: number; ty: num
 }
 
 /* ---------- Travesía «Ruta de entrega» ---------- */
-/** Vuelta al faro: la cámara gira alrededor del faro y se aplasta un poco (sensación 3D). */
-function tvTurnXf(ctx: CanvasRenderingContext2D, tv: Voyage | null) {
-  if (!tv || tv.phase !== 'turn' || !tv.lh) return;
-  const L = tv.lh;
-  ctx.translate(L.x, L.y); ctx.scale(1, tv.sq); ctx.rotate(tv.rot); ctx.translate(-L.x, -L.y);
-}
+
 /** Lo que va pegado al agua: muelle, remolinos, marcas del galeón y balas en el aire. */
 function drawTvFlat(ctx: CanvasRenderingContext2D, g: Game, tv: Voyage, t: number, zoneId: string) {
   const d = tv.dock;
   if (d) {
     const im = tvArt('muelle-' + zoneId) || tvArt('muelle-bahia');
-    if (im && d.arrive) {
-      // Llegada: la orilla arriba y el muelle (volteado) bajando hacia el barco
-      const W = im.naturalWidth, H = im.naturalHeight, sp = DOCK_SPLIT;
-      ctx.drawImage(im, 0, H * sp, W, H * (1 - sp), d.x - d.w / 2, d.y, d.w, d.h * (1 - sp));
-      ctx.save(); ctx.translate(0, d.y + d.h); ctx.scale(1, -1);
-      ctx.drawImage(im, 0, 0, W, H * sp, d.x - d.w / 2, 0, d.w, d.h * sp);
-      ctx.restore();
-    } else if (im) ctx.drawImage(im, d.x - d.w / 2, d.y, d.w, d.h);
+    if (im) ctx.drawImage(im, d.x - d.w / 2, d.y, d.w, d.h);
     else {
       // muelle por código: muelle de tablas hasta el atracadero y la orilla
       ctx.fillStyle = '#6b4a2c'; ctx.fillRect(d.x - 26, d.y + d.h * 0.12, 52, d.h * 0.62);
@@ -2957,7 +2940,6 @@ function drawObst(ctx: CanvasRenderingContext2D, o: TvObst, t: number) {
 function drawTvFaro(ctx: CanvasRenderingContext2D, tv: Voyage, L: { x: number; y: number }, t: number) {
   const im = tvArt('faro-vuelta'), W = 150, H = W * 683 / 512;
   ctx.save(); ctx.translate(L.x, L.y);
-  if (tv.phase === 'turn') { ctx.rotate(-tv.rot); ctx.scale(1, 1 / tv.sq); }
   ctx.strokeStyle = 'rgba(225,245,255,.45)'; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.ellipse(0, 4, W * 0.42, W * 0.16, 0, 0, TAU); ctx.stroke();
   if (im) ctx.drawImage(im, -W / 2, -H * 0.86, W, H);
@@ -2966,17 +2948,12 @@ function drawTvFaro(ctx: CanvasRenderingContext2D, tv: Voyage, L: { x: number; y
     ctx.fillStyle = '#efe6d2'; ctx.fillRect(-12, -120, 24, 118);
     ctx.fillStyle = '#c0392b'; for (let y = -100; y < 0; y += 36) ctx.fillRect(-12, y, 24, 14);
   }
-  // luz del farol
-  const pulse = 0.7 + 0.3 * Math.sin(t * 5);
-  ctx.globalCompositeOperation = 'lighter';
-  ctx.fillStyle = radial(ctx, 0, -H * 0.66, 40, [[0, `rgba(255,236,160,${0.8 * pulse})`], [1, 'rgba(255,236,160,0)']]);
-  ctx.beginPath(); ctx.arc(0, -H * 0.66, 40, 0, TAU); ctx.fill();
   ctx.restore();
 }
 /** Galeón pirata que cruza: 3 poses (navegar, aviso, disparo). */
 function drawGaleon(ctx: CanvasRenderingContext2D, gl: NonNullable<Voyage['gal']>, t: number) {
   const im = tvArt('galeon-cruce'), W = 250, rock = Math.sin(t * 1.3) * 0.025;
-  ctx.save(); ctx.translate(gl.x, gl.y); ctx.rotate(rock);
+  ctx.save(); ctx.translate(gl.x, gl.y); ctx.rotate(rock); if (gl.dir < 0) ctx.scale(-1, 1);
   // estela
   ctx.strokeStyle = 'rgba(225,245,255,.4)'; ctx.lineWidth = 2;
   for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(-W * 0.3 - i * 24, 38 + i * 3); ctx.lineTo(-W * 0.3 - i * 24 - 30, 40 + i * 4); ctx.stroke(); }
