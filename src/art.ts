@@ -161,7 +161,7 @@ import oCofreUrl from '../assets/art/barcos/objeto-cofre.webp';
 const mkB = (url: string, key: keyof typeof barcosMeta, len: number, fps: number): Sheet => ({ img: img(url), ...barcosMeta[key], len, fps });
 /** Barcos y objetos sueltos: len = largo del modelo en píxeles del juego (no en radios). */
 const BARCOS: Record<string, Sheet> = {
-  jugador: mkB(bJugadorUrl, 'barco-jugador', 52, 6),
+  jugador: mkB(bJugadorUrl, 'barco-jugador', 60, 6),
   suministros: mkB(bSuministrosUrl, 'barco-suministros', 54, 6),
   pirate: mkB(bPirataUrl, 'barco-pirata', 5.6, 1),
   captain: mkB(bCapitanUrl, 'barco-capitan', 5.6, 1),

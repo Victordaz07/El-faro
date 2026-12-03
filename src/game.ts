@@ -275,6 +275,10 @@ export interface Voyage {
 }
 /** Alto del muelle y punto de atraque (fracción del alto del dibujo, desde arriba). */
 export const DOCK_ASPECT = 720 / 1080, DOCK_BERTH = 0.3;
+/** Dónde termina el muelle de cada ciudad (fracción del alto del dibujo, desde arriba): el barco atraca en el agua, justo frente a la punta. */
+export const DOCK_PIER: Record<string, number> = { bahia: 0.33, arrecife: 0.17, helado: 0.17, volcan: 0.17, abismo: 0.17 };
+/** Punto de atraque relativo al borde de arriba del muelle (unidades del mundo). */
+export const dockBerthY = (d: { h: number }, zone: string) => d.h * (DOCK_PIER[zone] ?? 0.17) - 36;
 
 
 export const SIEGE = {
@@ -2164,8 +2168,9 @@ export class Game {
     if (!tv.init) {
       // Sale del muelle de su ciudad: el barco atracado, el muelle pegado al borde de abajo
       tv.init = true;
-      tv.sy = hh - dh * (1 - DOCK_BERTH); tv.sx = 0;
-      tv.dock = { x: 0, y: -dh * DOCK_BERTH, w: dw, h: dh, arrive: false };
+      const by = dockBerthY({ h: dh }, this.zone.id);
+      tv.sy = hh - dh + by; tv.sx = 0;
+      tv.dock = { x: 0, y: -by, w: dw, h: dh, arrive: false };
     }
     tv.t += dt; tv.bcd = Math.max(0, tv.bcd - dt);
     if (tv.phase === 'turn') { this.turnUpdate(dt); return; }
@@ -2187,12 +2192,13 @@ export class Game {
     tv.vx += (tx - tv.vx) * k; tv.vy += (ty - tv.vy) * k;
     if (tv.phase === 'arrive' && tv.dock) {
       // Atraca solo: va al punto del muelle
-      const bx = tv.dock.x, by = tv.dock.y + tv.dock.h * DOCK_BERTH, d = Math.hypot(bx, by);
-      const v = Math.min(d, 70 * dt + d * dt * 1.6);
-      if (d > 0.5) { this.moveShip(bx / d * v, by / d * v); tv.heading = Math.atan2(by, bx); }
-      else tv.heading += (Math.PI / 2 - tv.heading) * Math.min(1, dt * 3);
+      const bx = tv.dock.x, by = tv.dock.y + dockBerthY(tv.dock, this.zone.id), d = Math.hypot(bx, by);
+      // Se acerca despacio y frena al llegar (sin saltos), siempre con la proa hacia el muelle
+      const v = Math.min(d, Math.max(16, Math.min(85, d * 1.6)) * dt);
+      if (d > 0.5) this.moveShip(bx / d * v, by / d * v);
+      tv.heading += Math.atan2(Math.sin(Math.PI / 2 - tv.heading), Math.cos(Math.PI / 2 - tv.heading)) * Math.min(1, dt * 3);
       tv.vx = tv.vy = 0;
-      if (tv.t > 2.8) { this.deliveries = 1; this.winLevel(); }
+      if (tv.t > 2.2 && d < 1.5) { this.deliveries = 1; this.winLevel(); }
       return;
     }
     let dx = tv.vx * dt, dy = tv.vy * dt;
@@ -2317,7 +2323,7 @@ export class Game {
       tv.dock = { x: -tv.sx, y: hh + 20 - tv.sy, w: dw, h: dh, arrive: true };
       this.calmSea(); for (const o of tv.obst) o.gone = true;
     }
-    if (tv.phase === 'back' && tv.dock && this.voyage >= total) { this.voyage = total; tv.phase = 'arrive'; tv.t = 0; this.calmSea(); this.emit('arrive'); }
+    if (tv.phase === 'back' && tv.dock && this.voyage >= total) { this.voyage = total; tv.phase = 'arrive'; tv.t = 0; this.calmSea(); tv.obst = []; this.pickups = []; this.emit('arrive'); }
     if (tv.phase === 'back' && !tv.dock && this.voyage >= total - (dh + 20)) this.voyage = total - (dh + 20); // espera a que pase el galeón
   }
   /** Al rodear el faro o atracar: las criaturas se van y no quedan balas en el aire. */
@@ -2790,7 +2796,7 @@ export class Game {
     if (this.siegeBack.length) this.siegeReturns(dt);
     if (this.state === 'spawn') {
       this.spawnT -= dt;
-      if (this.spawnT <= 0 && this.queue.length && (!this.tv || ((this.tv.phase === 'out' || this.tv.phase === 'back') && !this.tv.gal && !(this.tv.phase === 'out' && this.tv.lh)))) {
+      if (this.spawnT <= 0 && this.queue.length && (!this.tv || ((this.tv.phase === 'out' || this.tv.phase === 'back') && !this.tv.gal && !(this.tv.phase === 'out' && this.tv.lh) && !(this.tv.phase === 'back' && this.tv.dock)))) {
         this.spawn(this.queue.shift()!);
         this.spawnT = Math.max(0.18, 0.95 - this.wave * 0.025);
       }
