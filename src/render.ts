@@ -265,6 +265,7 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, 
   if (costa) drawCostaBase(ctx, g!, t, now);
   else if (!g || g.mode !== 'travesia') drawIsland(ctx, t);
   if (tv) drawTvFlat(ctx, g!, tv, t, zone.id);
+  if (tv) drawShipWake(ctx, g!, tv, t);
   if (g) for (const p of g.pickups) drawPickup(ctx, p, t);
   if (g) drawWake(ctx, g, now);
 
@@ -1739,9 +1740,6 @@ function drawPlayerShip(ctx: CanvasRenderingContext2D, t: number, hd = -Math.PI 
   const rock = Math.sin(t * 1.4) * 0.04;
   // dibujo por código (visto desde arriba): ahí sí se puede girar
   ctx.save(); ctx.rotate(hd + Math.PI / 2 + rock);
-  // estela
-  ctx.strokeStyle = 'rgba(225,242,255,.35)'; ctx.lineWidth = 2;
-  for (const sg of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sg * 10, 14); ctx.quadraticCurveTo(sg * 20, 40, sg * 34, 80); ctx.stroke(); }
   ctx.fillStyle = 'rgba(0,10,25,.35)'; ctx.beginPath(); ctx.ellipse(3, 6, 19, 26, 0, 0, TAU); ctx.fill();
   // casco visto desde atrás y arriba
   const hull = new Path2D();
@@ -1774,11 +1772,7 @@ function blitSheet(ctx: CanvasRenderingContext2D, sp: Sheet, heading: number, fr
 
 /** Travesía: el barco visto desde atrás; el faro de la proa queda en LAMP_Y, de donde sale la luz. */
 function drawPlayerShipSprite(ctx: CanvasRenderingContext2D, sp: Sheet, t: number, hd = -Math.PI / 2) {
-  // La estela y la sombra sí giran con el rumbo; el barco usa la vista de su dirección (16 del modelo 3D)
-  ctx.save(); ctx.rotate(hd + Math.PI / 2);
-  ctx.strokeStyle = 'rgba(225,242,255,.35)'; ctx.lineWidth = 2;
-  for (const sg of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sg * 10, 14); ctx.quadraticCurveTo(sg * 20, 40, sg * 34, 80); ctx.stroke(); }
-  ctx.restore();
+  // La estela la dibuja drawShipWake (queda en el agua); aquí solo la sombra y la vista de su dirección (16 del modelo 3D)
   ctx.save();
   ctx.fillStyle = 'rgba(0,10,25,.35)'; ctx.beginPath(); ctx.ellipse(3, 6, 22, 16, 0, 0, TAU); ctx.fill();
   blitSheet(ctx, sp, hd, Math.floor(t * sp.fps), sp.len / sp.ppu, 4);
@@ -2896,6 +2890,93 @@ function drawToolBarrel(ctx: CanvasRenderingContext2D, sh: { tx: number; ty: num
 /* ---------- Travesía «Ruta de entrega» ---------- */
 
 /** Lo que va pegado al agua: muelle, remolinos, marcas del galeón y balas en el aire. */
+/* ---------- Estela del barco de la Travesía ----------
+ * Mismo estilo que la orilla del faro del juego principal: una línea de espuma que abraza el casco, anillos
+ * punteados que se abren y se desvanecen, un halo turquesa suave y espuma en V con partículas finas.
+ * Todo lo que suelta queda fijo en el AGUA (coordenadas del mar: x = tv.sx, y = tv.sy − tvScroll), así que no
+ * se mueve ni gira con el barco: se queda atrás, se abre y se borra. Depende de la velocidad respecto al agua. */
+type WakeBit = { k: 0 | 1 | 2 | 3; x: number; y: number; vx: number; vy: number; t: number; max: number; a: number; r: number };
+const wakeBits: WakeBit[] = [];
+let wakeG: Game | null = null, wakeT = 0, wakePX = 0, wakePY = 0, wakeEmit = 0, wakeRing = 0, wakeSpd = 0;
+const WSN = Math.sin((32 * Math.PI) / 180);
+/** Vector del rumbo (sobre el agua) visto con la cámara del juego. */
+const gdir = (h: number, d: number) => ({ x: Math.cos(h) * d, y: Math.sin(h) * d * WSN });
+function drawShipWake(ctx: CanvasRenderingContext2D, g: Game, tv: Voyage, t: number) {
+  const Sc = g.tvScroll, PX = tv.sx, PY = tv.sy - Sc;
+  if (wakeG !== g || t < wakeT) { wakeG = g; wakeBits.length = 0; wakeT = t; wakePX = PX; wakePY = PY; wakeSpd = 0; }
+  const dt = Math.min(0.1, t - wakeT); wakeT = t;
+  if (dt > 0) {
+    // Velocidad respecto al agua (joystick + el mar que corre por debajo), suavizada
+    const v = Math.hypot(PX - wakePX, PY - wakePY) / dt;
+    wakeSpd += (Math.min(160, v) - wakeSpd) * Math.min(1, dt * 6);
+    wakePX = PX; wakePY = PY;
+    const h = tv.heading, k = Math.min(1, wakeSpd / 110), moving = wakeSpd > 10;
+    const st = gdir(h, -27), side = gdir(h + Math.PI / 2, 1), bow = gdir(h, 26);
+    // Halo turquesa y espuma en V que salen de la popa hacia los lados
+    // Se suelta por distancia recorrida (no por tiempo): misma densidad lento o rápido, sin líneas continuas
+    wakeEmit -= wakeSpd * dt;
+    if (moving && wakeEmit <= 0) {
+      wakeEmit = 7;
+      wakeBits.push({ k: 0, x: PX + st.x, y: PY + st.y, vx: 0, vy: 0, t: 0, max: 1.7, a: h, r: 9 });
+      for (const sg of [-1, 1]) {
+        const out = (14 + wakeSpd * 0.22) * (0.8 + Math.random() * 0.4), j = (Math.random() - 0.5) * 3;
+        wakeBits.push({ k: 2, x: PX + st.x + side.x * (sg * 9 + j), y: PY + st.y + side.y * (sg * 9 + j), vx: side.x * sg * out - st.x * 0.25, vy: side.y * sg * out - st.y * 0.25, t: 0, max: 1.2 + Math.random() * 0.5, a: h, r: 0.3 + k * 0.7 });
+        // Gotitas de espuma en la proa
+        if (Math.random() < 0.35 + k * 0.5) wakeBits.push({ k: 3, x: PX + bow.x + side.x * sg * 6, y: PY + bow.y + side.y * sg * 6, vx: side.x * sg * (16 + Math.random() * 14), vy: side.y * sg * (16 + Math.random() * 14) - 4, t: 0, max: 0.5 + Math.random() * 0.4, a: 0, r: 0.8 + Math.random() * 1.1 });
+      }
+    }
+    // Anillos punteados: se abren desde la popa al avanzar, o alrededor del casco con el barco quieto
+    wakeRing -= dt;
+    if (wakeRing <= 0) {
+      wakeRing = moving ? 0.5 : 1.3;
+      const c = moving ? { x: PX + st.x * 0.6, y: PY + st.y * 0.6 } : { x: PX, y: PY };
+      wakeBits.push({ k: 1, x: c.x, y: c.y, vx: 0, vy: 0, t: 0, max: moving ? 1.8 : 2.4, a: h, r: moving ? 10 : 28 });
+    }
+    for (const b of wakeBits) { b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt; const f = Math.pow(0.3, dt); b.vx *= f; b.vy *= f; }
+    for (let i = wakeBits.length - 1; i >= 0; i--) if (wakeBits[i].t >= wakeBits[i].max) wakeBits.splice(i, 1);
+    if (wakeBits.length > 420) wakeBits.splice(0, wakeBits.length - 420);
+  }
+  // Del mar a la pantalla del mundo (el barco está en 0,0)
+  const ox = -tv.sx, oy = Sc - tv.sy;
+  ctx.save();
+  // 1) Halo turquesa suave (como las franjas claras alrededor de la isla)
+  for (const b of wakeBits) if (b.k === 0) {
+    const p = b.t / b.max, r = b.r + p * 18;
+    ctx.fillStyle = `rgba(110,200,225,${0.075 * (1 - p) * Math.min(1, wakeSpd / 40)})`;
+    ctx.beginPath(); ctx.ellipse(b.x + ox, b.y + oy, r, r * 0.55, 0, 0, TAU); ctx.fill();
+  }
+  // 2) Anillos punteados que se abren y se desvanecen
+  ctx.lineCap = 'round';
+  for (const b of wakeBits) if (b.k === 1) {
+    const p = b.t / b.max, r = b.r + p * (b.r > 20 ? 26 : 38);
+    ctx.strokeStyle = `rgba(230,246,255,${0.5 * (1 - p) * Math.min(1, p * 6)})`; ctx.lineWidth = 1.6 * (1 - p * 0.5);
+    ctx.setLineDash([6 + p * 4, 5 + p * 7]); ctx.lineDashOffset = -b.t * 8;
+    ctx.beginPath(); ctx.ellipse(b.x + ox, b.y + oy, r, r * 0.55, 0, 0, TAU); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  // 3) Espuma en V: trazos cortos en el sentido de la marcha que se separan del casco
+  for (const b of wakeBits) if (b.k === 2) {
+    const p = b.t / b.max, d = gdir(b.a, 3 + p * 5), x = b.x + ox, y = b.y + oy;
+    ctx.strokeStyle = `rgba(236,248,255,${0.55 * (1 - p) * (0.35 + b.r * 0.65)})`; ctx.lineWidth = (1.5 - p) * (0.8 + b.r);
+    ctx.beginPath(); ctx.moveTo(x - d.x, y - d.y); ctx.lineTo(x + d.x, y + d.y); ctx.stroke();
+  }
+  // 4) Partículas finas de la proa
+  for (const b of wakeBits) if (b.k === 3) {
+    const p = b.t / b.max;
+    ctx.fillStyle = `rgba(245,252,255,${0.75 * (1 - p)})`;
+    ctx.beginPath(); ctx.arc(b.x + ox, b.y + oy, b.r * (1 - p * 0.4), 0, TAU); ctx.fill();
+  }
+  // 5) Línea de espuma que abraza el casco (como la orilla de la isla): sólida y otra punteada que respira
+  const h = tv.heading, br = Math.sin(t * 2.4);
+  ctx.translate(0, 3); ctx.scale(1, WSN); ctx.rotate(h);
+  ctx.strokeStyle = `rgba(235,248,255,${0.32 + 0.12 * br})`; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.ellipse(1, 0, 31 + br, 13 + br * 0.6, 0, 0, TAU); ctx.stroke();
+  ctx.setLineDash([7, 6]); ctx.lineDashOffset = -t * 10;
+  ctx.strokeStyle = `rgba(235,248,255,${0.22 + 0.08 * br})`; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.ellipse(0, 0, 38 + br * 2, 19 + br, 0, 0, TAU); ctx.stroke();
+  ctx.restore();
+}
+
 function drawTvFlat(ctx: CanvasRenderingContext2D, g: Game, tv: Voyage, t: number, zoneId: string) {
   const d = tv.dock;
   if (d) {
