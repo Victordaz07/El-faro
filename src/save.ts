@@ -1,5 +1,6 @@
 // Guardado local, misiones diarias y desbloqueo de zonas.
 import type { MarketSave } from './market';
+import type { YardSave } from './shipyard';
 import { GearSave, freshGear, grant } from './gear';
 import { CollSave, migrateColl, FAROS, BULBS, ElemId } from './collection';
 import { MPOOL, MKind, ZONES, UNLOCK_WAVE, ACHIEVEMENTS, PERM, LifeStats, LEVELS_PER_WORLD, AchCtx, levelOf } from './data';
@@ -52,6 +53,8 @@ export interface Save {
   coll?: CollSave;
   /** Mercado del puerto: día y ofertas compradas (ver market.ts). */
   market?: MarketSave;
+  /** Astillero de la Travesía: madera y nivel/camino de cada pieza del barco. */
+  yard?: YardSave;
 }
 
 const KEY = 'faro_tormenta_v2';

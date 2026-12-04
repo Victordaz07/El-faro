@@ -199,7 +199,7 @@ export function rollPlan(gs: GearSave, r: () => number = Math.random) {
 }
 
 /** Resultado de una partida, para decidir las recompensas. */
-export interface RunResult { mode: string; won: boolean; wave: number; progress?: number; deliveries?: number; chests?: number; boss?: number; firstBoss?: boolean; }
+export interface RunResult { mode: string; won: boolean; wave: number; progress?: number; deliveries?: number; chests?: number; boss?: number; firstBoss?: boolean; /** Astillero: cuántas entregas vale cada una (Contrabando = 2). */ delivK?: number; }
 /** Recompensas de equipo según el modo jugado (muta gs). */
 export function gearRewards(gs: GearSave, R: RunResult, r: () => number = Math.random): Drop[] {
   const out: Drop[] = [];
@@ -208,8 +208,11 @@ export function gearRewards(gs: GearSave, R: RunResult, r: () => number = Math.r
     case 'travesia': {
       // Las reliquias salen por cantidad de entregas: la 1.ª, y luego cada 3 (cada 9 asegura rara o mejor); los cofres dan fragmentos
       if (R.won) {
-        gs.deliv = (gs.deliv || 0) + 1;
-        if (delivPays(gs.deliv)) push(rollRelic(gs, r, gs.deliv % (DELIV_EVERY * 3) === 0));
+        // Astillero «Contrabando»: cada entrega cuenta doble
+        for (let k = 0; k < (R.delivK || 1); k++) {
+          gs.deliv = (gs.deliv || 0) + 1;
+          if (delivPays(gs.deliv)) push(rollRelic(gs, r, gs.deliv % (DELIV_EVERY * 3) === 0));
+        }
       }
       if (R.chests) gs.frag = (gs.frag || 0) + R.chests;
       break;

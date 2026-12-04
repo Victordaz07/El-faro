@@ -14,9 +14,10 @@ import '@fontsource/nunito/latin-800.css';
 import '@fontsource/nunito/latin-900.css';
 import { draw, camFocus, view, lastCam, setBeam, setSkin, skinnedFaro } from './render';
 import { ICONS, TAB_ICONS, PERM_ICONS, BRANCH_ICONS } from './icons';
-import { tvUrl, emo, iconize, weaponArt as weaponArtOf, hasEvoArt, hasMaxArt, weaponIcon, hasWeaponIcon, menuArt, menuFaroArt, bossArt, BUTTON_ART, GEAR_ART, gearIcon, BLESS_ART, RES_ART, ACH_ART, BULB_ART, ELEM_ART, UI_ART, BEST_ART, UP_ART, sheetFor, krakenSheet, jefeSheet } from './art';
+import { tvUrl, emo, iconize, weaponArt as weaponArtOf, hasEvoArt, hasMaxArt, weaponIcon, hasWeaponIcon, menuArt, menuFaroArt, bossArt, BUTTON_ART, GEAR_ART, gearIcon, BLESS_ART, RES_ART, ACH_ART, BULB_ART, ELEM_ART, UI_ART, BEST_ART, UP_ART, sheetFor, krakenSheet, jefeSheet, boatSheet } from './art';
 import { TRIAL_NAMES, FAROS, BULBS, ELEMENTS, FaroDef, ElemId, MAX_LV, elemDef, faroDef, bulbDef, faroFx, bulbFx, fxLines, collBonus, canPay, recipeFor, craftBulb, trialSpec, nextTier, addElems, winTrial } from './collection';
 import { GEAR, gearDef, RARITY, relicSlots, cardSlots, cardStart, TOOL_SLOTS, loadoutOf, gearRewards, fragReward, forgeCost, forge, Drop, ToolId, GearKind, newCount, clearNew, delivLeft } from './gear';
+import { PARTS, PartId, partDef, partName, partLv, partCost, upgradePart, emptyYard, YARD_MAX, YARD_BRANCH, BRANCH_CORAL, partNow } from './shipyard';
 import { initAudio, setMuted, sfx } from './audio';
 import { startMenuFx } from './menufx';
 import { HELP, SCREEN_HELP, type HelpTopic, type Tx } from './help';
@@ -383,6 +384,14 @@ function endRun() {
   const prevBest = endless ? save.zoneBest[z.id] || 0 : 0;
   const S = save.stats;
   save.coral += g.earned;
+  // Astillero: la madera del viaje (y el extra del Comerciante) queda para mejorar el barco
+  let yardWood = 0;
+  if (g.mode === 'travesia' && !g.daily) {
+    save.yard = save.yard || emptyYard();
+    yardWood = Math.round(g.wood * g.yb.loot);
+    save.yard.wood += yardWood;
+    if (g.yb.loot > 1) save.coral += Math.round(g.earned * (g.yb.loot - 1));
+  }
   if (endless) save.zoneBest[z.id] = Math.max(prevBest, g.wave);
   // Campaña: estrellas y coral por superar el nivel
   let lvBonus = 0, stars = 0, prevStars = 0, firstClear = false;
@@ -419,7 +428,7 @@ function endRun() {
   // Arsenal: cada modo fabrica su tipo de equipo; el jefe de cada mundo suelta su reliquia legendaria
   let drops: Drop[] = [];
   if (!g.daily && save.gear) drops = gearRewards(save.gear, {
-    mode: g.mode, won: g.won, wave: g.wave, progress: g.missionProgress, deliveries: g.deliveries, chests: g.chests,
+    mode: g.mode, won: g.won, wave: g.wave, progress: g.missionProgress, deliveries: g.deliveries, chests: g.chests, delivK: g.yb.delivK,
     boss: g.level && g.level.boss ? g.level.zi : undefined, firstBoss: firstClear,
   });
   let frag = 0;
@@ -467,7 +476,8 @@ function endRun() {
       : m === 'escolta' ? L(`entregas <b>${g.deliveries}/${MODE_RULES.escolta.total}</b>`, `deliveries <b>${g.deliveries}/${MODE_RULES.escolta.total}</b>`)
       : m === 'travesia' ? (g.won
         ? L(`¡entrega <b>${save.gear?.deliv || 1}</b> completada! · próxima reliquia en ${delivLeft(save.gear?.deliv || 1)}`, `delivery <b>${save.gear?.deliv || 1}</b> done! · next relic in ${delivLeft(save.gear?.deliv || 1)}`)
-        : L(`recorriste <b>${val}%</b> de la ruta · ${g.found} cosas recogidas`, `you sailed <b>${val}%</b> of the route · ${g.found} items picked up`))
+        : L(`recorriste <b>${val}%</b> de la ruta · ${g.found} cosas recogidas`, `you sailed <b>${val}%</b> of the route · ${g.found} items picked up`)) +
+        (yardWood ? L(` · <b style="color:#e8c48a">+${yardWood} madera</b> para el Astillero`, ` · <b style="color:#e8c48a">+${yardWood} wood</b> for the Shipyard`) : '')
       : m === 'costa' ? L(`oleada <b>${g.wave}/${MODE_RULES.costa.waves}</b>`, `wave <b>${g.wave}/${MODE_RULES.costa.waves}</b>`)
       : L(`oleada <b>${g.wave}/${MODE_RULES.asedio.waves}</b>`, `wave <b>${g.wave}/${MODE_RULES.asedio.waves}</b>`)) +
       (better && !g.won && rec.best ? L(' <b style="color:#35e0b0">¡nuevo récord!</b>', ' <b style="color:#35e0b0">new best!</b>') : '') +
@@ -2151,6 +2161,126 @@ const MODE_GEAR: Record<string, string> = {
   get aguante() { return '🃏 ' + t('Cartas'); }, get endless() { return '✦ ' + t('Fragmentos'); },
 };
 const KIND_SRC: Record<GearKind, string> = { relic: 'travesia', tool: 'asedio', prov: 'escolta', plan: 'costa', card: 'aguante' };
+/* ---------- Astillero de la Travesía ----------
+ * El barco atracado de noche, girando con las 16 vistas de su modelo; cada pieza brilla en su marcador del modelo 3D
+ * y al tocarla se abre su plano (ahora → siguiente, mejora con madera; en el nivel 5 elige camino con madera + coral). */
+const PART_ICON: Record<PartId, string> = { casco: '🛡️', vela: '⛵', canon: '💣', costados: '💥', farol: '🏮', bodega: '📦' };
+let yardSel: PartId = 'canon', yardHd = -Math.PI / 2 + 0.75, yardRaf = 0;
+function openYard(from = 'modes') {
+  save.yard = save.yard || emptyYard();
+  open('yard', from);
+  buildYard();
+  if (!yardRaf) yardRaf = requestAnimationFrame(yardLoop);
+}
+/** Punto del barco (modelo: 1 = largo del casco) visto con la cámara del juego a 32° y rumbo h. */
+function yardPt(p: number[], h: number, S: number) {
+  const th = Math.PI / 2 - h, c = Math.cos(th), sn = Math.sin(th), e = (32 * Math.PI) / 180;
+  const X = p[0] * c + p[2] * sn, Z = -p[0] * sn + p[2] * c;
+  return { x: X * S, y: (Z * Math.sin(e) - p[1] * Math.cos(e)) * S, z: Z };
+}
+function yardGeom() {
+  const cv = $('ycv') as HTMLCanvasElement, W = cv.clientWidth, H = cv.clientHeight;
+  return { cv, W, H, S: Math.min(W * 0.62, H * 0.9), cx: W / 2, cy: H * 0.66 };
+}
+function yardLoop(now: number) {
+  yardRaf = 0;
+  if (!$('yard').classList.contains('on')) return;
+  const { cv, W, H, S, cx, cy } = yardGeom(), dpr = Math.min(2, devicePixelRatio || 1);
+  if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const c = cv.getContext('2d')!, t = now / 1000;
+  c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+  // Agua: franjas suaves y anillos de espuma que se abren alrededor del casco (como la orilla del faro)
+  c.save(); c.translate(cx, cy); c.scale(1, 0.53);
+  for (let i = 0; i < 3; i++) {
+    const p = ((t * 0.35 + i / 3) % 1), r = S * (0.42 + p * 0.5);
+    c.strokeStyle = `rgba(225,245,255,${0.35 * (1 - p)})`; c.lineWidth = 2; c.setLineDash([10, 9]); c.lineDashOffset = -t * 12;
+    c.beginPath(); c.ellipse(0, 0, r, r * 0.62, 0, 0, Math.PI * 2); c.stroke();
+  }
+  c.setLineDash([]); c.strokeStyle = 'rgba(235,248,255,.5)'; c.lineWidth = 2.5;
+  c.beginPath(); c.ellipse(0, 0, S * 0.36, S * 0.2, yardHd, 0, Math.PI * 2); c.stroke();
+  c.restore();
+  // Brillo del farol del barco
+  const lp = yardPt([0.114, 0.486, -0.462], yardHd, S), g2 = c.createRadialGradient(cx + lp.x, cy + lp.y, 0, cx + lp.x, cy + lp.y, S * 0.5);
+  g2.addColorStop(0, 'rgba(255,215,130,.28)'); g2.addColorStop(1, 'rgba(255,215,130,0)'); c.fillStyle = g2; c.fillRect(0, 0, W, H);
+  // El barco: la vista de su hoja que toca al rumbo (nunca se gira la imagen)
+  const sp = boatSheet('jugador');
+  if (sp && sp.img.complete) {
+    const dir = Math.round((((yardHd % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) / ((Math.PI * 2) / sp.dirs)) % sp.dirs, k = S / sp.ppu;
+    c.drawImage(sp.img, (Math.floor(t * sp.fps) % sp.frames) * sp.px, dir * sp.px, sp.px, sp.px, cx - sp.ox * k, cy - sp.oy * k + Math.sin(t * 1.4) * 1.5, sp.px * k, sp.px * k);
+  }
+  placeYardHot();
+  yardRaf = requestAnimationFrame(yardLoop);
+}
+/** Los puntos que brillan sobre cada pieza (los de costado, del lado que mira a la cámara). */
+function placeYardHot() {
+  const { S, cx, cy } = yardGeom(), box = $('yhot');
+  if (box.childElementCount !== PARTS.length) {
+    box.innerHTML = '';
+    for (const p of PARTS) {
+      const b = document.createElement('button'); b.className = 'yh'; b.dataset.id = p.id;
+      b.setAttribute('aria-label', partName(p));
+      b.addEventListener('click', () => { yardSel = p.id; sfx.click(); buildYard(); });
+      box.appendChild(b);
+    }
+  }
+  const step = (Math.PI * 2) / 16, h = Math.round(yardHd / step) * step; // mismo rumbo que la vista dibujada
+  for (const el of Array.from(box.children) as HTMLElement[]) {
+    const p = partDef(el.dataset.id as PartId);
+    let at = p.at;
+    if (p.id === 'costados' || p.id === 'casco') { const q = yardPt(at, h, S), m = yardPt([-at[0], at[1], at[2]], h, S); if (m.z > q.z) at = [-at[0], at[1], at[2]]; }
+    const q = yardPt(at, h, S), lv = partLv(save.yard, p.id);
+    el.style.left = cx + q.x + 'px'; el.style.top = cy + q.y + 'px';
+    el.className = 'yh' + (p.id === yardSel ? ' on' : '') + (lv >= YARD_MAX ? ' max' : '');
+    const lab = L(`${partName(p)} ${lv}`, `${partName(p)} ${lv}`);
+    if (el.dataset.lab !== lab) { el.dataset.lab = lab; el.innerHTML = `<i>${PART_ICON[p.id]} ${lv}</i>`; }
+  }
+}
+function buildYard() {
+  const y = save.yard!;
+  $('ywood').textContent = `🪵 ${y.wood}`;
+  $('ycoral').textContent = `◆ ${save.coral}`;
+  const p = partDef(yardSel), lv = partLv(y, p.id), cost = partCost(y, p.id), br = y.br[p.id];
+  const pips = Array.from({ length: YARD_MAX }, (_, i) => `<b class="${i < lv ? 'f' : ''}"></b>`).join('');
+  let html = `<div class="yplan"><h3>${PART_ICON[p.id]} ${esc(partName(p))} <small style="font:13px Nunito;color:#6b5236">${L('Nivel', 'Level')} ${lv}/${YARD_MAX}</small></h3><div class="yp">${pips}</div>`;
+  html += `<p>${esc(L(p.what[0], p.what[1]))}</p>`;
+  if (br) { const B = p.branches[br - 1]; html += `<span class="ybr">${esc(L(B.name[0], B.name[1]))}</span><p>${esc(L(B.desc[0], B.desc[1]))}</p>`; }
+  html += `<p>${L('Ahora', 'Now')}: <b>${lv ? partNow(p.id, lv) : L('sin mejorar', 'not upgraded')}</b></p>`;
+  if (!cost) html += `<p class="yn">${L('¡Al máximo!', 'Maxed out!')}</p></div>`;
+  else if (cost.branch) {
+    html += `<p class="yn">${L(`Nivel ${YARD_BRANCH}: elige un camino`, `Level ${YARD_BRANCH}: choose a path`)} · 🪵 ${cost.wood} + ◆ ${cost.coral}</p><div class="ybrs">`;
+    p.branches.forEach((B, i) => {
+      const ok = y.wood >= cost.wood && save.coral >= cost.coral;
+      html += `<div><b>${esc(L(B.name[0], B.name[1]))}</b><span>${esc(L(B.desc[0], B.desc[1]))}</span><button class="big${ok ? '' : ' sec'}" data-br="${i + 1}">${L('ELEGIR', 'CHOOSE')}</button></div>`;
+    });
+    html += `</div></div>`;
+  } else {
+    const ok = y.wood >= cost.wood;
+    html += `<p class="yn">${L('Siguiente', 'Next')}: ${partNow(p.id, lv + 1)}</p><button class="big${ok ? '' : ' sec'}" data-up="1">${L('MEJORAR', 'UPGRADE')} · 🪵 ${cost.wood}</button></div>`;
+  }
+  $('ydet').innerHTML = html;
+  $('ydet').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    const brv = (b as HTMLElement).dataset.br ? (+((b as HTMLElement).dataset.br!) as 1 | 2) : undefined;
+    const spend = upgradePart(y, p.id, save.coral, brv);
+    if (spend < 0) {
+      const c2 = partCost(y, p.id);
+      toast('🪵', c2 && y.wood < c2.wood ? L(`Te falta madera: la ganas en la Travesía (entregas, restos, cofres y piratas)`, `Not enough wood: earn it in the Voyage (deliveries, wreckage, chests and pirates)`) : L('Te falta coral', 'Not enough coral'));
+      sfx.click(); return;
+    }
+    save.coral -= spend; persist(save); sfx.buy(); vibrate(20);
+    toast(PART_ICON[p.id] + ' ' + partName(p), L(`Nivel ${partLv(y, p.id)}`, `Level ${partLv(y, p.id)}`));
+    buildYard();
+  }));
+}
+{
+  // Girar el barco: flechas o arrastrar sobre el agua
+  const turn = (d: number) => { yardHd += d; sfx.click(); };
+  $('yrl').addEventListener('click', () => turn(-Math.PI / 8));
+  $('yrr').addEventListener('click', () => turn(Math.PI / 8));
+  let dragX: number | null = null;
+  $('ycv').addEventListener('pointerdown', e => { dragX = e.clientX; });
+  window.addEventListener('pointermove', e => { if (dragX !== null) { yardHd += (e.clientX - dragX) * 0.012; dragX = e.clientX; } });
+  window.addEventListener('pointerup', () => { dragX = null; });
+}
 function buildModes() {
   const list = $('modelist'); list.innerHTML = '';
   for (const m of MODES) {
@@ -2183,6 +2313,11 @@ function buildModes() {
       const lbl = document.createElement('p'); lbl.className = 'tiny cwname';
       lbl.textContent = L(`Ruta: ${tvPort(tvZi)} · entregas ${n} · próxima reliquia en ${delivLeft(n)}`, `Route: ${tvPort(tvZi)} · deliveries ${n} · next relic in ${delivLeft(n)}`);
       list.appendChild(wr); list.appendChild(lbl);
+      // Astillero: mejoras permanentes del barco
+      const yb = document.createElement('button'); yb.className = 'big sec tvyard';
+      yb.textContent = L(`ASTILLERO · ${save.yard?.wood || 0} madera`, `SHIPYARD · ${save.yard?.wood || 0} wood`);
+      yb.addEventListener('click', () => openYard('modes'));
+      list.appendChild(yb);
     }
     if (m.id === 'costa' && open) {
       // Un mundo por jefe: elige contra cuál defiendes la muralla
@@ -2466,4 +2601,4 @@ resize();
 requestAnimationFrame(loop);
 achievements();
 // Solo para pruebas (capturas): con #dev en la dirección, expone la partida y start()
-if (/dev/.test(location.hash)) (window as unknown as { __faro: unknown }).__faro = { get g() { return g; }, get endT() { return endT; }, start, card: showBossCard, costa(zi: number) { costaZi = zi; } };
+if (/dev/.test(location.hash)) (window as unknown as { __faro: unknown }).__faro = { get g() { return g; }, get endT() { return endT; }, start, card: showBossCard, costa(zi: number) { costaZi = zi; }, yard: openYard, save };

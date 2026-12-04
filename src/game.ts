@@ -3,6 +3,9 @@ import { Loadout, loadoutOf, gearBonus, emptyLoadout, TOOLS, ToolId, toolCd, too
 import { collBonus, emptyCB, rollDrop, faroDef, trialSpec, ElemId, CBKey } from './collection';
 import { CORAL_KILL, CORAL_WAVE, CORAL_MODE, DEFS, MODS, ModDef, Zone, BLESSINGS, Blessing, ZONES, CREATURES, LEVEL_WAVES, LEVEL_START, levelPearls, pearlsAt, levelOf, MODE_RULES, COSTA, WEAPONS, WeaponId, costaKind, WEAK, KIND_POOL, CostaKind, DIFFICULTY, FLEET } from './data';
 import { localize, t, L } from './i18n';
+import { yardBonus, YardBonus, YardSave, WOOD_GAIN } from './shipyard';
+/** Alias de L para usarlo donde una variable local se llama L (el faro de la Travesía). */
+const L_ = L;
 import type { Save } from './save';
 
 export interface Stats {
@@ -434,6 +437,7 @@ export function mulberry(seed: number) {
 
 /** Nivel de la campaña: mundo (0-4) y número (1-10). Sin nivel = modo infinito. */
 export interface GameOpts { seed?: number; daily?: boolean; level?: { zi: number; n: number }; mode?: Mode; /** Equipo del Arsenal; si falta se toma del guardado. */ gear?: Loadout;
+  /** Astillero de la Travesía; si falta se toma del guardado. */ yard?: YardSave;
   /** Prueba del faro: qué faro y en qué nivel (1-3). */ trial?: { id: string; tier: number }; }
 /** La investigación pesa un 28% menos desde que existe el Arsenal: el equipo llena ese hueco. */
 export const RESEARCH_W = 0.72;
@@ -579,6 +583,8 @@ export class Game {
   shells: Shell[] = [];
   /** Colección: bono del faro, la bombilla y los logros; bajas por tipo y elementos encontrados. */
   cb: Record<CBKey, number> = emptyCB();
+  /** Astillero (solo Travesía): bonos del barco y madera juntada en este viaje. */
+  yb: YardBonus = yardBonus(undefined); wood = 0;
   killsBy: Record<string, number> = {};
   drops: ElemId[] = [];
   /** Prueba del faro en curso: meta y progreso. */
@@ -629,6 +635,9 @@ export class Game {
       this.st = this.stats(); this.hp = this.st.hp;
     }
     if (this.mode === 'travesia') {
+      // Astillero: las piezas mejoradas del barco suman a sus estadísticas
+      this.yb = yardBonus(this.daily ? undefined : opts.yard ?? save.yard);
+      const Y = this.yb; this.cb.dmg += Y.dmg; this.cb.spd += Y.spd; this.cb.hp += Y.hp; this.cb.rng += Y.rng; this.cb.splash += Y.splash; this.cb.burn += Y.burn;
       this.lv.dmg = this.lv.spd = this.lv.hp = 2; this.st = this.stats(); this.hp = this.st.hp;
       this.tv = { phase: 'dock', t: 0, init: false, sx: 0, sy: 0, vx: 0, vy: 0, jx: 0, jy: 0, dock: null, lh: null, turnP: 0, rot: 0, sq: 1, off: { x: 0, y: 0, hd: -Math.PI / 2 },
         gal: null, galDone: 0, marks: [], obst: [], obstT: 6, bcd: 3, heading: -Math.PI / 2 };
@@ -1467,6 +1476,7 @@ export class Game {
     this.waveDone++;
     if (!reward) return;
     this.kills++;
+    if (this.tv && (e.type === 'pirate' || e.type === 'raider')) this.wood += WOOD_GAIN.pirate;
     this.combo++; this.comboT = 1.3; this.bestCombo = Math.max(this.bestCombo, this.combo);
     if (this.combo % 10 === 0) {
       // Cada 10 bajas seguidas: perlas extra que crecen con el combo y la oleada
@@ -2199,13 +2209,14 @@ export class Game {
   tvVolley() {
     const tv = this.tv;
     if (!tv || this.over || tv.bcd > 0 || (tv.phase !== 'out' && tv.phase !== 'back')) return false;
-    tv.bcd = ROUTE.volleyCd;
+    const Y = this.yb, VN = ROUTE.volleyN + Y.volleyN;
+    tv.bcd = ROUTE.volleyCd * Y.volleyCd;
     const near = this.enemies.filter(e => !e.dead && !this.hidden(e) && Math.hypot(e.x, e.y) < 360).sort((p, q) => Math.hypot(p.x, p.y) - Math.hypot(q.x, q.y)).slice(0, 3);
-    for (let i = 0; i < ROUTE.volleyN; i++) {
+    for (let i = 0; i < VN; i++) {
       const e = near.length ? near[i % near.length] : null;
       const side = i % 2 ? 1 : -1, ox = side * 10, oy = -4;
-      const b: Bolt = { x: ox, y: oy, px: ox, py: oy, t: e, d: this.st.dmg * ROUTE.volleyDmg, crit: false, bounce: false, kind: 'cball', speed: 360, straight: true };
-      if (!e) { const a = -Math.PI / 2 + (i - (ROUTE.volleyN - 1) / 2) * 0.16; (b as Bolt & { vx?: number; vy?: number }).vx = Math.cos(a) * 360; (b as Bolt & { vx?: number; vy?: number }).vy = Math.sin(a) * 360; }
+      const b: Bolt = { x: ox, y: oy, px: ox, py: oy, t: e, d: this.st.dmg * ROUTE.volleyDmg * Y.volleyDmg, crit: false, bounce: false, kind: 'cball', speed: 360, straight: true };
+      if (!e) { const a = -Math.PI / 2 + (i - (VN - 1) / 2) * 0.16; (b as Bolt & { vx?: number; vy?: number }).vx = Math.cos(a) * 360; (b as Bolt & { vx?: number; vy?: number }).vy = Math.sin(a) * 360; }
       this.bolts.push(b);
     }
     this.fx.push({ kind: 'cannon', x: 0, y: -6, vx: 0, vy: 0, t: 0.4, max: 0.4, c: 'big', r: 6, h: -Math.PI / 2 });
@@ -2238,9 +2249,10 @@ export class Game {
     // Barco: joystick con inercia, por toda la pantalla (menos la franja del HUD arriba)
     const free = tv.phase === 'out' || tv.phase === 'back' || (tv.phase === 'dock' && tv.t > 1.2);
     let slow = 1;
-    for (const o of tv.obst) if (o.kind === 'remolino' && Math.hypot(o.x, o.y) < o.r + 8) slow = 0.55;
-    const tx = free ? tv.jx * R.shipSpd * slow : 0, ty = free ? tv.jy * R.shipSpd * slow : 0;
-    const k = Math.min(1, dt * R.accel);
+    if (!this.yb.whirl) for (const o of tv.obst) if (o.kind === 'remolino' && Math.hypot(o.x, o.y) < o.r + 8) slow = 0.55;
+    const SS = R.shipSpd * this.yb.ship;
+    const tx = free ? tv.jx * SS * slow : 0, ty = free ? tv.jy * SS * slow : 0;
+    const k = Math.min(1, dt * R.accel * this.yb.accel);
     tv.vx += (tx - tv.vx) * k; tv.vy += (ty - tv.vy) * k;
     if (tv.phase === 'arrive' && tv.dock) {
       // Atraca solo: va al punto del muelle
@@ -2250,7 +2262,7 @@ export class Game {
       if (d > 0.5) this.moveShip(bx / d * v, by / d * v);
       tv.heading += Math.atan2(Math.sin(Math.PI / 2 - tv.heading), Math.cos(Math.PI / 2 - tv.heading)) * Math.min(1, dt * 3);
       tv.vx = tv.vy = 0;
-      if (tv.t > 2.2 && d < 1.5) { this.deliveries = 1; this.winLevel(); }
+      if (tv.t > 2.2 && d < 1.5) { const w = WOOD_GAIN.arrive + this.yb.woodPer; this.wood += w; this.text(0, -40, L(`+${w} madera`, `+${w} wood`), '#e8c48a', true, 1.6); this.deliveries = 1; this.winLevel(); }
       return;
     }
     let dx = tv.vx * dt, dy = tv.vy * dt;
@@ -2258,7 +2270,7 @@ export class Game {
     dx = nx - tv.sx; dy = ny - tv.sy;
     if (dx || dy) this.moveShip(dx, dy);
     // Proa hacia donde va: hacia arriba en la ida y hacia abajo en la vuelta, inclinada al girar
-    const tilt = Math.max(-0.45, Math.min(0.45, tv.vx / R.shipSpd * 0.45));
+    const tilt = Math.max(-0.45, Math.min(0.45, tv.vx / SS * 0.45));
     const want = dir > 0 ? -Math.PI / 2 + tilt : Math.PI / 2 - tilt;
     tv.heading += Math.atan2(Math.sin(want - tv.heading), Math.cos(want - tv.heading)) * Math.min(1, dt * 6);
     // Remolino: te arrastra hacia su centro
@@ -2266,6 +2278,9 @@ export class Game {
       const d = Math.hypot(o.x, o.y);
       if (d < o.r + 30 && d > 2) this.moveShip(o.x / d * 26 * dt, o.y / d * 26 * dt);
     }
+    // Astillero: el Carpintero repara el casco despacio y el Imán atrae los objetos a la deriva
+    if (this.yb.regen && this.hp < this.st.hp) this.hp = Math.min(this.st.hp, this.hp + this.st.hp * this.yb.regen * dt);
+    if (this.yb.magnet) for (const p of this.pickups) { const d = Math.hypot(p.x, p.y); if (d < this.yb.magnet && d > 1) { p.x -= (p.x / d) * 70 * dt; p.y -= (p.y / d) * 70 * dt; } }
     // El faro es sólido
     if (tv.lh) { const [px, py] = tvfPush(-tv.lh.x, -tv.lh.y); if (px || py) this.moveShip(px, py); }
     // Avance
@@ -2305,7 +2320,7 @@ export class Game {
         this.moveShip(-o.x / (d || 1) * push, -o.y / (d || 1) * push);
         tv.vx *= -0.3; tv.vy *= -0.3;
         if (o.kind === 'roca' && o.hitT <= 0) {
-          o.hitT = 0.9; this.hurt(this.st.hp * R.rockDmg, undefined, true);
+          o.hitT = 0.9; this.hurt(this.st.hp * R.rockDmg * this.yb.hitK, undefined, true);
           this.burst(o.x * 0.5, o.y * 0.5, '#9aa3ad', 8, 80); this.shake = Math.max(this.shake, 0.2); this.emit('rock');
         }
       }
@@ -2342,7 +2357,7 @@ export class Game {
             // 1.ª: donde estás · 2.ª: adonde vas · las demás: alrededor de ti
             const x = i === 0 ? 0 : i === 1 ? tv.vx * R.warn * 0.9 : (this.wr() - 0.5) * 220;
             const y = i === 0 ? 0 : i === 1 ? tv.vy * R.warn * 0.9 : (this.wr() - 0.5) * 220;
-            tv.marks.push({ x, y, t: -d, max: R.warn, R: R.markR, gx: gl.x + mz.x, gy: gl.y + mz.y });
+            tv.marks.push({ x, y, t: -d, max: R.warn + this.yb.warn, R: R.markR, gx: gl.x + mz.x, gy: gl.y + mz.y });
           }
         }
       }
@@ -2366,7 +2381,7 @@ export class Game {
       if (m.t >= m.max) {
         this.fx.push({ kind: 'boom', x: m.x, y: m.y, vx: 0, vy: 0, t: 0.45, max: 0.45, c: '#ffcf8a', r: 30 });
         this.fx.push({ kind: 'spout', x: m.x, y: m.y, vx: 0, vy: 0, t: 0.7, max: 0.7, c: '#dff4ff', r: 16 });
-        if (Math.hypot(m.x, m.y) < m.R + 12) { this.hurt(this.st.hp * R.markDmg, undefined, true); this.shake = Math.max(this.shake, 0.3); }
+        if (Math.hypot(m.x, m.y) < m.R + 12) { this.hurt(this.st.hp * R.markDmg * this.yb.hitK, undefined, true); this.shake = Math.max(this.shake, 0.3); }
         for (const e of this.enemies) if (!e.dead && Math.hypot(e.x - m.x, e.y - m.y) < m.R + e.r) this.damage(e, e.max * 0.5, false, 'area');
         this.emit('boom');
       }
@@ -2407,7 +2422,7 @@ export class Game {
     this.fx.push({ kind: 'boom', x: o.x, y: o.y, vx: 0, vy: 0, t: 0.55, max: 0.55, c: '#ffb35c', r: 46 });
     this.burst(o.x, o.y, '#ff9a3d', 16, 150);
     this.shake = Math.max(this.shake, 0.35);
-    if (ship || Math.hypot(o.x, o.y) < 60) this.hurt(this.st.hp * ROUTE.mineDmg, undefined, true);
+    if (ship || Math.hypot(o.x, o.y) < 60) this.hurt(this.st.hp * ROUTE.mineDmg * this.yb.hitK, undefined, true);
     for (const e of this.enemies) if (!e.dead && Math.hypot(e.x - o.x, e.y - o.y) < 60 + e.r) this.damage(e, this.st.dmg * 8, false, 'area');
     this.emit('boom');
   }
@@ -2438,7 +2453,10 @@ export class Game {
       this.fx.push({ kind: 'p', x: (Math.random() - 0.5) * 8, y: -6, vx: (L.x + D.x + 6) * 1.25 + (Math.random() - 0.5) * 10, vy: (L.y + D.y + 6) * 1.25 - 30, t: 0.8, max: 0.8, c: '#b08a52', r: 3 });
     }
     if (tv.turnP < 0.36 && p >= 0.36) { this.text(0, -40, t('Entregando provisiones…'), '#ffe9a8', false, 1.6); this.emit('pickup'); }
-    if (tv.turnP < 0.68 && p >= 0.68) { this.text(L.x, L.y - 10, t('¡Provisiones entregadas!'), '#8fe9ff', true, 1.6); this.emit('supply'); }
+    if (tv.turnP < 0.68 && p >= 0.68) {
+      this.text(L.x, L.y - 10, t('¡Provisiones entregadas!'), '#8fe9ff', true, 1.6); this.emit('supply');
+      const w = WOOD_GAIN.supply + this.yb.woodPer; this.wood += w; this.text(L.x, L.y + 12, L_(`+${w} madera`, `+${w} wood`), '#e8c48a', true, 1.6);
+    }
     // Media vuelta en el sitio, girando por la derecha (las 16 vistas del barco, sin deformar nada)
     if (p > 0.72) { const r = sm(0.72, 1, p); tv.heading = -Math.PI / 2 + Math.PI * r; }
     tv.turnP = p;
@@ -2454,13 +2472,15 @@ export class Game {
     this.pickups = this.pickups.filter(x => x !== p);
     const got: string[] = [];
     if (p.kind === 'barril' && this.tv) {
-      const h = this.st.hp * ROUTE.barrel; this.hp = Math.min(this.st.hp, this.hp + h);
+      const h = this.st.hp * ROUTE.barrel * this.yb.barrelK; this.hp = Math.min(this.st.hp, this.hp + h);
       got.push(L(`+${Math.round(h)} casco`, `+${Math.round(h)} hull`));
     } else {
       const pool = ['dmg', 'spd', 'cc', 'rng', 'hp', 'arm', 'bar', 'chain', 'cf'];
       const n = p.kind === 'restos' ? 1 : 1;
       for (let i = 0; i < n; i++) { const id = pool[Math.floor(Math.random() * pool.length)]; this.lv[id]++; got.push(DEFS.find(d => d.id === id)!.name); }
       if (p.kind === 'cofre') { this.chests++; got.push(t('fragmento')); }
+      // Madera para el Astillero (las mejoras de arriba son solo para este viaje)
+      if (this.tv) { const w = p.kind === 'cofre' ? WOOD_GAIN.cofre : Math.random() < WOOD_GAIN.restos ? 1 : 0; if (w) { this.wood += w; got.push(L(`${w} madera`, `${w} wood`)); } }
       this.refresh();
     }
     this.found += got.length;

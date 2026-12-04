@@ -1009,6 +1009,38 @@ canvas{touch-action:none}
 #early i{background:rgba(42,20,5,.18);border-radius:9px;padding:1px 7px}
 #early:active{transform:translateY(3px);box-shadow:0 1px 0 #b4561a}
 @keyframes earlyp{50%{filter:brightness(1.12)}}
+/* ---------- Astillero de la Travesía ---------- */
+.ybar{width:100%;max-width:360px;display:flex;align-items:center;gap:8px;text-align:left}
+.ybar p{flex:1;margin:0;font-size:12px;color:var(--txt2)}
+.ybar span{font:15px 'Lilita One';padding:4px 10px;border-radius:12px;background:rgba(0,0,0,.35);white-space:nowrap}
+#ywood{color:#e8c48a}#ycoral{color:#ffb35c}
+.ystage{position:relative;width:100%;max-width:360px;height:min(46vh,330px);border-radius:18px;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 70%,#123a55 0%,#0a2238 55%,#06142a 100%);box-shadow:inset 0 0 40px rgba(0,0,0,.6),0 0 0 1px rgba(127,240,224,.15);touch-action:none}
+#ycv{position:absolute;inset:0;width:100%;height:100%}
+#yhot{position:absolute;inset:0;pointer-events:none}
+.yh{position:absolute;transform:translate(-50%,-50%);width:34px;height:34px;border-radius:50%;border:0;padding:0;pointer-events:auto;cursor:pointer;
+  background:radial-gradient(circle,rgba(127,240,224,.95) 0 22%,rgba(127,240,224,.35) 23% 48%,rgba(127,240,224,0) 70%);animation:yhp 1.6s ease-in-out infinite}
+.yh.on{background:radial-gradient(circle,#fff 0 22%,rgba(255,209,102,.55) 23% 50%,rgba(255,209,102,0) 72%)}
+.yh.max{background:radial-gradient(circle,#ffd166 0 22%,rgba(255,209,102,.35) 23% 48%,rgba(255,209,102,0) 70%)}
+.yh i{position:absolute;left:50%;top:100%;transform:translateX(-50%);font:11px 'Lilita One';font-style:normal;color:#fff;white-space:nowrap;
+  background:rgba(4,20,36,.8);padding:1px 6px;border-radius:8px;text-shadow:none}
+@keyframes yhp{50%{transform:translate(-50%,-50%) scale(1.15)}}
+.yrot{position:absolute;bottom:8px;width:38px;height:38px;border-radius:50%;border:0;background:rgba(4,20,36,.7);color:#7ff0e0;font-size:16px}
+.yrot.l{left:8px}.yrot.r{right:8px}
+#ydet{width:100%;max-width:360px}
+.yplan{position:relative;padding:12px 14px 14px;border-radius:14px;text-align:left;color:#2b2116;
+  background:linear-gradient(#f3e6c6,#e8d6ad);box-shadow:0 6px 18px rgba(0,0,0,.45),inset 0 0 0 2px rgba(90,60,30,.25);
+  background-image:linear-gradient(rgba(60,120,160,.10) 1px,transparent 1px),linear-gradient(90deg,rgba(60,120,160,.10) 1px,transparent 1px),linear-gradient(#f3e6c6,#e8d6ad);background-size:16px 16px,16px 16px,auto}
+.yplan h3{margin:0 0 2px;font:20px 'Lilita One';color:#3a2716}
+.yplan .yp{display:flex;gap:4px;margin:4px 0 8px}.yplan .yp b{flex:1;height:7px;border-radius:4px;background:rgba(58,39,22,.18)}.yplan .yp b.f{background:#2fb8a6}
+.yplan p{margin:2px 0;font-size:13px;color:#4a3520}.yplan p b{color:#2b2116}.yplan .yn{color:#1f7c6f;font-weight:800}
+.yplan .ybr{display:inline-block;margin:2px 0 6px;padding:2px 8px;border-radius:8px;background:#2fb8a6;color:#fff;font:12px 'Lilita One'}
+.yplan button{margin-top:8px;width:100%}
+.ybrs{display:flex;gap:8px;margin-top:6px}.ybrs>div{flex:1;padding:8px;border-radius:10px;background:rgba(255,255,255,.55);box-shadow:inset 0 0 0 1px rgba(58,39,22,.2)}
+.ybrs b{display:block;font:14px 'Lilita One';color:#3a2716}.ybrs span{display:block;font-size:11.5px;min-height:44px}
+.ybrs button{margin-top:6px;font-size:13px}
+.yempty{padding:12px;text-align:center;color:var(--txt2);font-size:13px}
+.tvyard{margin:-4px auto 6px;display:block}
 </style>
 </head>
 <body>
@@ -1186,6 +1218,14 @@ canvas{touch-action:none}
     <h2 data-rc="blue">ESTRELLAS</h2>
     <div id="starhead" class="card"></div>
     <div class="list" id="starlist"></div>
+    <button class="big sec back">VOLVER</button>
+  </div>
+  <div class="ov" id="yard">
+    <h2 data-rc="teal">ASTILLERO</h2>
+    <div class="ybar"><p>Mejora tu barco pieza por pieza. Toca una parte que brille.</p><span id="ywood"></span><span id="ycoral"></span></div>
+    <div class="ystage"><canvas id="ycv"></canvas><div id="yhot"></div>
+      <button class="yrot l" id="yrl" aria-label="Girar">&#9664;</button><button class="yrot r" id="yrr" aria-label="Girar">&#9654;</button></div>
+    <div id="ydet"></div>
     <button class="big sec back">VOLVER</button>
   </div>
   <div class="ov" id="market">

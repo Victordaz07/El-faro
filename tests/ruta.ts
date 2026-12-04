@@ -3,11 +3,15 @@
 import { Game } from '../src/game';
 import { ZONES } from '../src/data';
 import { fresh } from '../src/save';
+import { PARTS, emptyYard } from '../src/shipyard';
+// YARD=n pone todas las piezas del Astillero en el nivel n (YBR=1|2 elige el camino desde el 5)
+const YARD = +(process.env.YARD || 0), YBR = (+(process.env.YBR || 1)) as 1 | 2;
 const N = +(process.env.N || 10), ZI = +(process.env.ZI || 0), PERM = +(process.env.PERM || 0), SMART = process.env.LISTO !== '0';
-let wins = 0, prog = 0, turned = 0; const fases: Record<string, number> = {};
+let wins = 0, prog = 0, turned = 0, wood = 0; const fases: Record<string, number> = {};
 for (let i = 0; i < N; i++) {
   const s = fresh(); for (const k of ['dmg', 'spd', 'hull', 'pcrit']) s.perm[k] = PERM * 2;
-  const g = new Game(s, ZONES[ZI], () => {}, () => 260, { mode: 'travesia' } as never);
+  const yard = emptyYard(); for (const p of PARTS) { yard.lv[p.id] = YARD; if (YARD >= 5) yard.br[p.id] = YBR; }
+  const g = new Game(s, ZONES[ZI], () => {}, () => 260, { mode: 'travesia', yard } as never);
   g.aim = 'peligro'; let steps = 0, sawTurn = false;
   while (!g.over && steps < 60 * 60 * 8) {
     g.update(1 / 60); steps++;
@@ -30,6 +34,6 @@ for (let i = 0; i < N; i++) {
   }
   fases[g.tv!.phase] = (fases[g.tv!.phase] || 0) + 1;
   if (process.env.V) console.log(`oleada ${g.wave} bajas ${g.kills} vida ${Math.round(g.hp / g.st.hp * 100)}% tiempo ${Math.round(g.t)}s`);
-  if (g.won) wins++; if (sawTurn) turned++; prog += g.missionProgress;
+  if (g.won) wins++; if (sawTurn) turned++; prog += g.missionProgress; wood += g.wood * g.yb.loot;
 }
-console.log(`mundo ${ZI} taller ${PERM}: gana ${Math.round(wins / N * 100)} % · llega al faro ${Math.round(turned / N * 100)} % · recorre ${Math.round(prog / N * 100)} % · fase final`, fases);
+console.log(`mundo ${ZI} taller ${PERM} astillero ${YARD}${YARD >= 5 ? '/' + YBR : ''}: madera ${(wood / N).toFixed(1)} por viaje · gana ${Math.round(wins / N * 100)} % · llega al faro ${Math.round(turned / N * 100)} % · recorre ${Math.round(prog / N * 100)} % · fase final`, fases);
