@@ -35,6 +35,8 @@ se pone al día **en tandas**, leyendo este archivo. Así no se pierde ningún c
   - **[lógica + pantalla] Modo beta solo para testers:** en la web `UNLOCK_ALL` ahora es `false` y se enciende con `save.beta` (#beta en la dirección o 7 toques en el título de Ajustes; aviso «MODO BETA»). En la nativa puede quedar `true` mientras el APK sea solo para testers; **ponerlo en `false` antes de Play**.
   - **[solo web] Guardado con respaldo y exportar/importar** (`readRaw`, `loadStatus`, `exportSave`, `importSave`; fila PROGRESO en Ajustes). La nativa ya tiene respaldo en la nube (`Cloud.kt`); opcional.
 
+- **[solo web] Fase 1 (5 dic):** el build web ya no es un HTML único; el arte va en archivos aparte y se baja en fila (`startArtLoading` en art.ts). La nativa ya lee el arte del paquete: nada que portar.
+
 ### Solo web (no hace falta portar)
 - **[solo web]** `#dev` expone `window.__faro` para capturas.
 - **[solo web]** Faros con modelo propio por glob (`faro-<id>.webp`) y `bake-faros.py` hornea todos los `faro-*.glb` (`ONLY=`).

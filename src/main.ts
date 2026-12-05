@@ -15,7 +15,7 @@ import '@fontsource/nunito/latin-800.css';
 import '@fontsource/nunito/latin-900.css';
 import { draw, camFocus, view, lastCam, setBeam, setSkin, skinnedFaro, drawPlayerShipSprite, foamRing } from './render';
 import { ICONS, TAB_ICONS, PERM_ICONS, BRANCH_ICONS } from './icons';
-import { tvUrl, emo, iconize, weaponArt as weaponArtOf, hasEvoArt, hasMaxArt, weaponIcon, hasWeaponIcon, menuArt, menuFaroArt, bossArt, BUTTON_ART, GEAR_ART, gearIcon, BLESS_ART, RES_ART, ACH_ART, BULB_ART, ELEM_ART, UI_ART, BEST_ART, UP_ART, sheetFor, krakenSheet, jefeSheet, boatSheet } from './art';
+import { tvUrl, emo, iconize, weaponArt as weaponArtOf, hasEvoArt, hasMaxArt, weaponIcon, hasWeaponIcon, menuArt, menuFaroArt, bossArt, BUTTON_ART, GEAR_ART, gearIcon, BLESS_ART, RES_ART, ACH_ART, BULB_ART, ELEM_ART, UI_ART, BEST_ART, UP_ART, sheetFor, krakenSheet, jefeSheet, boatSheet, startArtLoading } from './art';
 import { TRIAL_NAMES, FAROS, BULBS, ELEMENTS, FaroDef, ElemId, MAX_LV, elemDef, faroDef, bulbDef, faroFx, bulbFx, fxLines, collBonus, canPay, recipeFor, craftBulb, trialSpec, nextTier, addElems, winTrial } from './collection';
 import { GEAR, gearDef, RARITY, relicSlots, cardSlots, cardStart, TOOL_SLOTS, loadoutOf, gearRewards, fragReward, forgeCost, forge, Drop, ToolId, GearKind, newCount, clearNew, delivLeft } from './gear';
 import { PARTS, PartId, partDef, partName, partLv, partCost, upgradePart, emptyYard, YARD_MAX, YARD_BRANCH, BRANCH_CORAL, partNow } from './shipyard';
@@ -2262,7 +2262,7 @@ function yardLoop(now: number) {
   g2.addColorStop(0, 'rgba(255,215,130,.28)'); g2.addColorStop(1, 'rgba(255,215,130,0)'); c.fillStyle = g2; c.fillRect(0, 0, W, H);
   // El barco: la vista de su hoja que toca al rumbo (nunca se gira la imagen)
   const sp = boatSheet('jugador');
-  if (sp && sp.img.complete) {
+  if (sp) {
     // Las mismas 3 capas que en la partida (casco, aparejo y cañón giratorio), a la escala del Astillero
     const step = (Math.PI * 2) / 16, h = Math.round(yardHd / step) * step;
     c.save(); c.translate(cx, cy + Math.sin(t * 1.4) * 1.5); c.scale(S / BOAT.L, S / BOAT.L);
@@ -2637,6 +2637,8 @@ function loop(nowMs: number) {
 (window as unknown as { __zone: (id: string) => void }).__zone = (id: string) => { runZone = ZONES.find(z => z.id === id)!; if (g) g.zone = runZone; };
 
 $('menu').style.setProperty('--art', `url(${menuArt})`);
+// El resto del arte se baja en fila cuando el menú ya se ve (art.ts)
+setTimeout(startArtLoading, 350);
 startMenuFx($<HTMLCanvasElement>('menufx'), menuArt, menuFaroArt, () => $('menu').classList.contains('on'), () => {
   const mn = $('menu'); mn.classList.add('flash'); setTimeout(() => mn.classList.remove('flash'), 180);
 });

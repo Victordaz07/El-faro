@@ -8,10 +8,41 @@ import serpienteUrl from '../assets/art/jefe-serpiente-hielo.webp';
 import titanUrl from '../assets/art/jefe-titan-magma.webp';
 import leviatanUrl from '../assets/art/jefe-leviatan.webp';
 
+/* Carga del arte (Fase 1): las imágenes son archivos aparte, ya no van dentro del HTML.
+   Para que el menú salga rápido, no se piden todas a la vez: se ponen en fila y se bajan de
+   a pocas (`LOAD_AT_ONCE`) cuando el menú ya está pintado. Si el juego pide una que aún no
+   llegó (`ready()`), se adelanta. Mientras no está, se usa el dibujo por código, como siempre. */
+const LOAD_AT_ONCE = 6;
+const waiting: HTMLImageElement[] = [];
+const srcOf = new WeakMap<HTMLImageElement, string>();
+let inFlight = 0, started = false;
+function begin(i: HTMLImageElement) {
+  const src = srcOf.get(i);
+  if (!src) return;
+  srcOf.delete(i);
+  inFlight++;
+  const done = () => { inFlight--; pump(); };
+  i.addEventListener('load', done, { once: true });
+  i.addEventListener('error', done, { once: true });
+  i.src = src;
+}
+function pump() {
+  if (!started) return;
+  while (inFlight < LOAD_AT_ONCE && waiting.length) begin(waiting.shift()!);
+}
+/** Empieza a bajar el arte en fila (main.ts lo llama cuando el menú ya se ve). */
+export function startArtLoading() {
+  if (started) return;
+  started = true;
+  pump();
+}
+/** Cuántas imágenes faltan por bajar (para la barra de carga). */
+export const artPending = () => waiting.length + inFlight;
 function img(src: string) {
   const i = new Image();
   i.decoding = 'async';
-  i.src = src;
+  srcOf.set(i, src);
+  waiting.push(i);
   return i;
 }
 
@@ -25,7 +56,10 @@ export const bossArt: Record<string, string> = {
   volcan: titanUrl,
   abismo: leviatanUrl,
 };
-export const ready = (i: HTMLImageElement) => i.complete && i.naturalWidth > 0;
+export const ready = (i: HTMLImageElement) => {
+  if (srcOf.has(i)) { const k = waiting.indexOf(i); if (k >= 0) waiting.splice(k, 1); begin(i); return false; }
+  return i.complete && i.naturalWidth > 0;
+};
 
 /* ---------- Enemigos renderizados desde modelos 3D ---------- */
 import cangrejoUrl from '../assets/art/enemigos/cangrejo.webp';
