@@ -7,7 +7,7 @@ Arte para **Mercaderes y Piratas** (diseño en `docs/bandos-diseno.md`). Mientra
 | E | Emblemas de bando | 2 | `bando-mercader.png`, `bando-pirata.png` | La barra de la guerra, la elección de bando, el perfil y el ranking |
 | F | Insignias de rango | 10 | `rango-m1…m5.png`, `rango-p1…p5.png` | Junto al nombre, en el perfil y en la lista del gremio |
 | G | Cartas para elegir bando | 2 | `carta-mercader.png`, `carta-pirata.png` | La pantalla «Elige tu bando» |
-| H | Fotos y marcos de bando | 4 | `av-mercader.png`, `av-azote.png`, `fr-mercader.png`, `fr-pirata.png` | Premios por rango, en el Perfil |
+| H | Fotos y marcos de bando | 4 | `av-almirante.png`, `av-azote.png`, `fr-liga.png`, `fr-hermandad.png` | Premios por rango, en el Perfil |
 
 ## Cómo hacerlo
 - Abre **un chat nuevo de ChatGPT por tanda**. Pega el prompt maestro de la tanda y después los prompts, uno por mensaje.
@@ -97,11 +97,13 @@ Reply with a short checklist of these rules, then wait for each card.
 
 Las **fotos** siguen el estilo de la Tanda A de `docs/perfil-arte.md`, y los **marcos** el de la Tanda B. Si todavía tienes esos chats abiertos, úsalos; si no, pega primero el prompt maestro A o B de ese documento.
 
-1. `av-mercader.png` (maestro A) — `Avatar "Golden Admiral": a confident merchant admiral with a neat grey beard, navy coat with brass epaulettes and a small compass pendant, warm lantern light on the face. Background: deep navy with a soft amber glow. File: av-mercader.png`
+1. `av-almirante.png` (maestro A) — `Avatar "Golden Admiral": a confident merchant admiral with a neat grey beard, navy coat with brass epaulettes and a small compass pendant, warm lantern light on the face. Background: deep navy with a soft amber glow. File: av-almirante.png`
 2. `av-azote.png` (maestro A) — `Avatar "Scourge of the Seas": a fearsome but charismatic pirate captain with a crimson bandana, a tricorn hat, a scar and a golden tooth grin, ember glow on the face. Background: charcoal black with a soft red glow. File: av-azote.png`
-3. `fr-mercader.png` (maestro B) — `Frame "Merchant League": a round ring frame of navy enamel and warm brass with small anchors and a compass rose at the top, little ivory sail shapes on the sides. Empty transparent center. File: fr-mercader.png`
-4. `fr-pirata.png` (maestro B) — `Frame "Pirate Brotherhood": a round ring frame of black iron and crimson rope with a small skull and crossed cutlasses at the top and bone details. Empty transparent center. File: fr-pirata.png`
+3. `fr-liga.png` (maestro B) — `Frame "Merchant League": a round ring frame of navy enamel and warm brass with small anchors and a compass rose at the top, little ivory sail shapes on the sides. Empty transparent center. File: fr-liga.png`
+4. `fr-hermandad.png` (maestro B) — `Frame "Pirate Brotherhood": a round ring frame of black iron and crimson rope with a small skull and crossed cutlasses at the top and bone details. Empty transparent center. File: fr-hermandad.png`
 
 ---
+
+(Los nombres `fr-liga` y `fr-hermandad` son distintos de `fr-pirata`, que ya existe en el juego.)
 
 **Total: 18 imágenes.** Si quieres ir por partes, el orden de importancia es E (emblemas), F (rangos), G (cartas) y H (fotos y marcos).

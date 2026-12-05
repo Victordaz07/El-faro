@@ -75,3 +75,4 @@ se pone al día **en tandas**, leyendo este archivo. Así no se pierde ningún c
 - **lógica + pantalla + datos** (5 dic): gremios completos (`src/guild.ts`, pantalla `#guild`, botón flotante del menú, beneficios en `endRun`, cofre semanal, regalos, chat con frases y stickers, colecciones `guilds`/`members`). En la nativa: nuevo `Guild.kt` + pantalla; mismas colecciones de Firestore.
 - **lógica + pantalla** (5 dic): gremio — el líder edita emblema/lema y expulsa (subcolección `kicked`).
 - **lógica + pantalla + datos** (5 dic): Código del Farero (juramento `save.oath`, overlay), códigos de gremio `CODES` con beneficio (`guildPerks(lv, code)`), campo `code` en `guilds` y `oath` en `members`, logro `codigo`.
+- **lógica + pantalla + datos** (5 dic): bandos (`src/faction.ts`, pantalla `#war`, botón flotante, puntos en `endRun`, cierre semanal, insignias `sd` en ranking/gremio/perfil, fotos/marcos por rango, colección `war/{semana}/players`).

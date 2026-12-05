@@ -134,37 +134,37 @@ export const cleanGuildName = (v: string) => v.replace(/[\u0000-\u001f<>]/g, '')
 
 /* ---------- Tipos de lo que viene de Firestore ---------- */
 export interface Guild { id: string; name: string; emb: string; lead: string; xp: number; n: number; motto: string; code: string; ts: number }
-export interface Member { id: string; gid: string; name: string; av: string; fr: string; lv: number; wk: string; pts: number; tot: number; seen: number; oath: boolean }
+export interface Member { id: string; gid: string; name: string; av: string; fr: string; lv: number; wk: string; pts: number; tot: number; seen: number; oath: boolean; sd: string }
 export interface Msg { id: string; uid: string; name: string; av: string; fr: string; k: 'f' | 's' | 'e'; v: string; ts: number }
 export interface Gift { id: string; from: string; name: string; to: string; v: number }
 
 /* ---------- Firestore REST ---------- */
-type FV = { stringValue?: string; integerValue?: string; doubleValue?: number; booleanValue?: boolean; nullValue?: null };
-type Fields = Record<string, FV>;
-const on = () => !!(FIREBASE.apiKey && FIREBASE.projectId);
-const root = () => `projects/${FIREBASE.projectId}/databases/(default)/documents`;
-const url = (p = '') => `https://firestore.googleapis.com/v1/${root()}${p}`;
-const enc = (o: Record<string, string | number | boolean>): Fields => {
+export type FV = { stringValue?: string; integerValue?: string; doubleValue?: number; booleanValue?: boolean; nullValue?: null };
+export type Fields = Record<string, FV>;
+export const on = () => !!(FIREBASE.apiKey && FIREBASE.projectId);
+export const root = () => `projects/${FIREBASE.projectId}/databases/(default)/documents`;
+export const url = (p = '') => `https://firestore.googleapis.com/v1/${root()}${p}`;
+export const enc = (o: Record<string, string | number | boolean>): Fields => {
   const f: Fields = {};
   for (const [k, v] of Object.entries(o)) f[k] = typeof v === 'string' ? { stringValue: v } : typeof v === 'boolean' ? { booleanValue: v } : { integerValue: String(Math.round(v)) };
   return f;
 };
-const S = (f: Fields, k: string) => (f[k]?.stringValue ?? '').slice(0, 40);
-const N = (f: Fields, k: string) => (f[k]?.integerValue ? Number(f[k].integerValue) : f[k]?.doubleValue ?? 0);
-const idOf = (name: string) => name.split('/').pop()!;
+export const S = (f: Fields, k: string) => (f[k]?.stringValue ?? '').slice(0, 40);
+export const N = (f: Fields, k: string) => (f[k]?.integerValue ? Number(f[k].integerValue) : f[k]?.doubleValue ?? 0);
+export const idOf = (name: string) => name.split('/').pop()!;
 
-async function auth() {
+export async function auth() {
   const a = await fbAuth();
   if (!a) throw new Error('offline');
   return a;
 }
-async function req(method: string, path: string, body?: unknown) {
+export async function req(method: string, path: string, body?: unknown) {
   const a = await auth();
   const r = await fetch(path, { method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + a.token }, body: body ? JSON.stringify(body) : undefined });
   if (!r.ok && r.status !== 404) throw new Error('http ' + r.status);
   return r.status === 404 ? null : r.json();
 }
-async function query(parent: string, coll: string, sq: Record<string, unknown>) {
+export async function query(parent: string, coll: string, sq: Record<string, unknown>) {
   const j = await req('POST', url(parent) + ':runQuery', { structuredQuery: { from: [{ collectionId: coll }], ...sq } }) as { document?: { name: string; fields: Fields } }[] | null;
   return (Array.isArray(j) ? j : []).filter(x => x.document).map(x => x.document!);
 }
@@ -176,7 +176,7 @@ const toGuild = (d: { name: string; fields: Fields }): Guild => {
 };
 const toMember = (d: { name: string; fields: Fields }): Member => {
   const f = d.fields || {};
-  return { id: idOf(d.name), gid: S(f, 'gid'), name: S(f, 'name') || '?', av: S(f, 'av'), fr: S(f, 'fr'), lv: N(f, 'lv'), wk: S(f, 'wk'), pts: N(f, 'pts'), tot: N(f, 'tot'), seen: N(f, 'seen'), oath: !!f.oath?.booleanValue };
+  return { id: idOf(d.name), gid: S(f, 'gid'), name: S(f, 'name') || '?', av: S(f, 'av'), fr: S(f, 'fr'), lv: N(f, 'lv'), wk: S(f, 'wk'), pts: N(f, 'pts'), tot: N(f, 'tot'), seen: N(f, 'seen'), oath: !!f.oath?.booleanValue, sd: S(f, 'sd') };
 };
 const toMsg = (d: { name: string; fields: Fields }): Msg => {
   const f = d.fields || {}, k = S(f, 'k');
@@ -184,7 +184,7 @@ const toMsg = (d: { name: string; fields: Fields }): Msg => {
 };
 
 /** Lo que el jugador manda de sí mismo en cada escritura. */
-export interface Me { name: string; av: string; fr: string; lv: number; oath: boolean }
+export interface Me { name: string; av: string; fr: string; lv: number; oath: boolean; sd?: string }
 
 export const guildOnline = on;
 export async function myUid() { return (await auth()).uid; }
@@ -249,7 +249,7 @@ async function bump(gid: string, xp: number, n: number) {
   await req('POST', url() + ':commit', { writes: [{ transform: { document: `${root()}/guilds/${gid}`, fieldTransforms } }] });
 }
 function memberFields(gid: string, me: Me, gs: { wk: string; pts: number; tot: number }) {
-  return enc({ gid, name: me.name.slice(0, 20), av: me.av.slice(0, 16), fr: me.fr.slice(0, 16), lv: me.lv, wk: gs.wk, pts: gs.pts, tot: gs.tot, seen: Date.now(), oath: me.oath });
+  return enc({ gid, name: me.name.slice(0, 20), av: me.av.slice(0, 16), fr: me.fr.slice(0, 16), lv: me.lv, wk: gs.wk, pts: gs.pts, tot: gs.tot, seen: Date.now(), oath: me.oath, sd: me.sd || '' });
 }
 
 /** Funda un gremio con un código nuevo y entra como líder. */

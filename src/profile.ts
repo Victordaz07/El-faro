@@ -21,11 +21,14 @@ export interface ProfCtx {
   /** Modos ganados al menos una vez. */
   modes: string[];
   kills: number;
+  /** Reputación en cada bando (rango 1-5 según `RANK_REP` de faction.ts). */
+  rank: { mercader: number; pirata: number };
 }
 
 type Need =
   | { k: 'start' } | { k: 'lv'; n: number } | { k: 'stars'; n: number } | { k: 'mis'; n: number } | { k: 'days'; n: number }
-  | { k: 'boss'; n: number } | { k: 'allBoss' } | { k: 'mode'; id: string } | { k: 'achs'; n: number } | { k: 'kills'; n: number } | { k: 'runs'; n: number };
+  | { k: 'boss'; n: number } | { k: 'allBoss' } | { k: 'mode'; id: string } | { k: 'achs'; n: number } | { k: 'kills'; n: number } | { k: 'runs'; n: number }
+  | { k: 'rank'; side: 'mercader' | 'pirata'; n: number };
 
 export interface ProfItem { id: string; kind: 'av' | 'fr'; name: string; icon: string; col: string; need: Need }
 
@@ -47,6 +50,8 @@ export const AVATARS: ProfItem[] = [
   { id: 'serpiente', kind: 'av', name: 'Serpiente de Hielo', icon: '🐍', col: '#3a7aaa', need: { k: 'boss', n: 2 } },
   { id: 'titan', kind: 'av', name: 'Titán de Magma', icon: '🌋', col: '#8a4a1a', need: { k: 'boss', n: 3 } },
   { id: 'leviatan', kind: 'av', name: 'Leviatán', icon: '🐉', col: '#2a3a6a', need: { k: 'boss', n: 4 } },
+  { id: 'almirante', kind: 'av', name: 'Almirante Dorado', icon: '⚓', col: '#1e3a6e', need: { k: 'rank', side: 'mercader', n: 5 } },
+  { id: 'azote', kind: 'av', name: 'Azote de los Mares', icon: '☠️', col: '#4a1416', need: { k: 'rank', side: 'pirata', n: 5 } },
 ];
 
 /** Marcos: el aro alrededor de la foto. `col` = color del aro mientras no haya pintura. */
@@ -59,6 +64,8 @@ export const FRAMES: ProfItem[] = [
   { id: 'lava', kind: 'fr', name: 'Lava', icon: '🔥', col: '#ff6a2a', need: { k: 'boss', n: 3 } },
   { id: 'abismo', kind: 'fr', name: 'Abismo', icon: '🌌', col: '#7a5aff', need: { k: 'boss', n: 4 } },
   { id: 'pirata', kind: 'fr', name: 'Bandera pirata', icon: '☠️', col: '#3a3a44', need: { k: 'mode', id: 'asedio' } },
+  { id: 'liga', kind: 'fr', name: 'Liga de Mercaderes', icon: '⚓', col: '#d9a441', need: { k: 'rank', side: 'mercader', n: 3 } },
+  { id: 'hermandad', kind: 'fr', name: 'Hermandad Pirata', icon: '☠️', col: '#b3262a', need: { k: 'rank', side: 'pirata', n: 3 } },
   { id: 'medallas', kind: 'fr', name: 'Medallas', icon: '🏅', col: '#7ff0e0', need: { k: 'achs', n: 20 } },
   { id: 'tormenta', kind: 'fr', name: 'Ojo de la tormenta', icon: '🌀', col: '#3fd7c4', need: { k: 'allBoss' } },
 ];
@@ -81,6 +88,7 @@ export function profOpen(it: ProfItem, c: ProfCtx): boolean {
     case 'boss': return c.bosses.includes(n.n);
     case 'allBoss': return [0, 1, 2, 3, 4].every(i => c.bosses.includes(i));
     case 'mode': return c.modes.includes(n.id);
+    case 'rank': return c.rank[n.side] >= n.n;
   }
 }
 
@@ -99,6 +107,7 @@ export function profHow(it: ProfItem, c: ProfCtx, bossName: (zi: number) => stri
     case 'boss': return L(`Vence a ${bossName(n.n)} (nivel 10 de su mundo)`, `Defeat ${bossName(n.n)} (level 10 of its world)`);
     case 'allBoss': return L(`Vence a los 5 jefes de mundo (${c.bosses.length}/5)`, `Defeat the 5 world bosses (${c.bosses.length}/5)`);
     case 'mode': return L(`Gana el modo ${modeName(n.id)}`, `Win the ${modeName(n.id)} mode`);
+    case 'rank': return n.side === 'mercader' ? L(`Llega al rango ${n.n} de la Liga de Mercaderes (tienes ${c.rank.mercader})`, `Reach rank ${n.n} in the Merchant League (you have ${c.rank.mercader})`) : L(`Llega al rango ${n.n} de la Hermandad Pirata (tienes ${c.rank.pirata})`, `Reach rank ${n.n} in the Pirate Brotherhood (you have ${c.rank.pirata})`);
   }
 }
 

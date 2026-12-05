@@ -116,6 +116,10 @@ export const HELP: Record<string, HelpTopic> = {
     what: ['El Código del Farero son las reglas de todos los jugadores: respeto, juego limpio y ayudar a los novatos. Se jura una vez antes de entrar o fundar un gremio. Además, cada gremio elige su propio código: del Farero, Pirata, de Corsario o del Cazador.', "The Keeper's Code is the rule set for every player: respect, fair play and helping beginners. You swear it once before joining or founding a guild. Each guild also picks its own code: Keeper, Pirate, Privateer or Hunter."],
     use: ['El código del gremio da un beneficio: Farero, regalos +2 coral; Pirata, +5 % coral; Corsario, +10 % puntos del cofre semanal; Cazador, +5 % experiencia. El líder puede cambiarlo.', "The guild code gives a perk: Keeper, gifts +2 coral; Pirate, +5% coral; Privateer, +10% weekly chest points; Hunter, +5% XP. The leader can change it."],
     get: ['Quien jura el Código y manda 10 regalos a su gremio gana el logro y el título «Guardián del Código». En el Perfil se lee el Código cuando quieras.', 'Swear the Code and send 10 gifts to your guild to earn the «Guardian of the Code» achievement and title. You can read the Code any time from your Profile.'] },
+  bandos: { id: 'bandos', ico: 'faro', title: ['Bandos', 'Sides'],
+    what: ['Dos bandos se disputan el mar cada semana: la Liga de Mercaderes ⚓ y la Hermandad Pirata ☠️. Se elige desde farero nivel 8 y los gremios pueden mezclar bandos.', 'Two sides fight over the sea every week: the Merchant League ⚓ and the Pirate Brotherhood ☠️. You choose from keeper level 8, and guilds can mix sides.'],
+    use: ['Cada partida suma puntos de guerra (oleadas, +5 si ganas, máx. 30), el doble en los modos de tu bando (Liga: Escolta y Travesía; Hermandad: Asedio y Costa). Tope 150 al día y 1000 a la semana. Cuentan los mejores aportes de cada bando y el más chico recibe +20 %, así que gana el que juega mejor, no el que tiene más gente. Hay un contrato semanal (+50) y una meta común, La Marea.', "Every run adds war points (waves, +5 if you win, max 30), double in your side's modes (League: Escort and Voyage; Brotherhood: Siege and Coast). Cap 150 a day and 1000 a week. The best contributions of each side count and the smaller side gets +20%, so the better players win, not the bigger crowd. There is a weekly contract (+50) and a shared goal, the Tide."],
+    get: ['Con 60+ puntos en la semana cobras el lunes: el bando ganador 40 de coral, 2 fragmentos y el título «Vencedor de la Marea»; el otro 20 de coral y 1 fragmento. Subes de rango (5 por bando) y ganas marcos y fotos. Cambiar de bando cuesta 200 de coral, vale desde el lunes y tu rango queda guardado.', 'With 60+ points in the week you collect on Monday: the winning side gets 40 coral, 2 shards and the «Tide Victor» title; the other 20 coral and 1 shard. You rank up (5 per side) and earn frames and pictures. Switching sides costs 200 coral, starts on Monday and your rank is kept.'] },
   misiones: { id: 'misiones', ico: 'misiones', title: ['Misiones diarias', 'Daily missions'],
     what: ['3 tareas nuevas cada día.', '3 new tasks every day.'],
     use: ['Cada una da coral, y completar las 3 abre el Cofre del día con un premio extra.', 'Each one gives coral, and finishing all 3 opens the Daily chest with a bonus.'] },
@@ -140,6 +144,7 @@ export const HELP: Record<string, HelpTopic> = {
 export const SCREEN_HELP: Record<string, string[]> = {
   profile: ['perfil', 'codigo', 'farero', 'logros'],
   guild: ['gremio', 'codigo', 'perfil'],
+  war: ['bandos', 'gremio'],
   menu: ['perlas', 'coral', 'estrellas', 'farero', 'cofre', 'desafio', 'bestiario'],
   bestiary: ['bestiario'],
   map: ['campana', 'jefes', 'estrellas'],

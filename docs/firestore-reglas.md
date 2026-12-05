@@ -9,7 +9,7 @@ match /scores/{uid} {
   allow read: if true;
   allow delete: if false;
   allow create, update: if request.auth != null && request.auth.uid == uid
-    && request.resource.data.keys().hasOnly(['name', 'best', 'zone', 'dailyDate', 'daily', 'dailyWave', 'av', 'fr', 'wk', 'wkBest', 'stars', 'lv'])
+    && request.resource.data.keys().hasOnly(['name', 'best', 'zone', 'dailyDate', 'daily', 'dailyWave', 'av', 'fr', 'wk', 'wkBest', 'stars', 'lv', 'sd'])
     && request.resource.data.best is int && request.resource.data.best >= 0 && request.resource.data.best <= 2000
     && request.resource.data.daily is int && request.resource.data.daily >= 0 && request.resource.data.daily <= 50000000
     && request.resource.data.dailyWave is int && request.resource.data.dailyWave >= 0 && request.resource.data.dailyWave <= 2000
@@ -112,7 +112,7 @@ match /members/{uid} {
   allow read: if true;
   allow delete: if request.auth != null && request.auth.uid == uid;
   allow create, update: if request.auth != null && request.auth.uid == uid
-    && request.resource.data.keys().hasOnly(['gid', 'name', 'av', 'fr', 'lv', 'wk', 'pts', 'tot', 'seen', 'oath'])
+    && request.resource.data.keys().hasOnly(['gid', 'name', 'av', 'fr', 'lv', 'wk', 'pts', 'tot', 'seen', 'oath', 'sd'])
     && request.resource.data.gid is string && request.resource.data.gid.size() == 6
     && request.resource.data.pts is int && request.resource.data.pts >= 0 && request.resource.data.pts <= 100000
     && request.resource.data.tot is int && request.resource.data.tot >= 0
@@ -121,3 +121,32 @@ match /members/{uid} {
 ```
 
 Notas: los regalos: 1 por día lo controla el juego (no las reglas).
+
+
+## Bandos: La Guerra de las Mareas (`war/{semana}/players/{uid}`) — 5 dic
+
+Un documento por jugador y semana. No hay contador global: el juego lee los documentos de la semana y calcula la barra. Las reglas limitan el ritmo: como máximo +80 por escritura, una escritura por minuto y 1000 por semana; el bando no cambia dentro de la semana. `scores` y `members` también llevan ahora `sd` (bando y rango, como `m3`): ya está agregado en sus `hasOnly` de arriba.
+
+```
+match /war/{wk}/players/{uid} {
+  allow read: if true;
+  allow create: if request.auth != null && request.auth.uid == uid
+    && request.resource.data.keys().hasOnly(['side', 'pts', 'day', 'dayPts', 'last', 'rep', 'name', 'av', 'fr', 'lv'])
+    && request.resource.data.side in ['mercader', 'pirata']
+    && request.resource.data.pts is int && request.resource.data.pts >= 0 && request.resource.data.pts <= 80
+    && request.resource.data.dayPts is int && request.resource.data.dayPts <= 200
+    && request.resource.data.name is string && request.resource.data.name.size() <= 20;
+  allow update: if request.auth != null && request.auth.uid == uid
+    && request.resource.data.keys().hasOnly(['side', 'pts', 'day', 'dayPts', 'last', 'rep', 'name', 'av', 'fr', 'lv'])
+    && request.resource.data.side == resource.data.side
+    && request.resource.data.pts >= resource.data.pts
+    && request.resource.data.pts - resource.data.pts <= 80
+    && request.resource.data.pts <= 1000
+    && request.resource.data.dayPts is int && request.resource.data.dayPts <= 200
+    && request.time.toMillis() - resource.data.last >= 55000
+    && request.resource.data.name is string && request.resource.data.name.size() <= 20;
+  allow delete: if false;
+}
+```
+
+Límite conocido: alguien puede crear varias cuentas anónimas. Los premios son chicos a propósito; más adelante se puede agregar App Check.

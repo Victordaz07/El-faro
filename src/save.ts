@@ -41,6 +41,8 @@ export interface Save {
   guild?: import('./guild').GuildSave | null;
   /** Cuándo juró el Código del Farero (reglas de la comunidad) y cuántos regalos mandó a su gremio. */
   oath?: number; giftsSent?: number;
+  /** Bando (Liga de Mercaderes / Hermandad Pirata) y la Guerra de las Mareas (faction.ts). */
+  side?: import('./faction').SideSave;
   /** Ranking semanal: semana (`2026-W49`) y mejor oleada del Infinito en esa semana. */
   week?: { id: string; best: number };
   /** Perfil: foto, marco y contadores para desbloquearlos (ver profile.ts). */

@@ -21,11 +21,15 @@ import {
   editGuild, kickMember, amKicked, dropMe, OATH, CODES, codeOf,
   weekPoints, tiersReady, rollWeek, addRun, type Guild, type Member, type Msg, type Me as GMe,
 } from './guild';
+import {
+  SIDES, SIDE_IDS, SIDE_LV, CAP_DAY, CAP_WEEK, CAP_RUN, CONTRACT_PTS, CONTRACT_SHIPS, WAR_GOAL, MIN_PAY, MIN_SIDE, CHANGE_COST, PRIZE, VICTOR_DAYS, RIVAL_SHIPS,
+  freshSide, rollSide, addWar, rankOf, warZone, warScore, weekPrize, warRows, warSend, warOnline, other, type SideId, type SideSave, type WarRow,
+} from './faction';
 import { AVATARS, FRAMES, ProfItem, ProfCtx, freshProf, profItem, profOpen, profHow, profNew, randomName, cleanName } from './profile';
 import { isApp, appVersion, onAndroidBack, shareSave } from './platform';
 import { ev, setAnalyticsContext, sendFeedback, versionTag } from './analytics';
 import { TV_RARITY_COL, tvLvText, tvNeed, TvCard } from './tvcards';
-import { PROF_ART, COMM_ART, tvUrl, emo, iconize, weaponArt as weaponArtOf, hasEvoArt, hasMaxArt, weaponIcon, hasWeaponIcon, menuArt, menuFaroArt, bossArt, BUTTON_ART, GEAR_ART, gearIcon, BLESS_ART, RES_ART, ACH_ART, BULB_ART, ELEM_ART, UI_ART, BEST_ART, UP_ART, sheetFor, krakenSheet, jefeSheet, boatSheet, startArtLoading } from './art';
+import { PROF_ART, COMM_ART, FACTION_ART, tvUrl, emo, iconize, weaponArt as weaponArtOf, hasEvoArt, hasMaxArt, weaponIcon, hasWeaponIcon, menuArt, menuFaroArt, bossArt, BUTTON_ART, GEAR_ART, gearIcon, BLESS_ART, RES_ART, ACH_ART, BULB_ART, ELEM_ART, UI_ART, BEST_ART, UP_ART, sheetFor, krakenSheet, jefeSheet, boatSheet, startArtLoading } from './art';
 import { TRIAL_NAMES, FAROS, BULBS, ELEMENTS, FaroDef, ElemId, MAX_LV, elemDef, faroDef, bulbDef, faroFx, bulbFx, fxLines, collBonus, canPay, recipeFor, craftBulb, trialSpec, nextTier, addElems, winTrial } from './collection';
 import { GEAR, gearDef, RARITY, relicSlots, cardSlots, cardStart, TOOL_SLOTS, loadoutOf, gearRewards, fragReward, forgeCost, forge, Drop, ToolId, GearKind, newCount, clearNew, delivLeft, freshGear } from './gear';
 import { PARTS, PartId, partDef, partName, partLv, partCost, upgradePart, emptyYard, YARD_MAX, YARD_BRANCH, BRANCH_CORAL, partNow } from './shipyard';
@@ -571,6 +575,15 @@ function endRun() {
   }
   save.coral += lvCoral;
   persist(save);
+  // Bandos: puntos de guerra, contrato semanal y rango
+  const sideId = side().id;
+  const wr = g.daily ? null : warRun(g.mode, g.level ? g.shownWave : g.wave, g.won, Math.max(0, g.hp) / g.st.hp, RIVAL_SHIPS.reduce((n, k) => n + (g!.killsBy[k] || 0), 0));
+  if (wr && sideId) {
+    persist(save); warSync();
+    html += `<div style="margin-top:8px;font-size:12.5px;color:${SIDES[sideId].col}">${SIDES[sideId].icon} ${esc(sideName(sideId))}: +${wr.pts} ${L('puntos de guerra', 'war points')}` +
+      (wr.contract ? ` · 📜 ${L('¡contrato cumplido!', 'contract done!')}` : '') +
+      (wr.rank >= 0 ? `<br>⬆ ${L('¡Ascendiste a', 'You rose to')} <b>${esc(rankName(sideId, wr.rank))}</b>${L('!', '!')}` : '') + `</div>`;
+  }
   if (save.guild) {
     if (after.lv > before.lv) guildEvent('lv:' + after.lv);
     if (firstClear && g.level && g.level.n === LEVELS_PER_WORLD) guildEvent('boss:' + g.level.zi);
@@ -632,6 +645,7 @@ function profileCtx(): ProfCtx {
     achs: save.ach.length - (save.achClaim?.length || 0), kills: save.stats.kills,
     bosses: [0, 1, 2, 3, 4].filter(zi => starsOf(save, zi, LEVELS_PER_WORLD) > 0),
     modes: Object.entries(save.modes || {}).filter(([, r]) => r.stars > 0).map(([k]) => k.replace(/-\d$/, '')),
+    rank: { mercader: rankOf(side().rep.mercader).r + 1, pirata: rankOf(side().rep.pirata).r + 1 },
   };
 }
 let ptab: 'av' | 'fr' = 'av', psel = '';
@@ -642,6 +656,7 @@ function buildProfile() {
     `<small>${ti ? '🎖 ' + esc(ti) + ' · ' : ''}${L('Farero nivel', 'Keeper level')} ${c.lv}</small>` +
     `<div class="pst"><span><b>${c.stars}</b>${L('estrellas', 'stars')}</span><span><b>${num(S.kills)}</b>${L('criaturas', 'creatures')}</span><span><b>${S.bestWave}</b>${L('mejor oleada', 'best wave')}</span>` +
     `<span><b>${save.runs}</b>${L('partidas', 'runs')}</span><span><b>${c.bosses.length}/5</b>${L('jefes', 'bosses')}</span><span><b>${c.achs}</b>${L('logros', 'achievements')}</span></div>` +
+    (side().id ? `<div class="psd">${sdBadge(sdCode(), 18)} ${esc(rankName(side().id!, rankOf(side().rep[side().id!]).r))} · ${esc(sideName(side().id!))}</div>` : '') +
     `<button class="gcodechip" id="poath" style="--cc:#ffe9a8;margin-top:8px">📜 ${save.oath ? L('Juraste el Código del Farero', "You swore the Keeper's Code") : L('Leer el Código del Farero', "Read the Keeper's Code")}</button></div>`;
   // Cambiar el nombre aquí mismo (window.prompt no funciona dentro del artifact ni en la app): campo, dado y guardar
   $('poath').addEventListener('click', () => showOath(() => buildProfile()));
@@ -1542,7 +1557,7 @@ function setIco(el: HTMLElement, text: string) {
 }
 
 /* ---------- Pantallas ---------- */
-const OVS = ['guild', 'profile', 'settings', 'stars', 'market', 'trials', 'arsenal', 'menu', 'over', 'shop', 'map', 'missions', 'pauseov', 'cards', 'achs', 'rank', 'coll', 'dailyrw', 'endless', 'modes', 'bestiary', 'yard'];
+const OVS = ['war', 'guild', 'profile', 'settings', 'stars', 'market', 'trials', 'arsenal', 'menu', 'over', 'shop', 'map', 'missions', 'pauseov', 'cards', 'achs', 'rank', 'coll', 'dailyrw', 'endless', 'modes', 'bestiary', 'yard'];
 let backTo = 'menu';
 function hideAll() { OVS.forEach(i => $(i).classList.remove('on')); }
 function open(id: string, from = 'menu') {
@@ -1552,7 +1567,7 @@ function open(id: string, from = 'menu') {
   if (TALLER.has(id)) playMusic(['taller', 'menu'], 0);
 }
 /** Pantallas del «taller» (mapa, arsenal, colección...): tienen su propia música; si no hay, la del menú. */
-const TALLER = new Set(['guild', 'profile', 'yard', 'map', 'arsenal', 'coll', 'shop', 'market', 'achs', 'bestiary', 'trials', 'stars', 'modes', 'endless', 'missions', 'rank']);
+const TALLER = new Set(['war', 'guild', 'profile', 'yard', 'map', 'arsenal', 'coll', 'shop', 'market', 'achs', 'bestiary', 'trials', 'stars', 'modes', 'endless', 'missions', 'rank']);
 /** Qué música pide la partida: la del modo o la del mundo; con un jefe, la suya (o seguir con la que suena). */
 const WORLD_MUSIC = ['bahia', 'arrecife', 'helado', 'volcan', 'abismo'];
 const MODE_MUSIC: Record<string, string> = { costa: 'costa', asedio: 'asedio', travesia: 'travesia', escolta: 'escolta' };
@@ -1615,7 +1630,9 @@ function showMenu() {
   setMusicPaused(false); playMusic(['menu'], 0);
   for (const id of ['flash', 'aim', 'taps', 'frostw', 'mod', 'boss']) $(id).style.display = 'none';
   hideTools(); $('volley').classList.remove('on');
-  guildBtnUI();
+  guildBtnUI(); warBtnUI(); warCheck(); warSync();
+  // Al llegar a farero nivel 8 se ofrece elegir bando (una vez)
+  if (!side().id && !side().asked && levelOf(save.xp || 0).lv >= SIDE_LV && save.runs > 0) setTimeout(() => { if ($('menu').classList.contains('on') && !side().asked) openWar(); }, 900);
   const z = zone();
   void z;
   const nl = nextLevel(save);
@@ -2268,7 +2285,7 @@ function entry() {
   const ch = save.challenge?.date === today() && save.challenge.score > 0 ? save.challenge : null;
   const wk = weekId();
   return { name: save.name, best: save.stats.bestWave, zone: bz, daily: ch ? { date: ch.date, score: ch.score, wave: ch.wave } : null, av: prof().av, fr: prof().fr,
-    wk, wkBest: save.week?.id === wk ? save.week.best : 0, stars: totalStars(save), lv: levelOf(save.xp || 0).lv };
+    wk, wkBest: save.week?.id === wk ? save.week.best : 0, stars: totalStars(save), lv: levelOf(save.xp || 0).lv, sd: sdCode() };
 }
 async function submitScore() {
   try { const b = await getBoard(); if (save.stats.bestWave > 0 || save.challenge) await b.submit(entry()); } catch { /* sin conexión */ }
@@ -2294,7 +2311,7 @@ async function buildRank() {
   if (!rows.some(r => r.me)) {
     const e = entry();
     rows.push({ id: 'me', name: e.name, best: e.best, zone: e.zone, dailyDate: e.daily?.date || '', daily: e.daily?.score || 0, dailyWave: e.daily?.wave || 0,
-      me: true, av: e.av || '', fr: e.fr || '', wk: e.wk || '', wkBest: e.wkBest || 0, stars: e.stars || 0, lv: e.lv || 0 });
+      me: true, av: e.av || '', fr: e.fr || '', wk: e.wk || '', wkBest: e.wkBest || 0, stars: e.stars || 0, lv: e.lv || 0, sd: e.sd || '' });
   }
   const K = rankKind;
   const ok = (r: Row) => K === 'week' ? r.wk === wk && r.wkBest > 0 : K === 'daily' ? r.dailyDate === d && r.daily > 0 : rowVal(r, K) > 0;
@@ -2308,6 +2325,8 @@ async function buildRank() {
     const zn = ZONES.find(z => z.id === r.zone)?.name || '';
     nm.textContent = (r.me ? (b.needsName ? r.name || t('Tú') : r.name + L(' (tú)', ' (you)')) : r.name) + (K === 'best' && zn ? ' · ' + zn : '');
     if (r.lv > 0) { const lv = document.createElement('i'); lv.className = 'lv'; lv.textContent = L('Nv ', 'Lv ') + r.lv; nm.appendChild(lv); }
+    const sdc = r.me ? sdCode() : r.sd;
+    if (sdc) nm.insertAdjacentHTML('afterbegin', sdBadge(sdc, 16) + ' ');
     const sc = document.createElement('span'); sc.className = 'sc'; sc.textContent = valTxt(r);
     const avw = document.createElement('span'); avw.innerHTML = avatarHtml(r.me ? prof().av : r.av, r.me ? prof().fr : r.fr, 30);
     row.append(ps, avw.firstElementChild!, nm, sc);
@@ -2951,7 +2970,7 @@ $('menu').addEventListener('pointerdown', ev => {
   addEventListener('pointerup', up); addEventListener('pointercancel', up);
 });
 /* ---------- Gremios (5 dic): beneficios, cofre semanal, regalos y chat con frases y stickers ---------- */
-function gMe(): GMe { return { name: save.name || L('Farero', 'Keeper'), av: prof().av, fr: prof().fr, lv: levelOf(save.xp || 0).lv, oath: !!save.oath }; }
+function gMe(): GMe { return { name: save.name || L('Farero', 'Keeper'), av: prof().av, fr: prof().fr, lv: levelOf(save.xp || 0).lv, oath: !!save.oath, sd: sdCode() }; }
 function gemHtml(emb: string, size: number) {
   const e = EMBLEMS.find(x => x.id === emb) || EMBLEMS[0], art = COMM_ART['gremio-' + e.id];
   return `<span class="gem2" style="--s:${size}px;${art ? `background-image:url(${art})` : `background:radial-gradient(circle,${e.col}55,#0b1a2a 70%)`}">${art ? '' : e.icon}</span>`;
@@ -2973,6 +2992,7 @@ function eventTx(name: string, v: string) {
   if (k === 'gift') return L(`${n} le mandó un regalo a ${esc(a || '?')}`, `${n} sent a gift to ${esc(a || '?')}`);
   if (k === 'kick') return L(`${n} sacó a ${esc(a || '?')} del gremio`, `${n} removed ${esc(a || '?')} from the guild`);
   if (k === 'code') { const c = codeOf(a); return L(`${n} cambió el código del gremio a ${c.icon} ${c.name[0]}`, `${n} changed the guild code to ${c.icon} ${c.name[1]}`); }
+  if (k === 'rank' && /^[mp][1-5]$/.test(a || '')) { const sd: SideId = a![0] === 'm' ? 'mercader' : 'pirata'; return L(`${n} ascendió a ${esc(rankName(sd, Number(a![1]) - 1))} (${esc(sideName(sd))})`, `${n} rose to ${esc(rankName(sd, Number(a![1]) - 1))} (${esc(sideName(sd))})`); }
   if (k === 'oath') return L(`${n} juró el Código del Farero 📜`, `${n} swore the Keeper's Code 📜`);
   if (k === 'edit') return L(`${n} cambió el emblema y el lema del gremio`, `${n} changed the guild emblem and motto`);
   if (k === 'tier') return L(`¡El gremio abrió la parte ${Number(a) + 1} del cofre semanal!`, `The guild opened part ${Number(a) + 1} of the weekly chest!`);
@@ -3213,7 +3233,7 @@ function guildMemHtml() {
   const list = [...gData.mem].sort((a, b) => (b.wk === wk ? b.pts : 0) - (a.wk === wk ? a.pts : 0) || b.tot - a.tot);
   let h = `<div style="display:flex;flex-direction:column;gap:6px">` + list.map(m => {
     const me = m.id === gMyUid;
-    return `<div class="gmem${me ? ' me' : ''}">${avatarHtml(m.av, m.fr, 40)}<div class="mi"><b>${m.id === lead ? '👑 ' : ''}${esc(m.name)}${me ? L(' (tú)', ' (you)') : ''}${m.oath ? ' <i class="goath" title="' + L('Juró el Código del Farero', "Swore the Keeper's Code") + '">📜</i>' : ''}</b><small>${L('Nv', 'Lv')} ${m.lv} · ${agoTx(m.seen)}</small></div>` +
+    return `<div class="gmem${me ? ' me' : ''}">${avatarHtml(m.av, m.fr, 40)}<div class="mi"><b>${m.id === lead ? '👑 ' : ''}${sdBadge(m.sd, 16)}${esc(m.name)}${me ? L(' (tú)', ' (you)') : ''}${m.oath ? ' <i class="goath" title="' + L('Juró el Código del Farero', "Swore the Keeper's Code") + '">📜</i>' : ''}</b><small>${L('Nv', 'Lv')} ${m.lv} · ${agoTx(m.seen)}</small></div>` +
       `<div class="mp">${m.wk === wk ? m.pts : 0}<small>${L('esta semana', 'this week')}</small></div>` +
       (me ? '' : `<button class="gift" data-u="${esc(m.id)}" data-n="${esc(m.name)}" ${gaveToday ? 'disabled' : ''} title="${L('Mandar regalo', 'Send gift')}">🎁</button>`) +
       (!me && iLead() ? `<button class="gkick${gKickAsk.u === m.id && gKickAsk.t > Date.now() ? ' ask' : ''}" data-u="${esc(m.id)}" data-n="${esc(m.name)}" title="${L('Sacar del gremio', 'Remove from guild')}">${gKickAsk.u === m.id && gKickAsk.t > Date.now() ? L('¿SACAR?', 'REMOVE?') : '✕'}</button>` : '') + `</div>`;
@@ -3383,6 +3403,179 @@ function guildBtnUI() {
   }
 }
 $('guildbtn').addEventListener('click', () => { gTab = save.guild && tiersReady(save.guild, weekPoints(gData.mem)).length ? 'week' : 'chat'; gPick = ''; openGuild(); });
+/* ---------- Bandos (5 dic): Liga de Mercaderes y Hermandad Pirata; La Guerra de las Mareas (docs/bandos-diseno.md) ---------- */
+function side(): SideSave { if (!save.side) save.side = freshSide(); return save.side; }
+const sideName = (id: SideId) => L(...SIDES[id].name);
+const rankName = (id: SideId, r: number) => L(...SIDES[id].ranks[Math.max(0, Math.min(4, r))]);
+/** Código corto de bando y rango para mostrar junto al nombre: 'm3' = Liga, rango 3. */
+function sdCode() { const s = side(); return s.id ? (s.id === 'mercader' ? 'm' : 'p') + (rankOf(s.rep[s.id]).r + 1) : ''; }
+/** Insignia de rango (pintura `rango-<m|p><n>` si existe; si no, el emoji del bando en su color). */
+function sdBadge(sd: string, size = 18) {
+  if (!/^[mp][1-5]$/.test(sd || '')) return '';
+  const id: SideId = sd[0] === 'm' ? 'mercader' : 'pirata', r = Number(sd[1]) - 1, D = SIDES[id], art = FACTION_ART['rango-' + sd];
+  const tip = esc(sideName(id) + ' · ' + rankName(id, r));
+  return art ? `<img class="sdb" src="${art}" alt="" title="${tip}" style="width:${size}px;height:${size}px">`
+    : `<i class="sdb" title="${tip}" style="--sc:${D.col};font-size:${Math.round(size * 0.62)}px">${D.icon}<b>${r + 1}</b></i>`;
+}
+function sideEmblem(id: SideId | null, size: number) {
+  if (!id) return `<span class="sdem" style="--s:${size}px">⚔️</span>`;
+  const art = FACTION_ART['bando-' + id], D = SIDES[id];
+  return `<span class="sdem" style="--s:${size}px;--sc:${D.col};${art ? `background-image:url(${art})` : `background:radial-gradient(circle,${D.col}44,${D.col2} 70%)`}">${art ? '' : D.icon}</span>`;
+}
+/** Al terminar una partida: puntos de guerra, contrato y rango. */
+function warRun(mode: string, waves: number, won: boolean, hpFrac: number, ships: number) {
+  const s = side();
+  if (!s.id) return null;
+  const r = addWar(s, today(), mode, waves, won, hpFrac, ships);
+  if (r.pts > 0) ev('war_points', { side: s.id, pts: r.pts, mode });
+  if (r.rank >= 0) {
+    ev('rank_up', { side: s.id, rank: r.rank + 1 });
+    guildEvent('rank:' + (s.id === 'mercader' ? 'm' : 'p') + (r.rank + 1));
+  }
+  return r;
+}
+let warCache: { wk: string; rows: WarRow[]; at: number } | null = null;
+async function warLoad(force = false) {
+  const wk = weekId();
+  if (!force && warCache && warCache.wk === wk && Date.now() - warCache.at < 600000) return warCache.rows;
+  const rows = await warRows(wk);
+  warCache = { wk, rows, at: Date.now() };
+  return rows;
+}
+/** Sube mis puntos pendientes (respeta 1 escritura por minuto). */
+async function warSync() {
+  const s = side();
+  if (!s.id || !warOnline()) return;
+  try {
+    const up = await warSend(s, gMe());
+    if (up) { persist(save); if (warCache) { const me = warCache.rows.find(r => r.me); if (me) me.pts = s.sent; else warCache.at = 0; } }
+  } catch { /* sin conexión: queda pendiente */ }
+}
+/** Semana nueva: cobra el cierre de la anterior (si aportó lo mínimo) y aplica el cambio de bando pedido. */
+async function warCheck() {
+  const s = side();
+  const prev = rollSide(s);
+  if (prev) persist(save);
+  const wk = prev?.prevWk || s.last?.wk;
+  if (!prev || !prev.prevSide || prev.prevPts < MIN_PAY || s.paid.includes(prev.prevWk) || !warOnline()) return;
+  try {
+    const rows = await warRows(prev.prevWk);
+    const res = warScore(rows), pz = weekPrize(res, prev.prevSide, prev.prevPts);
+    save.coral += pz.coral;
+    if (pz.frag) { const gg = save.gear = save.gear || freshGear(); gg.frag = (gg.frag || 0) + pz.frag; }
+    if (pz.victor) s.victor = Date.now() + VICTOR_DAYS * 86400000;
+    s.paid.push(prev.prevWk); s.paid = s.paid.slice(-12);
+    s.last = { ...res, wk: prev.prevWk, mine: prev.prevPts, side: prev.prevSide, coral: pz.coral, frag: pz.frag };
+    persist(save);
+    ev('war_week_end', { side: prev.prevSide, mine: prev.prevPts, won: res.winner === prev.prevSide, coop: res.coop });
+    toast(res.coop ? L('La Marea de la semana terminó', "The week's Tide is over") : res.winner ? L(`¡${sideName(res.winner)} ganó la Guerra de las Mareas!`, `${sideName(res.winner)} won the War of the Tides!`) : L('¡Empate en la Guerra de las Mareas!', 'The War of the Tides is a draw!'),
+      L(`Aportaste ${prev.prevPts} · +${pz.coral} ◆`, `You added ${prev.prevPts} · +${pz.coral} ◆`) + (pz.frag ? ` · +${pz.frag} ✦` : ''));
+    warBtnUI();
+  } catch { /* lo intenta otra vez la próxima */ }
+  void wk;
+}
+
+let warTab: 'war' | 'rank' = 'war';
+function openWar() { open('war'); buildWar(); if (side().id) warLoad(true).then(() => buildWar()).catch(() => {}); warSync(); }
+function buildWar() {
+  const s = side(), box = $('warbody');
+  if (!s.id) { box.innerHTML = warChooseHtml(); bindWarChoose(); iconize(box); return; }
+  const D = SIDES[s.id], rk = rankOf(s.rep[s.id]), wk = weekId(), zn = ZONES[warZone(wk)];
+  const rows = warCache?.wk === wk ? warCache.rows.filter(r => !r.me) : [];
+  const meRow: WarRow = { id: 'me', side: s.id, pts: s.pts, name: save.name, rep: s.rep[s.id], me: true };
+  const res = warScore([...rows, meRow]);
+  const tot = Math.max(1, res.score.mercader + res.score.pirata), pm = res.score.mercader + res.score.pirata ? res.score.mercader / tot * 100 : 50;
+  const victor = s.victor && s.victor > Date.now() ? Math.ceil((s.victor - Date.now()) / 86400000) : 0;
+  let h = `<div class="gcard wside" style="--sc:${D.col}">${sideEmblem(s.id, 64)}<div style="flex:1;min-width:0"><div class="gn">${esc(sideName(s.id))}</div>` +
+    `<div class="wrank">${sdBadge(sdCode(), 20)} ${esc(rankName(s.id, rk.r))}${victor ? ` · 🏆 ${L('Vencedor de la Marea', 'Tide Victor')} (${victor}d)` : ''}</div>` +
+    `<div class="glv"><div class="bar"><i style="width:${rk.max ? 100 : Math.round(rk.rest / rk.need * 100)}%;background:${D.col}"></i></div>${rk.max ? 'MAX' : `${num(rk.rest)}/${num(rk.need)}`}</div>` +
+    (rk.max ? '' : `<small class="wnext">${L('Siguiente', 'Next')}: ${esc(rankName(s.id, rk.r + 1))}</small>`) + `</div></div>`;
+  // La barra de la guerra
+  h += `<div class="gcard wwar"><div class="gtitle">⚔️ ${L('La Guerra de las Mareas', 'War of the Tides')}</div>` +
+    `<small class="wsub">${L(`Esta semana la tormenta azota ${zn.name} · termina en ${fmtLeft(msToNewWeek())}`, `This week the storm lashes ${zn.name} · ends in ${fmtLeft(msToNewWeek())}`)}</small>` +
+    `<div class="wbar2"><i class="m" style="width:${pm}%"></i><i class="p" style="width:${100 - pm}%"></i><em style="left:${pm}%"></em></div>` +
+    `<div class="wsides"><span style="color:${SIDES.mercader.col}"><i class="wsn">${SIDES.mercader.icon} ${esc(L(...SIDES.mercader.short))}</i><b>${num(res.score.mercader)}</b><small>${res.count.mercader} ${L('capitanes', 'captains')}${res.under === 'mercader' ? ' · +20%' : ''}</small></span>` +
+    `<span style="color:${SIDES.pirata.col};text-align:right;align-items:flex-end"><i class="wsn">${esc(L(...SIDES.pirata.short))} ${SIDES.pirata.icon}</i><b>${num(res.score.pirata)}</b><small>${res.count.pirata} ${L('capitanes', 'captains')}${res.under === 'pirata' ? ' · +20%' : ''}</small></span></div>` +
+    (res.coop ? `<small class="wnote">${L(`Con menos de ${MIN_SIDE} capitanes en un bando, esta semana es solo cooperativa: lleguen juntos a la Marea.`, `With fewer than ${MIN_SIDE} captains on one side, this week is cooperative only: reach the Tide together.`)}</small>`
+      : `<small class="wnote">${L(`Cuentan los ${res.n} mejores aportes de cada bando; el bando con menos capitanes recibe +20 %.`, `The top ${res.n} contributions of each side count; the side with fewer captains gets +20%.`)}</small>`) +
+    `<div class="wgoal"><span>🌊 ${L('La Marea (meta común)', 'The Tide (shared goal)')}</span><div class="bar"><i style="width:${Math.min(100, res.total / WAR_GOAL * 100)}%"></i></div><b>${num(res.total)}/${WAR_GOAL}</b></div></div>`;
+  // Mi aporte y el contrato
+  const dayPts = s.day === today() ? s.dayPts : 0, c = s.contract;
+  h += `<div class="gcard"><div class="gtitle">${L('Tu aporte', 'Your share')}</div>` +
+    `<div class="wmine"><span><b>${num(dayPts)}</b>/${CAP_DAY}<small>${L('hoy', 'today')}</small></span><span><b>${num(s.pts)}</b>/${CAP_WEEK}<small>${L('esta semana', 'this week')}</small></span><span><b>${s.pts >= MIN_PAY ? '✓' : MIN_PAY - s.pts}</b><small>${s.pts >= MIN_PAY ? L('premio asegurado', 'reward secured') : L('para el premio', 'to the reward')}</small></span></div>` +
+    `<small class="wsub">${L(`Cada partida suma sus oleadas (+5 si ganas, máx. ${CAP_RUN}). En ${D.modes.map(m => MODES.find(x => x.id === m)?.name || m).join(' y ')} vale el doble.`, `Each run adds its waves (+5 if you win, max ${CAP_RUN}). ${D.modes.map(m => MODES.find(x => x.id === m)?.name || m).join(' and ')} count double.`)}</small>` +
+    `<div class="wcontract${c.done ? ' done' : ''}"><span>📜</span><div><b>${L('Contrato de la semana', "This week's contract")} · +${CONTRACT_PTS}</b><small>${esc(L(...D.contract))}</small>` +
+    (s.id === 'pirata' && !c.done ? `<small>${Math.min(c.prog, CONTRACT_SHIPS)}/${CONTRACT_SHIPS}</small>` : '') + `</div>${c.done ? '<i>✓</i>' : ''}</div>` +
+    `<small class="wsub">${L(`Al cerrar la semana, con ${MIN_PAY}+ puntos: ganador ${PRIZE.win.coral} ◆ + ${PRIZE.win.frag} ✦ y el título «Vencedor de la Marea»; perdedor ${PRIZE.lose.coral} ◆ + ${PRIZE.lose.frag} ✦; +${PRIZE.goal.coral} ◆ si llegan a la Marea.`, `When the week closes, with ${MIN_PAY}+ points: winners ${PRIZE.win.coral} ◆ + ${PRIZE.win.frag} ✦ and the «Tide Victor» title; losers ${PRIZE.lose.coral} ◆ + ${PRIZE.lose.frag} ✦; +${PRIZE.goal.coral} ◆ if you reach the Tide.`)}</small></div>`;
+  // Resumen de la semana pasada
+  if (s.last) {
+    const l = s.last;
+    h += `<div class="gcard wlast"><div class="gtitle">${L('La semana pasada', 'Last week')}</div><small>` +
+      (l.coop ? L('Semana cooperativa', 'Cooperative week') : l.winner ? L(`Ganó ${sideName(l.winner)} (${num(l.score[l.winner])} a ${num(l.score[other(l.winner)])})`, `${sideName(l.winner)} won (${num(l.score[l.winner])} to ${num(l.score[other(l.winner)])})`) : L('Empate', 'Draw')) +
+      ` · ${L(`aportaste ${num(l.mine)}`, `you added ${num(l.mine)}`)} · +${l.coral} ◆${l.frag ? ` +${l.frag} ✦` : ''}${l.goal ? ' · 🌊 ' + L('¡llegaron a la Marea!', 'Tide reached!') : ''}</small></div>`;
+  }
+  // Capitanes de la semana (los mejores aportes)
+  const top = [...rows, meRow].filter(r => r.pts > 0).sort((a, b) => b.pts - a.pts).slice(0, 10);
+  if (top.length) h += `<div class="gcard"><div class="gtitle">${L('Capitanes de la semana', "This week's captains")}</div>` + top.map((r, i) =>
+    `<div class="wrow${r.me ? ' me' : ''}"><b>${i + 1}</b>${sdBadge((r.side === 'mercader' ? 'm' : 'p') + (rankOf(r.rep).r + 1), 18)}<span>${esc(r.me ? save.name + L(' (tú)', ' (you)') : r.name)}</span><em>${num(r.pts)}</em></div>`).join('') + `</div>`;
+  // Cambiar de bando
+  const o = other(s.id);
+  h += s.next ? `<small class="wsub" style="text-align:center">${L(`Te pasas a ${sideName(s.next)} el lunes. Tu rango en ${sideName(s.id)} queda guardado.`, `You switch to ${sideName(s.next)} on Monday. Your ${sideName(s.id)} rank is kept.`)}</small>`
+    : `<button class="big sec gleave" id="wchange" style="color:${SIDES[o].col}!important;border-color:${SIDES[o].col}66!important">${gLeaveAsk > Date.now() ? L(`¿SEGURO? ${CHANGE_COST} ◆ · TOCA OTRA VEZ`, `SURE? ${CHANGE_COST} ◆ · TAP AGAIN`) : L(`Pasarme a ${sideName(o)} · ${CHANGE_COST} ◆`, `Switch to ${sideName(o)} · ${CHANGE_COST} ◆`)}</button>`;
+  box.innerHTML = h;
+  document.getElementById('wchange')?.addEventListener('click', () => {
+    const s2 = side();
+    if (!s2.id) return;
+    if (gLeaveAsk < Date.now()) { gLeaveAsk = Date.now() + 3000; sfx.click(); buildWar(); return; }
+    if (save.coral < CHANGE_COST) { toast(L('Te falta coral', 'Not enough coral'), `${CHANGE_COST} ◆`); return; }
+    save.coral -= CHANGE_COST; s2.next = other(s2.id); gLeaveAsk = 0; persist(save); sfx.buy();
+    ev('faction_change', { from: s2.id, to: s2.next });
+    toast(L('Cambio de bando pedido', 'Side change requested'), L('Vale desde el lunes; tu rango actual queda guardado', 'Starts Monday; your current rank is kept'));
+    buildWar();
+  });
+  iconize(box);
+}
+function warChooseHtml() {
+  return `<div class="gcard"><div class="gtitle">${L('Elige tu bando', 'Choose your side')}</div><small class="wsub">${L('Cada semana la Liga y la Hermandad se disputan el mar. Todo lo que juegas suma para tu bando, y subes de rango. Los gremios pueden mezclar bandos: tus amigos siguen contigo.', 'Every week the League and the Brotherhood fight over the sea. Everything you play adds to your side, and you rank up. Guilds can mix sides: your friends stay with you.')}</small></div>` +
+    `<div class="wpick">` + SIDE_IDS.map(id => {
+      const D = SIDES[id], art = FACTION_ART['carta-' + id];
+      return `<button class="wcard" data-s="${id}" style="--sc:${D.col};--sc2:${D.col2};${art ? `background-image:linear-gradient(180deg,transparent 45%,${D.col2} 88%),url(${art})` : ''}">` +
+        `${art ? '' : `<span class="wbig">${D.icon}</span>`}<b>${esc(sideName(id))}</b><small>${esc(L(...D.motto))}</small>` +
+        `<em>${L('Doble en', 'Double in')} ${D.modes.map(m => MODES.find(x => x.id === m)?.name || m).join(' · ')}</em></button>`;
+    }).join('') + `</div>` +
+    `<button class="big sec" id="wlater">${L('Elegir más adelante', 'Choose later')}</button>`;
+}
+let warPick: SideId | null = null;
+function bindWarChoose() {
+  document.querySelectorAll<HTMLButtonElement>('#warbody .wcard').forEach(b => b.addEventListener('click', () => {
+    const id = b.dataset.s as SideId;
+    if (warPick !== id) { warPick = id; sfx.click(); document.querySelectorAll('#warbody .wcard').forEach(x => x.classList.toggle('on', x === b)); b.querySelector('em')!.textContent = L('Toca otra vez para unirte', 'Tap again to join'); return; }
+    const s = side(); s.id = id; s.asked = true; warPick = null; persist(save);
+    ev('faction_pick', { side: id, lv: levelOf(save.xp || 0).lv });
+    sfx.bossdown(); vibrate(60);
+    toast(L(`¡Te uniste a ${sideName(id)}!`, `You joined the ${sideName(id)}!`), L(...SIDES[id].motto));
+    warBtnUI(); warLoad(true).then(() => buildWar()).catch(() => {}); buildWar();
+  }));
+  $('wlater').addEventListener('click', () => { side().asked = true; persist(save); sfx.click(); showMenu(); });
+}
+/** Botón flotante del menú (debajo del gremio): emblema del bando y la barra de la semana. */
+function warBtnUI() {
+  const b = $('warbtn'), s = side(), lv = levelOf(save.xp || 0).lv;
+  const show = UNLOCK_ALL || lv >= SIDE_LV || !!s.id;
+  b.style.display = show ? '' : 'none';
+  if (!show) return;
+  b.querySelector('.wem')!.innerHTML = sideEmblem(s.id, 50);
+  b.querySelector('b')!.textContent = s.id ? L(...SIDES[s.id].short) : L('BANDOS', 'SIDES');
+  const rows = warCache?.wk === weekId() ? warCache.rows : null;
+  const bar = b.querySelector<HTMLElement>('.wmini')!;
+  if (rows && s.id) {
+    const r = warScore([...rows.filter(x => !x.me), { id: 'me', side: s.id, pts: s.pts, name: '', rep: 0, me: true }]);
+    const t = r.score.mercader + r.score.pirata;
+    bar.style.setProperty('--m', (t ? r.score.mercader / t * 100 : 50) + '%'); bar.style.display = '';
+  } else bar.style.display = s.id ? '' : 'none';
+  b.classList.toggle('dot', !s.id && !s.asked);
+}
+$('warbtn').addEventListener('click', () => { warTab = 'war'; openWar(); });
 buildPanel();
 showMenu();
 // Primera vez (Fase 3): una tarjeta corta y directo al nivel 1-1

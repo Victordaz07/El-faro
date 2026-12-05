@@ -394,6 +394,10 @@ const commFiles = import.meta.glob('../assets/art/comunidad/*.webp', { eager: tr
 /** Gremios y chat: `gremio-<id>` (emblemas) y `sticker-<id>`. */
 export const COMM_ART: Record<string, string> = {};
 for (const [k, v] of Object.entries(commFiles)) COMM_ART[k.split('/').pop()!.replace(/\.webp$/, '')] = v;
+const facFiles = import.meta.glob('../assets/art/bandos/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+/** Bandos: `bando-<id>`, `rango-<m|p><1-5>`, `carta-<id>` (docs/bandos-arte.md). */
+export const FACTION_ART: Record<string, string> = {};
+for (const [k, v] of Object.entries(facFiles)) FACTION_ART[k.split('/').pop()!.replace(/\.webp$/, '')] = v;
 export const PROF_ART: Record<string, string> = {};
 for (const [k, v] of Object.entries(profFiles)) PROF_ART[k.split('/').pop()!.replace(/\.webp$/, '')] = v;
 
