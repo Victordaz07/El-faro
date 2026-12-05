@@ -44,3 +44,4 @@ se pone al día **en tandas**, leyendo este archivo. Así no se pierde ningún c
 - **Espuma sin puntitos (4 dic, solo dibujo):** `foamRing`/`foamLine` (bandas de grosor variable) en la estela, el Astillero y la espuma de la Costa; cintas continuas en V; el círculo de alcance ya no es punteado.
 - **Astillero: botón VOLVER (4 dic, pantalla):** la pantalla se registra en `OVS` y vuelve a Modos.
 - **Travesía más larga (4 dic, datos + lógica):** `total` 5200, `hp` 0.6, oleada equivalente en `scale()`/`startWave()` para la Travesía, reparación del farero `ROUTE.lhRepair` 0.5 al entregar; `galAt`/`barrel` leen variables de entorno (solo bots).
+- **Astillero más caro (4 dic, datos):** `WOOD` ×2 (12…96) y `BRANCH_CORAL` 60.

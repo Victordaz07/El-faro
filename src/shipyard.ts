@@ -10,9 +10,9 @@ export const emptyYard = (): YardSave => ({ wood: 0, lv: {}, br: {} });
 /** Nivel máximo de cada pieza y nivel en que elige camino. */
 export const YARD_MAX = 8, YARD_BRANCH = 5;
 /** Madera para pasar del nivel n al n+1 (índice = nivel actual). */
-const WOOD = [6, 9, 13, 18, 24, 30, 38, 48];
+const WOOD = [12, 18, 26, 36, 48, 60, 76, 96]; // el doble desde que el viaje es el doble de largo (~30 de madera por viaje)
 /** Coral que pide elegir el camino (además de la madera de ese nivel). */
-export const BRANCH_CORAL = 30;
+export const BRANCH_CORAL = 60;
 
 export interface PartDef {
   id: PartId; name: [string, string]; what: [string, string];
