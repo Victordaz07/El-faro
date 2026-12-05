@@ -245,13 +245,15 @@ export const ROUTE = {
   /** Parada en el faro: duración (s) del atraque, la descarga y la media vuelta. */
   turnT: 6,
   /** Galeón: en qué punto del viaje cruza (fracción del total), velocidad, cada cuánto dispara y aviso antes de caer. */
-  galAt: [0.2, 0.66], galSpd: 22, galEvery: +(globalThis.process?.env?.GALE ?? 1.8), warn: 1.2, markR: 32,
+  galAt: (globalThis.process?.env?.GALAT ?? '0.2,0.66').split(',').map(Number), galSpd: 22, galEvery: +(globalThis.process?.env?.GALE ?? 1.8), warn: 1.2, markR: 32,
   /** Daño por bala del galeón y por golpe de obstáculo (fracción de la vida máxima). */
   markDmg: +(globalThis.process?.env?.MARK ?? 0.3), rockDmg: 0.1, mineDmg: 0.22,
   /** Andanada del barco: recarga, balas y daño (× daño del faro). */
   volleyCd: 7, volleyN: 6, volleyDmg: 2.6,
   /** Barriles: cuánto reparan (fracción de la vida máxima). La vida no se regenera sola. */
-  barrel: 0.16,
+  barrel: +(globalThis.process?.env?.BARREL ?? 0.16),
+  /** Lo que repara el farero al entregar las provisiones (fracción de la vida máxima). */
+  lhRepair: +(globalThis.process?.env?.LHFIX ?? 0.5),
   /** Cada cuántos segundos (más 0-3) flota un barril mientras cruza el galeón. */
   galBarrel: +(globalThis.process?.env?.GALB ?? 14),
   /** Probabilidad de que cada criatura llegue con otra. */
@@ -1058,13 +1060,15 @@ export class Game {
     this.wr = mulberry(this.seed + w * 7919);
     const R = this.wr;
     this.mod = null;
+    // Travesía: el viaje largo no hace las oleadas más grandes ni más raras que el corto de antes (ver scale())
+    const ew = this.mode === 'travesia' ? 1 + (w - 1) * 2600 / MODE_RULES.travesia.total : w;
     const megaWave = this.mode === 'costa' && MEGA.waves.includes(w);
-    if (!boss && !megaWave && w >= 6 && (w >= 15 || R() < 0.45)) {
-      const pool = MODS.filter(m => (!m.good || R() < 0.35) && (w >= 11 || m.id !== 'marea'));
+    if (!boss && !megaWave && ew >= 6 && (ew >= 15 || R() < 0.45)) {
+      const pool = MODS.filter(m => (!m.good || R() < 0.35) && (ew >= 11 || m.id !== 'marea'));
       this.mod = pool[Math.floor(R() * pool.length)];
     }
     // Cada mundo trae oleadas un poco más grandes
-    let n = Math.floor((5 + w * 1.5) * (1 + 0.1 * this.zoneIndex));
+    let n = Math.floor((5 + ew * 1.5) * (1 + 0.1 * this.zoneIndex));
     if (this.mod?.id === 'marea') n = Math.floor(n * 1.4);
     const q: EType[] = [];
     if (boss) { q.push(this.mode === 'asedio' ? 'captain' : 'boss'); for (let i = 0; i < Math.floor(n / 3); i++) q.push(this.pick()); }
@@ -1114,7 +1118,8 @@ export class Game {
   }
 
   private scale() {
-    const w = this.wave;
+    // Travesía: el viaje largo (5200) sube la fuerza al mismo ritmo por distancia que el corto de antes (2600)
+    const w = this.mode === 'travesia' ? 1 + (this.wave - 1) * 2600 / MODE_RULES.travesia.total : this.wave;
     let hs = Math.pow(1.075, w - 1) * Math.pow(1.065, Math.max(0, w - 10)) * Math.pow(1.03, Math.max(0, w - 20)) * this.zone.hp;
     if (this.mod?.id === 'caparazon') hs *= 1.35;
     // Campaña: tramos cortos sin la pausa de los jefes cada 10 oleadas, un poco más suaves
@@ -2483,6 +2488,8 @@ export class Game {
     if (tv.turnP < 0.68 && p >= 0.68) {
       this.text(L.x, L.y - 10, t('¡Provisiones entregadas!'), '#8fe9ff', true, 1.6); this.emit('supply');
       const w = WOOD_GAIN.supply + this.yb.woodPer; this.wood += w; this.text(L.x, L.y + 12, L_(`+${w} madera`, `+${w} wood`), '#e8c48a', true, 1.6);
+      // El farero repara el barco mientras descarga (el viaje es largo y la vida no se regenera sola)
+      const fix = this.st.hp * ROUTE.lhRepair; this.hp = Math.min(this.st.hp, this.hp + fix); this.text(L.x, L.y + 30, L_(`+${Math.round(fix)} casco reparado`, `+${Math.round(fix)} hull repaired`), '#7ff0a0', true, 1.6);
     }
     // Media vuelta en el sitio, girando por la derecha (las 16 vistas del barco, sin deformar nada)
     if (p > 0.72) { const r = sm(0.72, 1, p); tv.heading = -Math.PI / 2 + Math.PI * r; }
