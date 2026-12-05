@@ -1775,7 +1775,7 @@ export function drawPlayerShipSprite(ctx: CanvasRenderingContext2D, sp: Sheet, t
   // La estela la dibuja drawShipWake (queda en el agua); aquí la sombra y el barco en 3 capas (16 vistas del modelo 3D):
   // casco, y el cañón giratorio (con la vista de hacia dónde apunta, puesto en su base) delante o detrás del aparejo
   ctx.save();
-  ctx.fillStyle = 'rgba(0,10,25,.35)'; ctx.beginPath(); ctx.ellipse(3, 6, 22, 16, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = 'rgba(0,10,25,.35)'; ctx.beginPath(); ctx.ellipse(3, 6, 26, 19, 0, 0, TAU); ctx.fill();
   const k = sp.len / sp.ppu, fr = Math.floor(t * sp.fps);
   blitSheet(ctx, sp, hd, fr, k, BOAT.dy);
   const up = boatSheet('jugadorVelas'), gun = boatSheet('jugadorCanon');
@@ -2923,7 +2923,7 @@ function drawShipWake(ctx: CanvasRenderingContext2D, g: Game, tv: Voyage, t: num
     wakeSpd += (Math.min(160, v) - wakeSpd) * Math.min(1, dt * 6);
     wakePX = PX; wakePY = PY;
     const h = tv.heading, k = Math.min(1, wakeSpd / 110), moving = wakeSpd > 10;
-    const st = gdir(h, -27), side = gdir(h + Math.PI / 2, 1), bow = gdir(h, 26);
+    const st = gdir(h, -33), side = gdir(h + Math.PI / 2, 1), bow = gdir(h, 32);
     // Halo turquesa y espuma en V que salen de la popa hacia los lados
     // Se suelta por distancia recorrida (no por tiempo): misma densidad lento o rápido, sin líneas continuas
     wakeEmit -= wakeSpd * dt;
@@ -2932,7 +2932,7 @@ function drawShipWake(ctx: CanvasRenderingContext2D, g: Game, tv: Voyage, t: num
       wakeBits.push({ k: 0, x: PX + st.x, y: PY + st.y, vx: 0, vy: 0, t: 0, max: 1.7, a: h, r: 9 });
       for (const sg of [-1, 1]) {
         const out = (14 + wakeSpd * 0.22) * (0.8 + Math.random() * 0.4), j = (Math.random() - 0.5) * 3;
-        wakeBits.push({ k: 2, x: PX + st.x + side.x * (sg * 9 + j), y: PY + st.y + side.y * (sg * 9 + j), vx: side.x * sg * out - st.x * 0.25, vy: side.y * sg * out - st.y * 0.25, t: 0, max: 1.2 + Math.random() * 0.5, a: h, r: 0.3 + k * 0.7 });
+        wakeBits.push({ k: 2, x: PX + st.x + side.x * (sg * 11 + j), y: PY + st.y + side.y * (sg * 11 + j), vx: side.x * sg * out - st.x * 0.25, vy: side.y * sg * out - st.y * 0.25, t: 0, max: 1.2 + Math.random() * 0.5, a: h, r: 0.3 + k * 0.7 });
         // Gotitas de espuma en la proa
         if (Math.random() < 0.35 + k * 0.5) wakeBits.push({ k: 3, x: PX + bow.x + side.x * sg * 6, y: PY + bow.y + side.y * sg * 6, vx: side.x * sg * (16 + Math.random() * 14), vy: side.y * sg * (16 + Math.random() * 14) - 4, t: 0, max: 0.5 + Math.random() * 0.4, a: 0, r: 0.8 + Math.random() * 1.1 });
       }
@@ -2982,10 +2982,10 @@ function drawShipWake(ctx: CanvasRenderingContext2D, g: Game, tv: Voyage, t: num
   const h = tv.heading, br = Math.sin(t * 2.4);
   ctx.translate(0, 3); ctx.scale(1, WSN); ctx.rotate(h);
   ctx.strokeStyle = `rgba(235,248,255,${0.32 + 0.12 * br})`; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.ellipse(1, 0, 31 + br, 13 + br * 0.6, 0, 0, TAU); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(1, 0, 37 + br, 15 + br * 0.6, 0, 0, TAU); ctx.stroke();
   ctx.setLineDash([7, 6]); ctx.lineDashOffset = -t * 10;
   ctx.strokeStyle = `rgba(235,248,255,${0.22 + 0.08 * br})`; ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.ellipse(0, 0, 38 + br * 2, 19 + br, 0, 0, TAU); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(0, 0, 45 + br * 2, 22 + br, 0, 0, TAU); ctx.stroke();
   ctx.restore();
 }
 

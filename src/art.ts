@@ -166,9 +166,9 @@ const mkB = (url: string, key: keyof typeof barcosMeta, len: number, fps: number
 /** Barcos y objetos sueltos: len = largo del modelo en píxeles del juego (no en radios). */
 const BARCOS: Record<string, Sheet> = {
   // Barco del jugador en 3 capas: casco/cubierta, aparejo (velas que se mecen) y cañón giratorio (se apunta aparte)
-  jugador: mkB(bJugadorUrl, 'barco-jugador', 60, 6),
-  jugadorVelas: mkB(bJugadorVelasUrl, 'barco-jugador-velas', 60, 5),
-  jugadorCanon: mkB(bJugadorCanonUrl, 'barco-jugador-canon', 60, 1),
+  jugador: mkB(bJugadorUrl, 'barco-jugador', 72, 6),
+  jugadorVelas: mkB(bJugadorVelasUrl, 'barco-jugador-velas', 72, 3),
+  jugadorCanon: mkB(bJugadorCanonUrl, 'barco-jugador-canon', 72, 1),
   suministros: mkB(bSuministrosUrl, 'barco-suministros', 54, 6),
   pirate: mkB(bPirataUrl, 'barco-pirata', 5.6, 1),
   captain: mkB(bCapitanUrl, 'barco-capitan', 5.6, 1),

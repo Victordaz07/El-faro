@@ -372,7 +372,7 @@ export const megaHd = (h: number) => Math.round((((h % (Math.PI * 2)) + Math.PI 
  *  juego por unidad del modelo (el casco mide 1), dy = cuánto se baja el dibujo. Cañón giratorio en `pivot` con la
  *  boca a `gun` unidades hacia donde apunta; 3 cañones por costado (babor +X, estribor −X). */
 export const BOAT = {
-  L: 60, dy: 4, elev: (32 * Math.PI) / 180,
+  L: 72, dy: 4, elev: (32 * Math.PI) / 180,
   pivot: [0.047, 0.3218, 0.279], gun: 0.128, stern: [0, 0.02, -0.478], lantern: [0.114, 0.486, -0.462],
   side: [[0.2069, 0.1305, 0.201], [0.2218, 0.1305, 0.014], [0.2225, 0.1305, -0.172]],
 };
@@ -2425,7 +2425,7 @@ export class Game {
       tv.lh.y += Math.min(R.speed * 3 * dt, Math.max(0, -tv.sy + 10 - tv.lh.y));
       // Empieza la entrega al llegar al muelle (o a la orilla), o cuando el faro ya terminó de bajar
       const b = tvfPt(TVF.berth);
-      if (Math.hypot(tv.lh.x + b.x, tv.lh.y + b.y + 16) < 34 || tvfPush(-tv.lh.x, -tv.lh.y, 22)[0] || tvfPush(-tv.lh.x, -tv.lh.y, 22)[1] || tv.lh.y >= -tv.sy + 8) this.startTurn();
+      if (Math.hypot(tv.lh.x + b.x, tv.lh.y + b.y + 18) < 34 || tvfPush(-tv.lh.x, -tv.lh.y, 22)[0] || tvfPush(-tv.lh.x, -tv.lh.y, 22)[1] || tv.lh.y >= -tv.sy + 8) this.startTurn();
     }
     // Llegada al muelle: aparece por abajo (sin galeón cruzando) y el barco atraca solo
     if (tv.phase === 'back' && !tv.dock && !tv.gal && this.voyage >= total - (dh + 20)) {
@@ -2467,7 +2467,7 @@ export class Game {
     const tv = this.tv!, L = tv.lh!, T = ROUTE.turnT;
     const sm = (a: number, b: number, x: number) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
     // Atracadero (marcador Berth del modelo): la proa toca la punta del muelle, el centro del barco queda 16 más abajo
-    const B = tvfPt(TVF.berth), bx = L.x + tv.sx + B.x, by = L.y + tv.sy + B.y + 16, f = tv.turnFrom || { x: tv.sx, y: tv.sy };
+    const B = tvfPt(TVF.berth), bx = L.x + tv.sx + B.x, by = L.y + tv.sy + B.y + 18, f = tv.turnFrom || { x: tv.sx, y: tv.sy };
     const q = sm(0, 0.32, tv.t / T);
     const px = f.x + (bx - f.x) * q, py = f.y + (by - f.y) * q;
     const dx = px - tv.sx, dy = py - tv.sy;

@@ -11,7 +11,7 @@ TOOL = os.path.join(ROOT, 'tools', 'glb-sprite')
 OUT = os.path.join(ROOT, 'assets', 'art', 'barcos')
 # nombre: (px por cuadro, direcciones, cuadros, semilado de la cámara)
 KINDS = {
-    'barco-jugador': (320, 16, 1, 0.9), 'barco-jugador-velas': (320, 16, 4, 0.9), 'barco-jugador-canon': (320, 16, 1, 0.9), 'barco-guerra': (144, 16, 4, 0.9), 'barco-suministros': (128, 16, 4, 0.9),
+    'barco-jugador': (448, 16, 1, 0.88), 'barco-jugador-velas': (448, 16, 2, 0.88), 'barco-jugador-canon': (448, 16, 1, 0.88), 'barco-guerra': (144, 16, 4, 0.9), 'barco-suministros': (128, 16, 4, 0.9),
     'barco-pirata': (288, 16, 1, 0.9), 'barco-capitan': (384, 16, 1, 0.95),
     'barco-abordador': (96, 16, 4, 0.8),
     # Galeón de la Travesía: solo cruza de lado (rumbo 0 o π), así que basta con 2 direcciones en alta resolución
