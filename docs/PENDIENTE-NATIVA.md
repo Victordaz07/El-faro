@@ -37,6 +37,13 @@ se pone al día **en tandas**, leyendo este archivo. Así no se pierde ningún c
 
 - **[solo web] Fase 1 (5 dic):** el build web ya no es un HTML único; el arte va en archivos aparte y se baja en fila (`startArtLoading` en art.ts). La nativa ya lee el arte del paquete: nada que portar.
 
+- **Fase 2 (5 dic) — Travesía:**
+  - **[lógica] Cartas del viaje:** `src/tvcards.ts` entero (cartas, `tvDeal`, `tvNeed`, `tvFx`) + en game.ts `orbs`, `tvGain`, `pickTv`, `rerollTv`, `applyTvCards`, `orbsUpdate`, `minesUpdate`, escudo en `hurt()`, balas extra en el disparo, restos = espuma, `tvOffer` pausa `update()`.
+  - **[lógica] Carga:** `cargo`/`loseCrate`/pickup `caja`; madera del faro y del muelle × (0.4 + 0.6 · cajas/6).
+  - **[datos] `MODE_RULES.travesia.hp` 0.6 → 2.2.**
+  - **[pantalla] `#tvcards` (1 de 3 + cambiar), HUD `#tvxp`, «¡CASI LO LOGRAS!» con la ruta; sin perlas ni tutorial de la campaña en la Travesía.**
+  - **[arte] espuma, minas, cajas en cubierta y caja flotando (dibujo por código en render.ts); íconos `carta-*.webp` cuando lleguen.**
+
 ### Solo web (no hace falta portar)
 - **[solo web]** `#dev` expone `window.__faro` para capturas.
 - **[solo web]** Faros con modelo propio por glob (`faro-<id>.webp`) y `bake-faros.py` hornea todos los `faro-*.glb` (`ONLY=`).

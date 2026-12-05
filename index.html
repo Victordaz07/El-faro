@@ -1043,6 +1043,26 @@ canvas{touch-action:none}
 .ybrs button{margin-top:6px;font-size:13px}
 .yempty{padding:12px;text-align:center;color:var(--txt2);font-size:13px}
 .tvyard{margin:-4px auto 6px;display:block}
+
+/* Travesía: barra de espuma dorada (nivel del viaje), carga y cartas */
+#tvxp{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 122px);transform:translateX(-50%);display:none;align-items:center;gap:7px;padding:4px 10px 4px 6px;border-radius:99px;background:rgba(10,20,34,.8);border:1px solid rgba(255,207,90,.45);z-index:3;white-space:nowrap;font-size:12px;font-weight:800;color:#ffe9b0}
+#tvxp.on{display:flex}
+#tvxp b{font-family:'Lilita One',sans-serif;font-weight:400;font-size:13px;color:#ffcf5a;letter-spacing:.5px}
+#tvxp span{position:relative;width:110px;height:7px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden}
+#tvxp span i{position:absolute;inset:0 auto 0 0;width:0;border-radius:9px;background:linear-gradient(90deg,#ffb84a,#ffe48a);box-shadow:0 0 8px rgba(255,214,110,.7);transition:width .2s}
+#tvxp em{font-style:normal;color:#e8c48a}#tvxp em.low{color:#ff9a6a}
+#app.ending>#tvxp{opacity:0;transition:opacity .8s .25s}
+.bcard .tvlv{display:flex;gap:3px;margin-top:5px}.bcard .tvlv i{width:14px;height:5px;border-radius:3px;background:rgba(255,255,255,.16)}.bcard .tvlv i.on{background:var(--bc)}
+.bcard .tvr{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:6px;font-size:10px;font-weight:900;letter-spacing:.5px;color:#0b1220;background:var(--bc);vertical-align:2px}
+.bcard.evo{background:linear-gradient(180deg,rgba(92,64,14,.92),rgba(44,28,8,.96));box-shadow:inset 3px 0 0 var(--bc),0 0 22px rgba(255,200,80,.35)}
+/* Casi lo logras: la ruta del viaje */
+.tvroute{position:relative;height:30px;margin:12px 8px 4px}
+.tvroute .ln{position:absolute;left:0;right:0;top:13px;height:5px;border-radius:5px;background:rgba(255,255,255,.14)}
+.tvroute .ln i{position:absolute;inset:0 auto 0 0;border-radius:5px;background:linear-gradient(90deg,#3fd7c4,#8fe9ff)}
+.tvroute .pt{position:absolute;top:4px;transform:translateX(-50%);font-size:16px;line-height:1}
+.tvroute .bt{position:absolute;top:22px;transform:translateX(-50%);font-size:10px;font-weight:800;color:#ffcf5a;white-space:nowrap}
+.tvroute .bt:before{content:'';position:absolute;left:50%;top:-12px;width:2px;height:12px;background:#ffcf5a}
+.tvroute .lb{position:absolute;top:-16px;font-size:15px;color:#9fb5c8;font-weight:800}
 </style>
 </head>
 <body>
@@ -1071,6 +1091,7 @@ canvas{touch-action:none}
     </div>
   </div>
   <div id="trialhud"></div>
+  <div id="tvxp"><b id="tvlv">NV 1</b><span><i id="tvxpf"></i></span><em id="tvcargo"></em></div>
   <div id="dock">
     <div id="floaters">
       <div id="taps"></div>
@@ -1139,6 +1160,12 @@ canvas{touch-action:none}
     <p>Dura toda la partida.</p>
     <div class="blist" id="cardlist"></div>
     <button class="big sec" id="reroll">RE-TIRAR</button>
+  </div>
+  <div class="ov" id="tvcards">
+    <h2 data-rc="teal">¡SUBISTE DE NIVEL!</h2>
+    <p>Elige una mejora para este viaje.</p>
+    <div class="blist" id="tvlist"></div>
+    <button class="big sec" id="tvreroll">CAMBIAR CARTAS</button>
   </div>
   <div class="ov" id="wpick" style="z-index:7">
     <h2 data-rc="red">ELIGE UN ARMA</h2>

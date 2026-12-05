@@ -265,6 +265,7 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, 
   if (tv) drawTvFlat(ctx, g!, tv, t, zone.id);
   if (tv) drawShipWake(ctx, g!, tv, t);
   if (g) for (const p of g.pickups) drawPickup(ctx, p, t);
+  if (tv) drawTvExtras(ctx, g!, t);
   if (g) drawWake(ctx, g, now);
 
   // Profundidad: lo que está "detrás" del faro se dibuja antes
@@ -851,6 +852,7 @@ function drawTower(ctx: CanvasRenderingContext2D, t: number, g: Game | null) {
   });
   if (g?.mode === 'travesia') {
     drawPlayerShip(ctx, t, g.tv ? g.tv.heading : -Math.PI / 2, g.tv ? g.tv.aim : -Math.PI / 2);
+    if (g.tv) drawDeckCrates(ctx, g, t);
   }
   else if (ready(faroArt.img)) {
     // Faro renderizado desde faro-solo.glb, parado en el claro de la isla (linterna en LAMP_Y)
@@ -1859,6 +1861,47 @@ function drawDeco(ctx: CanvasRenderingContext2D, d: { k: string; x: number; y: n
   ctx.restore();
 }
 
+/** Travesía: espuma dorada (experiencia), minas de popa y el escudo de olas listo. */
+function drawTvExtras(ctx: CanvasRenderingContext2D, g: Game, t: number) {
+  for (const o of g.orbs) {
+    const r = o.v > 2 ? 4.2 : 3, pul = 0.7 + 0.3 * Math.sin(t * 6 + o.id);
+    const gr = ctx.createRadialGradient(o.x, o.y, 0, o.x, o.y, r * 3);
+    gr.addColorStop(0, `rgba(255,230,140,${0.55 * pul})`); gr.addColorStop(1, 'rgba(255,200,90,0)');
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(o.x, o.y, r * 3, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#fff3c0'; ctx.beginPath(); ctx.arc(o.x, o.y, r, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#ffc94a'; ctx.beginPath(); ctx.arc(o.x + r * 0.25, o.y + r * 0.25, r * 0.55, 0, TAU); ctx.fill();
+  }
+  for (const m of g.tvMines) {
+    const bob = Math.sin(t * 3 + m.id) * 1.2, blink = Math.sin(t * 8 + m.id) > 0.3;
+    ctx.save(); ctx.translate(m.x, m.y + bob);
+    ctx.strokeStyle = 'rgba(225,242,255,.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(0, 3, 9, 4, 0, 0, TAU); ctx.stroke();
+    ctx.fillStyle = '#2b3442'; ctx.beginPath(); ctx.arc(0, 0, 5.5, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#1a2029'; ctx.lineWidth = 1.6;
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 5, Math.sin(a) * 5); ctx.lineTo(Math.cos(a) * 7.5, Math.sin(a) * 7.5); ctx.stroke(); }
+    ctx.fillStyle = blink ? (g.tvf.fireTrail ? '#ff7a2a' : '#7fe6ff') : '#44505f'; ctx.beginPath(); ctx.arc(0, -1.5, 1.6, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+  if (g.tvf.shield && g.tvShieldT <= 0 && g.tv && g.tv.phase !== 'turn') {
+    // Escudo de olas listo: un aro suave de agua alrededor del barco
+    const a = 0.25 + 0.12 * Math.sin(t * 3);
+    ctx.strokeStyle = `rgba(127,230,255,${a})`; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.ellipse(0, 2, 40, 26, 0, 0, TAU); ctx.stroke();
+  }
+}
+/** Cajas de la carga en la cubierta: se ven caer de una en una cuando el barco recibe golpes fuertes. */
+const CRATE_AT = [[-0.045, 0.06], [0.045, 0.06], [-0.045, -0.04], [0.045, -0.04], [-0.045, -0.14], [0.045, -0.14]];
+function drawDeckCrates(ctx: CanvasRenderingContext2D, g: Game, t: number) {
+  const tv = g.tv!, n = Math.min(g.cargo, CRATE_AT.length), s = 5.2;
+  const pts = CRATE_AT.slice(0, n).map(([x, z]) => boatPt([x, 0.14, z], tv.heading)).sort((a, b) => a.y - b.y);
+  const bob = Math.sin(t * 1.4) * 0.6;
+  for (const p of pts) {
+    const x = p.x - s / 2, y = p.y - s + bob;
+    ctx.fillStyle = '#5a3a1e'; ctx.fillRect(x, y + s * 0.45, s, s * 0.7);
+    ctx.fillStyle = '#c29a5e'; ctx.fillRect(x, y, s, s * 0.55);
+    ctx.strokeStyle = '#4a2f18'; ctx.lineWidth = 0.7; ctx.strokeRect(x, y, s, s * 1.15);
+    ctx.beginPath(); ctx.moveTo(x, y + s * 0.55); ctx.lineTo(x + s, y + s * 0.55); ctx.stroke();
+  }
+}
 function drawPickup(ctx: CanvasRenderingContext2D, p: Pickup, t: number) {
   const bob = Math.sin(t * 2.4 + p.id) * 1.5;
   ctx.save(); ctx.translate(p.x, p.y + bob);
@@ -1866,8 +1909,15 @@ function drawPickup(ctx: CanvasRenderingContext2D, p: Pickup, t: number) {
   ctx.beginPath(); ctx.ellipse(0, 3, 15, 8, 0, 0, TAU); ctx.stroke();
   ctx.strokeStyle = 'rgba(225,242,255,.4)'; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.ellipse(0, 4, 11, 5, 0, 0.2, Math.PI - 0.2); ctx.stroke();
-  const sp = boatSheet(p.kind);
-  if (sp) {
+  const sp = p.kind === 'caja' ? null : boatSheet(p.kind);
+  if (p.kind === 'caja') {
+    // Caja de la carga flotando (se recupera pasando por encima)
+    ctx.rotate(Math.sin(t * 1.3 + p.id) * 0.25);
+    ctx.fillStyle = '#5a3a1e'; ctx.fillRect(-6, -1, 12, 7);
+    ctx.fillStyle = '#c29a5e'; ctx.fillRect(-6, -6, 12, 6);
+    ctx.strokeStyle = '#4a2f18'; ctx.lineWidth = 1; ctx.strokeRect(-6, -6, 12, 12);
+    ctx.beginPath(); ctx.moveTo(-6, -6); ctx.lineTo(6, 6); ctx.stroke();
+  } else if (sp) {
     const k = sp.len / sp.ppu;
     blitSheet(ctx, sp, t * 0.35 + p.id * 1.7, Math.floor(t * sp.fps + p.id), k, 3);
   } else if (p.kind === 'barril') {
@@ -2026,6 +2076,7 @@ function lighting(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, vw:
     for (const sh of g.shells) { const p = g.shellPos(sh); light(p.x, p.y - p.h, 30, '255,160,70', 0.5); }
     for (const f of g.fireballs) { if (f.ball || f.t < 0) continue; const p = g.fireballPos(f); light(p.x, p.y - p.h, 40, '255,140,50', 0.6); }
     for (const p of g.pickups) light(p.x, p.y, 30, '255,220,140', 0.4);
+    for (const o of g.orbs) light(o.x, o.y, 16, '255,220,120', 0.55);
     if (g.ship && g.ship.phase !== 'gap') light(g.ship.x, g.ship.y, 46, '255,220,160', 0.45);
     if (g.fleet) { light(g.fleet.x, g.fleet.y, 60, '255,214,150', 0.55); if (g.fleet.fire > 0) light(g.fleet.x, g.fleet.y, 90, '255,190,110', g.fleet.fire * 3); }
     for (const e of g.enemies) {

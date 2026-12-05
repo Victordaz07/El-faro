@@ -7,7 +7,8 @@ import { PARTS, emptyYard } from '../src/shipyard';
 // YARD=n pone todas las piezas del Astillero en el nivel n (YBR=1|2 elige el camino desde el 5)
 const YARD = +(process.env.YARD || 0), YBR = (+(process.env.YBR || 1)) as 1 | 2;
 const N = +(process.env.N || 10), ZI = +(process.env.ZI || 0), PERM = +(process.env.PERM || 0), SMART = process.env.LISTO !== '0';
-let wins = 0, prog = 0, turned = 0, wood = 0; const fases: Record<string, number> = {};
+const PREF = ['doble', 'canon', 'polvora', 'brea', 'metralla', 'roble', 'escudo', 'rebote', 'minas', 'carpintero', 'velas', 'artilleros', 'anzuelo'];
+let wins = 0, prog = 0, turned = 0, wood = 0, picks = 0, cargo = 0, cargoN = 0; const fases: Record<string, number> = {};
 for (let i = 0; i < N; i++) {
   const s = fresh(); for (const k of ['dmg', 'spd', 'hull', 'pcrit']) s.perm[k] = PERM * 2;
   const yard = emptyYard(); for (const p of PARTS) { yard.lv[p.id] = YARD; if (YARD >= 5) yard.br[p.id] = YBR; }
@@ -16,6 +17,8 @@ for (let i = 0; i < N; i++) {
   while (!g.over && steps < 60 * 60 * 8) {
     g.update(1 / 60); steps++;
     if (g.state === 'cards') g.pickCard(g.cardOpts[0].id);
+    // Cartas del viaje: evolución primero, luego por gusto del bot (CARTAS=0 las salta: elige la primera)
+    if (g.tvOffer) { const o = g.tvOffer; const by = (id: string) => o.find(c => c.id === id); g.pickTv((process.env.CARTAS === '0' ? o[0] : o.find(c => c.rarity === 'evo') || PREF.map(by).find(Boolean) || o[0])!.id); picks++; }
     const tv = g.tv!;
     if (tv.phase === 'turn') sawTurn = true;
     if (steps % 14 === 0 && SMART) {
@@ -33,7 +36,8 @@ for (let i = 0; i < N; i++) {
     }
   }
   fases[g.tv!.phase] = (fases[g.tv!.phase] || 0) + 1;
-  if (process.env.V) console.log(`oleada ${g.wave} bajas ${g.kills} vida ${Math.round(g.hp / g.st.hp * 100)}% tiempo ${Math.round(g.t)}s`);
+  if (process.env.V) console.log(`nivel ${g.tvLv} cartas ${JSON.stringify(g.tvCards)} carga ${g.cargoOut}/${g.cargoBack} oleada ${g.wave} bajas ${g.kills} vida ${Math.round(g.hp / g.st.hp * 100)}% tiempo ${Math.round(g.t)}s`);
+  if (g.cargoOut >= 0) { cargo += g.cargoOut; cargoN++; }
   if (g.won) wins++; if (sawTurn) turned++; prog += g.missionProgress; wood += g.wood * g.yb.loot;
 }
-console.log(`mundo ${ZI} taller ${PERM} astillero ${YARD}${YARD >= 5 ? '/' + YBR : ''}: madera ${(wood / N).toFixed(1)} por viaje · gana ${Math.round(wins / N * 100)} % · llega al faro ${Math.round(turned / N * 100)} % · recorre ${Math.round(prog / N * 100)} % · fase final`, fases);
+console.log(`mundo ${ZI} taller ${PERM} astillero ${YARD}${YARD >= 5 ? '/' + YBR : ''}: madera ${(wood / N).toFixed(1)} por viaje · gana ${Math.round(wins / N * 100)} % · llega al faro ${Math.round(turned / N * 100)} % · recorre ${Math.round(prog / N * 100)} % · cartas ${(picks / N).toFixed(1)} por viaje · cajas entregadas en el faro ${cargoN ? (cargo / cargoN).toFixed(1) : '-'}/6 · fase final`, fases);

@@ -15,6 +15,7 @@ import '@fontsource/nunito/latin-800.css';
 import '@fontsource/nunito/latin-900.css';
 import { draw, camFocus, view, lastCam, setBeam, setSkin, skinnedFaro, drawPlayerShipSprite, foamRing } from './render';
 import { ICONS, TAB_ICONS, PERM_ICONS, BRANCH_ICONS } from './icons';
+import { TV_RARITY_COL, tvLvText, tvNeed, TvCard } from './tvcards';
 import { tvUrl, emo, iconize, weaponArt as weaponArtOf, hasEvoArt, hasMaxArt, weaponIcon, hasWeaponIcon, menuArt, menuFaroArt, bossArt, BUTTON_ART, GEAR_ART, gearIcon, BLESS_ART, RES_ART, ACH_ART, BULB_ART, ELEM_ART, UI_ART, BEST_ART, UP_ART, sheetFor, krakenSheet, jefeSheet, boatSheet, startArtLoading } from './art';
 import { TRIAL_NAMES, FAROS, BULBS, ELEMENTS, FaroDef, ElemId, MAX_LV, elemDef, faroDef, bulbDef, faroFx, bulbFx, fxLines, collBonus, canPay, recipeFor, craftBulb, trialSpec, nextTier, addElems, winTrial } from './collection';
 import { GEAR, gearDef, RARITY, relicSlots, cardSlots, cardStart, TOOL_SLOTS, loadoutOf, gearRewards, fragReward, forgeCost, forge, Drop, ToolId, GearKind, newCount, clearNew, delivLeft } from './gear';
@@ -253,6 +254,10 @@ function onEvent(e: GEvent, d?: number) {
     case 'erupt': sfx.erupt(); vibrate(30); break;
     case 'revive': sfx.revive(); banner(t('¡SEGUNDA LLAMA!')); vibrate(200); break;
     case 'cards': showCards(); break;
+    case 'tvcards': showTvCards(); break;
+    case 'cratelost': sfx.crack(); vibrate(40); break;
+    case 'crate': sfx.heal(); break;
+    case 'shieldblock': sfx.frost(); vibrate(30); break;
     case 'over': startEnding(false); break;
   }
 }
@@ -289,7 +294,7 @@ function start(daily = false, level: { zi: number; n: number } | null = null, mo
   hideAll();
   paused = false; $('pause').textContent = 'II';
   resize();
-  comboShown = 0; $('combo').classList.remove('on');
+  comboShown = 0; $('combo').classList.remove('on'); $('tvxp').classList.remove('on');
   freshUps.clear(); tab = 0;
   if (daily) {
     if (save.challenge?.date === today()) return showMenu();
@@ -383,6 +388,12 @@ function tickEnding(dt: number) {
 }
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/** Casi lo logras (Travesía): la ruta de ida y vuelta con hasta dónde llegaste y tu récord. */
+function tvRoute(val: number, best: number) {
+  const b = best > val ? `<span class="bt" style="left:${best}%">${L('récord', 'best')} ${best}%</span>` : '';
+  return `<div class="tvroute"><span class="lb" style="left:0">⚓</span><span class="lb" style="left:50%;transform:translateX(-50%)">🗼</span><span class="lb" style="right:0">⚓</span>` +
+    `<div class="ln"><i style="width:${val}%"></i></div><span class="pt" style="left:${val}%">⛵</span>${b}</div>`;
+}
 function endRun() {
   stopHold();
   if (!g) return;
@@ -448,7 +459,7 @@ function endRun() {
   $('flash').style.display = 'none';
   $('aim').style.display = 'none';
   $('taps').style.display = 'none';
-  $('volley').classList.remove('on'); hideTools(); $('cnext').classList.remove('on'); $('trialhud').classList.remove('on');
+  $('volley').classList.remove('on'); hideTools(); $('cnext').classList.remove('on'); $('trialhud').classList.remove('on'); $('tvxp').classList.remove('on');
   $('frostw').style.display = 'none';
   let html: string;
   $('next').style.display = 'none';
@@ -478,13 +489,15 @@ function endRun() {
     const better = val > rec.best || stars2 > rec.stars;
     save.modes[mk] = { best: Math.max(rec.best, val), stars: Math.max(rec.stars, stars2) };
     if (g.won && !rec.stars) { lvBonus = 40; save.coral += lvBonus; }
-    $('overtitle').textContent = g.won ? t('¡MISIÓN CUMPLIDA!') : m === 'escolta' && g.ship && g.ship.hp <= 0 ? t('¡HUNDIERON EL BARCO!') : m === 'costa' ? t('¡LA MURALLA CAYÓ!') : t('EL FARO SE APAGÓ');
+    $('overtitle').textContent = g.won ? t('¡MISIÓN CUMPLIDA!') : m === 'escolta' && g.ship && g.ship.hp <= 0 ? t('¡HUNDIERON EL BARCO!') : m === 'travesia' ? (val >= 85 || (rec.best - val <= 10 && val > 30) ? t('¡CASI LO LOGRAS!') : t('¡HUNDIERON TU BARCO!')) : m === 'costa' ? t('¡LA MURALLA CAYÓ!') : t('EL FARO SE APAGÓ');
     html = (g.won ? `<div class="stars">${'★'.repeat(stars2)}<i>${'★'.repeat(3 - stars2)}</i></div>` : '') + info.icon + ' ' + info.name + ' · ' + (
       m === 'aguante' ? L(`aguantaste <b>${g.wave} oleadas</b>`, `you held <b>${g.wave} waves</b>`)
       : m === 'escolta' ? L(`entregas <b>${g.deliveries}/${MODE_RULES.escolta.total}</b>`, `deliveries <b>${g.deliveries}/${MODE_RULES.escolta.total}</b>`)
       : m === 'travesia' ? (g.won
         ? L(`¡entrega <b>${save.gear?.deliv || 1}</b> completada! · próxima reliquia en ${delivLeft(save.gear?.deliv || 1)}`, `delivery <b>${save.gear?.deliv || 1}</b> done! · next relic in ${delivLeft(save.gear?.deliv || 1)}`)
-        : L(`recorriste <b>${val}%</b> de la ruta · ${g.found} cosas recogidas`, `you sailed <b>${val}%</b> of the route · ${g.found} items picked up`)) +
+        : tvRoute(val, rec.best) + L(`recorriste <b>${val}%</b> de la ruta`, `you sailed <b>${val}%</b> of the route`) + (100 - val <= 25 ? L(` · <b style="color:#ffcf5a">¡te faltó ${100 - val}%!</b>`, ` · <b style="color:#ffcf5a">only ${100 - val}% to go!</b>`) : '')) +
+        L(`<br>Nivel del viaje <b>${g.tvLv}</b> · ${Object.values(g.tvCards).reduce((a, b) => a + b, 0)} cartas` + (g.cargoOut >= 0 ? ` · cajas al faro <b>${g.cargoOut}/${g.cargoMax}</b>` : '') + (g.cargoBack >= 0 ? ` · al muelle <b>${g.cargoBack}/${g.cargoMax}</b>` : ''),
+          `<br>Voyage level <b>${g.tvLv}</b> · ${Object.values(g.tvCards).reduce((a, b) => a + b, 0)} cards` + (g.cargoOut >= 0 ? ` · crates to the lighthouse <b>${g.cargoOut}/${g.cargoMax}</b>` : '') + (g.cargoBack >= 0 ? ` · to the pier <b>${g.cargoBack}/${g.cargoMax}</b>` : '')) +
         (yardWood ? L(` · <b style="color:#e8c48a">+${yardWood} madera</b> para el Astillero`, ` · <b style="color:#e8c48a">+${yardWood} wood</b> for the Shipyard`) : '')
       : m === 'costa' ? L(`oleada <b>${g.wave}/${MODE_RULES.costa.waves}</b>`, `wave <b>${g.wave}/${MODE_RULES.costa.waves}</b>`)
       : L(`oleada <b>${g.wave}/${MODE_RULES.asedio.waves}</b>`, `wave <b>${g.wave}/${MODE_RULES.asedio.waves}</b>`)) +
@@ -874,7 +887,8 @@ const TUT: { title: string; text: string; target: string; at: number }[] = [
   { at: 6, title: 'Torretas en la isla', text: 'En la pestaña ISLA construyes un Arponero, un Lanzarredes y un Ancla que disparan solos.', target: '#tabs' },
 ];
 function tutorialFor(wave: number) {
-  if (!g || g.daily) return;
+  // La Travesía y la Costa no usan perlas ni el faro: el tutorial de la campaña ahí confunde
+  if (!g || g.daily || g.mode === 'travesia' || g.mode === 'costa') return;
   if (save.tut >= TUT.length) {
     // Jugadores que ya hicieron el tutorial: aviso único del toque
     save.seen = save.seen || [];
@@ -946,6 +960,43 @@ function showCards() {
   $('cards').classList.add('on');
 }
 $('reroll').addEventListener('click', () => { if (g?.reroll()) showCards(); });
+
+/* ---------- Travesía: cartas del viaje (src/tvcards.ts) ---------- */
+const TV_RNAME: Record<string, [string, string]> = { comun: ['COMÚN', 'COMMON'], rara: ['RARA', 'RARE'], epica: ['ÉPICA', 'EPIC'], evo: ['EVOLUCIÓN', 'EVOLUTION'] };
+function tvCardEl(c: TvCard, have: number) {
+  const el = document.createElement('button'), art = tvUrl('carta-' + c.id), next = have + 1;
+  el.className = 'bcard' + (c.rarity === 'evo' ? ' evo' : '');
+  el.style.setProperty('--bc', TV_RARITY_COL[c.rarity]);
+  const pips = c.max > 1 ? `<div class="tvlv">${Array.from({ length: c.max }, (_, k) => `<i class="${k < next ? 'on' : ''}"></i>`).join('')}</div>` : '';
+  const R = TV_RNAME[c.rarity];
+  el.innerHTML = `<div class="ic${art ? ' img' : ''}">${art ? `<img src="${art}" alt="">` : `<i>${c.icon}</i>`}</div><div><b>${esc(c.name)}</b><span class="tvr">${L(R[0], R[1])}</span><br><span>${esc(tvLvText(c, next))}</span>` +
+    (c.max > 1 ? `<br><em>${have ? L(`NIVEL ${have} → ${next}`, `LEVEL ${have} → ${next}`) : L('NUEVA', 'NEW')}</em>` : '') + pips + `</div>`;
+  return el;
+}
+function showTvCards() {
+  if (!g?.tvOffer) return;
+  sfx.card(); vibrate(25);
+  stopHold();
+  const list = $('tvlist'); list.innerHTML = '';
+  for (const c of g.tvOffer) {
+    const el = tvCardEl(c, g.tvCards[c.id] || 0);
+    el.addEventListener('click', () => {
+      if (!g || !g.pickTv(c.id)) return;
+      sfx.buy();
+      $('tvcards').classList.remove('on');
+      toast(c.icon + ' ' + c.name, tvLvText(c, g.tvCards[c.id] || 1));
+      if (g.tvOffer) showTvCards();
+      updateHud();
+    });
+    list.appendChild(el);
+  }
+  const rr = $('tvreroll');
+  rr.style.display = g.tvRerolls > 0 ? '' : 'none';
+  rr.textContent = `${t('CAMBIAR CARTAS')} (${g.tvRerolls})`;
+  iconize($('tvcards'));
+  $('tvcards').classList.add('on');
+}
+$('tvreroll').addEventListener('click', () => { if (g?.rerollTv()) showTvCards(); });
 
 /* ---------- Panel de mejoras ---------- */
 interface Btn { id: string; tab: number; el: HTMLElement; n: HTMLElement; lv: HTMLElement; v: HTMLElement; k: HTMLElement; }
@@ -1260,6 +1311,8 @@ function updatePanel() {
 
 function updateHud() {
   if (!g) return;
+  // La Travesía no usa perlas (se juega con cartas y madera)
+  ($('pearls').parentElement as HTMLElement).style.display = g.mode === 'travesia' ? 'none' : '';
   if (g.mode === 'escolta' || g.mode === 'travesia' || g.mode === 'aguante' || g.mode === 'asedio' || g.mode === 'costa') {
     const tw = g.totalWaves;
     $('wave').firstChild!.nodeValue = t('OLEADA') + ' ' + Math.max(1, g.wave) + (tw ? '/' + tw : '');
@@ -1267,11 +1320,18 @@ function updateHud() {
     const rec = save.modes?.[g.mode]?.best || 0;
     setIco($('best'), info.icon + ' ' + info.name + ' · ' + (
       g.mode === 'escolta' ? L(`Entregas ${g.deliveries}/${MODE_RULES.escolta.total}`, `Deliveries ${g.deliveries}/${MODE_RULES.escolta.total}`) + (g.ship && g.ship.phase !== 'gap' ? L(' · Barco ', ' · Ship ') + Math.ceil(g.ship.hp) : '')
-      : g.mode === 'travesia' ? L(`${Math.floor(g.missionProgress * 100)}% del viaje · mejoras ${g.found}`, `${Math.floor(g.missionProgress * 100)}% sailed · upgrades ${g.found}`)
+      : g.mode === 'travesia' ? L(`${Math.floor(g.missionProgress * 100)}% del viaje`, `${Math.floor(g.missionProgress * 100)}% sailed`)
       : g.mode === 'aguante' ? L(' Récord ', ' Best ') + rec
       : g.mode === 'costa' ? L('Defiende la muralla', 'Defend the wall')
       : L('Defiende la bahía', 'Defend the bay')));
     if (g.mode === 'travesia' || g.mode === 'escolta') $('wprog').style.width = g.missionProgress * 100 + '%';
+    if (g.mode === 'travesia') {
+      // Nivel del viaje (espuma dorada) y cajas en la cubierta
+      $('tvxp').classList.add('on');
+      $('tvlv').textContent = L('NV ', 'LV ') + g.tvLv;
+      $('tvxpf').style.width = Math.min(100, (g.tvXp / tvNeed(g.tvLv)) * 100) + '%';
+      const cg = $('tvcargo'); setIco(cg, `📦 ${g.cargo}/${g.cargoMax}`); cg.classList.toggle('low', g.cargo <= g.cargoMax / 2);
+    }
   } else if (g.trial) {
     const T = g.trial, cr = tName(T.type);
     $('wave').firstChild!.nodeValue = t('OLEADA') + ' ' + g.shownWave + '/' + g.level!.waves;

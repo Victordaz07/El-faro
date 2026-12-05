@@ -10,6 +10,10 @@ ACHIEVEMENTS.forEach(d => read(d, ['name', 'desc'])); AIMS.forEach(d => read(d, 
 [...TABS, ...BRANCHES].forEach(t);
 [...SKINS, ...BEAMS].forEach(d => read(d, ['name'])); CREATURES.forEach(d => read(d, ['name', 'desc']));
 MPOOL.forEach(m => m.text(2));
+import { TV_CARDS } from '../src/tvcards';
+import { MODES } from '../src/data';
+MODES.forEach(d => read(d, ['name', 'desc']));
+TV_CARDS.forEach(c => { read(c, ['name']); c.lv.forEach(x => t(x)); });
 // Textos de la interfaz que pasan por t() en main.ts / game.ts / index.html
 import { readFileSync } from 'fs';
 const src = ['src/main.ts', 'src/game.ts'].map(f => readFileSync(f, 'utf8')).join('\n');

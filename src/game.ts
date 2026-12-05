@@ -4,6 +4,7 @@ import { collBonus, emptyCB, rollDrop, faroDef, trialSpec, ElemId, CBKey } from 
 import { CORAL_KILL, CORAL_WAVE, CORAL_MODE, DEFS, MODS, ModDef, Zone, BLESSINGS, Blessing, ZONES, CREATURES, LEVEL_WAVES, LEVEL_START, levelPearls, pearlsAt, levelOf, MODE_RULES, COSTA, WEAPONS, WeaponId, costaKind, WEAK, KIND_POOL, CostaKind, DIFFICULTY, FLEET } from './data';
 import { localize, t, L } from './i18n';
 import { yardBonus, YardBonus, YardSave, WOOD_GAIN } from './shipyard';
+import { TvCard, TvFx, tvFx, tvDeal, tvNeed } from './tvcards';
 /** Alias de L para usarlo donde una variable local se llama L (el faro de la Travesía). */
 const L_ = L;
 import type { Save } from './save';
@@ -74,7 +75,10 @@ export type Mode = 'campaign' | 'endless' | 'aguante' | 'escolta' | 'travesia' |
 /** Barco de suministros (Escolta) o barco propio (Travesía). */
 export interface Ship { x: number; y: number; hp: number; max: number; phase: 'gap' | 'in' | 'dock' | 'out'; t: number; ang: number; n: number; hitT: number; }
 /** Objetos a la deriva en la Travesía. */
-export interface Pickup { x: number; y: number; kind: 'barril' | 'restos' | 'cofre'; id: number; }
+export interface Pickup { x: number; y: number; kind: 'barril' | 'restos' | 'cofre' | 'caja'; id: number; }
+/** Travesía: espuma dorada (experiencia para las cartas) y minas que suelta el barco por la popa. */
+export interface TvOrb { x: number; y: number; v: number; id: number; pull?: boolean }
+export interface TvMine { x: number; y: number; t: number; id: number }
 export interface Bolt {
   x: number; y: number; px: number; py: number; t: Enemy | null; d: number; crit: boolean; bounce: boolean;
   kind: 'light' | 'harpoon' | 'cball' | 'quarrel'; speed: number; gone?: boolean;
@@ -121,6 +125,8 @@ export type GEvent = 'shot' | 'elem' | 'crit' | 'kill' | 'hurt' | 'wave' | 'boss
   | 'thunder' | 'boom' | 'enrage' | 'elite' | 'cards' | 'revive' | 'frostwarn' | 'frost' | 'erupt' | 'harpoon' | 'net' | 'slam'
   | 'zap' | 'charge' | 'bite' | 'combo' | 'reveal' | 'win' | 'delivery' | 'sunk' | 'pickup' | 'cannon' | 'tap' | 'tapmiss' | 'heal' | 'crack' | 'fire' | 'poison' | 'newtype' | 'early' | 'volley' | 'blind' | 'fleet'
   | 'megahorn' | 'megaturn' | 'megashot' | 'megabreak' | 'megaflee' | 'megasunk'
+  /** Travesía: subes de nivel (cartas), recoges espuma, se cae / recuperas una caja, el escudo bloquea. */
+  | 'tvcards' | 'orb' | 'cratelost' | 'crate' | 'shieldblock'
   /** Asedio: un barco pirata escapó (volverá) y el capitán vuelve a pasar. */
   | 'escape' | 'caphorn'
   /** Travesía: zarpar, choque con roca, galeón (aparece / dispara), vuelta al faro y llegada al muelle. */
@@ -617,6 +623,13 @@ export class Game {
   /** Mejoras conseguidas en la Travesía (para la pantalla final) y cofres recogidos (dan reliquias). */
   found = 0;
   chests = 0;
+  /** Travesía (Fase 2): espuma dorada juntada, nivel del viaje, cartas tomadas, cartas en oferta (pausa el juego),
+   *  subidas pendientes, cambios de cartas que quedan, espuma y minas en el agua, escudo, carga. */
+  tvXp = 0; tvLv = 1; tvCards: Record<string, number> = {}; tvOffer: TvCard[] | null = null; tvPending = 0; tvRerolls = 1;
+  orbs: TvOrb[] = []; tvMines: TvMine[] = []; tvShieldT = 0; tvMineT = 3; tvf: TvFx = tvFx({});
+  private cb0: Record<CBKey, number> | null = null; private lv0: Record<string, number> | null = null;
+  /** Cajas en la cubierta (la carga de ida y la de vuelta) y cuántas se entregaron en cada tramo. */
+  cargo = 6; cargoMax = 6; cargoOut = -1; cargoBack = -1; private crateCd = 0;
   private nid = 1;
   private wr: () => number = Math.random; // azar de la oleada (sembrado)
 
@@ -662,6 +675,7 @@ export class Game {
       this.yb = yardBonus(this.daily ? undefined : opts.yard ?? save.yard);
       const Y = this.yb; this.cb.dmg += Y.dmg; this.cb.spd += Y.spd; this.cb.hp += Y.hp; this.cb.rng += Y.rng; this.cb.splash += Y.splash; this.cb.burn += Y.burn;
       this.lv.dmg = this.lv.spd = this.lv.hp = 2; this.st = this.stats(); this.hp = this.st.hp;
+      this.cb0 = { ...this.cb }; this.lv0 = { ...this.lv };
       this.tv = { phase: 'dock', t: 0, init: false, sx: 0, sy: 0, vx: 0, vy: 0, jx: 0, jy: 0, dock: null, lh: null, turnP: 0, rot: 0, sq: 1, off: { x: 0, y: 0, hd: -Math.PI / 2 },
         gal: null, galDone: 0, marks: [], obst: [], obstT: 6, bcd: 3, heading: -Math.PI / 2, aim: -Math.PI / 2, aimIdle: 0 };
     }
@@ -1503,8 +1517,10 @@ export class Game {
     if (!reward) return;
     this.kills++;
     if (this.tv && (e.type === 'pirate' || e.type === 'raider')) this.wood += WOOD_GAIN.pirate;
+    // Travesía: suelta espuma dorada (experiencia para las cartas del viaje)
+    if (this.tv) this.orbs.push({ x: e.x, y: e.y, v: e.type === 'pirate' || e.type === 'raider' ? 4 : e.elite ? 3 : 1, id: this.nid++ });
     this.combo++; this.comboT = 1.3; this.bestCombo = Math.max(this.bestCombo, this.combo);
-    if (this.combo % 10 === 0) {
+    if (this.combo % 10 === 0 && !this.tv) {
       // Cada 10 bajas seguidas: perlas extra que crecen con el combo y la oleada
       const bonus = Math.round((1.5 + this.wave * 0.4) * Math.min(5, this.combo / 10));
       this.gain(bonus);
@@ -1528,7 +1544,7 @@ export class Game {
     this.coral += CORAL_KILL * e.rew * this.st.ck * this.zone.reward;
     if (this.st.vamp > 0) this.hp = Math.min(this.st.hp, this.hp + this.st.vamp);
     if (this.bl.voraz) this.flashCd = Math.max(0, this.flashCd - 0.25 * this.bl.voraz);
-    this.text(e.x, e.y, '+' + pr, '#8fe9ff');
+    if (!this.tv) this.text(e.x, e.y, '+' + pr, '#8fe9ff'); // en la Travesía no hay perlas: la espuma dorada es el premio
     this.burst(e.x, e.y, COLORS[e.type], e.type === 'boss' ? 46 : e.elite ? 20 : 9, e.type === 'boss' ? 170 : 90);
     this.fx.push({ kind: 'splash', x: e.x, y: e.y, vx: 0, vy: 0, t: 0.5, max: 0.5, c: '#bfe8ff', r: e.r });
     if (e.type === 'mega') this.megaSunk(e);
@@ -2068,6 +2084,18 @@ export class Game {
 
   private hurt(d: number, attacker?: Enemy, quiet = false) {
     d *= 1 - this.st.arm;
+    if (this.tv && d > 0) {
+      // Escudo de olas (carta): bloquea el golpe entero cada cierto tiempo
+      if (this.tvf.shield && this.tvShieldT <= 0) {
+        this.tvShieldT = this.tvf.shield;
+        this.fx.push({ kind: 'nova', x: 0, y: 0, vx: 0, vy: 0, t: 0.5, max: 0.5, c: '#7fe6ff' });
+        this.text(0, -40, t('¡Bloqueado!'), '#7fe6ff', false, 0.8);
+        this.emit('shieldblock');
+        if (attacker && this.st.thorn > 0 && !attacker.dead) this.damage(attacker, this.st.dmg * this.st.thorn, true, 'area');
+        return;
+      }
+      this.loseCrate(d);
+    }
     if (this.mode === 'costa' && attacker && !quiet) {
       // Golpe a la muralla: saltan pedacitos de piedra
       const x = Math.max(-COSTA.half, Math.min(COSTA.half, attacker.x));
@@ -2209,6 +2237,8 @@ export class Game {
     for (const o of this.nets) mv(o as never);
     for (const o of this.hazards) mv(o as never);
     for (const o of this.pickups) mv(o as never);
+    for (const o of this.orbs) mv(o as never);
+    for (const o of this.tvMines) mv(o as never);
     const tv = this.tv!;
     for (const o of tv.marks) mv(o as never);
     for (const o of tv.obst) mv(o as never);
@@ -2223,6 +2253,8 @@ export class Game {
     for (const m of tv.marks) m.y += d;
     for (const f of this.fireballs) f.ty += d;
     for (const p of this.pickups) p.y += d;
+    for (const o of this.orbs) if (!o.pull) o.y += d;
+    for (const m of this.tvMines) m.y += d;
     for (const h of this.hazards) h.y += d;
     for (const o of tv.obst) o.y += d;
     if (tv.dock) tv.dock.y += d;
@@ -2231,12 +2263,107 @@ export class Game {
   private moveShip(dx: number, dy: number) {
     const tv = this.tv!; tv.sx += dx; tv.sy += dy; this.shiftWorld(-dx, -dy);
   }
+  /* ---------- Travesía: cartas del viaje (src/tvcards.ts) ---------- */
+  /** Vuelve a calcular las estadísticas con el Astillero + las cartas tomadas. */
+  private applyTvCards() {
+    if (!this.cb0 || !this.lv0) return;
+    const f = this.tvf = tvFx(this.tvCards), C = this.cb = { ...this.cb0 };
+    C.dmg += f.dmg; C.spd += f.spd; C.splash += f.splash; C.burn += f.burn; C.chain += f.chain; C.arm += f.arm;
+    this.lv.hp = this.lv0.hp + f.hp / 16; this.lv.thorn = this.lv0.thorn + f.thorn / 0.4;
+    this.refresh();
+  }
+  /** Suma espuma dorada; al llenar la barra se abre la elección de cartas. */
+  tvGain(v: number) {
+    this.tvXp += v;
+    while (this.tvXp >= tvNeed(this.tvLv)) { this.tvXp -= tvNeed(this.tvLv); this.tvLv++; this.tvPending++; }
+    if (this.tvPending && !this.tvOffer && !this.over) this.tvDealNext();
+  }
+  private tvDealNext() {
+    const deal = tvDeal(this.tvCards);
+    if (!deal.length) { this.tvPending = 0; return; }
+    this.tvPending--;
+    this.tvOffer = deal;
+    this.emit('tvcards');
+  }
+  /** Elige una de las cartas ofrecidas. */
+  pickTv(id: string) {
+    if (!this.tvOffer) return false;
+    const c = this.tvOffer.find(x => x.id === id);
+    if (!c) return false;
+    this.tvCards[id] = (this.tvCards[id] || 0) + 1;
+    this.tvOffer = null;
+    this.applyTvCards();
+    // El casco de roble repara lo que agrega; las evoluciones se celebran
+    if (c.rarity === 'evo') { this.fx.push({ kind: 'nova', x: 0, y: 0, vx: 0, vy: 0, t: 0.9, max: 0.9, c: '#ffcf5a' }); this.text(0, -70, '¡' + c.name.toUpperCase() + '!', '#ffcf5a', true, 1.8); }
+    if (this.tvf.shield && this.tvShieldT > this.tvf.shield) this.tvShieldT = this.tvf.shield;
+    if (this.tvPending) this.tvDealNext();
+    return true;
+  }
+  /** Cambia las 3 cartas (una vez por viaje). */
+  rerollTv() {
+    if (!this.tvOffer || this.tvRerolls <= 0) return false;
+    this.tvRerolls--;
+    this.tvOffer = tvDeal(this.tvCards);
+    return true;
+  }
+  /** Espuma dorada a la deriva: la atrae el barco si está cerca (más con el Anzuelo / el Imán del Astillero). */
+  private orbsUpdate(dt: number, gone: (y: number) => boolean) {
+    const R = 95 + Math.max(this.tvf.magnet, this.yb.magnet);
+    for (const o of this.orbs) {
+      const d = Math.hypot(o.x, o.y);
+      if (d < R || o.pull) {
+        o.pull = true;
+        const v = Math.min(d, (180 + 260 * (1 - Math.min(1, d / R))) * dt);
+        if (d > 1) { o.x -= (o.x / d) * v; o.y -= (o.y / d) * v; }
+      }
+      if (Math.hypot(o.x, o.y) < 16) { o.v = -o.v; this.tvGain(-o.v); this.emit('orb'); if (this.over) return; }
+    }
+    this.orbs = this.orbs.filter(o => o.v > 0 && !gone(o.y));
+  }
+  /** Minas de popa: el barco las suelta detrás y estallan cuando pasa una criatura. */
+  private minesUpdate(dt: number) {
+    const tv = this.tv!, f = this.tvf;
+    if (f.mineEvery && (tv.phase === 'out' || tv.phase === 'back')) {
+      this.tvMineT -= dt;
+      if (this.tvMineT <= 0) {
+        this.tvMineT = f.mineEvery;
+        const p = boatPt(BOAT.stern, tv.heading);
+        this.tvMines.push({ x: p.x * 1.3, y: p.y * 1.3, t: 0, id: this.nid++ });
+      }
+    }
+    for (const m of this.tvMines) {
+      m.t += dt;
+      const hit = m.t > 0.4 && this.enemies.some(e => !e.dead && !this.hidden(e) && Math.hypot(e.x - m.x, e.y - m.y) < 22 + e.r);
+      if (!hit && m.t < 14) continue;
+      m.t = -1;
+      if (!hit) continue;
+      for (const e of this.enemies) if (!e.dead && !this.hidden(e) && Math.hypot(e.x - m.x, e.y - m.y) < f.mineR + e.r) {
+        this.damage(e, this.st.dmg * f.mineDmg, false, 'area');
+        if (f.fireTrail && !e.dead) { e.burn = Math.max(e.burn, this.st.dmg * 0.6); e.burnT = Math.max(e.burnT, 3); }
+      }
+      this.fx.push({ kind: 'boom', x: m.x, y: m.y, vx: 0, vy: 0, t: 0.5, max: 0.5, c: f.fireTrail ? '#ff6a2a' : '#ff9a52', r: f.mineR * 0.7 });
+      this.fx.push({ kind: 'spout', x: m.x, y: m.y, vx: 0, vy: 0, t: 0.7, max: 0.7, c: '', r: 9 });
+      this.emit('boom');
+    }
+    this.tvMines = this.tvMines.filter(m => m.t >= 0);
+  }
+  /** Un golpe fuerte tira una caja de la cubierta al agua (se puede recoger si pasas por encima). */
+  private loseCrate(d: number) {
+    const tv = this.tv;
+    if (!tv || this.cargo <= 0 || this.crateCd > 0 || d < this.st.hp * 0.07 || tv.phase === 'turn' || tv.phase === 'arrive') return;
+    this.cargo--; this.crateCd = 1.2;
+    const a = Math.random() * Math.PI * 2;
+    this.pickups.push({ x: Math.cos(a) * 46, y: Math.sin(a) * 30 + this.tvDir * -24, kind: 'caja', id: this.nid++ });
+    this.text(0, -46, t('¡Se cayó una caja!'), '#ffb35c', true, 1.1);
+    this.emit('cratelost');
+  }
+
   /** Andanada del barco: balas rectas hacia las criaturas más cercanas (o en abanico hacia adelante). */
   tvVolley() {
     const tv = this.tv;
     if (!tv || this.over || tv.bcd > 0 || (tv.phase !== 'out' && tv.phase !== 'back')) return false;
-    const Y = this.yb, VN = ROUTE.volleyN + Y.volleyN;
-    tv.bcd = ROUTE.volleyCd * Y.volleyCd;
+    const Y = this.yb, VN = ROUTE.volleyN + Y.volleyN + this.tvf.volleyN;
+    tv.bcd = ROUTE.volleyCd * Y.volleyCd * this.tvf.volleyCd;
     const near = this.enemies.filter(e => !e.dead && !this.hidden(e) && Math.hypot(e.x, e.y) < 360).sort((p, q) => Math.hypot(p.x, p.y) - Math.hypot(q.x, q.y)).slice(0, 3);
     for (let i = 0; i < VN; i++) {
       const e = near.length ? near[i % near.length] : null;
@@ -2279,7 +2406,7 @@ export class Game {
     const free = tv.phase === 'out' || tv.phase === 'back' || (tv.phase === 'dock' && tv.t > 1.2);
     let slow = 1;
     if (!this.yb.whirl) for (const o of tv.obst) if (o.kind === 'remolino' && Math.hypot(o.x, o.y) < o.r + 8) slow = 0.55;
-    const SS = R.shipSpd * this.yb.ship;
+    const SS = R.shipSpd * this.yb.ship * (1 + this.tvf.ship);
     const tx = free ? tv.jx * SS * slow : 0, ty = free ? tv.jy * SS * slow : 0;
     const k = Math.min(1, dt * R.accel * this.yb.accel);
     tv.vx += (tx - tv.vx) * k; tv.vy += (ty - tv.vy) * k;
@@ -2291,7 +2418,11 @@ export class Game {
       if (d > 0.5) this.moveShip(bx / d * v, by / d * v);
       tv.heading += Math.atan2(Math.sin(Math.PI / 2 - tv.heading), Math.cos(Math.PI / 2 - tv.heading)) * Math.min(1, dt * 3);
       tv.vx = tv.vy = 0;
-      if (tv.t > 2.2 && d < 1.5) { const w = WOOD_GAIN.arrive + this.yb.woodPer; this.wood += w; this.text(0, -40, L(`+${w} madera`, `+${w} wood`), '#e8c48a', true, 1.6); this.deliveries = 1; this.winLevel(); }
+      if (tv.t > 2.2 && d < 1.5) {
+        this.cargoBack = this.cargo;
+        const w = Math.max(1, Math.round((WOOD_GAIN.arrive + this.yb.woodPer) * (0.4 + 0.6 * this.cargo / this.cargoMax))); this.wood += w;
+        this.text(0, -40, L(`${this.cargo}/${this.cargoMax} cajas · +${w} madera`, `${this.cargo}/${this.cargoMax} crates · +${w} wood`), '#e8c48a', true, 1.6); this.deliveries = 1; this.winLevel();
+      }
       return;
     }
     let dx = tv.vx * dt, dy = tv.vy * dt;
@@ -2311,7 +2442,10 @@ export class Game {
     tv.aimIdle += dt;
     if (tv.aimIdle > 1.2) { const d = Math.atan2(Math.sin(tv.heading - tv.aim), Math.cos(tv.heading - tv.aim)); tv.aim += d * Math.min(1, dt * 3); }
     // Astillero: el Carpintero repara el casco despacio y el Imán atrae los objetos a la deriva
-    if (this.yb.regen && this.hp < this.st.hp) this.hp = Math.min(this.st.hp, this.hp + this.st.hp * this.yb.regen * dt);
+    const regen = this.yb.regen + this.tvf.regen;
+    if (regen && this.hp < this.st.hp) this.hp = Math.min(this.st.hp, this.hp + this.st.hp * regen * dt);
+    this.tvShieldT = Math.max(0, this.tvShieldT - dt); this.crateCd = Math.max(0, this.crateCd - dt);
+    this.minesUpdate(dt);
     if (this.yb.magnet) for (const p of this.pickups) { const d = Math.hypot(p.x, p.y); if (d < this.yb.magnet && d > 1) { p.x -= (p.x / d) * 70 * dt; p.y -= (p.y / d) * 70 * dt; } }
     // El faro es sólido
     if (tv.lh) { const [px, py] = tvfPush(-tv.lh.x, -tv.lh.y); if (px || py) this.moveShip(px, py); }
@@ -2333,6 +2467,8 @@ export class Game {
     }
     for (const p of [...this.pickups]) if (Math.hypot(p.x, p.y) < 28) this.collect(p);
     this.pickups = this.pickups.filter(p => !gone(p.y));
+    this.orbsUpdate(dt, gone);
+    if (this.over || this.tvOffer) return;
     // Obstáculos: rocas, minas, remolinos y boyas
     tv.obstT -= dt;
     if (tv.obstT <= 0 && open && !tv.gal) {
@@ -2487,7 +2623,11 @@ export class Game {
     if (tv.turnP < 0.36 && p >= 0.36) { this.text(0, -40, t('Entregando provisiones…'), '#ffe9a8', false, 1.6); this.emit('pickup'); }
     if (tv.turnP < 0.68 && p >= 0.68) {
       this.text(L.x, L.y - 10, t('¡Provisiones entregadas!'), '#8fe9ff', true, 1.6); this.emit('supply');
-      const w = WOOD_GAIN.supply + this.yb.woodPer; this.wood += w; this.text(L.x, L.y + 12, L_(`+${w} madera`, `+${w} wood`), '#e8c48a', true, 1.6);
+      // Paga según las cajas que llegaron; el farero te carga el encargo de vuelta
+      this.cargoOut = this.cargo;
+      const w = Math.max(1, Math.round((WOOD_GAIN.supply + this.yb.woodPer) * (0.4 + 0.6 * this.cargo / this.cargoMax))); this.wood += w;
+      this.text(L.x, L.y + 12, L_(`${this.cargo}/${this.cargoMax} cajas · +${w} madera`, `${this.cargo}/${this.cargoMax} crates · +${w} wood`), '#e8c48a', true, 1.6);
+      this.cargo = this.cargoMax;
       // El farero repara el barco mientras descarga (el viaje es largo y la vida no se regenera sola)
       const fix = this.st.hp * ROUTE.lhRepair; this.hp = Math.min(this.st.hp, this.hp + fix); this.text(L.x, L.y + 30, L_(`+${Math.round(fix)} casco reparado`, `+${Math.round(fix)} hull repaired`), '#7ff0a0', true, 1.6);
     }
@@ -2508,6 +2648,21 @@ export class Game {
     if (p.kind === 'barril' && this.tv) {
       const h = this.st.hp * ROUTE.barrel * this.yb.barrelK; this.hp = Math.min(this.st.hp, this.hp + h);
       got.push(L(`+${Math.round(h)} casco`, `+${Math.round(h)} hull`));
+    } else if (p.kind === 'caja') {
+      this.cargo = Math.min(this.cargoMax, this.cargo + 1);
+      got.push(L(`caja ${this.cargo}/${this.cargoMax}`, `crate ${this.cargo}/${this.cargoMax}`));
+      this.emit('crate');
+    } else if (p.kind === 'restos' && this.tv) {
+      // Los restos ya no dan una mejora invisible: dan mucha espuma dorada (acercan la próxima carta)
+      const v = Math.ceil(tvNeed(this.tvLv) * 0.55);
+      got.push(L(`+${v} espuma`, `+${v} foam`));
+      const w = Math.random() < WOOD_GAIN.restos ? 1 : 0; if (w) { this.wood += w; got.push(L(`${w} madera`, `${w} wood`)); }
+      this.found += got.length;
+      this.text(p.x, p.y - 16, '+ ' + got.join(' · ').replace(/^\+ \+/, '+'), '#ffe9a8', true, 1.3);
+      this.burst(p.x, p.y, '#ffd27a', 12, 90);
+      this.emit('pickup');
+      this.tvGain(v);
+      return;
     } else {
       const pool = ['dmg', 'spd', 'cc', 'rng', 'hp', 'arm', 'bar', 'chain', 'cf'];
       const n = p.kind === 'restos' ? 1 : 1;
@@ -2881,7 +3036,7 @@ export class Game {
 
   /* ---------- Bucle ---------- */
   update(dt: number) {
-    if (this.over || this.state === 'cards') return;
+    if (this.over || this.state === 'cards' || this.tvOffer) return;
     const st = this.st;
     this.t += dt;
     this.hurtT = Math.max(0, this.hurtT - dt);
@@ -2980,6 +3135,11 @@ export class Game {
       };
       fire(tg);
       if (st.twin > 0 && Math.random() < st.twin) fire(this.nearestTo(tg.x, tg.y, 160, tg) || tg);
+      // Travesía: Cañón doble / volcánico (balas extra a otras criaturas cercanas)
+      if (this.tv && this.tvf.twin > 0) {
+        const n = Math.floor(this.tvf.twin) + (Math.random() < this.tvf.twin % 1 ? 1 : 0);
+        for (let i = 0; i < n; i++) fire(this.nearestTo(tg.x, tg.y, 200, tg) || tg);
+      }
       this.emit(this.tv ? 'cannon' : 'shot');
     }
 
