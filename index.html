@@ -1146,6 +1146,72 @@ canvas{touch-action:none}
 .profhead .pname #pndice,.profhead .pname #pnok{flex:none;width:36px;height:34px;padding:0;display:grid;place-items:center;border-radius:10px;font-size:17px;border:1.5px solid var(--rim);background:rgba(255,255,255,.08);color:var(--txt)}
 .profhead .pname #pnok{background:var(--acc);color:#04221e;border-color:var(--acc);font-weight:900}
 .profhead .pname #pren{width:32px;height:28px;padding:0;display:grid;place-items:center;font-size:14px;color:var(--txt)}
+
+/* Gremios (5 dic) */
+#guildbtn{position:absolute;right:8px;top:calc(env(safe-area-inset-top) + 41%);z-index:3;width:auto;min-width:70px;padding:0;margin:0!important;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;box-shadow:none}
+#guildbtn .gem{width:62px;height:62px;border-radius:50%;background:center/cover no-repeat;filter:drop-shadow(0 4px 6px rgba(0,0,0,.55));animation:gfloat 3.2s ease-in-out infinite}
+#guildbtn .gem.none{filter:drop-shadow(0 4px 6px rgba(0,0,0,.55)) saturate(.35) brightness(.9)}
+#guildbtn b{font-family:var(--fd);font-weight:400;font-size:12px;letter-spacing:.05em;color:#f3e9ff;padding:2px 9px;border-radius:9px;background:linear-gradient(180deg,#6d3fa8,#45246f);border:1.5px solid #b48cf0;box-shadow:0 2px 0 rgba(0,0,0,.5);margin-top:-12px;position:relative;white-space:nowrap;max-width:96px;overflow:hidden;text-overflow:ellipsis}
+#guildbtn.dot:after{content:attr(data-n);position:absolute;right:2px;top:-2px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#ff5a5a;color:#fff;font:900 11px/18px var(--ff);text-align:center;border:2px solid #10233a}
+#guildbtn.fresh:before{right:-4px;left:auto}
+@keyframes gfloat{50%{transform:translateY(-4px)}}
+#gbody{width:100%;max-width:360px;display:flex;flex-direction:column;gap:10px;align-items:stretch}
+.gcard{padding:12px;border-radius:16px;background:var(--glass2);border:1px solid var(--line2);text-align:left}
+.gem2{flex:none;width:var(--s,56px);height:var(--s,56px);border-radius:50%;background:center/cover no-repeat;display:grid;place-items:center;font-size:calc(var(--s,56px)*.5);filter:drop-shadow(0 3px 4px rgba(0,0,0,.5))}
+.ghead{display:flex;gap:12px;align-items:center}
+.ghead .gn{font-family:var(--fd);font-size:20px;color:var(--txt);line-height:1.05}
+.ghead .gm{font-size:11.5px;color:#d9c4ff;font-style:italic;margin-top:2px}
+.gcode{display:inline-flex;gap:6px;align-items:center;margin-top:6px;padding:3px 9px;border-radius:9px;background:rgba(0,0,0,.35);border:1px dashed #b48cf0;color:#e9dcff;font:900 12px var(--ff);letter-spacing:.12em}
+.glv{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:11px;font-weight:900;color:#d9c4ff}
+.glv .bar{flex:1;height:9px;border-radius:5px;background:rgba(0,0,0,.4);overflow:hidden}.glv .bar i{display:block;height:100%;background:linear-gradient(180deg,#d8b4fe,#9333ea)}
+.gperks{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.gperks span{padding:3px 8px;border-radius:8px;background:rgba(180,140,240,.14);color:#eadcff;font-size:11px;font-weight:800}
+.gperks span.next{opacity:.55;border:1px dashed rgba(180,140,240,.5);background:none}
+.gtabs{max-width:none}.gtabs button.on{background:linear-gradient(180deg,#5b3590,#3b2160);color:#fff}
+.gchat{height:min(46vh,380px);overflow-y:auto;display:flex;flex-direction:column;gap:7px;padding:10px;border-radius:16px;background:rgba(4,12,22,.55);border:1px solid var(--line)}
+.gmsg{display:flex;gap:7px;align-items:flex-end;max-width:88%}
+.gmsg .pav{flex:none}
+.gmsg .bub{padding:6px 10px;border-radius:14px 14px 14px 4px;background:#1c3550;color:var(--txt);font-size:13px;font-weight:700;text-align:left}
+.gmsg .bub small{display:block;font-size:10px;color:#b9a3e8;font-weight:900;margin-bottom:1px}
+.gmsg.me{align-self:flex-end;flex-direction:row-reverse}.gmsg.me .bub{border-radius:14px 14px 4px 14px;background:#4a2b78}
+.gmsg .stk{width:78px;height:78px;background:center/contain no-repeat;display:grid;place-items:center;font-size:44px}
+.gev{align-self:center;font-size:11px;color:#cdb8f5;background:rgba(120,80,190,.18);padding:3px 10px;border-radius:10px;font-weight:800;text-align:center}
+.gempty{margin:auto;color:var(--txt2);font-size:12.5px;text-align:center}
+.gsend{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gsend button{margin:0;height:42px;border-radius:12px;font-size:13px}
+.gpick{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;max-height:210px;overflow-y:auto;padding:8px;border-radius:14px;background:rgba(4,12,22,.7);border:1px solid var(--line)}
+.gpick.stk{grid-template-columns:repeat(4,1fr)}
+.gpick button{margin:0;padding:7px 8px;border-radius:10px;font-size:12px;font-weight:800;background:rgba(255,255,255,.07);border:1px solid var(--line);color:var(--txt);text-align:left}
+.gpick.stk button{height:64px;padding:0;background:center/contain no-repeat rgba(255,255,255,.05);display:grid;place-items:center;font-size:30px}
+.gmem{display:flex;align-items:center;gap:9px;padding:7px 9px;border-radius:13px;background:rgba(255,255,255,.04);border:1px solid var(--line);text-align:left}
+.gmem.me{border-color:#b48cf0;background:rgba(150,100,230,.12)}
+.gmem .mi{flex:1;min-width:0}.gmem .mi b{display:block;font-family:var(--fd);font-weight:400;font-size:15px;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gmem .mi small{font-size:10.5px;color:var(--txt2);font-weight:800}
+.gmem .mp{font-family:var(--fd);font-size:16px;color:#e9d5ff;text-align:right;line-height:1}.gmem .mp small{display:block;font:800 9px var(--ff);color:var(--txt2)}
+.gmem .gift{margin:0;width:38px;height:34px;padding:0;border-radius:10px;font-size:17px}
+.gmem .gift:disabled{opacity:.35}
+.gweek .wbar{position:relative;height:14px;margin:18px 6px 26px;border-radius:7px;background:rgba(0,0,0,.45)}
+.gweek .wbar>i{position:absolute;left:0;top:0;bottom:0;border-radius:7px;background:linear-gradient(180deg,#e9d5ff,#9333ea)}
+.gweek .wbar em{position:absolute;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;display:grid;place-items:center;background:#2a1747;border:2px solid #7c5bb0;font-style:normal;font-size:13px}
+.gweek .wbar em.ok{background:#9333ea;border-color:#e9d5ff}
+.gweek .wbar em small{position:absolute;top:28px;font:900 10px var(--ff);color:var(--txt2);white-space:nowrap}
+.gtier{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line);margin-top:6px}
+.gtier .tx{flex:1;font-size:12px;color:var(--txt2);font-weight:800}.gtier .tx b{color:var(--txt);font-family:var(--fd);font-weight:400;font-size:14px}
+.gtier button{flex:none;width:auto!important;min-width:92px;margin:0;height:36px;padding:0 12px;border-radius:10px;font-size:12px}
+.gtier.done{opacity:.55}
+.glist .gl{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:13px;background:rgba(255,255,255,.04);border:1px solid var(--line);margin-top:6px;text-align:left}
+.glist .gl .mi{flex:1;min-width:0}.glist .gl b{display:block;font-family:var(--fd);font-weight:400;font-size:15px;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.glist .gl small{font-size:10.5px;color:var(--txt2);font-weight:800}
+.glist .gl button{flex:none;width:auto!important;margin:0;padding:7px 11px;border-radius:10px;font-size:12px}
+.grow{display:flex;gap:8px}.grow input{flex:1 1 auto;width:auto!important;min-width:90px;margin:0;height:40px;padding:0 12px;border-radius:12px;border:1.5px solid var(--rim);background:rgba(0,0,0,.35);color:var(--txt);font:800 14px var(--ff);letter-spacing:.06em}
+.grow button{flex:none;width:auto!important;margin:0;height:40px;padding:0 16px;border-radius:12px;font-size:13px}
+.gembs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}
+.gembs button{margin:0;padding:3px;aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.05);border:2px solid transparent}
+.gembs button.on{border-color:#d8b4fe;background:rgba(180,140,240,.2)}
+.gembs .gem2{--s:100%;width:100%;height:100%}
+.gmottos{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.gmottos button{margin:0;padding:5px 9px;border-radius:9px;font-size:11.5px;font-weight:800;background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--txt2)}
+.gmottos button.on{color:#fff;border-color:#d8b4fe;background:rgba(150,100,230,.25)}
+.gtitle{font-family:var(--fd);font-size:15px;color:#e9d5ff;margin:4px 2px 0}
+.gleave{background:none!important;border:1px solid rgba(255,120,120,.4)!important;color:#ff9b9b!important;box-shadow:none!important;font-size:12px!important;height:36px!important}
 </style>
 </head>
 <body>
@@ -1199,6 +1265,7 @@ canvas{touch-action:none}
       <div id="lvl"><i class="lvav"><b id="lvlnum">1</b></i><div class="lvinfo"><span id="lvltxt">FARERO</span><small id="lvlsub">FARERO</small><div class="lvxp"><i id="lvlbar"></i><em id="lvlxp"></em></div></div></div>
       <div class="mbtns"><button class="gear bestbtn" id="bestbtn" aria-label="Bestiario"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M5 3.5A1.5 1.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H7a1.5 1.5 0 0 0 0 3h12v1H7a2.5 2.5 0 0 1-2-4zM7 4v12.2c.3-.1.6-.2 1-.2h10V4zm3 2h6v1.6h-6zm0 3h6v1.6h-6z"/></svg></button><button class="gear" id="gearbtn" aria-label="Ajustes"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6a.5.5 0 0 0 .1-.6l-2-3.5a.5.5 0 0 0-.6-.2l-2.5 1a7.4 7.4 0 0 0-1.7-1l-.4-2.6a.5.5 0 0 0-.5-.4h-4a.5.5 0 0 0-.5.4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1a.5.5 0 0 0-.6.2l-2 3.5a.5.5 0 0 0 .1.6L4.6 11a7.600 7.600 0 0 0 0 2l-2.1 1.600a.5.5 0 0 0-.1.600l2 3.500a.5.5 0 0 0 .6.200l2.500-1a7.400 7.400 0 0 0 1.700 1l.4 2.600a.5.5 0 0 0 .5.400h4a.5.5 0 0 0 .5-.4l.4-2.600a7.400 7.400 0 0 0 1.700-1l2.500 1a.5.5 0 0 0 .6-.2l2-3.500a.5.5 0 0 0-.1-.6zM12 15.500A3.500 3.500 0 1 1 12 8.500a3.500 3.500 0 0 1 0 7z"/></svg></button></div>
     </div>
+    <button id="guildbtn"><i class="gem"></i><b>GREMIO</b></button>
     <h1><span class="t1">FARO EN LA</span><em>TORMENTA</em><svg class="bolt" viewBox="0 0 24 36"><path d="M15 1 3 20h8l-3 15L22 14h-8z" fill="#bff3ff" stroke="#6fd3ff" stroke-width="1.5" stroke-linejoin="round"/></svg></h1>
     <div class="mbottom">
       <div class="mrow"><p id="menuinfo"></p><button id="chest"><em>🎁</em><b id="chesttxt"></b><small id="chestsub"></small><div class="prog"><div id="chestbar"></div></div></button></div>
@@ -1350,6 +1417,11 @@ canvas{touch-action:none}
     <div class="seg ptabs" id="ptabs"><button data-p="av">FOTOS</button><button data-p="fr">MARCOS</button></div>
     <div class="pgrid" id="pgrid"></div>
     <div class="pdet" id="pdet"></div>
+    <button class="big sec back">VOLVER</button>
+  </div>
+  <div class="ov" id="guild">
+    <h2 data-rc="purple">GREMIO</h2>
+    <div id="gbody"></div>
     <button class="big sec back">VOLVER</button>
   </div>
   <div class="ov" id="stars">

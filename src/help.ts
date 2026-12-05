@@ -108,6 +108,10 @@ export const HELP: Record<string, HelpTopic> = {
     what: ['Tu foto de perfil, tu marco, tu nombre y tus números. La foto y el marco se ven en el menú y en el ranking.', 'Your profile picture, frame, name and numbers. The picture and frame show in the menu and on the leaderboard.'],
     use: ['Toca una foto o un marco para ponértelo. Los que tienen candado dicen cómo se consiguen.', 'Tap a picture or frame to wear it. Locked ones tell you how to get them.'],
     get: ['Se ganan jugando: partidas, misiones diarias, premios diarios, estrellas, logros, nivel de farero, ganando modos y venciendo a los jefes de cada mundo.', 'They are earned by playing: runs, daily missions, daily rewards, stars, achievements, keeper level, winning modes and beating each world boss.'] },
+  gremio: { id: 'gremio', ico: 'faro', title: ['Gremio', 'Guild'],
+    what: ['Un grupo de hasta 20 fareros que juegan juntos. Tiene nombre, emblema, lema, nivel y un chat con frases y stickers.', 'A group of up to 20 keepers who play together. It has a name, emblem, motto, level and a chat with phrases and stickers.'],
+    use: ['Beneficios: más coral (+2 % por nivel del gremio), más experiencia desde el nivel 2 y un cofre semanal más grande desde el 3. Cada partida suma tus oleadas al cofre de la semana; al llegar a 80, 250 y 600 puntos cada miembro cobra su parte. Además puedes mandar 1 regalo de coral al día a un compañero.', 'Perks: more coral (+2% per guild level), more XP from level 2 and a bigger weekly chest from level 3. Every run adds your waves to the weekly chest; at 80, 250 and 600 points each member claims their part. You can also send 1 coral gift a day to a guildmate.'],
+    get: ['Toca el emblema GREMIO del menú. Únete con un código de 6 letras o desde la lista de los mejores, o funda el tuyo por 30 de coral y comparte su código.', 'Tap the GUILD emblem in the menu. Join with a 6-letter code or from the top list, or found your own for 30 coral and share its code.'] },
   misiones: { id: 'misiones', ico: 'misiones', title: ['Misiones diarias', 'Daily missions'],
     what: ['3 tareas nuevas cada día.', '3 new tasks every day.'],
     use: ['Cada una da coral, y completar las 3 abre el Cofre del día con un premio extra.', 'Each one gives coral, and finishing all 3 opens the Daily chest with a bonus.'] },
@@ -131,6 +135,7 @@ export const HELP: Record<string, HelpTopic> = {
 /** Qué temas muestra el «?» de cada pantalla (id del overlay → temas). */
 export const SCREEN_HELP: Record<string, string[]> = {
   profile: ['perfil', 'farero', 'logros'],
+  guild: ['gremio', 'perfil'],
   menu: ['perlas', 'coral', 'estrellas', 'farero', 'cofre', 'desafio', 'bestiario'],
   bestiary: ['bestiario'],
   map: ['campana', 'jefes', 'estrellas'],

@@ -37,6 +37,8 @@ export interface Save {
   born?: number;
   menuSeen?: string[];
   introDone?: boolean;
+  /** Gremio (5 dic): en cuál estoy y lo que aporto (ver guild.ts). */
+  guild?: import('./guild').GuildSave | null;
   /** Ranking semanal: semana (`2026-W49`) y mejor oleada del Infinito en esa semana. */
   week?: { id: string; best: number };
   /** Perfil: foto, marco y contadores para desbloquearlos (ver profile.ts). */

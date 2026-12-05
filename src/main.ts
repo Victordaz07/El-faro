@@ -15,13 +15,18 @@ import '@fontsource/nunito/latin-800.css';
 import '@fontsource/nunito/latin-900.css';
 import { draw, camFocus, view, lastCam, setBeam, setSkin, skinnedFaro, drawPlayerShipSprite, foamRing } from './render';
 import { ICONS, TAB_ICONS, PERM_ICONS, BRANCH_ICONS } from './icons';
+import {
+  EMBLEMS, STICKERS, PHRASES, MOTTOS, GUILD_MAX, GUILD_COST, WEEK_TIERS, guildLevel, guildPerks, runPoints, freshGuild, cleanGuildName,
+  guildOnline, myUid, getGuild, topGuilds, members, myMember, chat, post, createGuild, joinGuild, leaveGuild, report, sendGift, takeGifts,
+  weekPoints, tiersReady, rollWeek, addRun, type Guild, type Member, type Msg, type Me as GMe,
+} from './guild';
 import { AVATARS, FRAMES, ProfItem, ProfCtx, freshProf, profItem, profOpen, profHow, profNew, randomName, cleanName } from './profile';
 import { isApp, appVersion, onAndroidBack, shareSave } from './platform';
 import { ev, setAnalyticsContext, sendFeedback, versionTag } from './analytics';
 import { TV_RARITY_COL, tvLvText, tvNeed, TvCard } from './tvcards';
-import { PROF_ART, tvUrl, emo, iconize, weaponArt as weaponArtOf, hasEvoArt, hasMaxArt, weaponIcon, hasWeaponIcon, menuArt, menuFaroArt, bossArt, BUTTON_ART, GEAR_ART, gearIcon, BLESS_ART, RES_ART, ACH_ART, BULB_ART, ELEM_ART, UI_ART, BEST_ART, UP_ART, sheetFor, krakenSheet, jefeSheet, boatSheet, startArtLoading } from './art';
+import { PROF_ART, COMM_ART, tvUrl, emo, iconize, weaponArt as weaponArtOf, hasEvoArt, hasMaxArt, weaponIcon, hasWeaponIcon, menuArt, menuFaroArt, bossArt, BUTTON_ART, GEAR_ART, gearIcon, BLESS_ART, RES_ART, ACH_ART, BULB_ART, ELEM_ART, UI_ART, BEST_ART, UP_ART, sheetFor, krakenSheet, jefeSheet, boatSheet, startArtLoading } from './art';
 import { TRIAL_NAMES, FAROS, BULBS, ELEMENTS, FaroDef, ElemId, MAX_LV, elemDef, faroDef, bulbDef, faroFx, bulbFx, fxLines, collBonus, canPay, recipeFor, craftBulb, trialSpec, nextTier, addElems, winTrial } from './collection';
-import { GEAR, gearDef, RARITY, relicSlots, cardSlots, cardStart, TOOL_SLOTS, loadoutOf, gearRewards, fragReward, forgeCost, forge, Drop, ToolId, GearKind, newCount, clearNew, delivLeft } from './gear';
+import { GEAR, gearDef, RARITY, relicSlots, cardSlots, cardStart, TOOL_SLOTS, loadoutOf, gearRewards, fragReward, forgeCost, forge, Drop, ToolId, GearKind, newCount, clearNew, delivLeft, freshGear } from './gear';
 import { PARTS, PartId, partDef, partName, partLv, partCost, upgradePart, emptyYard, YARD_MAX, YARD_BRANCH, BRANCH_CORAL, partNow } from './shipyard';
 import { initAudio, setMuted, sfx } from './audio';
 import { startMenuFx } from './menufx';
@@ -415,6 +420,8 @@ function endRun() {
   const prevBest = endless ? save.zoneBest[z.id] || 0 : 0;
   const S = save.stats;
   save.coral += g.earned;
+  // Gremio: coral extra según su nivel y puntos para el cofre semanal (las oleadas que aguantaste)
+  const gRun = guildRun(g.level ? g.shownWave : g.wave, g.won, g.earned);
   // Astillero: la madera del viaje (y el extra del Comerciante) queda para mejorar el barco
   let yardWood = 0;
   if (g.mode === 'travesia' && !g.daily) {
@@ -553,7 +560,7 @@ function endRun() {
     `<br>${g.kills} creatures · ${g.bosses} bosses · ${g.elites} elites · best combo ×${g.bestCombo}` +
     `<br>Coral earned: <b style="color:#ffb35c">+<span id="overcoral">0</span> ◆</b>`);
   // Experiencia del farero y desbloqueos
-  const before = levelOf(save.xp || 0), gained = runXp(g.wave, g.kills, g.bosses);
+  const before = levelOf(save.xp || 0), gained = Math.round(runXp(g.wave, g.kills, g.bosses) * (1 + gRun.xpK));
   save.xp = (save.xp || 0) + gained;
   const after = levelOf(save.xp);
   let lvCoral = 0;
@@ -563,6 +570,12 @@ function endRun() {
   }
   save.coral += lvCoral;
   persist(save);
+  if (save.guild) {
+    if (after.lv > before.lv) guildEvent('lv:' + after.lv);
+    if (firstClear && g.level && g.level.n === LEVELS_PER_WORLD) guildEvent('boss:' + g.level.zi);
+    guildSync();
+    html += `<div style="margin-top:8px;font-size:12.5px;color:#e9d5ff">🛡 ${esc(save.guild.name)}: ${gRun.coral ? `+${gRun.coral} ◆ · ` : ''}+${gRun.pts} ${L('puntos para el cofre semanal', 'pts for the weekly chest')}</div>`;
+  }
   html += `<div class="xpbox" style="margin:10px auto 0">${L('Farero', 'Keeper')} · <b>${L('Nivel', 'Level')} ${after.lv}</b> · +${gained} XP` +
     `<div class="prog"><div id="overxp" style="width:${after.lv > before.lv ? 0 : (before.rest / before.need) * 100}%"></div></div>` +
     (after.lv > before.lv ? `<div class="unl">⬆ ${L('¡Subiste al nivel', 'Level up!')} ${after.lv}${L('!', '')} +${lvCoral} ◆` +
@@ -1526,7 +1539,7 @@ function setIco(el: HTMLElement, text: string) {
 }
 
 /* ---------- Pantallas ---------- */
-const OVS = ['profile', 'settings', 'stars', 'market', 'trials', 'arsenal', 'menu', 'over', 'shop', 'map', 'missions', 'pauseov', 'cards', 'achs', 'rank', 'coll', 'dailyrw', 'endless', 'modes', 'bestiary', 'yard'];
+const OVS = ['guild', 'profile', 'settings', 'stars', 'market', 'trials', 'arsenal', 'menu', 'over', 'shop', 'map', 'missions', 'pauseov', 'cards', 'achs', 'rank', 'coll', 'dailyrw', 'endless', 'modes', 'bestiary', 'yard'];
 let backTo = 'menu';
 function hideAll() { OVS.forEach(i => $(i).classList.remove('on')); }
 function open(id: string, from = 'menu') {
@@ -1536,7 +1549,7 @@ function open(id: string, from = 'menu') {
   if (TALLER.has(id)) playMusic(['taller', 'menu'], 0);
 }
 /** Pantallas del «taller» (mapa, arsenal, colección...): tienen su propia música; si no hay, la del menú. */
-const TALLER = new Set(['profile', 'yard', 'map', 'arsenal', 'coll', 'shop', 'market', 'achs', 'bestiary', 'trials', 'stars', 'modes', 'endless', 'missions', 'rank']);
+const TALLER = new Set(['guild', 'profile', 'yard', 'map', 'arsenal', 'coll', 'shop', 'market', 'achs', 'bestiary', 'trials', 'stars', 'modes', 'endless', 'missions', 'rank']);
 /** Qué música pide la partida: la del modo o la del mundo; con un jefe, la suya (o seguir con la que suena). */
 const WORLD_MUSIC = ['bahia', 'arrecife', 'helado', 'volcan', 'abismo'];
 const MODE_MUSIC: Record<string, string> = { costa: 'costa', asedio: 'asedio', travesia: 'travesia', escolta: 'escolta' };
@@ -1562,6 +1575,7 @@ const MENU_OPEN: [string, () => boolean, string, string][] = [
   ['trialbtn', () => cleared(3), 'Pruebas del faro', 'Lighthouse trials'],
   ['arsbtn', () => cleared(3) || !!save.gear && (Object.keys(save.gear.own).length > 0 || Object.values(save.gear.prov).some(n => n > 0)), 'Arsenal', 'Arsenal'],
   ['collbtn', () => cleared(4), 'Colección', 'Collection'],
+  ['guildbtn', () => cleared(3) || !!save.guild, 'Gremios', 'Guilds'],
 ];
 function menuReveal() {
   const seen = save.menuSeen = save.menuSeen || [];
@@ -1598,6 +1612,7 @@ function showMenu() {
   setMusicPaused(false); playMusic(['menu'], 0);
   for (const id of ['flash', 'aim', 'taps', 'frostw', 'mod', 'boss']) $(id).style.display = 'none';
   hideTools(); $('volley').classList.remove('on');
+  guildBtnUI();
   const z = zone();
   void z;
   const nl = nextLevel(save);
@@ -2931,6 +2946,319 @@ $('menu').addEventListener('pointerdown', ev => {
   };
   addEventListener('pointerup', up); addEventListener('pointercancel', up);
 });
+/* ---------- Gremios (5 dic): beneficios, cofre semanal, regalos y chat con frases y stickers ---------- */
+function gMe(): GMe { return { name: save.name || L('Farero', 'Keeper'), av: prof().av, fr: prof().fr, lv: levelOf(save.xp || 0).lv }; }
+function gemHtml(emb: string, size: number) {
+  const e = EMBLEMS.find(x => x.id === emb) || EMBLEMS[0], art = COMM_ART['gremio-' + e.id];
+  return `<span class="gem2" style="--s:${size}px;${art ? `background-image:url(${art})` : `background:radial-gradient(circle,${e.col}55,#0b1a2a 70%)`}">${art ? '' : e.icon}</span>`;
+}
+function stickerHtml(id: string) {
+  const s = STICKERS.find(x => x.id === id), art = COMM_ART['sticker-' + id];
+  return `<span class="stk" ${art ? `style="background-image:url(${art})"` : ''}>${art ? '' : s?.icon || '❔'}</span>`;
+}
+const phraseTx = (id: string) => { const p = PHRASES.find(x => x.id === id); return p ? L(p.es, p.en) : '…'; };
+const mottoTx = (id: string) => { const p = MOTTOS.find(x => x.id === id); return p ? L(p.es, p.en) : ''; };
+/** Avisos automáticos del chat (se guardan como clave y cada quien los lee en su idioma). */
+function eventTx(name: string, v: string) {
+  const [k, a] = v.split(':'), n = esc(name);
+  if (k === 'create') return L(`${n} fundó el gremio`, `${n} founded the guild`);
+  if (k === 'join') return L(`${n} se unió al gremio`, `${n} joined the guild`);
+  if (k === 'leave') return L(`${n} dejó el gremio`, `${n} left the guild`);
+  if (k === 'lv') return L(`${n} subió a farero nivel ${esc(a || '')}`, `${n} reached keeper level ${esc(a || '')}`);
+  if (k === 'boss') return L(`${n} venció al jefe de ${esc(ZONES[Number(a)]?.name || '?')}`, `${n} defeated the boss of ${esc(ZONES[Number(a)]?.name || '?')}`);
+  if (k === 'gift') return L(`${n} le mandó un regalo a ${esc(a || '?')}`, `${n} sent a gift to ${esc(a || '?')}`);
+  if (k === 'tier') return L(`¡El gremio abrió la parte ${Number(a) + 1} del cofre semanal!`, `The guild opened part ${Number(a) + 1} of the weekly chest!`);
+  return '';
+}
+function agoTx(ts: number) {
+  const m = Math.max(0, Math.round((Date.now() - ts) / 60000));
+  if (m < 2) return L('ahora', 'now');
+  if (m < 60) return L(`hace ${m} min`, `${m} min ago`);
+  const h = Math.round(m / 60);
+  if (h < 24) return L(`hace ${h} h`, `${h} h ago`);
+  return L(`hace ${Math.round(h / 24)} d`, `${Math.round(h / 24)} d ago`);
+}
+/** Sube lo pendiente (puntos de partidas) sin bloquear; si falla, queda para la próxima. */
+async function guildSync() {
+  const gs = save.guild;
+  if (!gs || !guildOnline()) return;
+  try { const p = await report(gs, gMe()); if (save.guild === gs) { gs.pend = Math.max(0, gs.pend - p); persist(save); } } catch { /* sin conexión */ }
+}
+/** Al terminar una partida: beneficios del gremio y puntos para el cofre semanal. */
+function guildRun(waves: number, won: boolean, earned: number) {
+  const gs = save.guild;
+  if (!gs) return { coral: 0, pts: 0, xpK: 0 };
+  const pk = guildPerks(gs.lv), coral = Math.round(earned * pk.coral), pts = runPoints(waves, won);
+  save.coral += coral;
+  addRun(gs, pts);
+  return { coral, pts, xpK: pk.xp };
+}
+function guildEvent(v: string) { const gs = save.guild; if (gs && guildOnline()) post(gs.gid, gMe(), 'e', v).catch(() => {}); }
+
+let gTab: 'chat' | 'mem' | 'week' = 'chat', gPick: '' | 'f' | 's' = '', gData: { g: Guild | null; mem: Member[]; msgs: Msg[]; at: number } = { g: null, mem: [], msgs: [], at: 0 };
+let gPoll = 0, gNew = { emb: 'faro', motto: 'juntos' }, gBrowse: Guild[] = [], gBusy = false, gLeaveAsk = 0;
+const gBody = () => $('gbody');
+function gFail(e?: unknown) { void e; toast(L('Sin conexión', 'No connection'), L('Los gremios necesitan internet. Inténtalo otra vez.', 'Guilds need internet. Try again.')); }
+
+async function openGuild() {
+  open('guild');
+  if (!guildOnline()) { gBody().innerHTML = `<div class="gcard gempty">${L('Los gremios necesitan el ranking online.', 'Guilds need the online leaderboard.')}</div>`; return; }
+  gBody().innerHTML = `<div class="gcard gempty">${t('Cargando…')}</div>`;
+  try {
+    // ¿Sigo en el gremio? (pudo cambiar desde otro dispositivo o se borró)
+    const mm = await myMember();
+    if (mm && (!save.guild || save.guild.gid !== mm.gid)) {
+      const g = await getGuild(mm.gid);
+      if (g) { save.guild = { ...freshGuild(g.id, g.name, g.emb), wk: mm.wk, pts: mm.pts, tot: mm.tot }; persist(save); }
+    } else if (!mm && save.guild) { save.guild = null; persist(save); }
+    if (save.guild) await guildRefresh(true); else await guildBrowse();
+  } catch (e) { gFail(e); buildGuild(); }
+}
+async function guildRefresh(gifts = false) {
+  const gs = save.guild;
+  if (!gs) return;
+  await guildSync(); // primero sube mis puntos pendientes, para que la lista y el cofre ya los cuenten
+  const [g, mem, msgs] = await Promise.all([getGuild(gs.gid), members(gs.gid), chat(gs.gid)]);
+  if (!g) { save.guild = null; persist(save); toast(L('El gremio ya no existe', 'The guild no longer exists'), ''); await guildBrowse(); return; }
+  gs.name = g.name; gs.emb = g.emb; gs.lv = guildLevel(g.xp).lv;
+  gData = { g, mem, msgs, at: Date.now() };
+  if (msgs.length) gs.lastChat = Math.max(gs.lastChat, msgs[msgs.length - 1].ts);
+  rollWeek(gs);
+  if (gifts) {
+    const got = await takeGifts(gs.gid).catch(() => [] as Awaited<ReturnType<typeof takeGifts>>);
+    if (got.length) {
+      const v = got.reduce((s, x) => s + x.v, 0);
+      save.coral += v; sfx.coin();
+      toast(L(`🎁 ${got.length} regalo${got.length > 1 ? 's' : ''} del gremio`, `🎁 ${got.length} guild gift${got.length > 1 ? 's' : ''}`), `+${v} ◆ · ${[...new Set(got.map(x => x.name))].slice(0, 3).join(', ')}`);
+    }
+  }
+  persist(save);
+  buildGuild();
+}
+async function guildBrowse() {
+  gBrowse = await topGuilds(30).catch(() => []);
+  buildGuild();
+}
+
+function buildGuild() {
+  const gs = save.guild, box = gBody();
+  clearInterval(gPoll);
+  if (!gs) { box.innerHTML = guildNoneHtml(); bindGuildNone(); iconize(box); return; }
+  const g = gData.g, xp = g?.xp || 0, gl = guildLevel(xp), pk = guildPerks(gl.lv), nx = guildPerks(gl.lv + 1);
+  const wpts = weekPoints(gData.mem), ready = tiersReady(gs, wpts);
+  let h = `<div class="gcard"><div class="ghead">${gemHtml(gs.emb, 64)}<div style="flex:1;min-width:0"><div class="gn">${esc(gs.name)}</div>` +
+    (g?.motto ? `<div class="gm">«${esc(mottoTx(g.motto))}»</div>` : '') +
+    `<button class="gcode" id="gcopy" title="${L('Copiar código', 'Copy code')}">${L('CÓDIGO', 'CODE')} ${esc(gs.gid)} ⧉</button></div></div>` +
+    `<div class="glv">${L('Nv', 'Lv')} ${gl.lv}<div class="bar"><i style="width:${gl.max ? 100 : Math.round(gl.rest / gl.need * 100)}%"></i></div>${gl.max ? 'MAX' : `${num(gl.rest)}/${num(gl.need)}`}</div>` +
+    `<div class="gperks"><span>+${Math.round(pk.coral * 100)}% ${L('coral', 'coral')}</span>${pk.xp ? `<span>+${Math.round(pk.xp * 100)}% XP</span>` : ''}${pk.chest ? `<span>${L('Cofre', 'Chest')} +${Math.round(pk.chest * 100)}%</span>` : ''}<span>🎁 ${pk.gift} ◆</span>` +
+    (gl.max ? '' : `<span class="next">${L('Nv', 'Lv')} ${gl.lv + 1}: ${nx.xp > pk.xp && !pk.xp ? `+${Math.round(nx.xp * 100)}% XP` : nx.chest > pk.chest && !pk.chest ? L('cofre +10%', 'chest +10%') : `+${Math.round(nx.coral * 100)}% ${L('coral', 'coral')}`}</span>`) + `</div></div>`;
+  h += `<div class="seg gtabs" id="gtabs"><button data-t="chat" class="${gTab === 'chat' ? 'on' : ''}">${L('CHAT', 'CHAT')}</button><button data-t="mem" class="${gTab === 'mem' ? 'on' : ''}">${L('MIEMBROS', 'MEMBERS')} ${gData.mem.length}/${GUILD_MAX}</button><button data-t="week" class="${gTab === 'week' ? 'on' : ''}">${L('COFRE', 'CHEST')}${ready.length ? ' •' : ''}</button></div>`;
+  if (gTab === 'chat') h += guildChatHtml();
+  else if (gTab === 'mem') h += guildMemHtml();
+  else h += guildWeekHtml(wpts, gl.lv);
+  box.innerHTML = h;
+  $('gcopy').addEventListener('click', () => {
+    navigator.clipboard?.writeText(gs.gid).catch(() => {});
+    toast(L('Código copiado', 'Code copied'), L(`Compártelo: ${gs.gid}`, `Share it: ${gs.gid}`));
+  });
+  box.querySelectorAll<HTMLButtonElement>('#gtabs button').forEach(b => b.addEventListener('click', () => { gTab = b.dataset.t as typeof gTab; gPick = ''; sfx.click(); buildGuild(); }));
+  if (gTab === 'chat') bindGuildChat();
+  else if (gTab === 'mem') bindGuildMem();
+  else bindGuildWeek(wpts, gl.lv);
+  iconize(box);
+  // Mientras el chat está abierto se actualiza solo
+  if (gTab === 'chat') gPoll = window.setInterval(async () => {
+    if (!$('guild').classList.contains('on') || !save.guild || gTab !== 'chat') { clearInterval(gPoll); return; }
+    try {
+      const msgs = await chat(save.guild.gid);
+      if (msgs.length && msgs[msgs.length - 1].id !== gData.msgs[gData.msgs.length - 1]?.id) { gData.msgs = msgs; save.guild.lastChat = msgs[msgs.length - 1].ts; persist(save); paintChat(); }
+    } catch { /* sigue */ }
+  }, 12000);
+}
+function guildChatHtml() {
+  let h = `<div class="gchat" id="gchat"></div><div class="gsend"><button class="big sec" id="gpf">💬 ${L('FRASES', 'PHRASES')}</button><button class="big sec" id="gps">😀 STICKERS</button></div>`;
+  if (gPick === 'f') h += `<div class="gpick" id="gpick">${PHRASES.map(p => `<button data-v="${p.id}">${esc(L(p.es, p.en))}</button>`).join('')}</div>`;
+  if (gPick === 's') h += `<div class="gpick stk" id="gpick">${STICKERS.map(s => { const a = COMM_ART['sticker-' + s.id]; return `<button data-v="${s.id}" ${a ? `style="background-image:url(${a})"` : ''}>${a ? '' : s.icon}</button>`; }).join('')}</div>`;
+  return h;
+}
+let gMyUid = '';
+function paintChat() {
+  const el = document.getElementById('gchat');
+  if (!el) return;
+  const ms = gData.msgs;
+  el.innerHTML = ms.length ? ms.map(m => {
+    if (m.k === 'e') { const tx = eventTx(m.name, m.v); return tx ? `<div class="gev">${tx}</div>` : ''; }
+    const mine = m.uid === gMyUid;
+    const body = m.k === 's' ? stickerHtml(m.v) : `<div class="bub">${mine ? '' : `<small>${esc(m.name)}</small>`}${esc(phraseTx(m.v))}</div>`;
+    return `<div class="gmsg${mine ? ' me' : ''}">${avatarHtml(m.av, m.fr, 30)}${m.k === 's' && !mine ? `<div><small style="font-size:10px;color:#b9a3e8;font-weight:900">${esc(m.name)}</small>${body}</div>` : body}</div>`;
+  }).join('') : `<div class="gempty">${L('Aún no hay mensajes. ¡Saluda a tu gremio!', 'No messages yet. Say hi to your guild!')}</div>`;
+  el.scrollTop = el.scrollHeight;
+}
+function bindGuildChat() {
+  myUid().then(u => { gMyUid = u; paintChat(); }).catch(() => paintChat());
+  paintChat();
+  $('gpf').addEventListener('click', () => { gPick = gPick === 'f' ? '' : 'f'; sfx.click(); buildGuild(); });
+  $('gps').addEventListener('click', () => { gPick = gPick === 's' ? '' : 's'; sfx.click(); buildGuild(); });
+  document.querySelectorAll<HTMLButtonElement>('#gpick button').forEach(b => b.addEventListener('click', async () => {
+    const gs = save.guild;
+    if (!gs || gBusy) return;
+    gBusy = true; sfx.click();
+    const k = gPick === 's' ? 's' : 'f';
+    try {
+      await post(gs.gid, gMe(), k, b.dataset.v!);
+      gData.msgs = await chat(gs.gid); gPick = ''; buildGuild();
+    } catch (e) { gFail(e); }
+    gBusy = false;
+  }));
+}
+function guildMemHtml() {
+  const gs = save.guild!, wk = weekId(), lead = gData.g?.lead || '', gaveToday = gs.giftDay === today();
+  const list = [...gData.mem].sort((a, b) => (b.wk === wk ? b.pts : 0) - (a.wk === wk ? a.pts : 0) || b.tot - a.tot);
+  let h = `<div style="display:flex;flex-direction:column;gap:6px">` + list.map(m => {
+    const me = m.id === gMyUid;
+    return `<div class="gmem${me ? ' me' : ''}">${avatarHtml(m.av, m.fr, 40)}<div class="mi"><b>${m.id === lead ? '👑 ' : ''}${esc(m.name)}${me ? L(' (tú)', ' (you)') : ''}</b><small>${L('Nv', 'Lv')} ${m.lv} · ${agoTx(m.seen)}</small></div>` +
+      `<div class="mp">${m.wk === wk ? m.pts : 0}<small>${L('esta semana', 'this week')}</small></div>` +
+      (me ? '' : `<button class="gift" data-u="${esc(m.id)}" data-n="${esc(m.name)}" ${gaveToday ? 'disabled' : ''} title="${L('Mandar regalo', 'Send gift')}">🎁</button>`) + `</div>`;
+  }).join('') + `</div>`;
+  h += `<small style="color:var(--txt2);text-align:center">${gaveToday ? L('Ya mandaste tu regalo de hoy. Mañana puedes otro.', 'You sent your gift today. Another one tomorrow.') : L('Puedes mandar 1 regalo de coral al día a un compañero.', 'You can send 1 coral gift a day to a guildmate.')}</small>`;
+  h += `<button class="big sec gleave" id="gleave">${gLeaveAsk > Date.now() ? L('¿SEGURO? TOCA OTRA VEZ PARA SALIR', 'SURE? TAP AGAIN TO LEAVE') : L('SALIR DEL GREMIO', 'LEAVE GUILD')}</button>`;
+  return h;
+}
+function bindGuildMem() {
+  if (!gMyUid) myUid().then(u => { gMyUid = u; buildGuild(); }).catch(() => {});
+  document.querySelectorAll<HTMLButtonElement>('#gbody .gift').forEach(b => b.addEventListener('click', async () => {
+    const gs = save.guild;
+    if (!gs || gBusy || gs.giftDay === today()) return;
+    gBusy = true;
+    try {
+      await sendGift(gs.gid, b.dataset.u!, gMe(), guildPerks(gs.lv).gift);
+      gs.giftDay = today(); persist(save); sfx.buy();
+      post(gs.gid, gMe(), 'e', 'gift:' + (b.dataset.n || '').slice(0, 16)).catch(() => {});
+      toast(L('🎁 Regalo enviado', '🎁 Gift sent'), b.dataset.n || '');
+      buildGuild();
+    } catch (e) { gFail(e); }
+    gBusy = false;
+  }));
+  $('gleave').addEventListener('click', async () => {
+    if (gLeaveAsk < Date.now()) { gLeaveAsk = Date.now() + 3000; sfx.click(); buildGuild(); return; }
+    const gs = save.guild;
+    if (!gs || gBusy) return;
+    gBusy = true;
+    try { await leaveGuild(gs, gMe()); save.guild = null; persist(save); gLeaveAsk = 0; toast(L('Saliste del gremio', 'You left the guild'), ''); guildBtnUI(); await guildBrowse(); }
+    catch (e) { gFail(e); }
+    gBusy = false;
+  });
+}
+function guildWeekHtml(wpts: number, lv: number) {
+  const gs = save.guild!, got = gs.claimed.wk === weekId() ? gs.claimed.tiers : [], max = WEEK_TIERS[WEEK_TIERS.length - 1].pts, k = 1 + guildPerks(lv).chest;
+  const myPts = gs.wk === weekId() ? gs.pts : 0;
+  let h = `<div class="gcard gweek"><div class="gtitle">${L('Cofre semanal del gremio', 'Weekly guild chest')}</div>` +
+    `<small style="color:var(--txt2);font-weight:800">${L(`Todos suman jugando · termina en ${fmtLeft(msToNewWeek())}`, `Everyone adds by playing · ends in ${fmtLeft(msToNewWeek())}`)}</small>` +
+    `<div class="wbar"><i style="width:${Math.min(100, wpts / max * 100)}%"></i>` +
+    WEEK_TIERS.map(t => `<em class="${wpts >= t.pts ? 'ok' : ''}" style="left:${t.pts / max * 100}%">🎁<small>${t.pts}</small></em>`).join('') + `</div>` +
+    `<div style="display:flex;justify-content:space-between;font-size:12px;font-weight:900;color:#e9d5ff"><span>${L('Gremio', 'Guild')}: ${num(wpts)} ${L('puntos', 'pts')}</span><span>${L('Tú', 'You')}: ${num(myPts)}</span></div>`;
+  WEEK_TIERS.forEach((t, i) => {
+    const done = got.includes(i), ok = wpts >= t.pts;
+    h += `<div class="gtier${done ? ' done' : ''}"><span style="font-size:22px">🎁</span><div class="tx"><b>${L('Parte', 'Part')} ${i + 1}</b> · ${t.pts} ${L('puntos', 'pts')}<br>+${Math.round(t.coral * k)} ◆ · +${t.frag} ✦</div>` +
+      (done ? `<span style="font-weight:900;color:#a7f3d0">✓</span>` : `<button class="${ok ? 'big' : 'big sec'}" data-i="${i}" ${ok ? '' : 'disabled'}>${ok ? L('RECLAMAR', 'CLAIM') : '🔒'}</button>`) + `</div>`;
+  });
+  h += `<small style="display:block;margin-top:8px;color:var(--txt2)">${L('Cada partida suma tus oleadas (+5 si ganas). Cada miembro reclama su propio cofre.', 'Each run adds your waves (+5 if you win). Each member claims their own chest.')}</small></div>`;
+  return h;
+}
+function bindGuildWeek(wpts: number, lv: number) {
+  document.querySelectorAll<HTMLButtonElement>('#gbody .gtier button[data-i]').forEach(b => b.addEventListener('click', () => {
+    const gs = save.guild, i = Number(b.dataset.i);
+    if (!gs || !tiersReady(gs, wpts).includes(i)) return;
+    const t = WEEK_TIERS[i], k = 1 + guildPerks(lv).chest, coral = Math.round(t.coral * k);
+    save.coral += coral;
+    const gg = save.gear = save.gear || freshGear(); gg.frag = (gg.frag || 0) + t.frag;
+    gs.claimed.tiers.push(i); persist(save); sfx.bossdown(); vibrate(40);
+    toast(L('¡Cofre del gremio!', 'Guild chest!'), `+${coral} ◆ · +${t.frag} ✦`);
+    buildGuild(); guildBtnUI();
+  }));
+}
+function guildNoneHtml() {
+  const canPay = save.coral >= GUILD_COST;
+  let h = `<div class="gcard"><div class="gtitle">${L('Únete a un gremio', 'Join a guild')}</div><small style="color:var(--txt2);font-weight:700">${L('Juntos ganan más: coral y experiencia extra, un cofre cada semana, regalos entre compañeros y un chat con frases y stickers.', 'Together you earn more: extra coral and XP, a chest every week, gifts between guildmates and a chat with phrases and stickers.')}</small>` +
+    `<div class="grow" style="margin-top:10px"><input id="gcodein" maxlength="6" placeholder="${L('CÓDIGO', 'CODE')}" autocomplete="off" autocapitalize="characters"><button class="big" id="gjoincode">${L('UNIRME', 'JOIN')}</button></div></div>`;
+  h += `<div class="gcard"><div class="gtitle">${L('Fundar un gremio', 'Found a guild')}</div>` +
+    `<div class="grow" style="margin-top:8px"><input id="gname" maxlength="18" placeholder="${L('Nombre del gremio', 'Guild name')}" style="letter-spacing:0"></div>` +
+    `<div class="gembs">${EMBLEMS.map(e => `<button data-e="${e.id}" class="${gNew.emb === e.id ? 'on' : ''}">${gemHtml(e.id, 48)}</button>`).join('')}</div>` +
+    `<div class="gmottos">${MOTTOS.map(m => `<button data-m="${m.id}" class="${gNew.motto === m.id ? 'on' : ''}">${esc(L(m.es, m.en))}</button>`).join('')}</div>` +
+    `<button class="big" id="gcreate" style="margin-top:10px;width:100%" ${canPay ? '' : 'disabled'}>${L('FUNDAR', 'FOUND')} · ${GUILD_COST} ◆</button>` +
+    (canPay ? '' : `<small style="display:block;text-align:center;color:var(--txt2);margin-top:4px">${L(`Necesitas ${GUILD_COST} de coral`, `You need ${GUILD_COST} coral`)}</small>`) + `</div>`;
+  h += `<div class="gcard glist"><div class="gtitle">${L('Mejores gremios', 'Top guilds')}</div>` +
+    (gBrowse.length ? gBrowse.map((g, i) => `<div class="gl"><b style="width:22px;flex:none;text-align:center;color:#e9d5ff">${i + 1}</b>${gemHtml(g.emb, 40)}<div class="mi"><b>${esc(g.name)}</b><small>${L('Nv', 'Lv')} ${guildLevel(g.xp).lv} · ${Math.max(1, g.n)}/${GUILD_MAX} · ${esc(mottoTx(g.motto))}</small></div>` +
+      (g.n >= GUILD_MAX ? `<small>${L('LLENO', 'FULL')}</small>` : `<button class="big" data-g="${esc(g.id)}">${L('UNIRME', 'JOIN')}</button>`) + `</div>`).join('')
+      : `<div class="gempty" style="padding:10px">${L('Todavía no hay gremios. ¡Funda el primero!', 'No guilds yet. Found the first one!')}</div>`) + `</div>`;
+  return h;
+}
+async function gJoin(gid: string) {
+  if (gBusy) return;
+  gid = gid.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (gid.length !== 6) { toast(L('Código inválido', 'Invalid code'), L('Son 6 letras y números', '6 letters and numbers')); return; }
+  gBusy = true;
+  try {
+    const r = await joinGuild(gid, gMe());
+    if (r === 'none') toast(L('No existe ese gremio', 'No guild with that code'), gid);
+    else if (r === 'full') toast(L('Ese gremio está lleno', 'That guild is full'), `${GUILD_MAX}/${GUILD_MAX}`);
+    else { save.guild = r; persist(save); sfx.bossdown(); toast(L('¡Bienvenido al gremio!', 'Welcome to the guild!'), r.name); gTab = 'chat'; guildBtnUI(); await guildRefresh(); }
+  } catch (e) { gFail(e); }
+  gBusy = false;
+}
+function bindGuildNone() {
+  $('gjoincode').addEventListener('click', () => gJoin($<HTMLInputElement>('gcodein').value));
+  document.querySelectorAll<HTMLButtonElement>('#gbody .gl button[data-g]').forEach(b => b.addEventListener('click', () => gJoin(b.dataset.g!)));
+  document.querySelectorAll<HTMLButtonElement>('#gbody .gembs button').forEach(b => b.addEventListener('click', () => {
+    gNew.emb = b.dataset.e!; sfx.click();
+    document.querySelectorAll('#gbody .gembs button').forEach(x => x.classList.toggle('on', x === b));
+  }));
+  document.querySelectorAll<HTMLButtonElement>('#gbody .gmottos button').forEach(b => b.addEventListener('click', () => {
+    gNew.motto = b.dataset.m!; sfx.click();
+    document.querySelectorAll('#gbody .gmottos button').forEach(x => x.classList.toggle('on', x === b));
+  }));
+  $('gcreate').addEventListener('click', async () => {
+    const name = cleanGuildName($<HTMLInputElement>('gname').value);
+    if (name.length < 3) { toast(L('Ponle nombre al gremio', 'Name your guild'), L('Mínimo 3 letras', 'At least 3 letters')); return; }
+    if (save.coral < GUILD_COST || gBusy) return;
+    gBusy = true;
+    try {
+      const gs = await createGuild(name, gNew.emb, gNew.motto, gMe());
+      save.coral -= GUILD_COST; save.guild = gs; persist(save); sfx.bossdown(); vibrate(60);
+      toast(L('¡Gremio fundado!', 'Guild founded!'), L(`Código ${gs.gid}: compártelo con tus amigos`, `Code ${gs.gid}: share it with friends`));
+      gTab = 'chat'; guildBtnUI(); await guildRefresh();
+    } catch (e) { gFail(e); }
+    gBusy = false;
+  });
+}
+/** Botón flotante del menú: emblema de mi gremio y un número rojo si hay algo para mí (cofre, chat nuevo). */
+let gBtnAt = 0;
+function guildBtnUI() {
+  const b = $('guildbtn'), gem = b.querySelector<HTMLElement>('.gem')!, gs = save.guild;
+  const e = EMBLEMS.find(x => x.id === (gs?.emb || 'faro'))!, art = COMM_ART['gremio-' + e.id];
+  gem.style.backgroundImage = art ? `url(${art})` : '';
+  gem.textContent = art ? '' : e.icon;
+  gem.classList.toggle('none', !gs);
+  b.querySelector('b')!.textContent = gs ? gs.name : t('GREMIO');
+  let n = 0;
+  if (gs && gData.g && gData.g.id === gs.gid) {
+    n += tiersReady(gs, weekPoints(gData.mem)).length;
+    if (gData.msgs.some(m => m.ts > gs.lastChat)) n++;
+  }
+  b.classList.toggle('dot', n > 0); b.dataset.n = n ? String(n) : '';
+  // Cada tanto mira si hay novedades (cofre, chat) sin abrir la pantalla
+  if (gs && guildOnline() && Date.now() - gBtnAt > 90000) {
+    gBtnAt = Date.now();
+    Promise.all([getGuild(gs.gid), members(gs.gid), chat(gs.gid, 10)]).then(([g, mem, msgs]) => {
+      if (!g || save.guild !== gs) return;
+      gs.lv = guildLevel(g.xp).lv;
+      gData = { g, mem, msgs: gData.g?.id === g.id && gData.msgs.length > msgs.length ? gData.msgs : msgs, at: Date.now() };
+      persist(save); guildBtnUI();
+    }).catch(() => {});
+    guildSync();
+  }
+}
+$('guildbtn').addEventListener('click', () => { gTab = save.guild && tiersReady(save.guild, weekPoints(gData.mem)).length ? 'week' : 'chat'; gPick = ''; openGuild(); });
 buildPanel();
 showMenu();
 // Primera vez (Fase 3): una tarjeta corta y directo al nivel 1-1

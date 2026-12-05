@@ -40,3 +40,72 @@ match /crashes/{id}  { allow create: if request.auth != null; allow read, update
 ```
 
 Para leerlos: consola de Firebase → Firestore → colección `events` (o exportarlos). Retención del día 1 = de los `uid` con `app_open` y `day` 0, cuántos tienen también un `app_open` con `day` 1.
+
+## Gremios (`guilds`, `guilds/{id}/chat`, `guilds/{id}/gifts`, `members`) — 5 dic
+
+Agrega estos bloques dentro de `match /databases/{database}/documents { … }`. El juego no necesita índices compuestos: solo filtra por igualdad (`members.gid`, `gifts.to`) u ordena por un campo (`guilds.xp`, `chat.ts`).
+
+```
+function isMember(gid) {
+  return request.auth != null && exists(/databases/$(database)/documents/members/$(request.auth.uid))
+    && get(/databases/$(database)/documents/members/$(request.auth.uid)).data.gid == gid;
+}
+match /guilds/{gid} {
+  allow read: if true;
+  // Fundar: el que lo crea queda de líder, empieza con 0 de experiencia y 1 miembro
+  allow create: if request.auth != null && gid.size() == 6
+    && request.resource.data.keys().hasOnly(['name', 'emb', 'lead', 'xp', 'n', 'motto', 'ts'])
+    && request.resource.data.lead == request.auth.uid
+    && request.resource.data.name is string && request.resource.data.name.size() >= 3 && request.resource.data.name.size() <= 18
+    && request.resource.data.emb is string && request.resource.data.emb.size() <= 16
+    && request.resource.data.motto is string && request.resource.data.motto.size() <= 16
+    && request.resource.data.xp == 0 && request.resource.data.n == 1;
+  // El líder puede cambiar el líder, el lema y el emblema
+  allow update: if request.auth != null && resource.data.lead == request.auth.uid
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lead', 'motto', 'emb', 'xp', 'n'])
+    && request.resource.data.xp - resource.data.xp >= 0 && request.resource.data.xp - resource.data.xp <= 300
+    && request.resource.data.n - resource.data.n >= -1 && request.resource.data.n - resource.data.n <= 1
+  // Cualquiera con cuenta: solo sumar experiencia (máx. 300 por partida) y ±1 miembro al entrar o salir
+    || request.auth != null
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['xp', 'n'])
+    && request.resource.data.xp - resource.data.xp >= 0 && request.resource.data.xp - resource.data.xp <= 300
+    && request.resource.data.n - resource.data.n >= -1 && request.resource.data.n - resource.data.n <= 1
+    && request.resource.data.n <= 20;
+  allow delete: if request.auth != null && resource.data.lead == request.auth.uid;
+
+  // Chat: solo frases y stickers por id (sin texto libre) y avisos automáticos; solo miembros
+  match /chat/{m} {
+    allow read: if true;
+    allow create: if isMember(gid)
+      && request.resource.data.keys().hasOnly(['uid', 'name', 'av', 'fr', 'k', 'v', 'ts'])
+      && request.resource.data.uid == request.auth.uid
+      && request.resource.data.k in ['f', 's', 'e']
+      && request.resource.data.v is string && request.resource.data.v.size() <= 24
+      && request.resource.data.name is string && request.resource.data.name.size() <= 20;
+    allow update, delete: if false;
+  }
+  // Regalos: un miembro le manda a otro; el que lo recibe lo cobra y lo borra
+  match /gifts/{x} {
+    allow read: if request.auth != null && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
+    allow create: if isMember(gid)
+      && request.resource.data.keys().hasOnly(['from', 'name', 'to', 'v', 'ts'])
+      && request.resource.data.from == request.auth.uid && request.resource.data.to != request.auth.uid
+      && request.resource.data.v is int && request.resource.data.v >= 1 && request.resource.data.v <= 10;
+    allow delete: if request.auth != null && resource.data.to == request.auth.uid;
+    allow update: if false;
+  }
+}
+// En qué gremio está cada jugador y cuánto aporta (cada uno escribe solo la suya)
+match /members/{uid} {
+  allow read: if true;
+  allow delete: if request.auth != null && request.auth.uid == uid;
+  allow create, update: if request.auth != null && request.auth.uid == uid
+    && request.resource.data.keys().hasOnly(['gid', 'name', 'av', 'fr', 'lv', 'wk', 'pts', 'tot', 'seen'])
+    && request.resource.data.gid is string && request.resource.data.gid.size() == 6
+    && request.resource.data.pts is int && request.resource.data.pts >= 0 && request.resource.data.pts <= 100000
+    && request.resource.data.tot is int && request.resource.data.tot >= 0
+    && request.resource.data.name is string && request.resource.data.name.size() <= 20;
+}
+```
+
+Notas: los regalos: 1 por día lo controla el juego (no las reglas).

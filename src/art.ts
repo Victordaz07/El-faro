@@ -390,6 +390,10 @@ for (const [k, v] of Object.entries(blessFiles)) BLESS_ART[k.split('/').pop()!.r
 /* ---------- Perfil (ChatGPT, ver docs/perfil-arte.md) ---------- */
 // av-<id>.webp = foto de perfil (círculo), fr-<id>.webp = marco (aro con el centro transparente). Lo que falte se dibuja por código.
 const profFiles = import.meta.glob('../assets/art/perfil/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const commFiles = import.meta.glob('../assets/art/comunidad/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+/** Gremios y chat: `gremio-<id>` (emblemas) y `sticker-<id>`. */
+export const COMM_ART: Record<string, string> = {};
+for (const [k, v] of Object.entries(commFiles)) COMM_ART[k.split('/').pop()!.replace(/\.webp$/, '')] = v;
 export const PROF_ART: Record<string, string> = {};
 for (const [k, v] of Object.entries(profFiles)) PROF_ART[k.split('/').pop()!.replace(/\.webp$/, '')] = v;
 
