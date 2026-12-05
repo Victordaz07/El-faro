@@ -31,6 +31,8 @@ export interface Save {
   tut: number;
   name: string;
   challenge: { date: string; score: number; wave: number; zone: string } | null;
+  /** Modo beta de los testers: todo abierto (se activa con #beta en la dirección o tocando 7 veces el título de Ajustes). */
+  beta?: boolean;
   /** Idioma elegido ('es' | 'en'); vacío = el del dispositivo. */
   lang?: string;
   /** Criaturas especiales cuya ficha ya se mostró. */
@@ -59,9 +61,15 @@ export interface Save {
 
 const KEY = 'faro_tormenta_v2';
 
+/** Fecha del día en UTC: misiones, desafío diario, mercado y premio diario cambian a la misma hora para todos. */
 export function today(): string {
   const d = new Date();
-  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+  return `${d.getUTCFullYear()}-${d.getUTCMonth() + 1}-${d.getUTCDate()}`;
+}
+/** Milisegundos hasta que cambia el día (medianoche UTC). */
+export function msToNewDay(now = Date.now()) {
+  const end = new Date(now); end.setUTCHours(24, 0, 0, 0);
+  return end.getTime() - now;
 }
 
 function rng(seed: string) {
@@ -96,10 +104,30 @@ export function fresh(): Save {
   };
 }
 
+/** Copia de respaldo: el guardado tal como estaba al abrir el juego la última vez que se leyó bien. */
+const BAK = KEY + '_respaldo';
+/** Si el guardado se dañó, se aparta aquí (no se pisa) y se carga el respaldo. */
+const BROKEN = KEY + '_danado';
+/** Qué pasó al cargar: 'ok', 'restored' (se recuperó del respaldo) o 'lost' (dañado y sin respaldo). */
+export let loadStatus: 'ok' | 'restored' | 'lost' = 'ok';
+function readRaw(): string | null {
+  const raw = localStorage.getItem(KEY);
+  if (raw) {
+    try { JSON.parse(raw); localStorage.setItem(BAK, raw); return raw; }
+    catch { localStorage.setItem(BROKEN, raw); }
+  }
+  const bak = localStorage.getItem(BAK);
+  if (bak) {
+    try { JSON.parse(bak); loadStatus = 'restored'; localStorage.setItem(KEY, bak); return bak; } catch { /* también dañado */ }
+  }
+  if (raw) loadStatus = 'lost';
+  return null;
+}
+
 export function load(): Save {
   const s = fresh();
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = readRaw();
     if (raw) {
       Object.assign(s, JSON.parse(raw));
       s.stats = Object.assign(freshStats(), s.stats || {});
@@ -134,6 +162,22 @@ export function persist(s: Save) {
   try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* ignorar */ }
 }
 
+/* ---------- Exportar / importar el progreso (Ajustes) ---------- */
+/** El guardado completo como texto, para bajarlo o copiarlo. */
+export const exportSave = (s: Save) => JSON.stringify({ juego: 'faro-en-la-tormenta', v: 2, fecha: new Date().toISOString(), save: s });
+/** Lee un guardado exportado; devuelve null si no es válido. Al aceptarlo, el actual queda como respaldo. */
+export function importSave(text: string): Save | null {
+  try {
+    const j = JSON.parse(text);
+    const s = (j && j.save) || j;
+    if (!s || typeof s !== 'object' || typeof s.coral !== 'number' || typeof s.stats !== 'object') return null;
+    const cur = localStorage.getItem(KEY);
+    if (cur) localStorage.setItem(BAK, cur);
+    localStorage.setItem(KEY, JSON.stringify(s));
+    return s as Save;
+  } catch { return null; }
+}
+
 export function ensureDaily(s: Save) {
   const d = today();
   if (s.daily.date !== d) s.daily = { date: d, list: makeDaily(d), bonus: false };
@@ -157,8 +201,10 @@ export function zoneUnlocked(s: Save, i: number) {
 
 /* ---------- Campaña ---------- */
 /** Beta de pruebas: todo abierto (niveles, mundos, modos, Costa por mundo, Pruebas, Infinito y ranuras del Arsenal).
- *  Poner en false para volver a los desbloqueos normales. No toca la partida ni los bots. */
-export const UNLOCK_ALL = true;
+ *  Solo para testers: main.ts lo enciende con `save.beta` (#beta en la dirección o 7 toques en el título de Ajustes).
+ *  Un jugador nuevo empieza con los desbloqueos normales. No toca la partida ni los bots. */
+export let UNLOCK_ALL = false;
+export function setUnlockAll(on: boolean) { UNLOCK_ALL = on; }
 export const starsOf = (s: Save, zi: number, n: number) => s.camp?.[zi + '-' + n] || 0;
 /** Un nivel se abre al superar el anterior; el nivel 1 de un mundo, al superar el 10 del anterior. */
 export function levelUnlocked(s: Save, zi: number, n: number, real = false): boolean {

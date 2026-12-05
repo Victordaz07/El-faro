@@ -29,6 +29,12 @@ se pone al día **en tandas**, leyendo este archivo. Así no se pierde ningún c
 - **Travesía más larga (4 dic, datos + lógica):** `total` 5200, `hp` 0.6, oleada equivalente en `scale()`/`startWave()` para la Travesía, reparación del farero `ROUTE.lhRepair` 0.5 al entregar; `galAt`/`barrel` leen variables de entorno (solo bots).
 - **Astillero más caro (4 dic, datos):** `WOOD` ×2 (12…96) y `BRANCH_CORAL` 60.
 
+- **Fase 0 (5 dic):**
+  - **[lógica] Fechas del día en UTC:** `today()` y `msToNewDay()` en `src/save.ts` (misiones, desafío diario, mercado, premio diario y cuentas regresivas). Repetirlo en la nativa para que el desafío y el ranking de hoy coincidan con la web.
+  - **[lógica] Ranking ordenado:** `src/leaderboard.ts` pide los 100 mejores por `best` (orden descendente) y los del desafío de hoy (`dailyDate` = hoy), más la fila propia; descarta puntajes imposibles (`MAX_WAVE` 2000, `MAX_DAILY` 50 000 000). En `Rank.kt`, usar `:runQuery` igual. Reglas de Firestore sugeridas en `docs/firestore-reglas.md` (las pone Victor).
+  - **[lógica + pantalla] Modo beta solo para testers:** en la web `UNLOCK_ALL` ahora es `false` y se enciende con `save.beta` (#beta en la dirección o 7 toques en el título de Ajustes; aviso «MODO BETA»). En la nativa puede quedar `true` mientras el APK sea solo para testers; **ponerlo en `false` antes de Play**.
+  - **[solo web] Guardado con respaldo y exportar/importar** (`readRaw`, `loadStatus`, `exportSave`, `importSave`; fila PROGRESO en Ajustes). La nativa ya tiene respaldo en la nube (`Cloud.kt`); opcional.
+
 ### Solo web (no hace falta portar)
 - **[solo web]** `#dev` expone `window.__faro` para capturas.
 - **[solo web]** Faros con modelo propio por glob (`faro-<id>.webp`) y `bake-faros.py` hornea todos los `faro-*.glb` (`ONLY=`).

@@ -4,7 +4,8 @@ import { MODES, MODE_RULES, LEVELS_PER_WORLD, LEVEL_WAVES, levelClearCoral, star
 import {
   load, persist, ensureDaily, track, zoneUnlocked, readyMissions, checkAchievements, claimAchievement,
   researchTotal, zonesOpen, achCtx, challengeZone, challengeSeed, today, chestState,
-  starsOf, levelUnlocked, nextLevel, endlessUnlocked, totalStars, UNLOCK_ALL,
+  starsOf, levelUnlocked, nextLevel, endlessUnlocked, totalStars, UNLOCK_ALL, setUnlockAll, msToNewDay,
+  loadStatus, exportSave, importSave,
 } from './save';
 import { showBossCard, hideBossCard, tickBossCard } from './bosscard';
 import { Game, GEvent, AIMS, TAP_MAX, Mode, P, EPIC_KINDS, ROUTE, BOAT } from './game';
@@ -30,6 +31,13 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 
 const save = load();
+// Modo beta (testers): #beta en la dirección lo enciende y queda guardado; #beta=off lo apaga.
+if (/beta=off/.test(location.hash)) save.beta = false;
+else if (/beta/.test(location.hash)) save.beta = true;
+setUnlockAll(!!save.beta);
+persist(save);
+// Pedir al navegador que no borre el guardado por falta de espacio o por días sin visitar (Safari)
+try { navigator.storage?.persist?.(); } catch { /* sin soporte */ }
 // #lang=en en la dirección sirve aunque no haya almacenamiento local
 setLang(detectLang(/lang=(es|en)/.exec(location.hash)?.[1] || save.lang));
 document.documentElement.lang = lang;
@@ -1820,8 +1828,8 @@ function buildMarket() {
   const body = $('mkbody'); body.innerHTML = '';
   const done = (coral: number, msg: string) => { save.coral += coral; persist(save); buildMarket(); toast(msg, ''); };
   if (mtab === 0) {
-    const now = new Date(), end = new Date(now); end.setHours(24, 0, 0, 0);
-    const h = Math.floor((+end - +now) / 3600000), mi = Math.floor(((+end - +now) % 3600000) / 60000);
+    const left = msToNewDay();
+    const h = Math.floor(left / 3600000), mi = Math.floor((left % 3600000) / 60000);
     body.innerHTML = `<p class="tiny">${L(`Nuevas ofertas en ${h}h ${mi}m · cada una se compra una vez al día`, `New offers in ${h}h ${mi}m · each one can be bought once a day`)}</p>`;
     const grid = document.createElement('div'); grid.className = 'mkgrid';
     for (const o of dailyOffers(today(), worldsReached())) {
@@ -1897,8 +1905,8 @@ function buildEndless() {
 
 function buildMissions() {
   ensureDaily(save);
-  const now = new Date(), end = new Date(now); end.setHours(24, 0, 0, 0);
-  const h = Math.floor((+end - +now) / 3600000), m = Math.floor(((+end - +now) % 3600000) / 60000);
+  const left = msToNewDay();
+  const h = Math.floor(left / 3600000), m = Math.floor((left % 3600000) / 60000);
   $('misinfo').innerHTML = `${L('Nuevas misiones en', 'New missions in')} ${h}h ${m}m · Coral: <b style="color:#ffb35c">${Math.floor(save.coral)} ◆</b>`;
   const list = $('mislist'); list.innerHTML = '';
   for (const ms of save.daily.list) {
@@ -2049,7 +2057,7 @@ async function buildRank() {
   let rows: Row[] = [];
   try {
     await b.submit(entry());
-    rows = await b.list();
+    rows = await b.list(today());
     status.textContent = t(b.label);
   } catch {
     status.textContent = t('No se pudo cargar el ranking ahora. Inténtalo más tarde.');
@@ -2120,11 +2128,57 @@ $('play').addEventListener('click', () => start(false, nextLevel(save)));
 // Idioma: se guarda y se recarga para que todo el texto quede en el idioma nuevo
 /** Interruptores y selector de idioma de la pantalla de ajustes. */
 function syncSettings() {
+  document.body.classList.toggle('beta', !!save.beta);
   $('mus').classList.toggle('on', !!save.music);
   document.querySelectorAll<HTMLElement>('#moodseg button').forEach(b => b.classList.toggle('on', b.dataset.m === (save.mood || 'calma')));
   $('mute').classList.toggle('on', !save.muted);
   document.querySelectorAll<HTMLElement>('#langseg button').forEach(b => b.classList.toggle('on', b.dataset.l === lang));
 }
+/* ---------- Progreso: exportar, importar y modo beta ---------- */
+$('exportbtn').addEventListener('click', async () => {
+  audio(); sfx.click();
+  persist(save);
+  const txt = exportSave(save), name = `faro-guardado-${today()}.json`;
+  let ok = false;
+  try { await navigator.clipboard.writeText(txt); ok = true; } catch { /* sin portapapeles */ }
+  try {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' }));
+    a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    ok = true;
+  } catch { /* sin descargas */ }
+  toast(ok ? t('Progreso guardado') : t('No se pudo exportar'), ok ? t('Se descargó el archivo y se copió el texto. Guárdalo para pasar tu progreso a otro teléfono.') : '');
+});
+let importArm = 0;
+$('importbtn').addEventListener('click', () => {
+  audio(); sfx.click();
+  // Dos toques: la primera vez avisa, la segunda abre el archivo (reemplaza el progreso actual)
+  if (Date.now() - importArm > 4000) { importArm = Date.now(); toast(t('¿Reemplazar tu progreso?'), t('Toca IMPORTAR otra vez para elegir el archivo. Tu progreso actual queda como respaldo.')); return; }
+  importArm = 0;
+  ($('importfile') as HTMLInputElement).click();
+});
+$('importfile').addEventListener('change', async e => {
+  const f = (e.target as HTMLInputElement).files?.[0];
+  if (!f) return;
+  const ok = importSave(await f.text());
+  if (!ok) { toast(t('Ese archivo no es un guardado del juego'), ''); return; }
+  toast(t('Progreso importado'), t('Cargando…'));
+  setTimeout(() => location.reload(), 900);
+});
+let betaTaps = 0, betaT = 0;
+document.querySelector('#settings h2')!.addEventListener('click', () => {
+  const now = Date.now();
+  betaTaps = now - betaT < 900 ? betaTaps + 1 : 1; betaT = now;
+  if (betaTaps < 7) return;
+  betaTaps = 0;
+  save.beta = !save.beta; persist(save);
+  toast(save.beta ? t('Modo beta: todo abierto') : t('Modo beta apagado'), t('Cargando…'));
+  setTimeout(() => location.reload(), 900);
+});
+if (loadStatus !== 'ok') setTimeout(() => toast(
+  loadStatus === 'restored' ? t('Recuperamos tu progreso') : t('Tu guardado estaba dañado'),
+  loadStatus === 'restored' ? t('El guardado estaba dañado y cargamos la copia de respaldo.') : t('Si exportaste tu progreso, usa IMPORTAR en Ajustes.')), 1500);
+
 document.querySelectorAll<HTMLElement>('#moodseg button').forEach(b => b.addEventListener('click', () => {
   audio(); sfx.click();
   save.mood = b.dataset.m; persist(save);

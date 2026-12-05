@@ -19,16 +19,35 @@ export interface Board {
   label: string;
   needsName: boolean;
   submit(e: Entry): Promise<void>;
-  list(): Promise<Row[]>;
+  /** Los mejores por récord y por el desafío de `date` (más tu propia fila), ya filtrados. */
+  list(date: string): Promise<Row[]>;
 }
 
 const num = (v: unknown) => (typeof v === 'number' && isFinite(v) ? v : 0);
 const str = (v: unknown) => (typeof v === 'string' ? v.slice(0, 40) : '');
+/** Topes de lo que un jugador real puede llegar a tener; lo de más arriba se descarta (puntajes falsos). */
+export const MAX_WAVE = 2000, MAX_DAILY = 50_000_000;
+const plausible = (r: Row) => Number.isInteger(r.best) && r.best >= 0 && r.best <= MAX_WAVE &&
+  r.daily >= 0 && r.daily <= MAX_DAILY && r.dailyWave >= 0 && r.dailyWave <= MAX_WAVE;
+/** Cuántos de arriba se piden por tabla. */
+const TOP = 100;
+/** Junta las filas sin repetir y deja solo las creíbles. */
+function merge(...lists: Row[][]): Row[] {
+  const m = new Map<string, Row>();
+  for (const l of lists) for (const r of l) m.set(r.id, r);
+  return [...m.values()].filter(r => r.me || plausible(r));
+}
+const clampEntry = (e: Entry): Entry => ({
+  ...e, best: Math.max(0, Math.min(MAX_WAVE, Math.floor(e.best))),
+  daily: e.daily ? { ...e.daily, score: Math.max(0, Math.min(MAX_DAILY, Math.floor(e.daily.score))), wave: Math.max(0, Math.min(MAX_WAVE, Math.floor(e.daily.wave))) } : null,
+});
 
 /* ---------- 1) Claude ---------- */
+type Snap = { docs: { id: string; data(): Record<string, unknown> | undefined }[] };
+interface CQuery { where(f: string, op: string, v: unknown): CQuery; orderBy(f: string, dir?: string): CQuery; limit(n: number): CQuery; get(): Promise<Snap> }
 interface ClaudeDB {
-  doc(p: string): { set(d: Record<string, unknown>): Promise<void> };
-  collection(p: string): { limit(n: number): { get(): Promise<{ docs: { id: string; data(): Record<string, unknown> | undefined }[] }> } };
+  doc(p: string): { set(d: Record<string, unknown>): Promise<void>; get(): Promise<{ id: string; data(): Record<string, unknown> | undefined } | null> };
+  collection(p: string): CQuery;
 }
 interface ClaudeUser { id(): Promise<string | null>; profiles(ids: string[]): Promise<Record<string, { name?: string }>>; }
 
@@ -46,23 +65,35 @@ async function claudeBoard(): Promise<Board | null> {
     return {
       kind: 'claude', label: 'Ranking compartido con quienes tienen este juego', needsName: false,
       async submit(e) {
+        e = clampEntry(e);
         const body = { best: e.best, zone: e.zone, dailyDate: e.daily?.date || '', daily: e.daily?.score || 0, dailyWave: e.daily?.wave || 0 };
         const key = JSON.stringify(body);
         if (key === last) return; // escribir solo si cambió
         await db.doc('scores/' + me).set(body);
         last = key;
       },
-      async list() {
-        const snap = await db.collection('scores').limit(500).get();
-        const ids = snap.docs.map(d => d.id);
+      async list(date) {
+        const col = () => db.collection('scores');
+        const run = async (q: () => CQuery, fallback?: () => CQuery) => {
+          try { return (await q().get()).docs; } catch { return fallback ? (await fallback().get().catch(() => ({ docs: [] } as Snap))).docs : []; }
+        };
+        // Los mejores por récord y los de hoy por puntaje; si la base no sabe ordenar ese filtro, se ordena aquí
+        const [top, day, mine] = await Promise.all([
+          run(() => col().orderBy('best', 'desc').limit(TOP)),
+          run(() => col().where('dailyDate', '==', date).orderBy('daily', 'desc').limit(TOP), () => col().where('dailyDate', '==', date).limit(300)),
+          db.doc('scores/' + me).get().then(d => (d ? [d] : [])).catch(() => []),
+        ]);
+        const docs = [...top, ...day, ...mine];
+        const ids = [...new Set(docs.map(d => d.id))];
         const ps = ids.length ? await user.profiles(ids).catch(() => ({} as Record<string, { name?: string }>)) : {};
-        return snap.docs.map(d => {
+        const toRow = (d: Snap['docs'][number]): Row => {
           const v = d.data() || {};
           return {
             id: d.id, name: ps[d.id]?.name || 'Farero', best: num(v.best), zone: str(v.zone),
             dailyDate: str(v.dailyDate), daily: num(v.daily), dailyWave: num(v.dailyWave), me: d.id === me,
           };
-        });
+        };
+        return merge(docs.map(toRow));
       },
     };
   } catch { return null; }
@@ -106,6 +137,7 @@ function firebaseBoard(): Board | null {
   return {
     kind: 'firebase', label: 'Ranking online (Firebase)', needsName: true,
     async submit(e) {
+      e = clampEntry(e);
       const a = await fbAuth();
       if (!a) return;
       me = a.uid;
@@ -115,18 +147,35 @@ function firebaseBoard(): Board | null {
       };
       await fetch(`${base}/${a.uid}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + a.token }, body: JSON.stringify({ fields }) });
     },
-    async list() {
+    async list(date) {
       const a = await fbAuth();
       if (a) me = a.uid;
-      const r = await fetch(`${base}?pageSize=300`, { headers: a ? { Authorization: 'Bearer ' + a.token } : {} });
-      const j = await r.json();
-      return (j.documents || []).map((d: { name: string; fields: Record<string, FV> }) => {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json', ...(a ? { Authorization: 'Bearer ' + a.token } : {}) };
+      const toRow = (d: { name: string; fields: Record<string, FV> }): Row => {
         const id = d.name.split('/').pop()!, f = d.fields || {};
         return {
           id, name: str(f.name?.stringValue) || 'Farero', best: val(f.best), zone: str(f.zone?.stringValue),
           dailyDate: str(f.dailyDate?.stringValue), daily: val(f.daily), dailyWave: val(f.dailyWave), me: id === me,
         };
-      });
+      };
+      // runQuery: los mejores por récord (índice de un campo, automático) y los de hoy (solo igualdad: tampoco pide índice)
+      const query = async (sq: Record<string, unknown>) => {
+        try {
+          const r = await fetch(base.replace(/\/scores$/, '') + ':runQuery', { method: 'POST', headers, body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'scores' }], ...sq } }) });
+          const j = await r.json() as { document?: { name: string; fields: Record<string, FV> } }[];
+          return (Array.isArray(j) ? j : []).filter(x => x.document).map(x => toRow(x.document!));
+        } catch { return []; }
+      };
+      const mine = async () => {
+        if (!a) return [];
+        try { const r = await fetch(`${base}/${a.uid}`, { headers }); const d = await r.json(); return d.name ? [toRow(d)] : []; } catch { return []; }
+      };
+      const [top, day, own] = await Promise.all([
+        query({ orderBy: [{ field: { fieldPath: 'best' }, direction: 'DESCENDING' }], limit: TOP }),
+        query({ where: { fieldFilter: { field: { fieldPath: 'dailyDate' }, op: 'EQUAL', value: { stringValue: date } } }, limit: 300 }),
+        mine(),
+      ]);
+      return merge(top, day, own);
     },
   };
 }
