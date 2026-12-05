@@ -148,7 +148,7 @@ class Scene(val a: Assets) : Disposable {
     /* ---------- Escena ---------- */
     fun draw(g: Game, zone: Zone, w: Int, h: Int, now: Float, offY: Float, paused: Boolean = false) {
         if (w != vw || h != vh) resize(w, h)
-        val sc = min(w, h) / 400f
+        val sc = worldScale(w, h)
         var sx = 0f; var sy = 0f
         if (g.shake > 0) { val k = (g.shake * 22).toFloat(); sx = (Math.random().toFloat() - 0.5f) * k; sy = (Math.random().toFloat() - 0.5f) * k }
         val costa = g.mode == Mode.COSTA
@@ -1198,3 +1198,9 @@ class Scene(val a: Assets) : Disposable {
 
     override fun dispose() { batch.dispose(); tintShader.dispose(); water.dispose(); waterFb?.dispose(); lightFb?.dispose() }
 }
+
+
+/** Píxeles por unidad del mundo. Antes era min(ancho, alto) / 400, pero en pantallas casi cuadradas
+ *  (Galaxy Z Fold abierto, tablets) el mundo quedaba enorme y en la Costa la muralla se iba debajo de la barra.
+ *  Ahora también se limita por el alto: en un celular normal (alto ≥ 1.6 × ancho) no cambia nada. */
+fun worldScale(w: Int, h: Int): Float = min(w / 400f, h / 640f)

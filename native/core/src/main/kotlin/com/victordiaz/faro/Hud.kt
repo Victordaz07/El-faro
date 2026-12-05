@@ -105,6 +105,15 @@ class Hud(val a: Assets, val scene: Scene) {
     }
 
     fun hit(px: Float, py: Float): String? = btns.lastOrNull { px >= it.x && px <= it.x + it.w && py >= it.y && py <= it.y + it.h }?.id
+    /** Ventana visible de la fila deslizable de mejoras (lo que queda fuera está recortado). */
+    val rowL get() = (vw - 405 * ui) / 2 + 105 * ui
+    val rowR get() = (vw - 405 * ui) / 2 + 395 * ui
+    /** Botón de una tarjeta de la fila: solo cuenta la parte visible. Antes las tarjetas corridas a la izquierda
+     *  seguían tapando las pestañas (invisibles pero tocables) y no se podía cambiar de pestaña (Fold 7, 5 dic). */
+    fun rowBtn(id: String, x: Float, y: Float, w: Float, h: Float) {
+        val l = max(x, rowL); val r = min(x + w, rowR)
+        if (r > l) btns.add(Btn(id, l, y, r - l, h))
+    }
 
     /* ---------- Menú ---------- */
     var mapWorld = 0; var mapSel = 0; var rankTab = 0
@@ -903,7 +912,7 @@ class Hud(val a: Assets, val scene: Scene) {
             tex(a.perla, bx + 4 * ui, by2 + 3 * ui, 16 * ui, 16 * ui)
             text("title", cost.toString(), bx + 26 * ui, by2 + 11 * ui, 14f, if (can) INK else Color(0.75f, 0.8f, 0.85f, 1f), 0, false)
             if (g.lv[d.id] ?: 0 > 0) text("title", L("Nv ${g.lv[d.id]}", "Lv ${g.lv[d.id]}"), x + cardW - 8 * ui, by2 + 11 * ui, 9.5f, Color(0.7f, 0.8f, 0.85f, 1f), 2, false)
-            btns.add(Btn("buy:${d.id}", x, y, cardW, cardH))
+            rowBtn("buy:${d.id}", x, y, cardW, cardH)
         }
         if (g.mode == Mode.COSTA && tab == 3) costaCards(g, top + 6 * ui)
         bt.flush()

@@ -44,6 +44,8 @@ se pone al día **en tandas**, leyendo este archivo. Así no se pierde ningún c
   - **[pantalla] `#tvcards` (1 de 3 + cambiar), HUD `#tvxp`, «¡CASI LO LOGRAS!» con la ruta; sin perlas ni tutorial de la campaña en la Travesía.**
   - **[arte] espuma, minas, cajas en cubierta y caja flotando (dibujo por código en render.ts); íconos `carta-*.webp` cuando lleguen.**
 
+- **[nativa, ya escrito sin compilar] Z Fold abierto (5 dic):** pestañas tapadas por tarjetas deslizadas (`Hud.rowBtn`) y escala del mundo limitada por el alto (`worldScale` en Scene.kt). Ver `native/CAMBIOS-APK.md` punto 5. La web no tenía estos fallos (la columna se limita a 520 px y la fila de mejoras es un elemento con scroll propio).
+
 ### Solo web (no hace falta portar)
 - **[solo web]** `#dev` expone `window.__faro` para capturas.
 - **[solo web]** Faros con modelo propio por glob (`faro-<id>.webp`) y `bake-faros.py` hornea todos los `faro-*.glb` (`ONLY=`).

@@ -859,7 +859,7 @@ fun Hud.costaCards(g: Game, y: Float) {
             if (price != "★") tex(a.perla, tx + 4 * ui, by2 + 3 * ui, 16 * ui, 16 * ui)
             text("title", price, tx + (if (price == "★") bw2 / 2 else 26 * ui), by2 + 11 * ui, 14f, if (ready) INK else Color(0.75f, 0.8f, 0.85f, 1f), if (price == "★") 1 else 0, false)
         }
-        if (id != null) btns.add(Hud.Btn(id, x, y, slotW, cardH))
+        if (id != null) rowBtn(id, x, y, slotW, cardH)
     }
 }
 

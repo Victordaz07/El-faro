@@ -88,7 +88,7 @@ open class FaroGame(private val platform: Platform? = null) : ApplicationAdapter
     fun begin(level: Pair<Int, Int>?, zi: Int, mode: Mode = if (level != null) Mode.CAMPAIGN else Mode.ENDLESS, trial: Pair<String, Int>? = null, daily: Boolean = false) {
         curLevel = level; curZone = zi; curMode = mode; curTrial = trial; curDaily = daily
         hud.tip = null
-        val sc = min(w, h) / 400.0
+        val sc = worldScale(w, h).toDouble()
         val costa = mode == Mode.COSTA
         hud.showPanel = mode != Mode.AGUANTE && mode != Mode.TRAVESIA
         val spawn = { if (costa) max(260.0, (h - (h - hud.barTop) - 128 * hud.ui) / sc + 40) else hypot(w / 2.0, h / 2.0) / sc + 24 }
@@ -98,7 +98,7 @@ open class FaroGame(private val platform: Platform? = null) : ApplicationAdapter
         if (daily) { save.chDate = today(); save.chScore = 0; save.chWave = 0; SaveIO.save(save) }
         game = g
         // el Asedio usa el borde visible para que los barcos entren y salgan justo por la orilla de la pantalla
-        g.viewHalf = { val ww = Gdx.graphics.width.toDouble(); val hh = Gdx.graphics.height.toDouble(); val k = min(ww, hh) / 400; val off = abs((hud.barTop + 75f * hud.ui) / 2f - hh / 2); doubleArrayOf(ww / 2 / k, (hh / 2 + off) / k) }
+        g.viewHalf = { val ww = Gdx.graphics.width.toDouble(); val hh = Gdx.graphics.height.toDouble(); val k = worldScale(ww.toInt(), hh.toInt()).toDouble(); val off = abs((hud.barTop + 75f * hud.ui) / 2f - hh / 2); doubleArrayOf(ww / 2 / k, (hh / 2 + off) / k) }
         // La provisión puesta se gasta al empezar
         g.gear.prov?.let { pv -> save.gear.prov[pv] = max(0, (save.gear.prov[pv] ?: 0) - 1); if ((save.gear.prov[pv] ?: 0) == 0) save.gear.use = null; SaveIO.save(save); hud.say(gearDef(pv)!!.name) }
         screen = Screen.PLAY; acc = 0.0; hud.scroll = 0f; hud.tab = if (costa) 3 else 0; settled = false; hud.paused = false; hud.pendingTool = null; hud.wpick = -1; hud.bpick = -1; hud.newBeast = null; endT = -1f; endDone = false; scene.dim = 0f; scene.death = 0f; scene.win = 0f
@@ -648,7 +648,7 @@ open class FaroGame(private val platform: Platform? = null) : ApplicationAdapter
         val b = scene.batch
         val menuLike = screen in setOf(Screen.MENU, Screen.DAILY, Screen.SETTINGS, Screen.MISSIONS) || screen in listScreens
         if (gg != null && (screen == Screen.PLAY || screen == Screen.OVER)) {
-            val sc = min(w, h) / 400f
+            val sc = worldScale(w, h)
             val offY = if (gg.mode == Mode.COSTA) { val tgt = max(hud.barTop - 136 * hud.ui, 70 * hud.ui + 320 * sc); costaY = if (costaY == 0f) tgt else costaY + (tgt - costaY) * min(1f, dt * 8); costaY } else (hud.barTop + 75f * hud.ui) / 2f
             scene.draw(gg, gg.zone, w, h, now, offY, screen != Screen.PLAY || hud.paused)
         } else if (!menuLike) {

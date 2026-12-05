@@ -7,6 +7,10 @@ Victor pidió (1 dic) **no compilar APK hasta que él lo diga**. Aquí se anota 
 2. **Arsenal:** nada se equipa solo; lo nuevo sale con etiqueta NUEVO, punto en su pestaña y bolita en el menú. Travesía da 1 reliquia solo al ganar (cofres = fragmentos); Escolta, Costa y Aguante dan menos.
 3. **Logros por reclamar:** bolita en LOGROS, sección «¡Por reclamar!» con botón RECLAMAR; los bonos permanentes cuentan al reclamar.
 4. Textos de ayuda actualizados (`help.json`, `en.json`).
+5. **Galaxy Z Fold abierto y pantallas casi cuadradas (5 dic, reportado por Victor en su Z Fold 7):**
+   - *Las pestañas no respondían con la fila de mejoras deslizada:* las tarjetas corridas a la izquierda quedaban recortadas pero su zona de toque seguía encima de las pestañas (`hit()` toma el último botón). Ahora `Hud.rowBtn` solo registra la parte visible de cada tarjeta (fila de mejoras y huecos de la Costa).
+   - *Escena deformada / muralla de la Costa debajo de la barra:* la escala del mundo era `min(ancho, alto) / 400`, enorme en pantallas casi cuadradas. Ahora `worldScale(w, h) = min(w / 400, h / 640)` (Scene.kt) en la escena, la cámara de la Costa, el radio de aparición y `viewHalf`. En un celular normal no cambia nada.
+   - **Escrito sin compilar** (en esta sesión Gradle no puede bajar dependencias): compilar, probar en el Fold abierto y cerrado, y revisar que nada más use `min(w, h) / 400`.
 
 Antes de lanzar: `UNLOCK_ALL = false` en `Data.kt` (y en `src/save.ts` de la web). Reglas de Firestore: `feedback`, `events` y `crashes` con `allow create: if request.auth != null; allow read: if false;`.
 
