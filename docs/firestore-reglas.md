@@ -2,14 +2,14 @@
 
 El juego ya descarta en pantalla los puntajes imposibles (`MAX_WAVE` = 2000 oleadas, `MAX_DAILY` = 50 000 000 puntos en `src/leaderboard.ts`), pero quien escriba directo a la base todavía puede subir uno. Para cerrarlo hay que poner estos topes también en las **reglas de Firestore** (consola de Firebase → Firestore → Reglas). Solo puede hacerlo Victor (cuenta seekergospel@gmail.com).
 
-Reemplaza el bloque de `scores` por este (deja igual el de `saves`). **Desde el 5 dic incluye `av` y `fr`** (foto y marco del perfil): si ya habías pegado la versión anterior, vuelve a pegarla, o el ranking dejará de guardarse.
+Reemplaza el bloque de `scores` por este (deja igual el de `saves`). **Desde el 5 dic incluye `av` y `fr`** (foto y marco del perfil) **y `wk`, `wkBest`, `stars`, `lv`** (ranking mejorado: semana, mejor oleada de la semana, estrellas de la campaña y nivel de farero): si ya habías pegado una versión anterior, vuelve a pegarla, o el ranking dejará de guardarse.
 
 ```
 match /scores/{uid} {
   allow read: if true;
   allow delete: if false;
   allow create, update: if request.auth != null && request.auth.uid == uid
-    && request.resource.data.keys().hasOnly(['name', 'best', 'zone', 'dailyDate', 'daily', 'dailyWave', 'av', 'fr'])
+    && request.resource.data.keys().hasOnly(['name', 'best', 'zone', 'dailyDate', 'daily', 'dailyWave', 'av', 'fr', 'wk', 'wkBest', 'stars', 'lv'])
     && request.resource.data.best is int && request.resource.data.best >= 0 && request.resource.data.best <= 2000
     && request.resource.data.daily is int && request.resource.data.daily >= 0 && request.resource.data.daily <= 50000000
     && request.resource.data.dailyWave is int && request.resource.data.dailyWave >= 0 && request.resource.data.dailyWave <= 2000
@@ -17,9 +17,15 @@ match /scores/{uid} {
     && request.resource.data.zone is string && request.resource.data.zone.size() <= 20
     && request.resource.data.dailyDate is string && request.resource.data.dailyDate.size() <= 12
     && (!('av' in request.resource.data) || request.resource.data.av is string && request.resource.data.av.size() <= 16)
-    && (!('fr' in request.resource.data) || request.resource.data.fr is string && request.resource.data.fr.size() <= 16);
+    && (!('fr' in request.resource.data) || request.resource.data.fr is string && request.resource.data.fr.size() <= 16)
+    && (!('wk' in request.resource.data) || request.resource.data.wk is string && request.resource.data.wk.size() <= 10)
+    && (!('wkBest' in request.resource.data) || request.resource.data.wkBest is int && request.resource.data.wkBest >= 0 && request.resource.data.wkBest <= 2000)
+    && (!('stars' in request.resource.data) || request.resource.data.stars is int && request.resource.data.stars >= 0 && request.resource.data.stars <= 150)
+    && (!('lv' in request.resource.data) || request.resource.data.lv is int && request.resource.data.lv >= 0 && request.resource.data.lv <= 999);
 }
 ```
+
+**Tu puesto fuera del top:** en RÉCORD y ESTRELLAS el juego cuenta cuántos tienen más que tú (`:runAggregationQuery` con `count`, un solo campo: no pide índice). En SEMANA filtra por `wk` y ordena en el teléfono (hasta 300 por semana), así que tampoco pide índice compuesto.
 
 Si la app nativa (`Rank.kt`) manda algún campo más, agrégalo a `hasOnly`. Después de publicar las reglas, abre el ranking en la web y en la app para comprobar que se sigue guardando.
 

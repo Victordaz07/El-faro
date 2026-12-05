@@ -1113,6 +1113,16 @@ canvas{touch-action:none}
 .pdet b{color:var(--txt);font-family:var(--fd);font-weight:400;font-size:15px}
 .rrow .pav{--s:30px;margin-right:2px}
 #lvl.pnew:after{content:'';position:absolute;left:44px;top:4px;width:11px;height:11px;border-radius:50%;background:#ffcf5a;box-shadow:0 0 8px #ffcf5a;z-index:3}
+
+/* Ranking mejorado: tu puesto arriba, separador y tu fila abajo si no estás entre los primeros */
+#ranktabs button{font-size:12px;padding:8px 4px}
+.rme{display:flex;align-items:center;gap:10px;width:100%;max-width:350px;padding:10px 12px;border-radius:14px;background:linear-gradient(180deg,rgba(29,55,83,.9),rgba(12,28,46,.9));border:1.5px solid var(--rim);text-align:left}
+.rme:empty{display:none}
+.rme .rp{font-family:var(--fd);font-size:26px;color:#ffcf5a;min-width:48px;text-align:center;line-height:1}
+.rme .rp small{display:block;font-family:var(--ff);font-size:9.5px;font-weight:800;color:var(--txt2);letter-spacing:.06em}
+.rme .ri{flex:1;font-size:12.5px;color:var(--txt2)}.rme .ri b{color:var(--txt)}
+.rrow .lv{margin-left:4px;padding:1px 5px;border-radius:6px;background:rgba(127,240,224,.12);color:#7ff0e0;font-size:10px;font-weight:900}
+.rgap{text-align:center;color:var(--txt2);letter-spacing:.3em;font-size:12px;opacity:.6;width:100%;max-width:350px}
 </style>
 </head>
 <body>
@@ -1363,7 +1373,8 @@ canvas{touch-action:none}
   </div>
   <div class="ov" id="rank">
     <h2 data-rc="blue">RANKING</h2>
-    <div class="seg" id="ranktabs"><button class="on" data-k="best">RÉCORD</button><button data-k="daily">DESAFÍO DE HOY</button></div>
+    <div class="seg" id="ranktabs"><button class="on" data-k="week">SEMANA</button><button data-k="best">RÉCORD</button><button data-k="stars">ESTRELLAS</button><button data-k="daily">HOY</button></div>
+    <div class="rme" id="rankme"></div>
     <p class="tiny" id="rankstatus">Cargando…</p>
     <div class="namebox" id="namebox"><input id="nameinput" maxlength="16" placeholder="Tu nombre de farero"><button id="namesave">GUARDAR</button></div>
     <div class="list" id="ranklist"></div>

@@ -37,6 +37,8 @@ export interface Save {
   born?: number;
   menuSeen?: string[];
   introDone?: boolean;
+  /** Ranking semanal: semana (`2026-W49`) y mejor oleada del Infinito en esa semana. */
+  week?: { id: string; best: number };
   /** Perfil: foto, marco y contadores para desbloquearlos (ver profile.ts). */
   prof?: import('./profile').ProfSave;
   /** Idioma elegido ('es' | 'en'); vacío = el del dispositivo. */

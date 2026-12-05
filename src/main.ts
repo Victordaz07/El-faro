@@ -28,7 +28,7 @@ import { startMenuFx } from './menufx';
 import { HELP, SCREEN_HELP, type HelpTopic, type Tx } from './help';
 import { dailyOffers, buyOffer, sellElem, sellPrice, trade, TRADE, type Offer } from './market';
 import { startMusic, setMusicEnabled, playMusic, playJingle, musicSilence, setMusicPaused, setMood, MOODS, type Mood } from './music';
-import { getBoard, Row } from './leaderboard';
+import { getBoard, Row, RankKind, weekId, msToNewWeek, rowVal } from './leaderboard';
 import { setLang, detectLang, lang, t, L, num } from './i18n';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -422,6 +422,8 @@ function endRun() {
     if (g.yb.loot > 1) save.coral += Math.round(g.earned * (g.yb.loot - 1));
   }
   if (endless) save.zoneBest[z.id] = Math.max(prevBest, g.wave);
+  // Ranking semanal: la mejor oleada del Infinito de esta semana (cambia el lunes 00:00 UTC)
+  if (endless) { const wk = weekId(); if (save.week?.id !== wk) save.week = { id: wk, best: 0 }; save.week.best = Math.max(save.week.best, g.wave); }
   // Campaña: estrellas y coral por superar el nivel
   let lvBonus = 0, stars = 0, prevStars = 0, firstClear = false;
   if (g.level && !g.trial) {
@@ -2224,57 +2226,90 @@ function claimAch(id: string, btn: HTMLElement) {
 }
 
 /* ---------- Ranking ---------- */
-let rankKind: 'best' | 'daily' = 'best';
+let rankKind: RankKind = 'week';
 function entry() {
   let bz = 'bahia', bw = 0;
   for (const z of ZONES) if ((save.zoneBest[z.id] || 0) >= bw) { bw = save.zoneBest[z.id] || 0; bz = z.id; }
   const ch = save.challenge?.date === today() && save.challenge.score > 0 ? save.challenge : null;
-  return { name: save.name, best: save.stats.bestWave, zone: bz, daily: ch ? { date: ch.date, score: ch.score, wave: ch.wave } : null, av: prof().av, fr: prof().fr };
+  const wk = weekId();
+  return { name: save.name, best: save.stats.bestWave, zone: bz, daily: ch ? { date: ch.date, score: ch.score, wave: ch.wave } : null, av: prof().av, fr: prof().fr,
+    wk, wkBest: save.week?.id === wk ? save.week.best : 0, stars: totalStars(save), lv: levelOf(save.xp || 0).lv };
 }
 async function submitScore() {
   try { const b = await getBoard(); if (save.stats.bestWave > 0 || save.challenge) await b.submit(entry()); } catch { /* sin conexión */ }
 }
 async function buildRank() {
-  const status = $('rankstatus'), list = $('ranklist');
+  const status = $('rankstatus'), list = $('ranklist'), meBox = $('rankme');
   [...$('ranktabs').children].forEach(el => el.classList.toggle('on', (el as HTMLElement).dataset.k === rankKind));
   status.textContent = t('Cargando…');
-  list.innerHTML = '';
+  list.innerHTML = ''; meBox.innerHTML = '';
   const b = await getBoard();
   $('namebox').style.display = b.needsName ? '' : 'none';
   $<HTMLInputElement>('nameinput').value = save.name;
   let rows: Row[] = [];
+  const d = today(), wk = weekId();
   try {
     await b.submit(entry());
-    rows = await b.list(today());
+    rows = await b.list(d, wk);
     status.textContent = t(b.label);
   } catch {
     status.textContent = t('No se pudo cargar el ranking ahora. Inténtalo más tarde.');
   }
-  const d = today();
-  const shown = rankKind === 'best'
-    ? rows.filter(r => r.best > 0).sort((a, c) => c.best - a.best)
-    : rows.filter(r => r.dailyDate === d && r.daily > 0).sort((a, c) => c.daily - a.daily);
-  if (!shown.length) {
-    const p = document.createElement('p');
-    p.textContent = t(rankKind === 'daily' ? 'Nadie ha jugado el desafío de hoy todavía.' : 'Aún no hay puntuaciones.');
-    list.appendChild(p);
+  // Sin conexión o sin tu fila todavía: tu propia fila sale de este dispositivo
+  if (!rows.some(r => r.me)) {
+    const e = entry();
+    rows.push({ id: 'me', name: e.name, best: e.best, zone: e.zone, dailyDate: e.daily?.date || '', daily: e.daily?.score || 0, dailyWave: e.daily?.wave || 0,
+      me: true, av: e.av || '', fr: e.fr || '', wk: e.wk || '', wkBest: e.wkBest || 0, stars: e.stars || 0, lv: e.lv || 0 });
   }
-  shown.slice(0, 50).forEach((r, i) => {
+  const K = rankKind;
+  const ok = (r: Row) => K === 'week' ? r.wk === wk && r.wkBest > 0 : K === 'daily' ? r.dailyDate === d && r.daily > 0 : rowVal(r, K) > 0;
+  const shown = rows.filter(ok).sort((a, c) => rowVal(c, K) - rowVal(a, K));
+  const valTxt = (r: Row) => K === 'daily' ? num(r.daily) + ' pts' : K === 'stars' ? '★ ' + r.stars : L('Oleada ', 'Wave ') + rowVal(r, K);
+  const rowEl = (r: Row, pos: number) => {
     const row = document.createElement('div');
     row.className = 'rrow' + (r.me ? ' me' : '');
-    const pos = document.createElement('span'); pos.className = 'pos'; pos.innerHTML = emo(['🥇', '🥈', '🥉'][i] || String(i + 1));
+    const ps = document.createElement('span'); ps.className = 'pos'; ps.innerHTML = emo(['🥇', '🥈', '🥉'][pos - 1] || String(pos));
     const nm = document.createElement('span'); nm.className = 'nm';
     const zn = ZONES.find(z => z.id === r.zone)?.name || '';
-    nm.textContent = (r.me ? (b.needsName ? r.name || t('Tú') : r.name + L(' (tú)', ' (you)')) : r.name) + (rankKind === 'best' && zn ? ' · ' + zn : '');
-    const sc = document.createElement('span'); sc.className = 'sc';
-    sc.textContent = rankKind === 'best' ? L('Oleada ', 'Wave ') + r.best : num(r.daily) + ' pts';
+    nm.textContent = (r.me ? (b.needsName ? r.name || t('Tú') : r.name + L(' (tú)', ' (you)')) : r.name) + (K === 'best' && zn ? ' · ' + zn : '');
+    if (r.lv > 0) { const lv = document.createElement('i'); lv.className = 'lv'; lv.textContent = L('Nv ', 'Lv ') + r.lv; nm.appendChild(lv); }
+    const sc = document.createElement('span'); sc.className = 'sc'; sc.textContent = valTxt(r);
     const avw = document.createElement('span'); avw.innerHTML = avatarHtml(r.me ? prof().av : r.av, r.me ? prof().fr : r.fr, 30);
-    row.append(pos, avw.firstElementChild!, nm, sc);
-    list.appendChild(row);
-  });
+    row.append(ps, avw.firstElementChild!, nm, sc);
+    return row;
+  };
+  if (!shown.length) {
+    const p = document.createElement('p');
+    p.textContent = t(K === 'daily' ? 'Nadie ha jugado el desafío de hoy todavía.' : K === 'week' ? 'Nadie ha jugado el Infinito esta semana todavía.' : 'Aún no hay puntuaciones.');
+    list.appendChild(p);
+  }
+  const top = shown.slice(0, 50);
+  top.forEach((r, i) => list.appendChild(rowEl(r, i + 1)));
+  // Tu puesto: arriba en una tarjeta y, si no estás entre los primeros, tu fila al final
+  const me = rows.find(r => r.me);
+  const left = K === 'week' ? msToNewWeek() : K === 'daily' ? msToNewDay() : 0;
+  const ends = left ? L(` · termina en ${fmtLeft(left)}`, ` · ends in ${fmtLeft(left)}`) : '';
+  if (me && ok(me)) {
+    let pos = shown.findIndex(r => r.me) + 1;
+    if (pos > 50 && b.rankOf) pos = (await b.rankOf(K, me)) || pos;
+    const above = pos > 1 ? shown[Math.min(pos, shown.length) - 2] : null;
+    const gap = above ? rowVal(above, K) - rowVal(me, K) + 1 : 0;
+    meBox.innerHTML = `<div class="rp">${pos}<small>${L('PUESTO', 'RANK')}</small></div><div class="ri"><b>${esc(valTxt(me))}</b>${ends}<br>` +
+      (pos === 1 ? L('¡Vas primero! Defiende tu lugar.', 'You are first! Hold your spot.') : gap > 0 ? L(`Te faltan <b>${gap}</b> para subir al puesto ${pos - 1}.`, `<b>${gap}</b> more to reach rank ${pos - 1}.`) : L('Empatado con el de arriba.', 'Tied with the one above.')) + '</div>';
+    if (pos > 50) { const gp = document.createElement('div'); gp.className = 'rgap'; gp.textContent = '• • •'; list.append(gp, rowEl(me, pos)); }
+  } else {
+    meBox.innerHTML = `<div class="rp">—<small>${L('PUESTO', 'RANK')}</small></div><div class="ri">` +
+      (K === 'week' ? L('Juega el Infinito esta semana para entrar', 'Play Endless this week to enter') : K === 'daily' ? L('Juega el desafío de hoy para entrar', "Play today's challenge to enter") : K === 'stars' ? L('Gana niveles de la campaña para entrar', 'Win campaign levels to enter') : L('Juega el Infinito para entrar', 'Play Endless to enter')) + ends + '</div>';
+  }
+  iconize($('rank'));
+}
+/** «2d 5h» o «3h 20m» para lo que falta. */
+function fmtLeft(ms: number) {
+  const h = Math.floor(ms / 3600000), m = Math.floor((ms % 3600000) / 60000);
+  return h >= 24 ? `${Math.floor(h / 24)}d ${h % 24}h` : `${h}h ${m}m`;
 }
 $('ranktabs').addEventListener('click', ev => {
-  const k = (ev.target as HTMLElement).dataset.k as 'best' | 'daily' | undefined;
+  const k = (ev.target as HTMLElement).dataset.k as RankKind | undefined;
   if (k) { rankKind = k; sfx.click(); buildRank(); }
 });
 $('namesave').addEventListener('click', () => {
