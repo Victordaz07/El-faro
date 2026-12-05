@@ -3,6 +3,8 @@
 Juego de defensa por oleadas para celular (web primero, Android con Capacitor después).
 Idiomas del juego: **español e inglés** (`src/i18n.ts`). Comentarios del código: español.
 
+**Siguiente trabajo pedido (5 dic): mejorar la Travesía** — análisis, investigación y propuesta en [`docs/travesia-plan.md`](docs/travesia-plan.md) (aún sin programar; confirmar el orden con Victor).
+
 **Al empezar una sesión, lee [`docs/ESTADO.md`](docs/ESTADO.md):** de qué se trata, cómo trabajamos (test → build → commit → push a `main` → republicar el artifact), qué se hizo, qué arte esperamos de Victor y qué sigue. Actualízalo al terminar cada tanda.
 
 ## Comandos
