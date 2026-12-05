@@ -1,5 +1,7 @@
 # Faro en la Tormenta: arte del perfil y de la comunidad (ChatGPT)
 
+> **Entregado el 5 dic (las 48):** originales PNG de 256 px en `assets/art/originales/perfil/` (fotos y marcos) y `assets/art/originales/comunidad/` (emblemas y stickers). WebP en `assets/art/perfil/` (192 px, ya en el juego) y `assets/art/comunidad/` (160 px, listos para los gremios y el chat; todavía no se cargan).
+
 Cuatro tandas. Las dos primeras **ya tienen su lugar en el juego** (la pantalla de Perfil, el menú y el ranking); mientras no lleguen se ve un círculo de color con un emoji y un aro de color. Las otras dos son para lo que viene (gremios y chat con frases y stickers): conviene generarlas de una vez para que todo tenga el mismo estilo.
 
 | Tanda | Qué | Cuántas | Archivo | Tamaño final |

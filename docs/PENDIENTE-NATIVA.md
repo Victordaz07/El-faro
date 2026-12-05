@@ -51,7 +51,7 @@ se pone al día **en tandas**, leyendo este archivo. Así no se pierde ningún c
   - **[pantalla] Menú progresivo:** reglas de `MENU_OPEN` en main.ts (qué ficha aparece cuándo), etiqueta NUEVO dorada hasta tocarla (`save.menuSeen`), JUGAR con pulso y mano la primera vez. En el APK beta puede quedar todo abierto (UNLOCK_ALL); hacerlo antes de Play.
   - **[lógica] Eventos:** la nativa ya manda `app_open`, `run_start`, `run_end`, `boss_down`. Igualar con la web: `day` (días desde la primera vez) en todos, `level_clear`, `screen`, `menu_new`, `tv_card`, `intro*`, `dur` en `run_end`.
 
-- **Perfil (5 dic):** [lógica] `src/profile.ts` (fotos, marcos, condiciones), `save.prof` y contadores `mis`/`days`; [pantalla] `#profile` desde el nivel de farero; [datos] `av`/`fr` en `scores` del ranking (Rank.kt debe mandarlos o las reglas nuevas lo aceptan sin ellos); [arte] `assets/art/perfil/`.
+- **Perfil (5 dic):** [lógica] `src/profile.ts` (fotos, marcos, condiciones), `save.prof` y contadores `mis`/`days`; [pantalla] `#profile` desde el nivel de farero; [datos] `av`/`fr` en `scores` del ranking (Rank.kt debe mandarlos o las reglas nuevas lo aceptan sin ellos); [arte] `assets/art/perfil/` (26 WebP entregados) y `assets/art/comunidad/` (emblemas y stickers, para gremios/chat).
 - **[solo web] APK con Capacitor (5 dic):** `src/platform.ts`, `android/` (Capacitor) — la app nativa de Kotlin no lo necesita.
 
 ### Solo web (no hace falta portar)

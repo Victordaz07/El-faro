@@ -605,7 +605,7 @@ const prof = () => (save.prof = save.prof || freshProf());
 function avatarHtml(av: string, fr: string, size = 56) {
   const a = profItem('av', av) || AVATARS[0], f = profItem('fr', fr) || FRAMES[0];
   const ai = PROF_ART['av-' + a.id], fi = PROF_ART['fr-' + f.id];
-  return `<span class="pav" style="--s:${size}px;--ac:${a.col};--fc:${f.col}"><span class="ph">${ai ? `<img src="${ai}" alt="">` : emo(a.icon)}</span><i class="fr${fi ? ' img' : ''}"${fi ? ` style="background-image:url(${fi})"` : ''}></i></span>`;
+  return `<span class="pav${ai ? ' pimg' : ''}" style="--s:${size}px;--ac:${a.col};--fc:${f.col}"><span class="ph">${ai ? `<img src="${ai}" alt="">` : emo(a.icon)}</span><i class="fr${fi ? ' img' : ''}"${fi ? ` style="background-image:url(${fi})"` : ''}></i></span>`;
 }
 function profileCtx(): ProfCtx {
   const p = prof();
@@ -667,8 +667,10 @@ function profNotice() {
 function levelUI() {
   const L0 = levelOf(save.xp || 0);
   $('lvlnum').textContent = String(L0.lv);
-  $('lvlav').outerHTML = avatarHtml(prof().av, prof().fr, 52).replace('<span class="pav"', '<span class="pav" id="lvlav"');
-  document.querySelector('#lvl .ring')!.classList.add('hasav');
+  const ring = document.querySelector('#lvl .ring')!;
+  ring.querySelector('.pav')?.remove();
+  ring.insertAdjacentHTML('afterbegin', avatarHtml(prof().av, prof().fr, 52));
+  ring.classList.add('hasav');
   $('lvl').classList.toggle('pnew', profNew(prof(), profileCtx()).length > 0);
   const ti = save.coll?.title ? ACHIEVEMENTS.find(a => a.id === save.coll!.title)?.title : '';
   $('lvltxt').textContent = ti ? ti.toUpperCase() : L('FARERO', 'KEEPER');
