@@ -106,3 +106,23 @@ export function profHow(it: ProfItem, c: ProfCtx, bossName: (zi: number) => stri
 export function profNew(p: ProfSave, c: ProfCtx): ProfItem[] {
   return [...AVATARS, ...FRAMES].filter(it => profOpen(it, c) && !p.seen.includes(it.kind + '-' + it.id));
 }
+
+/** Nombres de farero al azar (corto, ≤ 16 letras, para el ranking): sustantivo + adjetivo + número. */
+const NAME_ES: [string[], string[]] = [
+  ['Gaviota', 'Marea', 'Ancla', 'Coral', 'Bruma', 'Faro', 'Vigía', 'Timón', 'Ola', 'Perla', 'Brújula', 'Tritón', 'Velero', 'Kraken', 'Delfín', 'Albatros'],
+  ['Valiente', 'Veloz', 'Feroz', 'Brava', 'Audaz', 'Serena', 'Errante', 'Dorado', 'Salvaje', 'Sabio', 'Astuto', 'Fiel', 'Noble', 'Rayo'],
+];
+const NAME_EN: [string[], string[]] = [
+  ['Brave', 'Swift', 'Fierce', 'Bold', 'Calm', 'Wild', 'Wise', 'Sly', 'Loyal', 'Noble', 'Salty', 'Stormy', 'Golden', 'Lucky'],
+  ['Gull', 'Tide', 'Anchor', 'Coral', 'Mist', 'Beacon', 'Helm', 'Wave', 'Pearl', 'Compass', 'Kraken', 'Dolphin', 'Sailor', 'Keeper'],
+];
+export function randomName(en: boolean, rnd: () => number = Math.random): string {
+  const [a, b] = en ? NAME_EN : NAME_ES;
+  for (;;) {
+    const n = `${a[Math.floor(rnd() * a.length)]} ${b[Math.floor(rnd() * b.length)]}`;
+    const full = `${n} ${10 + Math.floor(rnd() * 90)}`;
+    if (full.length <= 16) return full;
+  }
+}
+/** Limpia un nombre escrito: sin saltos ni símbolos raros, espacios simples, máx. 16. */
+export const cleanName = (v: string) => v.replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16);

@@ -15,7 +15,7 @@ import '@fontsource/nunito/latin-800.css';
 import '@fontsource/nunito/latin-900.css';
 import { draw, camFocus, view, lastCam, setBeam, setSkin, skinnedFaro, drawPlayerShipSprite, foamRing } from './render';
 import { ICONS, TAB_ICONS, PERM_ICONS, BRANCH_ICONS } from './icons';
-import { AVATARS, FRAMES, ProfItem, ProfCtx, freshProf, profItem, profOpen, profHow, profNew } from './profile';
+import { AVATARS, FRAMES, ProfItem, ProfCtx, freshProf, profItem, profOpen, profHow, profNew, randomName, cleanName } from './profile';
 import { isApp, appVersion, onAndroidBack, shareSave } from './platform';
 import { ev, setAnalyticsContext, sendFeedback, versionTag } from './analytics';
 import { TV_RARITY_COL, tvLvText, tvNeed, TvCard } from './tvcards';
@@ -48,6 +48,8 @@ persist(save);
 try { navigator.storage?.persist?.(); } catch { /* sin soporte */ }
 // #lang=en en la dirección sirve aunque no haya almacenamiento local
 setLang(detectLang(/lang=(es|en)/.exec(location.hash)?.[1] || save.lang));
+// Todo farero tiene nombre desde el principio (se cambia en el Perfil con ✎ o el dado)
+if (!cleanName(save.name || '')) { save.name = randomName(lang === 'en'); persist(save); }
 document.documentElement.lang = lang;
 translateDom();
 decorateUi();
@@ -626,9 +628,22 @@ function buildProfile() {
     `<small>${ti ? '🎖 ' + esc(ti) + ' · ' : ''}${L('Farero nivel', 'Keeper level')} ${c.lv}</small>` +
     `<div class="pst"><span><b>${c.stars}</b>${L('estrellas', 'stars')}</span><span><b>${num(S.kills)}</b>${L('criaturas', 'creatures')}</span><span><b>${S.bestWave}</b>${L('mejor oleada', 'best wave')}</span>` +
     `<span><b>${save.runs}</b>${L('partidas', 'runs')}</span><span><b>${c.bosses.length}/5</b>${L('jefes', 'bosses')}</span><span><b>${c.achs}</b>${L('logros', 'achievements')}</span></div></div>`;
+  // Cambiar el nombre aquí mismo (window.prompt no funciona dentro del artifact ni en la app): campo, dado y guardar
   $('pren').addEventListener('click', () => {
-    const v = (window.prompt(L('Tu nombre de farero (máx. 20)', 'Your keeper name (max 20)'), save.name || '') || '').trim().slice(0, 20);
-    if (v) { save.name = v; persist(save); buildProfile(); }
+    sfx.click();
+    const box = document.querySelector('#profhead .pname')!;
+    box.innerHTML = `<input id="pnin" maxlength="16" autocomplete="off" spellcheck="false"><button id="pndice" title="${L('Nombre al azar', 'Random name')}">🎲</button><button id="pnok" class="ok">✓</button>`;
+    const inp = $<HTMLInputElement>('pnin');
+    inp.value = save.name || ''; inp.placeholder = L('Tu nombre de farero', 'Your keeper name');
+    inp.focus(); inp.select();
+    const done = () => {
+      const v = cleanName(inp.value);
+      if (v && v !== save.name) { save.name = v; persist(save); sfx.buy(); toast(L('Nombre guardado', 'Name saved'), v); }
+      buildProfile();
+    };
+    $('pndice').addEventListener('click', () => { sfx.click(); inp.value = randomName(lang === 'en'); inp.focus(); });
+    $('pnok').addEventListener('click', done);
+    inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') done(); else if (ev.key === 'Escape') buildProfile(); });
   });
   document.querySelectorAll<HTMLButtonElement>('#ptabs button').forEach(b => b.classList.toggle('on', b.dataset.p === ptab));
   const list = ptab === 'av' ? AVATARS : FRAMES, grid = $('pgrid');

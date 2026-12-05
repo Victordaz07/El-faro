@@ -71,3 +71,4 @@ se pone al día **en tandas**, leyendo este archivo. Así no se pierde ningún c
 - Hasta `ed0c924`: ver `native/HANDOFF.md`.
 - **lógica + pantalla** (5 dic): ranking mejorado — pestañas Semana/Récord/Estrellas/Hoy, campos `wk`/`wkBest`/`stars`/`lv` en `scores` (Rank.kt debe mandarlos o las reglas nuevas lo dejan igual: son opcionales), tarjeta con tu puesto y tu fila fuera del top (conteo `:runAggregationQuery`).
 - **pantalla** (5 dic): ficha del farero del menú rehecha — foto de 66 px que sobresale a la izquierda, insignia dorada de nivel centrada abajo, nombre del jugador, título (o NIVEL n) y barra de experiencia con «rest / need XP».
+- **lógica + pantalla** (5 dic): nombre de farero — `randomName()`/`cleanName()` en profile.ts (sustantivo + adjetivo + número, ≤ 16); todo jugador sin nombre recibe uno al arrancar; en el Perfil ✎ abre un campo en el sitio con 🎲 (al azar) y ✓ (antes usaba `window.prompt`, que no funciona en el artifact ni en la app).
