@@ -669,15 +669,17 @@ function profNotice() {
 function levelUI() {
   const L0 = levelOf(save.xp || 0);
   $('lvlnum').textContent = String(L0.lv);
-  const ring = document.querySelector('#lvl .ring')!;
-  ring.querySelector('.pav')?.remove();
-  ring.insertAdjacentHTML('afterbegin', avatarHtml(prof().av, prof().fr, 52));
-  ring.classList.add('hasav');
+  const box = document.querySelector('#lvl .lvav')!;
+  box.querySelector('.pav')?.remove();
+  box.insertAdjacentHTML('afterbegin', avatarHtml(prof().av, prof().fr, 66));
   $('lvl').classList.toggle('pnew', profNew(prof(), profileCtx()).length > 0);
   const ti = save.coll?.title ? ACHIEVEMENTS.find(a => a.id === save.coll!.title)?.title : '';
-  $('lvltxt').textContent = ti ? ti.toUpperCase() : L('FARERO', 'KEEPER');
-  $('lvlsub').textContent = L('NIVEL', 'LEVEL') + ' ' + L0.lv;
-  document.querySelector<HTMLElement>('#lvl .ring')!.style.setProperty('--p', Math.round((L0.rest / L0.need) * 100) + '%');
+  // Arriba el nombre del jugador; abajo el título (o FARERO) y la barra de experiencia con lo que falta
+  $('lvltxt').textContent = save.name || L('Farero', 'Keeper');
+  $('lvlsub').textContent = ti ? ti.toUpperCase() : L('NIVEL ', 'LEVEL ') + L0.lv;
+  $('lvlbar').style.width = Math.round((L0.rest / L0.need) * 100) + '%';
+  $('lvlxp').textContent = `${num(L0.rest)} / ${num(L0.need)} XP`;
+  $('lvl').title = L('Nivel ', 'Level ') + L0.lv;
   arsBadge();
   const b = $('collbadge'), n = craftable();
   b.textContent = n > 0 ? String(n) : ''; b.classList.toggle('on', n > 0);

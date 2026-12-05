@@ -1123,6 +1123,23 @@ canvas{touch-action:none}
 .rme .ri{flex:1;font-size:12.5px;color:var(--txt2)}.rme .ri b{color:var(--txt)}
 .rrow .lv{margin-left:4px;padding:1px 5px;border-radius:6px;background:rgba(127,240,224,.12);color:#7ff0e0;font-size:10px;font-weight:900}
 .rgap{text-align:center;color:var(--txt2);letter-spacing:.3em;font-size:12px;opacity:.6;width:100%;max-width:350px}
+
+/* Ficha del farero (menú, 5 dic v2): foto que sobresale, insignia de nivel centrada abajo, nombre, título y barra de experiencia */
+#menu #lvl{position:relative!important;flex:0 1 auto;min-width:0;gap:0;height:54px;padding:0 14px 0 64px;border-radius:28px;max-width:min(232px,calc(100vw - 190px));overflow:visible;align-items:center;
+  background:linear-gradient(180deg,rgba(32,62,92,.95),rgba(12,28,46,.95));border:1.5px solid var(--rim);box-shadow:0 4px 0 rgba(6,16,28,.8),inset 0 1px 0 rgba(255,255,255,.14)}
+#lvl .lvav{position:absolute;left:-5px;top:50%;width:66px;height:66px;transform:translateY(-54%);filter:drop-shadow(0 3px 3px rgba(0,0,0,.45));font-style:normal;display:block;z-index:2}
+#lvl .lvav .pav{position:absolute;inset:0}
+#lvl .lvav b{position:absolute!important;left:50%;bottom:-4px;transform:translateX(-50%);z-index:3;min-width:28px;width:auto!important;height:19px!important;padding:0 7px;border-radius:10px!important;
+  display:grid;place-items:center;background:linear-gradient(180deg,#ffe08a,#e9a93a)!important;border:1.5px solid #6b3f0c;color:#3a2104!important;
+  font-family:var(--fd);font-size:13px!important;line-height:1;letter-spacing:.02em;text-shadow:0 1px 0 rgba(255,255,255,.45)!important;box-shadow:0 2px 0 rgba(0,0,0,.45)}
+#lvl .lvinfo{min-width:0;display:flex;flex-direction:column;justify-content:center;gap:3px;text-align:left}
+#menu #lvl #lvltxt{display:block;font-family:var(--fd);font-weight:400;font-size:17px;line-height:1.05;color:#f3fbff;letter-spacing:.02em;margin:0;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 0 rgba(0,0,0,.45)}
+#menu #lvl #lvlsub{display:block;font-size:9.5px;font-weight:900;letter-spacing:.12em;color:var(--acc);line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lvl .lvxp{position:relative;width:118px;max-width:100%;height:9px;border-radius:5px;background:rgba(0,0,0,.4);box-shadow:inset 0 1px 2px rgba(0,0,0,.5),0 0 0 1px rgba(127,240,224,.18);overflow:hidden}
+#lvl .lvxp i{display:block;height:100%;width:0;border-radius:5px;background:linear-gradient(180deg,#a8fff2,#2fc9b3);box-shadow:0 0 6px rgba(127,240,224,.6)}
+#lvl .lvxp em{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:7.5px;font-weight:900;color:#eaffff;letter-spacing:.04em;text-shadow:0 1px 1px rgba(0,0,0,.9)}
+#lvl.pnew:after{left:48px;top:-9px;width:10px;height:10px;border:2px solid #0c1c2c}
 </style>
 </head>
 <body>
@@ -1173,7 +1190,7 @@ canvas{touch-action:none}
   <div class="ov on" id="menu">
     <canvas id="menufx"></canvas>
     <div class="mtop">
-      <div id="lvl"><i class="ring"><span class="pav" id="lvlav"></span><b id="lvlnum">1</b></i><div><small id="lvlsub">NIVEL</small><span id="lvltxt">FARERO</span></div></div>
+      <div id="lvl"><i class="lvav"><b id="lvlnum">1</b></i><div class="lvinfo"><span id="lvltxt">FARERO</span><small id="lvlsub">FARERO</small><div class="lvxp"><i id="lvlbar"></i><em id="lvlxp"></em></div></div></div>
       <div class="mbtns"><button class="gear bestbtn" id="bestbtn" aria-label="Bestiario"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M5 3.5A1.5 1.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H7a1.5 1.5 0 0 0 0 3h12v1H7a2.5 2.5 0 0 1-2-4zM7 4v12.2c.3-.1.6-.2 1-.2h10V4zm3 2h6v1.6h-6zm0 3h6v1.6h-6z"/></svg></button><button class="gear" id="gearbtn" aria-label="Ajustes"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6a.5.5 0 0 0 .1-.6l-2-3.5a.5.5 0 0 0-.6-.2l-2.5 1a7.4 7.4 0 0 0-1.7-1l-.4-2.6a.5.5 0 0 0-.5-.4h-4a.5.5 0 0 0-.5.4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1a.5.5 0 0 0-.6.2l-2 3.5a.5.5 0 0 0 .1.6L4.6 11a7.600 7.600 0 0 0 0 2l-2.1 1.600a.5.5 0 0 0-.1.600l2 3.500a.5.5 0 0 0 .6.200l2.500-1a7.400 7.400 0 0 0 1.700 1l.4 2.600a.5.5 0 0 0 .5.400h4a.5.5 0 0 0 .5-.4l.4-2.600a7.400 7.400 0 0 0 1.700-1l2.500 1a.5.5 0 0 0 .6-.2l2-3.500a.5.5 0 0 0-.1-.6zM12 15.500A3.500 3.500 0 1 1 12 8.500a3.500 3.500 0 0 1 0 7z"/></svg></button></div>
     </div>
     <h1><span class="t1">FARO EN LA</span><em>TORMENTA</em><svg class="bolt" viewBox="0 0 24 36"><path d="M15 1 3 20h8l-3 15L22 14h-8z" fill="#bff3ff" stroke="#6fd3ff" stroke-width="1.5" stroke-linejoin="round"/></svg></h1>
