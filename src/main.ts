@@ -15,10 +15,11 @@ import '@fontsource/nunito/latin-800.css';
 import '@fontsource/nunito/latin-900.css';
 import { draw, camFocus, view, lastCam, setBeam, setSkin, skinnedFaro, drawPlayerShipSprite, foamRing } from './render';
 import { ICONS, TAB_ICONS, PERM_ICONS, BRANCH_ICONS } from './icons';
+import { AVATARS, FRAMES, ProfItem, ProfCtx, freshProf, profItem, profOpen, profHow, profNew } from './profile';
 import { isApp, appVersion, onAndroidBack, shareSave } from './platform';
 import { ev, setAnalyticsContext, sendFeedback, versionTag } from './analytics';
 import { TV_RARITY_COL, tvLvText, tvNeed, TvCard } from './tvcards';
-import { tvUrl, emo, iconize, weaponArt as weaponArtOf, hasEvoArt, hasMaxArt, weaponIcon, hasWeaponIcon, menuArt, menuFaroArt, bossArt, BUTTON_ART, GEAR_ART, gearIcon, BLESS_ART, RES_ART, ACH_ART, BULB_ART, ELEM_ART, UI_ART, BEST_ART, UP_ART, sheetFor, krakenSheet, jefeSheet, boatSheet, startArtLoading } from './art';
+import { PROF_ART, tvUrl, emo, iconize, weaponArt as weaponArtOf, hasEvoArt, hasMaxArt, weaponIcon, hasWeaponIcon, menuArt, menuFaroArt, bossArt, BUTTON_ART, GEAR_ART, gearIcon, BLESS_ART, RES_ART, ACH_ART, BULB_ART, ELEM_ART, UI_ART, BEST_ART, UP_ART, sheetFor, krakenSheet, jefeSheet, boatSheet, startArtLoading } from './art';
 import { TRIAL_NAMES, FAROS, BULBS, ELEMENTS, FaroDef, ElemId, MAX_LV, elemDef, faroDef, bulbDef, faroFx, bulbFx, fxLines, collBonus, canPay, recipeFor, craftBulb, trialSpec, nextTier, addElems, winTrial } from './collection';
 import { GEAR, gearDef, RARITY, relicSlots, cardSlots, cardStart, TOOL_SLOTS, loadoutOf, gearRewards, fragReward, forgeCost, forge, Drop, ToolId, GearKind, newCount, clearNew, delivLeft } from './gear';
 import { PARTS, PartId, partDef, partName, partLv, partCost, upgradePart, emptyYard, YARD_MAX, YARD_BRANCH, BRANCH_CORAL, partNow } from './shipyard';
@@ -598,9 +599,77 @@ function applyCosmetics() {
   setSkin(SKINS.find(k => k.id === save.skin && c?.faros[k.id]) || SKINS[0]);
   setBeam((BEAMS.find(b => b.id === save.beam && c?.bulbs[b.id]) || BEAMS[0]).rgb);
 }
+/* ---------- Perfil: foto, marco y estadísticas (src/profile.ts) ---------- */
+const prof = () => (save.prof = save.prof || freshProf());
+/** Foto de perfil dentro de su marco: la pintura si existe (perfil/av-<id>.webp, fr-<id>.webp), si no círculo de color + emoji. */
+function avatarHtml(av: string, fr: string, size = 56) {
+  const a = profItem('av', av) || AVATARS[0], f = profItem('fr', fr) || FRAMES[0];
+  const ai = PROF_ART['av-' + a.id], fi = PROF_ART['fr-' + f.id];
+  return `<span class="pav" style="--s:${size}px;--ac:${a.col};--fc:${f.col}"><span class="ph">${ai ? `<img src="${ai}" alt="">` : emo(a.icon)}</span><i class="fr${fi ? ' img' : ''}"${fi ? ` style="background-image:url(${fi})"` : ''}></i></span>`;
+}
+function profileCtx(): ProfCtx {
+  const p = prof();
+  return {
+    lv: levelOf(save.xp || 0).lv, stars: totalStars(save), mis: p.mis, days: p.days, runs: save.runs,
+    achs: save.ach.length - (save.achClaim?.length || 0), kills: save.stats.kills,
+    bosses: [0, 1, 2, 3, 4].filter(zi => starsOf(save, zi, LEVELS_PER_WORLD) > 0),
+    modes: Object.entries(save.modes || {}).filter(([, r]) => r.stars > 0).map(([k]) => k.replace(/-\d$/, '')),
+  };
+}
+let ptab: 'av' | 'fr' = 'av', psel = '';
+function buildProfile() {
+  const p = prof(), c = profileCtx(), S = save.stats;
+  const ti = save.coll?.title ? ACHIEVEMENTS.find(a => a.id === save.coll!.title)?.title : '';
+  $('profhead').innerHTML = avatarHtml(p.av, p.fr, 84) + `<div class="pinfo"><div class="pname"><span id="pnm">${esc(save.name || L('Farero', 'Keeper'))}</span><button id="pren">✎</button></div>` +
+    `<small>${ti ? '🎖 ' + esc(ti) + ' · ' : ''}${L('Farero nivel', 'Keeper level')} ${c.lv}</small>` +
+    `<div class="pst"><span><b>${c.stars}</b>${L('estrellas', 'stars')}</span><span><b>${num(S.kills)}</b>${L('criaturas', 'creatures')}</span><span><b>${S.bestWave}</b>${L('mejor oleada', 'best wave')}</span>` +
+    `<span><b>${save.runs}</b>${L('partidas', 'runs')}</span><span><b>${c.bosses.length}/5</b>${L('jefes', 'bosses')}</span><span><b>${c.achs}</b>${L('logros', 'achievements')}</span></div></div>`;
+  $('pren').addEventListener('click', () => {
+    const v = (window.prompt(L('Tu nombre de farero (máx. 20)', 'Your keeper name (max 20)'), save.name || '') || '').trim().slice(0, 20);
+    if (v) { save.name = v; persist(save); buildProfile(); }
+  });
+  document.querySelectorAll<HTMLButtonElement>('#ptabs button').forEach(b => b.classList.toggle('on', b.dataset.p === ptab));
+  const list = ptab === 'av' ? AVATARS : FRAMES, grid = $('pgrid');
+  grid.innerHTML = '';
+  for (const it of list) {
+    const open = profOpen(it, c), key = it.kind + '-' + it.id, cur = (it.kind === 'av' ? p.av : p.fr) === it.id;
+    const el = document.createElement('button');
+    el.className = 'pit' + (cur ? ' on' : '') + (open ? '' : ' lock') + (psel === key ? ' sel' : '');
+    el.innerHTML = avatarHtml(it.kind === 'av' ? it.id : p.av, it.kind === 'fr' ? it.id : p.fr, 58) + (open && !p.seen.includes(key) ? `<span class="nw">${t('NUEVO')}</span>` : '');
+    el.addEventListener('click', () => {
+      psel = key; sfx.click();
+      if (open) {
+        if (!p.seen.includes(key)) p.seen.push(key);
+        if (it.kind === 'av') p.av = it.id; else p.fr = it.id;
+        persist(save); levelUI(); void pushRank();
+      }
+      buildProfile();
+    });
+    grid.appendChild(el);
+  }
+  const sel = [...AVATARS, ...FRAMES].find(x => x.kind + '-' + x.id === psel);
+  $('pdet').innerHTML = sel ? `<b>${esc(sel.name)}</b><br>${profOpen(sel, c) ? L('¡Tuya! Ya la llevas puesta.', 'Yours! You are wearing it.') : '🔒 ' + esc(profHow(sel, c, zi => L('el jefe de ', 'the boss of ') + ZONES[zi].name, id => MODES.find(m => m.id === id)?.name || id))}`
+    : L('Toca una foto o un marco para ponértelo o ver cómo se consigue.', 'Tap a picture or frame to wear it or see how to get it.');
+  iconize($('profile'));
+}
+/** Manda la foto y el marco nuevos al ranking (si hay ranking en línea). */
+async function pushRank() { try { const b = await getBoard(); if (save.stats.bestWave > 0 || save.challenge) await b.submit(entry()); } catch { /* sin conexión */ } }
+document.querySelectorAll<HTMLButtonElement>('#ptabs button').forEach(b => b.addEventListener('click', () => { ptab = b.dataset.p as 'av' | 'fr'; psel = ''; sfx.click(); buildProfile(); }));
+$('lvl').addEventListener('click', () => { psel = ''; buildProfile(); open('profile'); });
+/** Al volver al menú: avisa de fotos o marcos recién ganados. */
+function profNotice() {
+  const p = prof(), told = (p.told = p.told || []), n = profNew(p, profileCtx()).filter(it => !told.includes(it.kind + '-' + it.id));
+  if (!n.length) return;
+  n.forEach(it => told.push(it.kind + '-' + it.id)); persist(save);
+  setTimeout(() => toast('🖼 ' + L('¡Nuevo para tu perfil!', 'New for your profile!'), n.map(x => x.name).join(' · ')), 1300);
+}
+
 function levelUI() {
   const L0 = levelOf(save.xp || 0);
   $('lvlnum').textContent = String(L0.lv);
+  $('lvlav').outerHTML = avatarHtml(prof().av, prof().fr, 52).replace('<span class="pav"', '<span class="pav" id="lvlav"');
+  document.querySelector('#lvl .ring')!.classList.add('hasav');
+  $('lvl').classList.toggle('pnew', profNew(prof(), profileCtx()).length > 0);
   const ti = save.coll?.title ? ACHIEVEMENTS.find(a => a.id === save.coll!.title)?.title : '';
   $('lvltxt').textContent = ti ? ti.toUpperCase() : L('FARERO', 'KEEPER');
   $('lvlsub').textContent = L('NIVEL', 'LEVEL') + ' ' + L0.lv;
@@ -652,6 +721,7 @@ $('dailyclaim').addEventListener('click', () => {
     const v = STREAK[st.day];
     save.coral += v;
     save.streak = { day: (st.day + 1) % STREAK.length, last: today() };
+    prof().days++;
     persist(save);
     sfx.ach(); vibrate(40);
     toast('🎁 +' + v + ' ◆', L(`Premio del día ${st.day + 1}`, `Day ${st.day + 1} reward`));
@@ -1435,7 +1505,7 @@ function setIco(el: HTMLElement, text: string) {
 }
 
 /* ---------- Pantallas ---------- */
-const OVS = ['settings', 'stars', 'market', 'trials', 'arsenal', 'menu', 'over', 'shop', 'map', 'missions', 'pauseov', 'cards', 'achs', 'rank', 'coll', 'dailyrw', 'endless', 'modes', 'bestiary', 'yard'];
+const OVS = ['profile', 'settings', 'stars', 'market', 'trials', 'arsenal', 'menu', 'over', 'shop', 'map', 'missions', 'pauseov', 'cards', 'achs', 'rank', 'coll', 'dailyrw', 'endless', 'modes', 'bestiary', 'yard'];
 let backTo = 'menu';
 function hideAll() { OVS.forEach(i => $(i).classList.remove('on')); }
 function open(id: string, from = 'menu') {
@@ -1445,7 +1515,7 @@ function open(id: string, from = 'menu') {
   if (TALLER.has(id)) playMusic(['taller', 'menu'], 0);
 }
 /** Pantallas del «taller» (mapa, arsenal, colección...): tienen su propia música; si no hay, la del menú. */
-const TALLER = new Set(['yard', 'map', 'arsenal', 'coll', 'shop', 'market', 'achs', 'bestiary', 'trials', 'stars', 'modes', 'endless', 'missions', 'rank']);
+const TALLER = new Set(['profile', 'yard', 'map', 'arsenal', 'coll', 'shop', 'market', 'achs', 'bestiary', 'trials', 'stars', 'modes', 'endless', 'missions', 'rank']);
 /** Qué música pide la partida: la del modo o la del mundo; con un jefe, la suya (o seguir con la que suena). */
 const WORLD_MUSIC = ['bahia', 'arrecife', 'helado', 'volcan', 'abismo'];
 const MODE_MUSIC: Record<string, string> = { costa: 'costa', asedio: 'asedio', travesia: 'travesia', escolta: 'escolta' };
@@ -1529,6 +1599,7 @@ function showMenu() {
   levelUI();
   chestUI();
   menuReveal();
+  if (save.runs > 0) profNotice();
   hideAll();
   $('menu').classList.add('on');
   if (dailyPending() && save.runs > 0) setTimeout(() => { if ($('menu').classList.contains('on')) showDaily(); }, 500);
@@ -2033,7 +2104,7 @@ function buildMissions() {
     b.innerHTML = ms.claimed ? '✓' : `${RES_ART.coral ? `<img src="${RES_ART.coral}" alt="" style="width:18px;height:18px;vertical-align:-4px">` : '◆'} ${ms.reward}`; b.disabled = ms.claimed || !done;
     b.addEventListener('click', () => {
       if (ms.claimed || ms.prog < ms.goal) return;
-      ms.claimed = true; save.coral += ms.reward; persist(save); sfx.coin(); buildMissions(); updateBadges();
+      ms.claimed = true; save.coral += ms.reward; prof().mis++; persist(save); sfx.coin(); buildMissions(); updateBadges();
     });
     row.appendChild(b); list.appendChild(row);
   }
@@ -2156,7 +2227,7 @@ function entry() {
   let bz = 'bahia', bw = 0;
   for (const z of ZONES) if ((save.zoneBest[z.id] || 0) >= bw) { bw = save.zoneBest[z.id] || 0; bz = z.id; }
   const ch = save.challenge?.date === today() && save.challenge.score > 0 ? save.challenge : null;
-  return { name: save.name, best: save.stats.bestWave, zone: bz, daily: ch ? { date: ch.date, score: ch.score, wave: ch.wave } : null };
+  return { name: save.name, best: save.stats.bestWave, zone: bz, daily: ch ? { date: ch.date, score: ch.score, wave: ch.wave } : null, av: prof().av, fr: prof().fr };
 }
 async function submitScore() {
   try { const b = await getBoard(); if (save.stats.bestWave > 0 || save.challenge) await b.submit(entry()); } catch { /* sin conexión */ }
@@ -2195,7 +2266,8 @@ async function buildRank() {
     nm.textContent = (r.me ? (b.needsName ? r.name || t('Tú') : r.name + L(' (tú)', ' (you)')) : r.name) + (rankKind === 'best' && zn ? ' · ' + zn : '');
     const sc = document.createElement('span'); sc.className = 'sc';
     sc.textContent = rankKind === 'best' ? L('Oleada ', 'Wave ') + r.best : num(r.daily) + ' pts';
-    row.append(pos, nm, sc);
+    const avw = document.createElement('span'); avw.innerHTML = avatarHtml(r.me ? prof().av : r.av, r.me ? prof().fr : r.fr, 30);
+    row.append(pos, avw.firstElementChild!, nm, sc);
     list.appendChild(row);
   });
 }

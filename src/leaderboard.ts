@@ -9,10 +9,13 @@ export interface Entry {
   best: number;
   zone: string;
   daily: { date: string; score: number; wave: number } | null;
+  /** Perfil: foto y marco (ids de profile.ts). */
+  av?: string; fr?: string;
 }
 export interface Row {
   id: string; name: string; best: number; zone: string;
   dailyDate: string; daily: number; dailyWave: number; me: boolean;
+  av: string; fr: string;
 }
 export interface Board {
   kind: 'claude' | 'firebase' | 'local';
@@ -66,7 +69,7 @@ async function claudeBoard(): Promise<Board | null> {
       kind: 'claude', label: 'Ranking compartido con quienes tienen este juego', needsName: false,
       async submit(e) {
         e = clampEntry(e);
-        const body = { best: e.best, zone: e.zone, dailyDate: e.daily?.date || '', daily: e.daily?.score || 0, dailyWave: e.daily?.wave || 0 };
+        const body = { best: e.best, zone: e.zone, dailyDate: e.daily?.date || '', daily: e.daily?.score || 0, dailyWave: e.daily?.wave || 0, av: e.av || '', fr: e.fr || '' };
         const key = JSON.stringify(body);
         if (key === last) return; // escribir solo si cambió
         await db.doc('scores/' + me).set(body);
@@ -90,7 +93,7 @@ async function claudeBoard(): Promise<Board | null> {
           const v = d.data() || {};
           return {
             id: d.id, name: ps[d.id]?.name || 'Farero', best: num(v.best), zone: str(v.zone),
-            dailyDate: str(v.dailyDate), daily: num(v.daily), dailyWave: num(v.dailyWave), me: d.id === me,
+            dailyDate: str(v.dailyDate), daily: num(v.daily), dailyWave: num(v.dailyWave), me: d.id === me, av: str(v.av), fr: str(v.fr),
           };
         };
         return merge(docs.map(toRow));
@@ -144,6 +147,7 @@ function firebaseBoard(): Board | null {
       const fields = {
         name: { stringValue: e.name.slice(0, 20) || 'Farero' }, best: { integerValue: String(e.best) }, zone: { stringValue: e.zone },
         dailyDate: { stringValue: e.daily?.date || '' }, daily: { integerValue: String(e.daily?.score || 0) }, dailyWave: { integerValue: String(e.daily?.wave || 0) },
+        av: { stringValue: (e.av || '').slice(0, 16) }, fr: { stringValue: (e.fr || '').slice(0, 16) },
       };
       await fetch(`${base}/${a.uid}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + a.token }, body: JSON.stringify({ fields }) });
     },
@@ -155,7 +159,7 @@ function firebaseBoard(): Board | null {
         const id = d.name.split('/').pop()!, f = d.fields || {};
         return {
           id, name: str(f.name?.stringValue) || 'Farero', best: val(f.best), zone: str(f.zone?.stringValue),
-          dailyDate: str(f.dailyDate?.stringValue), daily: val(f.daily), dailyWave: val(f.dailyWave), me: id === me,
+          dailyDate: str(f.dailyDate?.stringValue), daily: val(f.daily), dailyWave: val(f.dailyWave), me: id === me, av: str(f.av?.stringValue), fr: str(f.fr?.stringValue),
         };
       };
       // runQuery: los mejores por récord (índice de un campo, automático) y los de hoy (solo igualdad: tampoco pide índice)
@@ -192,7 +196,7 @@ function localBoard(): Board {
       try {
         const e = JSON.parse(localStorage.getItem(KEY) || 'null') as Entry | null;
         if (!e) return [];
-        return [{ id: 'me', name: e.name || 'Tú', best: e.best, zone: e.zone, dailyDate: e.daily?.date || '', daily: e.daily?.score || 0, dailyWave: e.daily?.wave || 0, me: true }];
+        return [{ id: 'me', name: e.name || 'Tú', best: e.best, zone: e.zone, dailyDate: e.daily?.date || '', daily: e.daily?.score || 0, dailyWave: e.daily?.wave || 0, me: true, av: e.av || '', fr: e.fr || '' }];
       } catch { return []; }
     },
   };

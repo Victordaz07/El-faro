@@ -387,6 +387,12 @@ const blessFiles = import.meta.glob('../assets/art/bendiciones/*.webp', { eager:
 export const BLESS_ART: Record<string, string> = {};
 for (const [k, v] of Object.entries(blessFiles)) BLESS_ART[k.split('/').pop()!.replace(/^bless-|\.webp$/g, '')] = v;
 
+/* ---------- Perfil (ChatGPT, ver docs/perfil-arte.md) ---------- */
+// av-<id>.webp = foto de perfil (círculo), fr-<id>.webp = marco (aro con el centro transparente). Lo que falte se dibuja por código.
+const profFiles = import.meta.glob('../assets/art/perfil/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+export const PROF_ART: Record<string, string> = {};
+for (const [k, v] of Object.entries(profFiles)) PROF_ART[k.split('/').pop()!.replace(/\.webp$/, '')] = v;
+
 /* ---------- Investigación (ChatGPT, ver docs/investigacion-arte.md) ---------- */
 // perm-<id>.webp para cada nodo, rama-<0|1|2>.webp para las pestañas y coral.webp para la moneda; lo que falte usa el SVG.
 const resFiles = import.meta.glob('../assets/art/investigacion/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;

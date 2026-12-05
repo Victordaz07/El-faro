@@ -12,6 +12,8 @@ ACHIEVEMENTS.forEach(d => read(d, ['name', 'desc'])); AIMS.forEach(d => read(d, 
 MPOOL.forEach(m => m.text(2));
 import { TV_CARDS } from '../src/tvcards';
 import { MODES } from '../src/data';
+import { AVATARS, FRAMES } from '../src/profile';
+[...AVATARS, ...FRAMES].forEach(d => read(d, ['name']));
 MODES.forEach(d => read(d, ['name', 'desc']));
 TV_CARDS.forEach(c => { read(c, ['name']); c.lv.forEach(x => t(x)); });
 // Textos de la interfaz que pasan por t() en main.ts / game.ts / index.html

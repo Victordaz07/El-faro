@@ -104,6 +104,10 @@ export const HELP: Record<string, HelpTopic> = {
     what: ['En la Travesía, cada criatura hundida suelta espuma dorada. Al llenar la barra (NV) eliges 1 de 3 cartas que mejoran el barco durante ese viaje.', 'In the Voyage, every creature you sink drops golden foam. When the bar (LV) fills, you pick 1 of 3 cards that upgrade the ship for that voyage.'],
     use: ['Cada carta sube de nivel. Con una carta al máximo y su pareja, aparece su EVOLUCIÓN (por ejemplo Cañón doble + Balas de brea = Cañón volcánico). Los restos dan mucha espuma. Puedes cambiar las cartas una vez por viaje.', 'Each card levels up. With a card at max and its partner, its EVOLUTION shows up (for example Twin cannon + Tar shots = Volcanic cannon). Wreckage gives lots of foam. You can swap the cards once per voyage.'],
     get: ['Llevas 6 cajas en la cubierta. Los golpes fuertes tiran una al agua: pasa por encima para recuperarla. Mientras más cajas entregues en el faro y en el muelle, más madera ganas.', 'You carry 6 crates on deck. Heavy hits knock one overboard: sail over it to get it back. The more crates you deliver to the lighthouse and the pier, the more wood you earn.'] },
+  perfil: { id: 'perfil', ico: 'faro', title: ['Perfil', 'Profile'],
+    what: ['Tu foto de perfil, tu marco, tu nombre y tus números. La foto y el marco se ven en el menú y en el ranking.', 'Your profile picture, frame, name and numbers. The picture and frame show in the menu and on the leaderboard.'],
+    use: ['Toca una foto o un marco para ponértelo. Los que tienen candado dicen cómo se consiguen.', 'Tap a picture or frame to wear it. Locked ones tell you how to get them.'],
+    get: ['Se ganan jugando: partidas, misiones diarias, premios diarios, estrellas, logros, nivel de farero, ganando modos y venciendo a los jefes de cada mundo.', 'They are earned by playing: runs, daily missions, daily rewards, stars, achievements, keeper level, winning modes and beating each world boss.'] },
   misiones: { id: 'misiones', ico: 'misiones', title: ['Misiones diarias', 'Daily missions'],
     what: ['3 tareas nuevas cada día.', '3 new tasks every day.'],
     use: ['Cada una da coral, y completar las 3 abre el Cofre del día con un premio extra.', 'Each one gives coral, and finishing all 3 opens the Daily chest with a bonus.'] },
@@ -126,6 +130,7 @@ export const HELP: Record<string, HelpTopic> = {
 
 /** Qué temas muestra el «?» de cada pantalla (id del overlay → temas). */
 export const SCREEN_HELP: Record<string, string[]> = {
+  profile: ['perfil', 'farero', 'logros'],
   menu: ['perlas', 'coral', 'estrellas', 'farero', 'cofre', 'desafio', 'bestiario'],
   bestiary: ['bestiario'],
   map: ['campana', 'jefes', 'estrellas'],

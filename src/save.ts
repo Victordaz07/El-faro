@@ -37,6 +37,8 @@ export interface Save {
   born?: number;
   menuSeen?: string[];
   introDone?: boolean;
+  /** Perfil: foto, marco y contadores para desbloquearlos (ver profile.ts). */
+  prof?: import('./profile').ProfSave;
   /** Idioma elegido ('es' | 'en'); vacío = el del dispositivo. */
   lang?: string;
   /** Criaturas especiales cuya ficha ya se mostró. */

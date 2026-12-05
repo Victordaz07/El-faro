@@ -1081,6 +1081,37 @@ canvas{touch-action:none}
 .fbbox textarea{width:100%;min-height:86px;resize:vertical;padding:9px 10px;border-radius:11px;border:1.5px solid var(--rim);background:rgba(0,0,0,.35);color:var(--txt);font-family:var(--ff);font-size:14px}
 .fbbox button{align-self:flex-end;padding:8px 16px;border-radius:10px;border:0;background:var(--acc);color:#04221e;font-family:var(--fd);font-size:14px;box-shadow:0 3px 0 #1a8c80}
 .vertag{margin:2px 0 0;font-size:10.5px;color:var(--txt2);opacity:.7;text-align:center;width:100%}
+
+/* Perfil: foto en su marco (pintados si existen; si no, círculo de color con emoji y aro de color) */
+.pav{position:relative;display:inline-grid;place-items:center;width:var(--s,56px);height:var(--s,56px);border-radius:50%;flex:none}
+.pav .ph{position:absolute;inset:12%;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--ac) 80%,#fff 20%),var(--ac) 60%,#081422);font-size:calc(var(--s,56px) * .42);line-height:1}
+.pav .ph img{width:100%;height:100%;object-fit:cover}
+.pav .fr{position:absolute;inset:0;border-radius:50%;border:calc(var(--s,56px) * .09) solid var(--fc);box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.35),0 0 0 1.5px rgba(0,0,0,.4),0 0 10px color-mix(in srgb,var(--fc) 45%,transparent)}
+.pav .fr.img{border:0;box-shadow:none;background:center/contain no-repeat}
+#lvl .ring .pav{position:absolute;inset:-3px;--s:52px;z-index:1}
+#lvl .ring.hasav b{position:absolute!important;right:-8px;bottom:-6px;z-index:2;min-width:20px;height:20px;padding:0 4px;border-radius:10px;background:#0d2a3e!important;border:1.5px solid var(--acc);font-size:12px!important;display:grid;place-items:center;line-height:1}
+#lvl{cursor:pointer}
+.profhead{display:flex;align-items:center;gap:14px;width:100%;max-width:350px;padding:12px;border-radius:16px;background:var(--glass2);border:1px solid var(--line2);text-align:left}
+.profhead .pinfo{flex:1;min-width:0}
+.profhead .pname{display:flex;align-items:center;gap:6px;font-family:var(--fd);font-size:19px;color:var(--txt)}
+.profhead .pname button{padding:2px 7px;border-radius:8px;border:1px solid var(--rim);background:rgba(255,255,255,.06);color:var(--txt2);font-size:11px}
+.profhead small{display:block;color:#ffcf5a;font-weight:800;font-size:12px;letter-spacing:.04em}
+.profhead .pst{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:7px}
+.profhead .pst span{padding:4px 2px;border-radius:8px;background:rgba(0,0,0,.25);text-align:center;font-size:10px;color:var(--txt2);font-weight:800}
+.profhead .pst b{display:block;font-family:var(--fd);font-size:15px;color:var(--txt);font-weight:400}
+.ptabs{max-width:350px}
+.ptabs button.on{background:linear-gradient(180deg,#2c5a74,#1a3a52);color:var(--txt)}
+.pgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:100%;max-width:350px}
+.pgrid .pit{position:relative;display:grid;place-items:center;aspect-ratio:1;padding:4px;border-radius:14px;border:1.5px solid rgba(255,255,255,.07);background:rgba(10,22,36,.7)}
+.pgrid .pit.on{border-color:var(--acc);box-shadow:0 0 12px rgba(63,215,196,.4)}
+.pgrid .pit.sel{outline:2px solid #ffcf5a;outline-offset:1px}
+.pgrid .pit.lock .pav{filter:grayscale(.65) brightness(.55)}
+.pgrid .pit.lock:after{content:'🔒';position:absolute;font-size:18px}
+.pgrid .pit .nw{position:absolute;top:-6px;left:50%;transform:translateX(-50%);padding:1px 5px;border-radius:6px;background:#ffcf5a;color:#2a1a04;font-family:var(--fd);font-size:8.5px}
+.pdet{width:100%;max-width:350px;min-height:44px;padding:9px 12px;border-radius:12px;background:var(--glass2);border:1px solid var(--line);text-align:left;font-size:13px;color:var(--txt2)}
+.pdet b{color:var(--txt);font-family:var(--fd);font-weight:400;font-size:15px}
+.rrow .pav{--s:30px;margin-right:2px}
+#lvl.pnew:after{content:'';position:absolute;left:44px;top:4px;width:11px;height:11px;border-radius:50%;background:#ffcf5a;box-shadow:0 0 8px #ffcf5a;z-index:3}
 </style>
 </head>
 <body>
@@ -1131,7 +1162,7 @@ canvas{touch-action:none}
   <div class="ov on" id="menu">
     <canvas id="menufx"></canvas>
     <div class="mtop">
-      <div id="lvl"><i class="ring"><b id="lvlnum">1</b></i><div><small id="lvlsub">NIVEL</small><span id="lvltxt">FARERO</span></div></div>
+      <div id="lvl"><i class="ring"><span class="pav" id="lvlav"></span><b id="lvlnum">1</b></i><div><small id="lvlsub">NIVEL</small><span id="lvltxt">FARERO</span></div></div>
       <div class="mbtns"><button class="gear bestbtn" id="bestbtn" aria-label="Bestiario"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M5 3.5A1.5 1.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H7a1.5 1.5 0 0 0 0 3h12v1H7a2.5 2.5 0 0 1-2-4zM7 4v12.2c.3-.1.6-.2 1-.2h10V4zm3 2h6v1.6h-6zm0 3h6v1.6h-6z"/></svg></button><button class="gear" id="gearbtn" aria-label="Ajustes"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6a.5.5 0 0 0 .1-.6l-2-3.5a.5.5 0 0 0-.6-.2l-2.5 1a7.4 7.4 0 0 0-1.7-1l-.4-2.6a.5.5 0 0 0-.5-.4h-4a.5.5 0 0 0-.5.4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1a.5.5 0 0 0-.6.2l-2 3.5a.5.5 0 0 0 .1.6L4.6 11a7.600 7.600 0 0 0 0 2l-2.1 1.600a.5.5 0 0 0-.1.600l2 3.500a.5.5 0 0 0 .6.200l2.500-1a7.400 7.400 0 0 0 1.700 1l.4 2.600a.5.5 0 0 0 .5.400h4a.5.5 0 0 0 .5-.4l.4-2.600a7.400 7.400 0 0 0 1.700-1l2.500 1a.5.5 0 0 0 .6-.2l2-3.500a.5.5 0 0 0-.1-.6zM12 15.500A3.500 3.500 0 1 1 12 8.500a3.500 3.500 0 0 1 0 7z"/></svg></button></div>
     </div>
     <h1><span class="t1">FARO EN LA</span><em>TORMENTA</em><svg class="bolt" viewBox="0 0 24 36"><path d="M15 1 3 20h8l-3 15L22 14h-8z" fill="#bff3ff" stroke="#6fd3ff" stroke-width="1.5" stroke-linejoin="round"/></svg></h1>
@@ -1277,6 +1308,14 @@ canvas{touch-action:none}
       <div class="fbbox" id="fbbox"><textarea id="fbtext" maxlength="1200" placeholder="¿Qué viste? ¿Qué te gustó o qué falló?"></textarea><button id="fbsend">ENVIAR</button></div>
       <p class="vertag" id="vertag"></p>
     </div>
+    <button class="big sec back">VOLVER</button>
+  </div>
+  <div class="ov" id="profile">
+    <h2 data-rc="teal">PERFIL</h2>
+    <div class="profhead" id="profhead"></div>
+    <div class="seg ptabs" id="ptabs"><button data-p="av">FOTOS</button><button data-p="fr">MARCOS</button></div>
+    <div class="pgrid" id="pgrid"></div>
+    <div class="pdet" id="pdet"></div>
     <button class="big sec back">VOLVER</button>
   </div>
   <div class="ov" id="stars">

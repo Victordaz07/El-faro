@@ -13,6 +13,14 @@ El proyecto de Capacitor ya está en `android/` (appId `com.victordiaz.farotorme
 4. Celular: Ajustes → Acerca del teléfono → toca 7 veces «Número de compilación» → Opciones de desarrollador → activa **Depuración USB**. Conéctalo por cable y acepta el aviso.
 5. En Android Studio elige tu celular arriba y pulsa ▶ (Run).
 
+## Ajustes del 5 dic (versión 0.14-beta)
+- Botón «atrás» del sistema: pausa/reanuda la partida, vuelve de cada pantalla y en el menú pide tocarlo otra vez para salir (@capacitor/app).
+- Exportar progreso abre el menú de compartir de Android (@capacitor/filesystem + @capacitor/share).
+- Pantalla completa (barras ocultas) y pantalla siempre encendida (`MainActivity.java`).
+- Ajustes → COMENTARIOS (llegan a Firestore `feedback`) y número de versión abajo.
+- Los testers empiezan desde cero; tú activas todo con 7 toques en el título de Ajustes.
+- Antes de compilar: `npm install` (hay 3 plugins nuevos) y `npm run android:sync`.
+
 ## Revisar en el celular
 - Toque y arrastrar en la barra de mejoras, mantener presionado para comprar repetido.
 - Música y sonido (empiezan tras el primer toque).
