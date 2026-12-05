@@ -3,6 +3,7 @@
 //   guilds/{código}            nombre, emblema, líder, experiencia del gremio (xp), miembros (n), lema, fecha
 //   guilds/{código}/chat/{id}  mensajes: frase (f), sticker (s) o aviso automático (e)
 //   guilds/{código}/gifts/{id} regalos de un miembro a otro (el que lo recibe lo cobra y lo borra)
+//   guilds/{código}/kicked/{uid} expulsados por el líder (no pueden volver; su fila de miembro la borra su propio juego)
 //   members/{uid}              en qué gremio está cada jugador y lo que aporta esta semana
 // Sin índices compuestos: solo igualdad o un orden de un campo.
 import { FIREBASE } from './firebase.config';
@@ -173,8 +174,30 @@ export async function topGuilds(n = 30): Promise<Guild[]> {
   return docs.map(toGuild);
 }
 export async function members(gid: string): Promise<Member[]> {
-  const docs = await query('', 'members', { where: eq('gid', gid), limit: 40 });
-  return docs.map(toMember).filter(m => m.gid === gid);
+  const [docs, out] = await Promise.all([query('', 'members', { where: eq('gid', gid), limit: 40 }), kicked(gid).catch(() => [] as string[])]);
+  return docs.map(toMember).filter(m => m.gid === gid && !out.includes(m.id));
+}
+/** Uids expulsados de un gremio. */
+export async function kicked(gid: string): Promise<string[]> {
+  const docs = await query(`/guilds/${gid}`, 'kicked', { limit: 100 });
+  return docs.map(d => idOf(d.name));
+}
+/** ¿Me expulsaron de este gremio? */
+export async function amKicked(gid: string) {
+  const a = await auth();
+  return !!(await req('GET', url(`/guilds/${gid}/kicked/${a.uid}`)));
+}
+/** El líder expulsa a un miembro: queda en la lista negra del gremio y deja de contar. */
+export async function kickMember(gid: string, uid: string, name: string, me: Me) {
+  const a = await auth();
+  await req('PATCH', url(`/guilds/${gid}/kicked/${uid}`), { fields: enc({ by: a.uid, ts: Date.now() }) });
+  await bump(gid, 0, -1).catch(() => {});
+  await post(gid, me, 'e', 'kick:' + name.slice(0, 16)).catch(() => {});
+}
+/** Mi juego borra mi fila de miembro cuando descubre que me expulsaron. */
+export async function dropMe() {
+  const a = await auth();
+  await req('DELETE', url(`/members/${a.uid}`));
 }
 /** Mi fila de miembro (para saber si sigo en un gremio desde otro dispositivo o si me sacaron). */
 export async function myMember(): Promise<Member | null> {
@@ -222,9 +245,10 @@ export async function createGuild(name: string, emb: string, motto: string, me: 
   throw new Error('create');
 }
 /** Entra a un gremio (si hay lugar). Devuelve el guardado local o un motivo. */
-export async function joinGuild(gid: string, me: Me): Promise<GuildSave | 'full' | 'none'> {
+export async function joinGuild(gid: string, me: Me): Promise<GuildSave | 'full' | 'none' | 'kicked'> {
   const g = await getGuild(gid);
   if (!g) return 'none';
+  if (await amKicked(gid)) return 'kicked';
   const list = await members(gid);
   if (list.length >= GUILD_MAX) return 'full';
   const a = await auth();

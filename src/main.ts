@@ -18,6 +18,7 @@ import { ICONS, TAB_ICONS, PERM_ICONS, BRANCH_ICONS } from './icons';
 import {
   EMBLEMS, STICKERS, PHRASES, MOTTOS, GUILD_MAX, GUILD_COST, WEEK_TIERS, guildLevel, guildPerks, runPoints, freshGuild, cleanGuildName,
   guildOnline, myUid, getGuild, topGuilds, members, myMember, chat, post, createGuild, joinGuild, leaveGuild, report, sendGift, takeGifts,
+  editGuild, kickMember, amKicked, dropMe,
   weekPoints, tiersReady, rollWeek, addRun, type Guild, type Member, type Msg, type Me as GMe,
 } from './guild';
 import { AVATARS, FRAMES, ProfItem, ProfCtx, freshProf, profItem, profOpen, profHow, profNew, randomName, cleanName } from './profile';
@@ -2967,6 +2968,8 @@ function eventTx(name: string, v: string) {
   if (k === 'lv') return L(`${n} subió a farero nivel ${esc(a || '')}`, `${n} reached keeper level ${esc(a || '')}`);
   if (k === 'boss') return L(`${n} venció al jefe de ${esc(ZONES[Number(a)]?.name || '?')}`, `${n} defeated the boss of ${esc(ZONES[Number(a)]?.name || '?')}`);
   if (k === 'gift') return L(`${n} le mandó un regalo a ${esc(a || '?')}`, `${n} sent a gift to ${esc(a || '?')}`);
+  if (k === 'kick') return L(`${n} sacó a ${esc(a || '?')} del gremio`, `${n} removed ${esc(a || '?')} from the guild`);
+  if (k === 'edit') return L(`${n} cambió el emblema y el lema del gremio`, `${n} changed the guild emblem and motto`);
   if (k === 'tier') return L(`¡El gremio abrió la parte ${Number(a) + 1} del cofre semanal!`, `The guild opened part ${Number(a) + 1} of the weekly chest!`);
   return '';
 }
@@ -2996,6 +2999,42 @@ function guildRun(waves: number, won: boolean, earned: number) {
 function guildEvent(v: string) { const gs = save.guild; if (gs && guildOnline()) post(gs.gid, gMe(), 'e', v).catch(() => {}); }
 
 let gTab: 'chat' | 'mem' | 'week' = 'chat', gPick: '' | 'f' | 's' = '', gData: { g: Guild | null; mem: Member[]; msgs: Msg[]; at: number } = { g: null, mem: [], msgs: [], at: 0 };
+let gEdit = false, gKickAsk = { u: '', t: 0 };
+const iLead = () => !!gMyUid && gData.g?.lead === gMyUid;
+/** Panel del líder: cambiar emblema y lema. */
+function guildEditHtml() {
+  return `<div class="gedpanel"><div class="gtitle">${L('Editar gremio', 'Edit guild')}</div>` +
+    `<div class="gembs">${EMBLEMS.map(e => `<button data-e="${e.id}" class="${gNew.emb === e.id ? 'on' : ''}">${gemHtml(e.id, 40)}</button>`).join('')}</div>` +
+    `<div class="gmottos">${MOTTOS.map(m => `<button data-m="${m.id}" class="${gNew.motto === m.id ? 'on' : ''}">${esc(L(m.es, m.en))}</button>`).join('')}</div>` +
+    `<div class="grow" style="margin-top:10px"><button class="big sec" id="gedno" style="flex:1!important;width:auto!important">${L('CANCELAR', 'CANCEL')}</button><button class="big" id="gedok" style="flex:1!important;width:auto!important">${L('GUARDAR', 'SAVE')}</button></div></div>`;
+}
+function bindGuildEdit() {
+  document.querySelectorAll<HTMLButtonElement>('#gbody .gedpanel .gembs button').forEach(b => b.addEventListener('click', () => {
+    gNew.emb = b.dataset.e!; sfx.click();
+    document.querySelectorAll('#gbody .gedpanel .gembs button').forEach(x => x.classList.toggle('on', x === b));
+  }));
+  document.querySelectorAll<HTMLButtonElement>('#gbody .gedpanel .gmottos button').forEach(b => b.addEventListener('click', () => {
+    gNew.motto = b.dataset.m!; sfx.click();
+    document.querySelectorAll('#gbody .gedpanel .gmottos button').forEach(x => x.classList.toggle('on', x === b));
+  }));
+  $('gedno').addEventListener('click', () => { gEdit = false; sfx.click(); buildGuild(); });
+  $('gedok').addEventListener('click', async () => {
+    const gs = save.guild, g = gData.g;
+    if (!gs || !g || gBusy) return;
+    const patch: { emb?: string; motto?: string } = {};
+    if (gNew.emb !== gs.emb) patch.emb = gNew.emb;
+    if (gNew.motto !== g.motto) patch.motto = gNew.motto;
+    if (!patch.emb && !patch.motto) { gEdit = false; buildGuild(); return; }
+    gBusy = true;
+    try {
+      await editGuild(gs.gid, patch);
+      post(gs.gid, gMe(), 'e', 'edit').catch(() => {});
+      gEdit = false; sfx.buy(); toast(L('Gremio actualizado', 'Guild updated'), '');
+      guildBtnUI(); await guildRefresh();
+    } catch (e) { gFail(e); }
+    gBusy = false;
+  });
+}
 let gPoll = 0, gNew = { emb: 'faro', motto: 'juntos' }, gBrowse: Guild[] = [], gBusy = false, gLeaveAsk = 0;
 const gBody = () => $('gbody');
 function gFail(e?: unknown) { void e; toast(L('Sin conexión', 'No connection'), L('Los gremios necesitan internet. Inténtalo otra vez.', 'Guilds need internet. Try again.')); }
@@ -3006,7 +3045,11 @@ async function openGuild() {
   gBody().innerHTML = `<div class="gcard gempty">${t('Cargando…')}</div>`;
   try {
     // ¿Sigo en el gremio? (pudo cambiar desde otro dispositivo o se borró)
-    const mm = await myMember();
+    let mm = await myMember();
+    if (mm && await amKicked(mm.gid)) {
+      await dropMe().catch(() => {}); mm = null;
+      toast(L('Ya no estás en el gremio', 'You are no longer in the guild'), L('El líder te sacó. Puedes unirte a otro.', 'The leader removed you. You can join another one.'));
+    }
     if (mm && (!save.guild || save.guild.gid !== mm.gid)) {
       const g = await getGuild(mm.gid);
       if (g) { save.guild = { ...freshGuild(g.id, g.name, g.emb), wk: mm.wk, pts: mm.pts, tot: mm.tot }; persist(save); }
@@ -3017,6 +3060,7 @@ async function openGuild() {
 async function guildRefresh(gifts = false) {
   const gs = save.guild;
   if (!gs) return;
+  if (!gMyUid) gMyUid = await myUid().catch(() => '');
   await guildSync(); // primero sube mis puntos pendientes, para que la lista y el cofre ya los cuenten
   const [g, mem, msgs] = await Promise.all([getGuild(gs.gid), members(gs.gid), chat(gs.gid)]);
   if (!g) { save.guild = null; persist(save); toast(L('El gremio ya no existe', 'The guild no longer exists'), ''); await guildBrowse(); return; }
@@ -3048,7 +3092,9 @@ function buildGuild() {
   const wpts = weekPoints(gData.mem), ready = tiersReady(gs, wpts);
   let h = `<div class="gcard"><div class="ghead">${gemHtml(gs.emb, 64)}<div style="flex:1;min-width:0"><div class="gn">${esc(gs.name)}</div>` +
     (g?.motto ? `<div class="gm">«${esc(mottoTx(g.motto))}»</div>` : '') +
-    `<button class="gcode" id="gcopy" title="${L('Copiar código', 'Copy code')}">${L('CÓDIGO', 'CODE')} ${esc(gs.gid)} ⧉</button></div></div>` +
+    `<button class="gcode" id="gcopy" title="${L('Copiar código', 'Copy code')}">${L('CÓDIGO', 'CODE')} ${esc(gs.gid)} ⧉</button></div>` +
+    (iLead() ? `<button class="gedit" id="gedit" title="${L('Editar gremio', 'Edit guild')}">✎</button>` : '') + `</div>` +
+    (gEdit && iLead() ? guildEditHtml() : '') +
     `<div class="glv">${L('Nv', 'Lv')} ${gl.lv}<div class="bar"><i style="width:${gl.max ? 100 : Math.round(gl.rest / gl.need * 100)}%"></i></div>${gl.max ? 'MAX' : `${num(gl.rest)}/${num(gl.need)}`}</div>` +
     `<div class="gperks"><span>+${Math.round(pk.coral * 100)}% ${L('coral', 'coral')}</span>${pk.xp ? `<span>+${Math.round(pk.xp * 100)}% XP</span>` : ''}${pk.chest ? `<span>${L('Cofre', 'Chest')} +${Math.round(pk.chest * 100)}%</span>` : ''}<span>🎁 ${pk.gift} ◆</span>` +
     (gl.max ? '' : `<span class="next">${L('Nv', 'Lv')} ${gl.lv + 1}: ${nx.xp > pk.xp && !pk.xp ? `+${Math.round(nx.xp * 100)}% XP` : nx.chest > pk.chest && !pk.chest ? L('cofre +10%', 'chest +10%') : `+${Math.round(nx.coral * 100)}% ${L('coral', 'coral')}`}</span>`) + `</div></div>`;
@@ -3061,6 +3107,8 @@ function buildGuild() {
     navigator.clipboard?.writeText(gs.gid).catch(() => {});
     toast(L('Código copiado', 'Code copied'), L(`Compártelo: ${gs.gid}`, `Share it: ${gs.gid}`));
   });
+  document.getElementById('gedit')?.addEventListener('click', () => { gEdit = !gEdit; if (gEdit) gNew = { emb: gs.emb, motto: gData.g?.motto || 'juntos' }; sfx.click(); buildGuild(); });
+  if (gEdit && iLead()) bindGuildEdit();
   box.querySelectorAll<HTMLButtonElement>('#gtabs button').forEach(b => b.addEventListener('click', () => { gTab = b.dataset.t as typeof gTab; gPick = ''; sfx.click(); buildGuild(); }));
   if (gTab === 'chat') bindGuildChat();
   else if (gTab === 'mem') bindGuildMem();
@@ -3118,7 +3166,8 @@ function guildMemHtml() {
     const me = m.id === gMyUid;
     return `<div class="gmem${me ? ' me' : ''}">${avatarHtml(m.av, m.fr, 40)}<div class="mi"><b>${m.id === lead ? '👑 ' : ''}${esc(m.name)}${me ? L(' (tú)', ' (you)') : ''}</b><small>${L('Nv', 'Lv')} ${m.lv} · ${agoTx(m.seen)}</small></div>` +
       `<div class="mp">${m.wk === wk ? m.pts : 0}<small>${L('esta semana', 'this week')}</small></div>` +
-      (me ? '' : `<button class="gift" data-u="${esc(m.id)}" data-n="${esc(m.name)}" ${gaveToday ? 'disabled' : ''} title="${L('Mandar regalo', 'Send gift')}">🎁</button>`) + `</div>`;
+      (me ? '' : `<button class="gift" data-u="${esc(m.id)}" data-n="${esc(m.name)}" ${gaveToday ? 'disabled' : ''} title="${L('Mandar regalo', 'Send gift')}">🎁</button>`) +
+      (!me && iLead() ? `<button class="gkick${gKickAsk.u === m.id && gKickAsk.t > Date.now() ? ' ask' : ''}" data-u="${esc(m.id)}" data-n="${esc(m.name)}" title="${L('Sacar del gremio', 'Remove from guild')}">${gKickAsk.u === m.id && gKickAsk.t > Date.now() ? L('¿SACAR?', 'REMOVE?') : '✕'}</button>` : '') + `</div>`;
   }).join('') + `</div>`;
   h += `<small style="color:var(--txt2);text-align:center">${gaveToday ? L('Ya mandaste tu regalo de hoy. Mañana puedes otro.', 'You sent your gift today. Another one tomorrow.') : L('Puedes mandar 1 regalo de coral al día a un compañero.', 'You can send 1 coral gift a day to a guildmate.')}</small>`;
   h += `<button class="big sec gleave" id="gleave">${gLeaveAsk > Date.now() ? L('¿SEGURO? TOCA OTRA VEZ PARA SALIR', 'SURE? TAP AGAIN TO LEAVE') : L('SALIR DEL GREMIO', 'LEAVE GUILD')}</button>`;
@@ -3136,6 +3185,18 @@ function bindGuildMem() {
       post(gs.gid, gMe(), 'e', 'gift:' + (b.dataset.n || '').slice(0, 16)).catch(() => {});
       toast(L('🎁 Regalo enviado', '🎁 Gift sent'), b.dataset.n || '');
       buildGuild();
+    } catch (e) { gFail(e); }
+    gBusy = false;
+  }));
+  document.querySelectorAll<HTMLButtonElement>('#gbody .gkick').forEach(b => b.addEventListener('click', async () => {
+    const gs = save.guild, u = b.dataset.u!;
+    if (!gs || gBusy || !iLead()) return;
+    if (gKickAsk.u !== u || gKickAsk.t < Date.now()) { gKickAsk = { u, t: Date.now() + 3000 }; sfx.click(); buildGuild(); return; }
+    gBusy = true;
+    try {
+      await kickMember(gs.gid, u, b.dataset.n || '', gMe());
+      gKickAsk = { u: '', t: 0 }; toast(L('Miembro fuera del gremio', 'Member removed'), b.dataset.n || '');
+      await guildRefresh();
     } catch (e) { gFail(e); }
     gBusy = false;
   }));
@@ -3201,6 +3262,7 @@ async function gJoin(gid: string) {
   try {
     const r = await joinGuild(gid, gMe());
     if (r === 'none') toast(L('No existe ese gremio', 'No guild with that code'), gid);
+    else if (r === 'kicked') toast(L('No puedes volver a ese gremio', "You can't rejoin that guild"), L('El líder te sacó', 'The leader removed you'));
     else if (r === 'full') toast(L('Ese gremio está lleno', 'That guild is full'), `${GUILD_MAX}/${GUILD_MAX}`);
     else { save.guild = r; persist(save); sfx.bossdown(); toast(L('¡Bienvenido al gremio!', 'Welcome to the guild!'), r.name); gTab = 'chat'; guildBtnUI(); await guildRefresh(); }
   } catch (e) { gFail(e); }
@@ -3249,8 +3311,15 @@ function guildBtnUI() {
   // Cada tanto mira si hay novedades (cofre, chat) sin abrir la pantalla
   if (gs && guildOnline() && Date.now() - gBtnAt > 90000) {
     gBtnAt = Date.now();
+    if (!gMyUid) myUid().then(u => { gMyUid = u; }).catch(() => {});
     Promise.all([getGuild(gs.gid), members(gs.gid), chat(gs.gid, 10)]).then(([g, mem, msgs]) => {
       if (!g || save.guild !== gs) return;
+      // Si ya no salgo en la lista, quizá me expulsaron: lo confirmo y dejo el gremio en este dispositivo
+      if (gMyUid && !mem.some(m => m.id === gMyUid)) amKicked(gs.gid).then(k => {
+        if (!k || save.guild !== gs) return;
+        dropMe().catch(() => {}); save.guild = null; persist(save); guildBtnUI();
+        toast(L('Ya no estás en el gremio', 'You are no longer in the guild'), L('El líder te sacó. Puedes unirte a otro.', 'The leader removed you. You can join another one.'));
+      }).catch(() => {});
       gs.lv = guildLevel(g.xp).lv;
       gData = { g, mem, msgs: gData.g?.id === g.id && gData.msgs.length > msgs.length ? gData.msgs : msgs, at: Date.now() };
       persist(save); guildBtnUI();

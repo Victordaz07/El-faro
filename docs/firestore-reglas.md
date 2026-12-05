@@ -41,14 +41,18 @@ match /crashes/{id}  { allow create: if request.auth != null; allow read, update
 
 Para leerlos: consola de Firebase → Firestore → colección `events` (o exportarlos). Retención del día 1 = de los `uid` con `app_open` y `day` 0, cuántos tienen también un `app_open` con `day` 1.
 
-## Gremios (`guilds`, `guilds/{id}/chat`, `guilds/{id}/gifts`, `members`) — 5 dic
+## Gremios (`guilds`, `guilds/{id}/chat`, `guilds/{id}/gifts`, `guilds/{id}/kicked`, `members`) — 5 dic (+ expulsar y editar)
 
 Agrega estos bloques dentro de `match /databases/{database}/documents { … }`. El juego no necesita índices compuestos: solo filtra por igualdad (`members.gid`, `gifts.to`) u ordena por un campo (`guilds.xp`, `chat.ts`).
 
 ```
 function isMember(gid) {
   return request.auth != null && exists(/databases/$(database)/documents/members/$(request.auth.uid))
-    && get(/databases/$(database)/documents/members/$(request.auth.uid)).data.gid == gid;
+    && get(/databases/$(database)/documents/members/$(request.auth.uid)).data.gid == gid
+    && !exists(/databases/$(database)/documents/guilds/$(gid)/kicked/$(request.auth.uid));
+}
+function isLead(gid) {
+  return request.auth != null && get(/databases/$(database)/documents/guilds/$(gid)).data.lead == request.auth.uid;
 }
 match /guilds/{gid} {
   allow read: if true;
@@ -83,6 +87,13 @@ match /guilds/{gid} {
       && request.resource.data.v is string && request.resource.data.v.size() <= 24
       && request.resource.data.name is string && request.resource.data.name.size() <= 20;
     allow update, delete: if false;
+  }
+  // Expulsados: solo el líder los pone o los quita; no pueden volver a entrar ni escribir en el chat
+  match /kicked/{u} {
+    allow read: if true;
+    allow create, update: if isLead(gid) && u != request.auth.uid
+      && request.resource.data.keys().hasOnly(['by', 'ts']) && request.resource.data.by == request.auth.uid;
+    allow delete: if isLead(gid);
   }
   // Regalos: un miembro le manda a otro; el que lo recibe lo cobra y lo borra
   match /gifts/{x} {
