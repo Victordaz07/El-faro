@@ -163,11 +163,9 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, 
 
   // Alcance
   if (g && !tv) {
-    ctx.strokeStyle = `rgba(${zone.ring},.16)`;
-    ctx.setLineDash([3, 9]);
-    ctx.lineDashOffset = -t * 8;
-    ctx.beginPath(); ctx.arc(0, 0, g.range, 0, TAU); ctx.stroke();
-    ctx.setLineDash([]);
+    // Línea fina y continua, muy suave (antes punteada)
+    ctx.strokeStyle = `rgba(${zone.ring},.12)`; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(0, 0, g.range, 0, TAU); ctx.stroke(); ctx.lineWidth = 1;
   }
 
   // Estelas y salpicaduras (bajo todo)
@@ -2193,14 +2191,7 @@ function drawCostaBase(ctx: CanvasRenderingContext2D, g: Game, t: number, now: n
   if (wall) { drawCostaScenery(ctx, g, now); return; }
   // Espuma del mar rompiendo contra la base norte de la muralla
   ctx.lineCap = 'round';
-  for (let k = 0; k < 2; k++) {
-    ctx.strokeStyle = `rgba(235,246,255,${0.5 - k * 0.22})`; ctx.lineWidth = 2.4 - k;
-    ctx.setLineDash([22, 14 + k * 10]); ctx.lineDashOffset = -now * (8 + k * 5);
-    ctx.beginPath();
-    for (let x = -X; x <= X; x += 12) { const y = (wall ? 2 : -27) - k * 5 + Math.sin(x * 0.045 + now * 1.4 + k) * 1.8; x === -X ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
-    ctx.stroke();
-  }
-  ctx.setLineDash([]);
+  for (let k = 0; k < 2; k++) foamLine(ctx, -X, X, x => (wall ? 2 : -27) - k * 5 + Math.sin(x * 0.045 + now * 1.4 + k) * 1.8, 4 - k * 1.4, 0.5 - k * 0.2, k * 3.1, now);
   // Tierra detrás
   const land = ctx.createLinearGradient(0, 10, 0, 240);
   land.addColorStop(0, '#6d7258'); land.addColorStop(0.4, '#5b6648'); land.addColorStop(1, '#46513a');
@@ -2334,14 +2325,7 @@ function drawCostaPainted(ctx: CanvasRenderingContext2D, g: Game, now: number) {
     }
   }
   ctx.lineCap = 'round';
-  for (let k = 0; k < 2; k++) {
-    ctx.strokeStyle = `rgba(235,246,255,${0.45 - k * 0.15})`; ctx.lineWidth = 2 - k * 0.5;
-    ctx.setLineDash([18 + k * 6, 12 + k * 9]); ctx.lineDashOffset = -now * (6 + k * 4) * (k % 2 ? -1 : 1);
-    ctx.beginPath();
-    for (let x = -costaHalf; x <= costaHalf; x += 10) { const y = -12 - k * 6 + Math.sin(x * 0.05 + now * (1.2 + k * 0.3) + k * 2) * 2; x === -costaHalf ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
-    ctx.stroke();
-  }
-  ctx.setLineDash([]);
+  for (let k = 0; k < 2; k++) foamLine(ctx, -costaHalf, costaHalf, x => -12 - k * 6 + Math.sin(x * 0.05 + now * (1.2 + k * 0.3) + k * 2) * 2, 3.6 - k, 0.45 - k * 0.15, k * 2.3 + 1, now);
   // Olas que revientan en las rocas
   for (let i = 0; i < 9; i++) {
     const per = 2.6 + h01(i) * 2, ph = ((now + h01(i + 20) * per) % per) / per;
@@ -2637,14 +2621,7 @@ function drawCostaScenery(ctx: CanvasRenderingContext2D, g: Game, now: number) {
   const band = ctx.createLinearGradient(0, -70, 0, -12); band.addColorStop(0, 'rgba(200,230,245,0)'); band.addColorStop(1, 'rgba(200,230,245,.16)');
   ctx.fillStyle = band; ctx.fillRect(SC_X0, -70, SC_W, 58);
   ctx.lineCap = 'round';
-  for (let k = 0; k < 3; k++) {
-    ctx.strokeStyle = `rgba(235,246,255,${0.55 - k * 0.15})`; ctx.lineWidth = 2.2 - k * 0.5;
-    ctx.setLineDash([18 + k * 6, 12 + k * 9]); ctx.lineDashOffset = -now * (6 + k * 4) * (k % 2 ? -1 : 1);
-    ctx.beginPath();
-    for (let x = SC_X0; x <= -SC_X0; x += 10) { const y = -30 - k * 7 + Math.sin(x * 0.05 + now * (1.2 + k * 0.3) + k * 2) * 2.2; x === SC_X0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
-    ctx.stroke();
-  }
-  ctx.setLineDash([]);
+  for (let k = 0; k < 3; k++) foamLine(ctx, SC_X0, -SC_X0, x => -30 - k * 7 + Math.sin(x * 0.05 + now * (1.2 + k * 0.3) + k * 2) * 2.2, 4 - k * 1, 0.55 - k * 0.15, k * 1.9 + 0.5, now);
   ctx.drawImage(costaRocks(scale), SC_X0, -40, SC_W, 40);
   // Olas que revientan en las rocas (salpicaduras)
   for (let i = 0; i < 9; i++) {
@@ -2902,12 +2879,46 @@ function drawToolBarrel(ctx: CanvasRenderingContext2D, sh: { tx: number; ty: num
 /* ---------- Travesía «Ruta de entrega» ---------- */
 
 /** Lo que va pegado al agua: muelle, remolinos, marcas del galeón y balas en el aire. */
+/* ---------- Espuma pintada (sin puntitos) ----------
+ * Bandas de espuma de grosor variable, como un trazo de pincel: gruesas en unas partes y casi invisibles en otras,
+ * y se mueven despacio. Sustituyen a las líneas punteadas en el agua (Victor no quiere puntitos). */
+/** Anillo de espuma alrededor de (x, y): radio r, achatado por sq, grosor máximo w, opacidad a. */
+export function foamRing(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, sq: number, w: number, a: number, seed: number, t: number) {
+  if (a <= 0.01 || r <= 0) return;
+  const N = 60, out: number[] = [], inn: number[] = [];
+  for (let i = 0; i <= N; i++) {
+    const th = (i / N) * TAU;
+    const rr = r * (1 + 0.035 * Math.sin(th * 3 + seed + t * 0.5) + 0.02 * Math.sin(th * 7 - seed * 1.3 - t * 0.8));
+    const k = 0.5 + 0.5 * Math.sin(th * 2 + seed * 2.1 + t * 0.6) * Math.sin(th * 3 - seed + t * 0.35);
+    const ww = w * (0.08 + 0.92 * k * k);
+    out.push(x + Math.cos(th) * (rr + ww / 2), y + Math.sin(th) * (rr + ww / 2) * sq);
+    inn.push(x + Math.cos(th) * (rr - ww / 2), y + Math.sin(th) * (rr - ww / 2) * sq);
+  }
+  ctx.beginPath(); ctx.moveTo(out[0], out[1]);
+  for (let i = 2; i < out.length; i += 2) ctx.lineTo(out[i], out[i + 1]);
+  for (let i = inn.length - 2; i >= 0; i -= 2) ctx.lineTo(inn[i], inn[i + 1]);
+  ctx.closePath(); ctx.fillStyle = `rgba(235,248,255,${a})`; ctx.fill();
+}
+/** Franja de espuma horizontal de x0 a x1 a la altura y(x), grosor máximo w, opacidad a. */
+function foamLine(ctx: CanvasRenderingContext2D, x0: number, x1: number, y: (x: number) => number, w: number, a: number, seed: number, t: number) {
+  const top: number[] = [], bot: number[] = [];
+  for (let x = x0; x <= x1 + 0.1; x += 8) {
+    const k = 0.5 + 0.5 * Math.sin(x * 0.021 + seed + t * 0.7) * Math.sin(x * 0.047 - seed * 1.7 - t * 0.45);
+    const ww = w * (0.1 + 0.9 * k), yy = y(x);
+    top.push(x, yy - ww / 2); bot.push(x, yy + ww / 2);
+  }
+  ctx.beginPath(); ctx.moveTo(top[0], top[1]);
+  for (let i = 2; i < top.length; i += 2) ctx.lineTo(top[i], top[i + 1]);
+  for (let i = bot.length - 2; i >= 0; i -= 2) ctx.lineTo(bot[i], bot[i + 1]);
+  ctx.closePath(); ctx.fillStyle = `rgba(235,246,255,${a})`; ctx.fill();
+}
+
 /* ---------- Estela del barco de la Travesía ----------
  * Mismo estilo que la orilla del faro del juego principal: una línea de espuma que abraza el casco, anillos
  * punteados que se abren y se desvanecen, un halo turquesa suave y espuma en V con partículas finas.
  * Todo lo que suelta queda fijo en el AGUA (coordenadas del mar: x = tv.sx, y = tv.sy − tvScroll), así que no
  * se mueve ni gira con el barco: se queda atrás, se abre y se borra. Depende de la velocidad respecto al agua. */
-type WakeBit = { k: 0 | 1 | 2 | 3; x: number; y: number; vx: number; vy: number; t: number; max: number; a: number; r: number };
+type WakeBit = { k: 0 | 1 | 2 | 3; x: number; y: number; vx: number; vy: number; t: number; max: number; a: number; r: number; s?: number };
 const wakeBits: WakeBit[] = [];
 let wakeG: Game | null = null, wakeT = 0, wakePX = 0, wakePY = 0, wakeEmit = 0, wakeRing = 0, wakeSpd = 0;
 const WSN = Math.sin((32 * Math.PI) / 180);
@@ -2923,7 +2934,7 @@ function drawShipWake(ctx: CanvasRenderingContext2D, g: Game, tv: Voyage, t: num
     wakeSpd += (Math.min(160, v) - wakeSpd) * Math.min(1, dt * 6);
     wakePX = PX; wakePY = PY;
     const h = tv.heading, k = Math.min(1, wakeSpd / 110), moving = wakeSpd > 10;
-    const st = gdir(h, -33), side = gdir(h + Math.PI / 2, 1), bow = gdir(h, 32);
+    const st = gdir(h, -33), side = gdir(h + Math.PI / 2, 1);
     // Halo turquesa y espuma en V que salen de la popa hacia los lados
     // Se suelta por distancia recorrida (no por tiempo): misma densidad lento o rápido, sin líneas continuas
     wakeEmit -= wakeSpd * dt;
@@ -2932,9 +2943,7 @@ function drawShipWake(ctx: CanvasRenderingContext2D, g: Game, tv: Voyage, t: num
       wakeBits.push({ k: 0, x: PX + st.x, y: PY + st.y, vx: 0, vy: 0, t: 0, max: 1.7, a: h, r: 9 });
       for (const sg of [-1, 1]) {
         const out = (14 + wakeSpd * 0.22) * (0.8 + Math.random() * 0.4), j = (Math.random() - 0.5) * 3;
-        wakeBits.push({ k: 2, x: PX + st.x + side.x * (sg * 11 + j), y: PY + st.y + side.y * (sg * 11 + j), vx: side.x * sg * out - st.x * 0.25, vy: side.y * sg * out - st.y * 0.25, t: 0, max: 1.2 + Math.random() * 0.5, a: h, r: 0.3 + k * 0.7 });
-        // Gotitas de espuma en la proa
-        if (Math.random() < 0.35 + k * 0.5) wakeBits.push({ k: 3, x: PX + bow.x + side.x * sg * 6, y: PY + bow.y + side.y * sg * 6, vx: side.x * sg * (16 + Math.random() * 14), vy: side.y * sg * (16 + Math.random() * 14) - 4, t: 0, max: 0.5 + Math.random() * 0.4, a: 0, r: 0.8 + Math.random() * 1.1 });
+        wakeBits.push({ k: 2, x: PX + st.x + side.x * (sg * 11 + j), y: PY + st.y + side.y * (sg * 11 + j), vx: side.x * sg * out - st.x * 0.25, vy: side.y * sg * out - st.y * 0.25, t: 0, max: 1.5, a: h, r: 0.3 + k * 0.7, s: sg });
       }
     }
     // Anillos punteados: se abren desde la popa al avanzar, o alrededor del casco con el barco quieto
@@ -2957,35 +2966,39 @@ function drawShipWake(ctx: CanvasRenderingContext2D, g: Game, tv: Voyage, t: num
     ctx.fillStyle = `rgba(110,200,225,${0.075 * (1 - p) * Math.min(1, wakeSpd / 40)})`;
     ctx.beginPath(); ctx.ellipse(b.x + ox, b.y + oy, r, r * 0.55, 0, 0, TAU); ctx.fill();
   }
-  // 2) Anillos punteados que se abren y se desvanecen
+  // 2) Anillos de espuma (trazo de pincel) que se abren y se desvanecen
   ctx.lineCap = 'round';
   for (const b of wakeBits) if (b.k === 1) {
     const p = b.t / b.max, r = b.r + p * (b.r > 20 ? 26 : 38);
-    ctx.strokeStyle = `rgba(230,246,255,${0.5 * (1 - p) * Math.min(1, p * 6)})`; ctx.lineWidth = 1.6 * (1 - p * 0.5);
-    ctx.setLineDash([6 + p * 4, 5 + p * 7]); ctx.lineDashOffset = -b.t * 8;
-    ctx.beginPath(); ctx.ellipse(b.x + ox, b.y + oy, r, r * 0.55, 0, 0, TAU); ctx.stroke();
+    foamRing(ctx, b.x + ox, b.y + oy, r, 0.55, 3.2 * (1 - p * 0.6), 0.5 * (1 - p) * Math.min(1, p * 6), b.a * 3 + b.max * 7, t);
   }
-  ctx.setLineDash([]);
-  // 3) Espuma en V: trazos cortos en el sentido de la marcha que se separan del casco
-  for (const b of wakeBits) if (b.k === 2) {
-    const p = b.t / b.max, d = gdir(b.a, 3 + p * 5), x = b.x + ox, y = b.y + oy;
-    ctx.strokeStyle = `rgba(236,248,255,${0.55 * (1 - p) * (0.35 + b.r * 0.65)})`; ctx.lineWidth = (1.5 - p) * (0.8 + b.r);
-    ctx.beginPath(); ctx.moveTo(x - d.x, y - d.y); ctx.lineTo(x + d.x, y + d.y); ctx.stroke();
+  // 3) Espuma en V: dos cintas continuas (una por costado) que nacen en la popa, se abren, se ensanchan y se borran
+  for (const sg of [-1, 1]) {
+    const pts = wakeBits.filter(b => b.k === 2 && b.s === sg);
+    if (pts.length < 2) continue;
+    const L: number[] = [], R: number[] = [], A: number[] = [];
+    for (let i = 0; i < pts.length; i++) {
+      const b = pts[i], q = pts[Math.min(pts.length - 1, i + 1)], o = pts[Math.max(0, i - 1)];
+      let dx = q.x - o.x, dy = q.y - o.y; const dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl;
+      const p = b.t / b.max, w = (1.2 + p * 3.2) * (0.6 + b.r * 0.5) * (0.75 + 0.25 * Math.sin(i * 1.3 + t * 2));
+      L.push(b.x + ox - dy * w, b.y + oy + dx * w); R.push(b.x + ox + dy * w, b.y + oy - dx * w);
+      A.push(0.42 * (1 - p) * (1 - p) * (0.4 + b.r * 0.6));
+    }
+    // En tramos de 4 puntos que comparten bordes: la opacidad baja con la edad sin dejar costuras ni cuentas
+    for (let i = 0; i < pts.length - 1; i += 3) {
+      const j = Math.min(pts.length - 1, i + 3);
+      ctx.fillStyle = `rgba(236,248,255,${(A[i] + A[j]) / 2})`;
+      ctx.beginPath(); ctx.moveTo(L[i * 2], L[i * 2 + 1]);
+      for (let m = i + 1; m <= j; m++) ctx.lineTo(L[m * 2], L[m * 2 + 1]);
+      for (let m = j; m >= i; m--) ctx.lineTo(R[m * 2], R[m * 2 + 1]);
+      ctx.closePath(); ctx.fill();
+    }
   }
-  // 4) Partículas finas de la proa
-  for (const b of wakeBits) if (b.k === 3) {
-    const p = b.t / b.max;
-    ctx.fillStyle = `rgba(245,252,255,${0.75 * (1 - p)})`;
-    ctx.beginPath(); ctx.arc(b.x + ox, b.y + oy, b.r * (1 - p * 0.4), 0, TAU); ctx.fill();
-  }
-  // 5) Línea de espuma que abraza el casco (como la orilla de la isla): sólida y otra punteada que respira
+  // 5) Espuma que abraza el casco (como la orilla de la isla): una banda pegada y otra más suave que respira
   const h = tv.heading, br = Math.sin(t * 2.4);
   ctx.translate(0, 3); ctx.scale(1, WSN); ctx.rotate(h);
-  ctx.strokeStyle = `rgba(235,248,255,${0.32 + 0.12 * br})`; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.ellipse(1, 0, 37 + br, 15 + br * 0.6, 0, 0, TAU); ctx.stroke();
-  ctx.setLineDash([7, 6]); ctx.lineDashOffset = -t * 10;
-  ctx.strokeStyle = `rgba(235,248,255,${0.22 + 0.08 * br})`; ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.ellipse(0, 0, 45 + br * 2, 22 + br, 0, 0, TAU); ctx.stroke();
+  foamRing(ctx, 1, 0, 37 + br, (15 + br * 0.6) / (37 + br), 3.4, 0.4 + 0.1 * br, 1.7, t);
+  foamRing(ctx, 0, 0, 46 + br * 2, (22 + br) / (46 + br * 2), 2.6, 0.2 + 0.07 * br, 4.2, t);
   ctx.restore();
 }
 

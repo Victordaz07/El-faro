@@ -12,7 +12,7 @@ import '@fontsource/lilita-one/latin-400.css';
 import '@fontsource/nunito/latin-700.css';
 import '@fontsource/nunito/latin-800.css';
 import '@fontsource/nunito/latin-900.css';
-import { draw, camFocus, view, lastCam, setBeam, setSkin, skinnedFaro, drawPlayerShipSprite } from './render';
+import { draw, camFocus, view, lastCam, setBeam, setSkin, skinnedFaro, drawPlayerShipSprite, foamRing } from './render';
 import { ICONS, TAB_ICONS, PERM_ICONS, BRANCH_ICONS } from './icons';
 import { tvUrl, emo, iconize, weaponArt as weaponArtOf, hasEvoArt, hasMaxArt, weaponIcon, hasWeaponIcon, menuArt, menuFaroArt, bossArt, BUTTON_ART, GEAR_ART, gearIcon, BLESS_ART, RES_ART, ACH_ART, BULB_ART, ELEM_ART, UI_ART, BEST_ART, UP_ART, sheetFor, krakenSheet, jefeSheet, boatSheet } from './art';
 import { TRIAL_NAMES, FAROS, BULBS, ELEMENTS, FaroDef, ElemId, MAX_LV, elemDef, faroDef, bulbDef, faroFx, bulbFx, fxLines, collBonus, canPay, recipeFor, craftBulb, trialSpec, nextTier, addElems, winTrial } from './collection';
@@ -2193,11 +2193,8 @@ function yardLoop(now: number) {
   c.save(); c.translate(cx, cy); c.scale(1, 0.53);
   for (let i = 0; i < 3; i++) {
     const p = ((t * 0.35 + i / 3) % 1), r = S * (0.42 + p * 0.5);
-    c.strokeStyle = `rgba(225,245,255,${0.35 * (1 - p)})`; c.lineWidth = 2; c.setLineDash([10, 9]); c.lineDashOffset = -t * 12;
-    c.beginPath(); c.ellipse(0, 0, r, r * 0.62, 0, 0, Math.PI * 2); c.stroke();
+    foamRing(c, 0, 0, r, 0.62, 5 * (1 - p * 0.6), 0.35 * (1 - p) * Math.min(1, p * 5), i * 2.3, t);
   }
-  c.setLineDash([]); c.strokeStyle = 'rgba(235,248,255,.5)'; c.lineWidth = 2.5;
-  c.beginPath(); c.ellipse(0, 0, S * 0.36, S * 0.2, yardHd, 0, Math.PI * 2); c.stroke();
   c.restore();
   // Brillo del farol del barco
   const lp = yardPt([0.114, 0.486, -0.462], yardHd, S), g2 = c.createRadialGradient(cx + lp.x, cy + lp.y, 0, cx + lp.x, cy + lp.y, S * 0.5);
