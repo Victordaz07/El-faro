@@ -2141,12 +2141,19 @@ $('exportbtn').addEventListener('click', async () => {
   const txt = exportSave(save), name = `faro-guardado-${today()}.json`;
   let ok = false;
   try { await navigator.clipboard.writeText(txt); ok = true; } catch { /* sin portapapeles */ }
-  try {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' }));
-    a.download = name; document.body.appendChild(a); a.click(); a.remove();
-    ok = true;
-  } catch { /* sin descargas */ }
+  // Dentro de Claude (artifact) se baja con su permiso de descargas; fuera, con un enlace normal
+  const cl = (window as unknown as { claude?: { use(n: string): Promise<unknown> } }).claude;
+  const dls = cl ? await Promise.race([cl.use('downloads'), new Promise(r => setTimeout(() => r(null), 3000))]).catch(() => null) as { save(r: { filename: string; data: string }): Promise<unknown> } | null : null;
+  if (dls) {
+    try { await dls.save({ filename: name, data: txt }); ok = true; } catch { /* lo rechazó o no se puede: queda el texto copiado */ }
+  } else {
+    try {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' }));
+      a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      ok = true;
+    } catch { /* sin descargas */ }
+  }
   toast(ok ? t('Progreso guardado') : t('No se pudo exportar'), ok ? t('Se descargó el archivo y se copió el texto. Guárdalo para pasar tu progreso a otro teléfono.') : '');
 });
 let importArm = 0;
