@@ -46,6 +46,11 @@ se pone al día **en tandas**, leyendo este archivo. Así no se pierde ningún c
 
 - **[nativa, ya escrito sin compilar] Z Fold abierto (5 dic):** pestañas tapadas por tarjetas deslizadas (`Hud.rowBtn`) y escala del mundo limitada por el alto (`worldScale` en Scene.kt). Ver `native/CAMBIOS-APK.md` punto 5. La web no tenía estos fallos (la columna se limita a 520 px y la fila de mejoras es un elemento con scroll propio).
 
+- **Fase 3 (5 dic):**
+  - **[pantalla] Primera vez:** tarjeta `#intro` (3 ideas, ¡ENCENDER EL FARO! → 1-1) si `runs` = 0 y no es beta.
+  - **[pantalla] Menú progresivo:** reglas de `MENU_OPEN` en main.ts (qué ficha aparece cuándo), etiqueta NUEVO dorada hasta tocarla (`save.menuSeen`), JUGAR con pulso y mano la primera vez. En el APK beta puede quedar todo abierto (UNLOCK_ALL); hacerlo antes de Play.
+  - **[lógica] Eventos:** la nativa ya manda `app_open`, `run_start`, `run_end`, `boss_down`. Igualar con la web: `day` (días desde la primera vez) en todos, `level_clear`, `screen`, `menu_new`, `tv_card`, `intro*`, `dur` en `run_end`.
+
 ### Solo web (no hace falta portar)
 - **[solo web]** `#dev` expone `window.__faro` para capturas.
 - **[solo web]** Faros con modelo propio por glob (`faro-<id>.webp`) y `bake-faros.py` hornea todos los `faro-*.glb` (`ONLY=`).

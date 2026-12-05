@@ -1063,6 +1063,17 @@ canvas{touch-action:none}
 .tvroute .bt{position:absolute;top:22px;transform:translateX(-50%);font-size:10px;font-weight:800;color:#ffcf5a;white-space:nowrap}
 .tvroute .bt:before{content:'';position:absolute;left:50%;top:-12px;width:2px;height:12px;background:#ffcf5a}
 .tvroute .lb{position:absolute;top:-16px;font-size:15px;color:#9fb5c8;font-weight:800}
+
+/* Fase 3: menú que se abre poco a poco y primera vez */
+.mtile.fresh{box-shadow:0 0 0 2px rgba(255,214,110,.85),0 0 18px rgba(255,200,80,.45),0 4px 0 #06101c!important}
+.mtile.fresh:after{content:attr(data-new);position:absolute;top:3px;left:50%;transform:translateX(-50%);padding:1px 6px;border-radius:6px;background:#ffcf5a;color:#2a1a04;font-family:var(--fd);font-size:8.5px;letter-spacing:.05em}
+#play.first{animation:playpulse 1.4s ease-in-out infinite}
+@keyframes playpulse{0%,100%{box-shadow:0 6px 18px rgba(63,215,196,.25),0 0 0 0 rgba(63,215,196,.6)}50%{box-shadow:0 6px 18px rgba(63,215,196,.25),0 0 0 12px rgba(63,215,196,0)}}
+#play.first:before{content:'👆';position:absolute;right:16px;bottom:-14px;font-size:30px;animation:hand 1.4s ease-in-out infinite;filter:drop-shadow(0 3px 4px rgba(0,0,0,.6))}
+@keyframes hand{0%,100%{transform:translate(0,0) rotate(-12deg)}50%{transform:translate(-6px,-8px) rotate(-12deg)}}
+.introlist{display:flex;flex-direction:column;gap:9px;width:100%;max-width:330px;margin:4px 0 6px}
+.introlist div{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:13px;background:var(--glass2);border:1px solid var(--line);text-align:left;font-size:14px;color:var(--txt)}
+.introlist i{font-style:normal;font-size:22px;width:28px;text-align:center;flex:none}
 </style>
 </head>
 <body>
@@ -1160,6 +1171,17 @@ canvas{touch-action:none}
     <p>Dura toda la partida.</p>
     <div class="blist" id="cardlist"></div>
     <button class="big sec" id="reroll">RE-TIRAR</button>
+  </div>
+  <div class="ov" id="intro">
+    <h2 data-rc="teal">EL ÚLTIMO FARERO</h2>
+    <p>Esta noche la tormenta trae criaturas del mar hacia tu faro. <b>Mantén la luz encendida.</b></p>
+    <div class="introlist">
+      <div><i>🏮</i><span>Tu faro dispara solo a lo que se acerca.</span></div>
+      <div><i>⚪</i><span>Hundir criaturas da perlas: con ellas compras mejoras abajo.</span></div>
+      <div><i>👆</i><span>Toca el mar para dar un golpe extra.</span></div>
+    </div>
+    <button class="big" id="introgo">¡ENCENDER EL FARO!</button>
+    <button class="big sec" id="introskip">VER EL MENÚ</button>
   </div>
   <div class="ov" id="tvcards">
     <h2 data-rc="teal">¡SUBISTE DE NIVEL!</h2>

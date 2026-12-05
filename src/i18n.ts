@@ -35,6 +35,23 @@ export function localize<T extends object>(list: T[], fields: (keyof T)[]) {
 }
 
 const EN: Record<string, string> = {
+  /* ----- Fase 3: primera vez y menú progresivo ----- */
+  "EL ÚLTIMO FARERO": "THE LAST KEEPER",
+  "Esta noche la tormenta trae criaturas del mar hacia tu faro.": "Tonight the storm drives sea creatures toward your lighthouse.",
+  "Mantén la luz encendida.": "Keep the light burning.",
+  "Tu faro dispara solo a lo que se acerca.": "Your lighthouse fires on its own at whatever comes close.",
+  "Hundir criaturas da perlas: con ellas compras mejoras abajo.": "Sinking creatures gives pearls: spend them on upgrades below.",
+  "Toca el mar para dar un golpe extra.": "Tap the sea for an extra strike.",
+  "¡ENCENDER EL FARO!": "LIGHT THE LIGHTHOUSE!",
+  "VER EL MENÚ": "SEE THE MENU",
+  "Nuevo en el menú": "New in the menu",
+  "Misiones diarias": "Daily missions",
+  "Investigación": "Research",
+  "Modos de juego": "Game modes",
+  "Logros": "Achievements",
+  "Pruebas del faro": "Lighthouse trials",
+  "Colección": "Collection",
+  "Niveles": "Levels",
   /* ----- Travesía: cartas del viaje (tvcards.ts) ----- */
   "Sal del muelle, rodea el faro y vuelve. Mueves el barco con el dedo, dispara solo y esquivas al galeón pirata. Sin tienda: hundir criaturas te da cartas para el viaje; cuida las cajas de la carga.": "Leave the pier, circle the lighthouse and come back. Steer the ship with your finger, it fires on its own, and dodge the pirate galleon. No shop: sinking creatures earns cards for the voyage; protect your cargo crates.",
   "Cañón reforzado": "Reinforced cannon",

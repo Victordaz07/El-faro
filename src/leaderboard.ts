@@ -101,7 +101,7 @@ async function claudeBoard(): Promise<Board | null> {
 
 /* ---------- 2) Firebase (REST, sin SDK) ---------- */
 const FB_KEY = 'faro_fb_auth';
-async function fbAuth(): Promise<{ uid: string; token: string } | null> {
+export async function fbAuth(): Promise<{ uid: string; token: string } | null> {
   try {
     const saved = JSON.parse(localStorage.getItem(FB_KEY) || 'null') as { uid: string; token: string; refresh: string; exp: number } | null;
     if (saved && saved.exp > Date.now() + 60000) return saved;

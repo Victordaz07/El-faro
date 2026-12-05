@@ -33,6 +33,10 @@ export interface Save {
   challenge: { date: string; score: number; wave: number; zone: string } | null;
   /** Modo beta de los testers: todo abierto (se activa con #beta en la dirección o tocando 7 veces el título de Ajustes). */
   beta?: boolean;
+  /** Fase 3: cuándo abrió el juego por primera vez (ms) y qué fichas del menú ya vio (el menú se abre poco a poco). */
+  born?: number;
+  menuSeen?: string[];
+  introDone?: boolean;
   /** Idioma elegido ('es' | 'en'); vacío = el del dispositivo. */
   lang?: string;
   /** Criaturas especiales cuya ficha ya se mostró. */

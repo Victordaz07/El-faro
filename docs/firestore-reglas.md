@@ -20,3 +20,15 @@ match /scores/{uid} {
 ```
 
 Si la app nativa (`Rank.kt`) manda algún campo más, agrégalo a `hasOnly`. Después de publicar las reglas, abre el ranking en la web y en la app para comprobar que se sigue guardando.
+
+## Eventos de la beta (`events`, `feedback`, `crashes`)
+
+Desde la Fase 3 (5 dic) la **web** también manda eventos a `events`, igual que la app nativa (`Feedback.kt`): `app_open` (con `day` = días desde la primera vez, para la retención del día 1), `intro`/`intro_go`/`intro_skip`, `run_start`, `run_end` (modo, nivel, ganó, oleada, estrellas, duración en segundos, se rindió), `level_clear` (primera vez), `screen` (pantalla abierta desde el menú), `menu_new` (ficha nueva del menú) y `tv_card` (carta elegida en la Travesía). Todos llevan `uid` anónimo, `version` (`web-…`), `lang`, `beta` y `ts`. Si no existen ya, agrega:
+
+```
+match /events/{id}   { allow create: if request.auth != null; allow read, update, delete: if false; }
+match /feedback/{id} { allow create: if request.auth != null; allow read, update, delete: if false; }
+match /crashes/{id}  { allow create: if request.auth != null; allow read, update, delete: if false; }
+```
+
+Para leerlos: consola de Firebase → Firestore → colección `events` (o exportarlos). Retención del día 1 = de los `uid` con `app_open` y `day` 0, cuántos tienen también un `app_open` con `day` 1.

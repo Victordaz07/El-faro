@@ -15,6 +15,7 @@ import '@fontsource/nunito/latin-800.css';
 import '@fontsource/nunito/latin-900.css';
 import { draw, camFocus, view, lastCam, setBeam, setSkin, skinnedFaro, drawPlayerShipSprite, foamRing } from './render';
 import { ICONS, TAB_ICONS, PERM_ICONS, BRANCH_ICONS } from './icons';
+import { ev, setAnalyticsContext } from './analytics';
 import { TV_RARITY_COL, tvLvText, tvNeed, TvCard } from './tvcards';
 import { tvUrl, emo, iconize, weaponArt as weaponArtOf, hasEvoArt, hasMaxArt, weaponIcon, hasWeaponIcon, menuArt, menuFaroArt, bossArt, BUTTON_ART, GEAR_ART, gearIcon, BLESS_ART, RES_ART, ACH_ART, BULB_ART, ELEM_ART, UI_ART, BEST_ART, UP_ART, sheetFor, krakenSheet, jefeSheet, boatSheet, startArtLoading } from './art';
 import { TRIAL_NAMES, FAROS, BULBS, ELEMENTS, FaroDef, ElemId, MAX_LV, elemDef, faroDef, bulbDef, faroFx, bulbFx, fxLines, collBonus, canPay, recipeFor, craftBulb, trialSpec, nextTier, addElems, winTrial } from './collection';
@@ -36,6 +37,10 @@ const save = load();
 if (/beta=off/.test(location.hash)) save.beta = false;
 else if (/beta/.test(location.hash)) save.beta = true;
 setUnlockAll(!!save.beta);
+// Analítica (Fase 3): día desde la primera vez que abrió el juego, para medir si vuelve al día siguiente
+if (!save.born) { save.born = Date.now(); persist(save); }
+setAnalyticsContext({ day: Math.floor((Date.now() - save.born) / 86400000), beta: !!save.beta, lang });
+ev('app_open', { runs: save.runs, stars: totalStars(save) });
 persist(save);
 // Pedir al navegador que no borre el guardado por falta de espacio o por días sin visitar (Safari)
 try { navigator.storage?.persist?.(); } catch { /* sin soporte */ }
@@ -285,11 +290,14 @@ function tvOpen(zi: number) { return UNLOCK_ALL || zi === 0 ? modeOpen('travesia
 const costaKey = (zi: number) => (zi ? 'costa-' + zi : 'costa');
 /** Un mundo de la Costa se abre al ganar la Costa del mundo anterior y llegar a ese mundo en la campaña. */
 function costaOpen(zi: number) { return UNLOCK_ALL || zi === 0 ? modeOpen('costa') : !!save.modes?.[costaKey(zi - 1)]?.stars && levelUnlocked(save, zi, 1); }
+let runT0 = 0;
 function start(daily = false, level: { zi: number; n: number } | null = null, mode: Mode = level ? 'campaign' : 'endless') {
   stopHold();
   endT = -1; view.dim = view.death = view.win = 0; $('app').classList.remove('ending');
   runLevel = daily ? null : level;
   runMode = daily ? 'endless' : mode;
+  runT0 = Date.now();
+  ev('run_start', { mode: runMode, level: level ? lvName(level.zi, level.n) : '', daily, runs: save.runs });
   audio();
   hideAll();
   paused = false; $('pause').textContent = 'II';
@@ -425,6 +433,8 @@ function endRun() {
       save.coral += lvBonus;
     }
   }
+  ev('run_end', { mode: g.mode, level: g.level ? lvName(g.level.zi, g.level.n) : '', won: g.won, wave: g.wave, stars, dur: Math.round((Date.now() - runT0) / 1000), quit: !!g.quit, runs: save.runs + 1 });
+  if (firstClear && g.level) ev('level_clear', { level: lvName(g.level.zi, g.level.n), runs: save.runs + 1 });
   save.runs++;
   S.runs++; S.kills += g.kills; S.bosses += g.bosses; S.elites += g.elites; S.puffers += g.puffers;
   S.crits += g.crits; S.cards += g.cards; S.flashes += g.flashes; S.time += g.t;
@@ -982,6 +992,7 @@ function showTvCards() {
     const el = tvCardEl(c, g.tvCards[c.id] || 0);
     el.addEventListener('click', () => {
       if (!g || !g.pickTv(c.id)) return;
+      ev('tv_card', { id: c.id, lv: g.tvCards[c.id] || 1 });
       sfx.buy();
       $('tvcards').classList.remove('on');
       toast(c.icon + ' ' + c.name, tvLvText(c, g.tvCards[c.id] || 1));
@@ -1428,6 +1439,7 @@ let backTo = 'menu';
 function hideAll() { OVS.forEach(i => $(i).classList.remove('on')); }
 function open(id: string, from = 'menu') {
   audio(); sfx.click(); hideAll(); backTo = from; $(id).classList.add('on');
+  if (from === 'menu') ev('screen', { id });
   iconize($(id)); window.setTimeout(() => iconize($(id)), 400);
   if (TALLER.has(id)) playMusic(['taller', 'menu'], 0);
 }
@@ -1444,6 +1456,47 @@ function gameMusic(boss: Game['enemies'][number] | null): string[] {
   const bt = boss.type === 'mega' ? 'megabarco' : boss.type === 'captain' ? 'capitan' : boss.kr ? boss.kr.kind : EPIC_KINDS[zi];
   return [bt, '*', ...base];
 }
+
+/* ---------- Menú que se abre poco a poco (Fase 3) ----------
+   Un jugador nuevo ve solo JUGAR; cada ficha aparece cuando sirve para algo, con la etiqueta NUEVO
+   hasta que la toca. En modo beta (#beta) se ve todo. */
+const cleared = (n: number) => UNLOCK_ALL || starsOf(save, 0, n) > 0;
+const MENU_OPEN: [string, () => boolean, string, string][] = [
+  ['mapbtn', () => cleared(1), 'Niveles', 'Levels'],
+  ['misbtn', () => save.runs >= 1, 'Misiones diarias', 'Daily missions'],
+  ['shopbtn', () => cleared(2), 'Investigación', 'Research'],
+  ['endbtn', () => modeOpen('aguante'), 'Modos de juego', 'Game modes'],
+  ['achbtn', () => save.runs >= 2, 'Logros', 'Achievements'],
+  ['trialbtn', () => cleared(3), 'Pruebas del faro', 'Lighthouse trials'],
+  ['arsbtn', () => cleared(3) || !!save.gear && (Object.keys(save.gear.own).length > 0 || Object.values(save.gear.prov).some(n => n > 0)), 'Arsenal', 'Arsenal'],
+  ['collbtn', () => cleared(4), 'Colección', 'Collection'],
+];
+function menuReveal() {
+  const seen = save.menuSeen = save.menuSeen || [];
+  const fresh: string[] = [];
+  let shown = 0;
+  for (const [id, ok, es, en] of MENU_OPEN) {
+    const el = $(id), on = UNLOCK_ALL || ok();
+    el.dataset.new = t('NUEVO');
+    el.style.display = on ? '' : 'none';
+    if (!on) continue;
+    shown++;
+    const isNew = !UNLOCK_ALL && !seen.includes(id);
+    el.classList.toggle('fresh', isNew);
+    if (isNew && !el.dataset.told) { el.dataset.told = '1'; fresh.push(L(es, en)); ev('menu_new', { id, runs: save.runs }); }
+  }
+  (document.querySelector('#menu .mgrid') as HTMLElement).style.display = shown ? '' : 'none';
+  // El desafío diario y el cofre aparecen cuando ya jugaste un poco
+  $('daily').style.display = UNLOCK_ALL || endlessUnlocked(save) ? '' : 'none';
+  $('chest').style.display = UNLOCK_ALL || save.runs >= 1 ? '' : 'none';
+  $('play').classList.toggle('first', !UNLOCK_ALL && save.runs === 0);
+  if (fresh.length && save.runs > 0) setTimeout(() => { if ($('menu').classList.contains('on')) toast('✨ ' + L('Nuevo en el menú', 'New in the menu'), fresh.join(' · ')); }, 900);
+}
+function markMenuSeen(id: string) {
+  const seen = save.menuSeen = save.menuSeen || [];
+  if (!seen.includes(id)) { seen.push(id); $(id).classList.remove('fresh'); persist(save); }
+}
+for (const [id] of MENU_OPEN) $(id).addEventListener('pointerdown', () => markMenuSeen(id));
 
 function showMenu() {
   g = null;
@@ -1474,6 +1527,7 @@ function showMenu() {
   updateBadges();
   levelUI();
   chestUI();
+  menuReveal();
   hideAll();
   $('menu').classList.add('on');
   if (dailyPending() && save.runs > 0) setTimeout(() => { if ($('menu').classList.contains('on')) showDaily(); }, 500);
@@ -2723,6 +2777,10 @@ $('menu').addEventListener('pointerdown', ev => {
 });
 buildPanel();
 showMenu();
+// Primera vez (Fase 3): una tarjeta corta y directo al nivel 1-1
+if (save.runs === 0 && !UNLOCK_ALL && !save.introDone) { iconize($('intro')); $('intro').classList.add('on'); ev('intro'); }
+$('introgo').addEventListener('click', () => { save.introDone = true; persist(save); ev('intro_go'); start(false, nextLevel(save)); });
+$('introskip').addEventListener('click', () => { save.introDone = true; persist(save); ev('intro_skip'); $('intro').classList.remove('on'); sfx.click(); });
 resize();
 requestAnimationFrame(loop);
 achievements();
