@@ -1,0 +1,119 @@
+BARCO DEL JUGADOR | geometry and integration report
+Reloaded with trimesh 5.2.2.
+Triangles: 23,220. Closed solid components: 362.
+Bounding box min: [-0.27418745, 0.0, -0.568]
+Bounding box max: [0.26036841, 1.06275, 0.59693551]
+Hull length: 1.0000000. Moulded beam: 0.3799500. Hull group including fittings: 0.3959908.
+Mast top: 1.050000.
+Node hierarchy: Parts, Markers, Parts/Hull, Parts/Deck, Parts/Rigging, Parts/Portholes, Parts/Anchor, Parts/Bowsprit, Parts/Figurehead, Parts/Swivel_Base, Parts/Swivel_Gun, Parts/Side_Guns, Parts/Cargo, Parts/Stern_Cabin, Parts/Cabin_Windows, Parts/Wheel, Parts/Rowboat, Parts/Lantern, Parts/Rudder, Parts/Mast, Parts/Sail, Parts/Jib, Parts/Pennant, Markers/Bow, Markers/Stern, Markers/Swivel_Pivot, Markers/Swivel_Muzzle, Markers/Swivel_Base_Center, Markers/Muzzle_P1, Markers/Muzzle_P2, Markers/Muzzle_P3, Markers/Muzzle_S1, Markers/Muzzle_S2, Markers/Muzzle_S3, Markers/Cargo_Point, Markers/Lantern
+Materials | metallic | roughness | emissive RGB (linear) | base-color texture
+Quarter-sawn timber | 0 | 0.75 | [0, 0, 0] | 1024 x 1024 PNG
+Forged and cast fittings | 0.32 | 0.53 | [0, 0, 0] | 1024 x 1024 PNG
+Painted gunwales | 0 | 0.69 | [0, 0, 0] | 1024 x 1024 PNG
+Cordage and canvas | 0 | 0.87 | [0, 0, 0] | 1024 x 1024 PNG
+Lantern glass | 0 | 0.48 | [1.0, 0.760525, 0.194618] | none
+Marker | 0 | 1 | [0.0, 0.0, 0.0] | none
+Beacon sailcloth | 0 | 0.86 | [0, 0, 0] | 1024 x 1024 PNG
+Honey oak strakes | 0 | 0.8 | [0, 0, 0] | 1024 x 1024 PNG
+Golden deck planking | 0 | 0.8 | [0, 0, 0] | 1024 x 1024 PNG
+Supply crate stencil | 0 | 0.78 | [0, 0, 0] | 1024 x 1024 PNG
+Checks
+PASS Closed outward solids; no degenerate or duplicate faces; unit normals and finite UVs
+PASS Triangle budget 14,000 to 24,000
+PASS Bottom at Y=0
+PASS Overall hull group length 1.0
+PASS All 21 requested part nodes
+PASS All 13 spheres directly under Markers
+PASS Map JSON matches world coordinates
+PASS Moulded beam 0.38 and X/Z hull center at origin
+PASS Mast top near Y=1.05
+PASS Bow and Stern on the physical waterline section
+PASS Bow-to-stern numbering P
+PASS Muzzle_P1 mouth and side
+PASS Muzzle_P2 mouth and side
+PASS Muzzle_P3 mouth and side
+PASS Bow-to-stern numbering S
+PASS Muzzle_S1 mouth and side
+PASS Muzzle_S2 mouth and side
+PASS Muzzle_S3 mouth and side
+PASS Swivel muzzle centered on barrel mouth
+PASS Swivel gun points +Z in rest pose
+PASS Pivot at barrel height, on gun rotation axis
+PASS Top of base touches rotating foot in both poses
+PASS 90 degree turn keeps base centered and moves the muzzle to starboard (-X)
+PASS Cargo pickup touches painted top crate
+PASS All marker spheres radius .006 with 8 longitude segments and magenta Marker
+PASS Opaque, explicit PBR metallic/roughness factors and material count within budget
+PASS Every texture is an embedded 1024 x 1024 PNG
+PASS No cameras, light objects or animations
+Geometry findings: []
+Muzzle to measured rim-center distances: {"Muzzle_P1": 8.293191019710753e-09, "Muzzle_P2": 5.7098486772044765e-09, "Muzzle_P3": 1.0860945849205704e-08, "Muzzle_S1": 8.293191019710753e-09, "Muzzle_S2": 5.7098486772044765e-09, "Muzzle_S3": 1.0860945849205704e-08, "Swivel_Muzzle": 1.0948351050552985e-08}
+World-space muzzle at 90 degrees to starboard: [-0.081, 0.3217792, 0.279]
+Rest-pose marker coordinates:
+{
+  "Bow": [
+    0.0,
+    0.02,
+    0.477771218
+  ],
+  "Stern": [
+    0.0,
+    0.02,
+    -0.477811321
+  ],
+  "Swivel_Pivot": [
+    0.047,
+    0.321779196,
+    0.279
+  ],
+  "Swivel_Muzzle": [
+    0.047,
+    0.321779196,
+    0.407
+  ],
+  "Swivel_Base_Center": [
+    0.047,
+    0.253779196,
+    0.279
+  ],
+  "Muzzle_P1": [
+    0.206861607,
+    0.1305,
+    0.201
+  ],
+  "Muzzle_P2": [
+    0.221819904,
+    0.1305,
+    0.014
+  ],
+  "Muzzle_P3": [
+    0.222495414,
+    0.1305,
+    -0.172
+  ],
+  "Muzzle_S1": [
+    -0.206861607,
+    0.1305,
+    0.201
+  ],
+  "Muzzle_S2": [
+    -0.221819904,
+    0.1305,
+    0.014
+  ],
+  "Muzzle_S3": [
+    -0.222495414,
+    0.1305,
+    -0.172
+  ],
+  "Cargo_Point": [
+    -0.103,
+    0.348259464,
+    -0.06
+  ],
+  "Lantern": [
+    0.114,
+    0.486,
+    -0.462
+  ]
+}

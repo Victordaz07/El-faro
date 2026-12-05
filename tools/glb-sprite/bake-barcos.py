@@ -11,7 +11,7 @@ TOOL = os.path.join(ROOT, 'tools', 'glb-sprite')
 OUT = os.path.join(ROOT, 'assets', 'art', 'barcos')
 # nombre: (px por cuadro, direcciones, cuadros, semilado de la cámara)
 KINDS = {
-    'barco-jugador': (256, 16, 4, 0.9), 'barco-guerra': (144, 16, 4, 0.9), 'barco-suministros': (128, 16, 4, 0.9),
+    'barco-jugador': (320, 16, 1, 0.9), 'barco-jugador-velas': (320, 16, 4, 0.9), 'barco-jugador-canon': (320, 16, 1, 0.9), 'barco-guerra': (144, 16, 4, 0.9), 'barco-suministros': (128, 16, 4, 0.9),
     'barco-pirata': (288, 16, 1, 0.9), 'barco-capitan': (384, 16, 1, 0.95),
     'barco-abordador': (96, 16, 4, 0.8),
     # Galeón de la Travesía: solo cruza de lado (rumbo 0 o π), así que basta con 2 direcciones en alta resolución
@@ -25,7 +25,7 @@ KINDS = {
     'objeto-barril': (64, 8, 1, 0.72), 'objeto-restos': (64, 8, 2, 0.72), 'objeto-cofre': (64, 8, 4, 0.72),
 }
 MEGA_GUNS = ['Bow_Cannon', 'Mortar_Center', 'Cannon_L1', 'Cannon_L2', 'Cannon_L3', 'Cannon_R1', 'Cannon_R2', 'Cannon_R3', 'Ballista_L', 'Ballista_R']
-SRC = {'barco-mega-casco': 'barco-mega', 'barco-mega-armas': 'barco-mega'}
+SRC = {'barco-mega-casco': 'barco-mega', 'barco-mega-armas': 'barco-mega', 'barco-jugador-velas': 'barco-jugador', 'barco-jugador-canon': 'barco-jugador'}
 LAYERS = {'barco-mega-casco': [{'hide': MEGA_GUNS}], 'barco-mega-armas': [{'only': [n], 'occlude': True} for n in MEGA_GUNS]}
 async def main():
     os.makedirs(os.path.join(TOOL, 'tmp'), exist_ok=True); os.makedirs(OUT, exist_ok=True)

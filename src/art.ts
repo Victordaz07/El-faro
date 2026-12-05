@@ -147,6 +147,8 @@ export function bossSheet(zone: string): Sheet | null {
 import barcosMeta from '../assets/art/barcos/meta.json';
 import bGuerraUrl from '../assets/art/barcos/barco-guerra.webp';
 import bJugadorUrl from '../assets/art/barcos/barco-jugador.webp';
+import bJugadorVelasUrl from '../assets/art/barcos/barco-jugador-velas.webp';
+import bJugadorCanonUrl from '../assets/art/barcos/barco-jugador-canon.webp';
 import bSuministrosUrl from '../assets/art/barcos/barco-suministros.webp';
 import bPirataUrl from '../assets/art/barcos/barco-pirata.webp';
 import bCapitanUrl from '../assets/art/barcos/barco-capitan.webp';
@@ -163,7 +165,10 @@ import oCofreUrl from '../assets/art/barcos/objeto-cofre.webp';
 const mkB = (url: string, key: keyof typeof barcosMeta, len: number, fps: number): Sheet => ({ img: img(url), ...barcosMeta[key], len, fps });
 /** Barcos y objetos sueltos: len = largo del modelo en píxeles del juego (no en radios). */
 const BARCOS: Record<string, Sheet> = {
+  // Barco del jugador en 3 capas: casco/cubierta, aparejo (velas que se mecen) y cañón giratorio (se apunta aparte)
   jugador: mkB(bJugadorUrl, 'barco-jugador', 60, 6),
+  jugadorVelas: mkB(bJugadorVelasUrl, 'barco-jugador-velas', 60, 5),
+  jugadorCanon: mkB(bJugadorCanonUrl, 'barco-jugador-canon', 60, 1),
   suministros: mkB(bSuministrosUrl, 'barco-suministros', 54, 6),
   pirate: mkB(bPirataUrl, 'barco-pirata', 5.6, 1),
   captain: mkB(bCapitanUrl, 'barco-capitan', 5.6, 1),

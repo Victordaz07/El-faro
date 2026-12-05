@@ -273,6 +273,8 @@ export interface Voyage {
   galDone: number;
   marks: TvMark[]; obst: TvObst[]; obstT: number;
   bcd: number; heading: number;
+  /** Hacia dónde apunta el cañón giratorio (ángulo de pantalla) y cuánto hace que no tiene a quién. */
+  aim: number; aimIdle: number;
 }
 /** Alto del muelle y punto de atraque (fracción del alto del dibujo, desde arriba). */
 export const DOCK_ASPECT = 720 / 1080, DOCK_BERTH = 0.3;
@@ -366,6 +368,25 @@ export const megaHd = (h: number) => Math.round((((h % (Math.PI * 2)) + Math.PI 
 /** Galeón de la Travesía (assets/models/barco-galeon.glb): L = píxeles del juego por unidad del modelo (el casco mide 1).
  *  Bocas de los 6 cañones de estribor (−X, de proa a popa; barco-galeon-muzzles.json): es el costado que siempre mira
  *  al jugador (en la ida cruza arriba hacia la derecha; en la vuelta, abajo hacia la izquierda). */
+/** Barco del jugador (assets/models/barco-jugador.glb, marcadores de barco-jugador-markers.json): L = píxeles del
+ *  juego por unidad del modelo (el casco mide 1), dy = cuánto se baja el dibujo. Cañón giratorio en `pivot` con la
+ *  boca a `gun` unidades hacia donde apunta; 3 cañones por costado (babor +X, estribor −X). */
+export const BOAT = {
+  L: 60, dy: 4, elev: (32 * Math.PI) / 180,
+  pivot: [0.047, 0.3218, 0.279], gun: 0.128, stern: [0, 0.02, -0.478], lantern: [0.114, 0.486, -0.462],
+  side: [[0.2069, 0.1305, 0.201], [0.2218, 0.1305, 0.014], [0.2225, 0.1305, -0.172]],
+};
+/** Punto del barco [x, y, z] con rumbo hd, visto con la cámara del juego, relativo a su centro (ya con dy). */
+export function boatPt(p: number[], hd: number) {
+  const th = Math.PI / 2 - hd, c = Math.cos(th), sn = Math.sin(th);
+  const X = p[0] * c + p[2] * sn, Z = -p[0] * sn + p[2] * c;
+  return { x: X * BOAT.L, y: (Z * Math.sin(BOAT.elev) - p[1] * Math.cos(BOAT.elev)) * BOAT.L + BOAT.dy, z: Z };
+}
+/** Boca del cañón giratorio apuntando a `aim` con el barco en rumbo `hd`. */
+export function boatMuzzle(hd: number, aim: number) {
+  const p = boatPt(BOAT.pivot, hd), r = BOAT.gun * BOAT.L;
+  return { x: p.x + Math.cos(aim) * r, y: p.y + Math.sin(aim) * r * Math.sin(BOAT.elev) };
+}
 /** Faro de la Travesía (assets/models/faro-travesia.glb, marcadores de faro-travesia-markers.json): L = píxeles del juego
  *  por unidad del modelo (el islote mide 1; así el barco del jugador, 0.24 del modelo, mide sus 60 px). */
 export const TVF = {
@@ -640,7 +661,7 @@ export class Game {
       const Y = this.yb; this.cb.dmg += Y.dmg; this.cb.spd += Y.spd; this.cb.hp += Y.hp; this.cb.rng += Y.rng; this.cb.splash += Y.splash; this.cb.burn += Y.burn;
       this.lv.dmg = this.lv.spd = this.lv.hp = 2; this.st = this.stats(); this.hp = this.st.hp;
       this.tv = { phase: 'dock', t: 0, init: false, sx: 0, sy: 0, vx: 0, vy: 0, jx: 0, jy: 0, dock: null, lh: null, turnP: 0, rot: 0, sq: 1, off: { x: 0, y: 0, hd: -Math.PI / 2 },
-        gal: null, galDone: 0, marks: [], obst: [], obstT: 6, bcd: 3, heading: -Math.PI / 2 };
+        gal: null, galDone: 0, marks: [], obst: [], obstT: 6, bcd: 3, heading: -Math.PI / 2, aim: -Math.PI / 2, aimIdle: 0 };
     }
     if (this.mode === 'costa') { const s0 = this.slots[0]; s0.open = true; s0.w = 'canon'; s0.lv = 1; this.pearls += 15; this.pauseT = 5; this.plan = this.costaPlan(1); }
     if (this.mode === 'escolta') this.ship = { x: 0, y: 0, hp: 0, max: 0, phase: 'gap', t: 4, ang: 0, n: 0, hitT: 0 };
@@ -2214,12 +2235,15 @@ export class Game {
     const near = this.enemies.filter(e => !e.dead && !this.hidden(e) && Math.hypot(e.x, e.y) < 360).sort((p, q) => Math.hypot(p.x, p.y) - Math.hypot(q.x, q.y)).slice(0, 3);
     for (let i = 0; i < VN; i++) {
       const e = near.length ? near[i % near.length] : null;
-      const side = i % 2 ? 1 : -1, ox = side * 10, oy = -4;
+      // Sale de un cañón de costado real: el del lado que mira a su criatura (o alternando si no hay)
+      const mz = BOAT.side[Math.floor(i / 2) % 3], P = boatPt(mz, tv.heading), S = boatPt([-mz[0], mz[1], mz[2]], tv.heading);
+      const useP = e ? Math.hypot(e.x - P.x, e.y - P.y) < Math.hypot(e.x - S.x, e.y - S.y) : i % 2 === 0;
+      const ox = useP ? P.x : S.x, oy = useP ? P.y : S.y;
+      this.fx.push({ kind: 'cannon', x: ox, y: oy, vx: 0, vy: 0, t: 0.35, max: 0.35, c: '', r: 4, h: e ? Math.atan2(e.y - oy, e.x - ox) : -Math.PI / 2 });
       const b: Bolt = { x: ox, y: oy, px: ox, py: oy, t: e, d: this.st.dmg * ROUTE.volleyDmg * Y.volleyDmg, crit: false, bounce: false, kind: 'cball', speed: 360, straight: true };
       if (!e) { const a = -Math.PI / 2 + (i - (VN - 1) / 2) * 0.16; (b as Bolt & { vx?: number; vy?: number }).vx = Math.cos(a) * 360; (b as Bolt & { vx?: number; vy?: number }).vy = Math.sin(a) * 360; }
       this.bolts.push(b);
     }
-    this.fx.push({ kind: 'cannon', x: 0, y: -6, vx: 0, vy: 0, t: 0.4, max: 0.4, c: 'big', r: 6, h: -Math.PI / 2 });
     this.shake = Math.max(this.shake, 0.12);
     this.emit('volley');
     return true;
@@ -2278,6 +2302,9 @@ export class Game {
       const d = Math.hypot(o.x, o.y);
       if (d < o.r + 30 && d > 2) this.moveShip(o.x / d * 26 * dt, o.y / d * 26 * dt);
     }
+    // El cañón giratorio vuelve a mirar al frente si no tiene a quién apuntar
+    tv.aimIdle += dt;
+    if (tv.aimIdle > 1.2) { const d = Math.atan2(Math.sin(tv.heading - tv.aim), Math.cos(tv.heading - tv.aim)); tv.aim += d * Math.min(1, dt * 3); }
     // Astillero: el Carpintero repara el casco despacio y el Imán atrae los objetos a la deriva
     if (this.yb.regen && this.hp < this.st.hp) this.hp = Math.min(this.st.hp, this.hp + this.st.hp * this.yb.regen * dt);
     if (this.yb.magnet) for (const p of this.pickups) { const d = Math.hypot(p.x, p.y); if (d < this.yb.magnet && d > 1) { p.x -= (p.x / d) * 70 * dt; p.y -= (p.y / d) * 70 * dt; } }
@@ -2934,7 +2961,10 @@ export class Game {
         const crit = Math.random() < st.cc;
         if (this.tv) {
           // Travesía: el barco no es un faro; dispara balas de cañón desde la cubierta
-          const a = Math.atan2(t.y + 4, t.x), ox = Math.cos(a) * 10, oy = -4 + Math.sin(a) * 10;
+          // Desde la boca del cañón giratorio, que gira hacia la criatura (barco-jugador.glb: Swivel_Gun)
+          const tv = this.tv, pv = boatPt(BOAT.pivot, tv.heading), a = Math.atan2(t.y - pv.y, t.x - pv.x);
+          tv.aim = a; tv.aimIdle = 0;
+          const m = boatMuzzle(tv.heading, a), ox = m.x, oy = m.y;
           this.bolts.push({ x: ox, y: oy, px: ox, py: oy, t, d: st.dmg * (crit ? st.cf : 1), crit, bounce: false, kind: 'cball', speed: 480 });
           this.fx.push({ kind: 'cannon', x: ox, y: oy, vx: 0, vy: 0, t: 0.25, max: 0.25, c: '', r: 4, h: a });
           return;

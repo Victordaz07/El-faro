@@ -89,7 +89,14 @@ const ANIM = {
     rot(o, 'Tentacles_Front', 'x', 0.25 * s); rot(o, 'Tentacles_Back', 'x', -0.3 * s);
   },
   // ---- Barcos y objetos de los modos nuevos ----
-  'barco-jugador'(o, p) { const s = Math.sin(p * TAU); rot(o, 'Sail', 'y', 0.05 * s); rot(o, 'Flag', 'y', 0.35 * Math.sin(p * TAU + 1)); bob(o, 'Hull', 0.006 * s); },
+  // Barco del jugador (V2, dic 2026) en 3 capas: casco y cubierta sin el cañón giratorio ni el aparejo; aparejo solo
+  // (mástil, velas, jarcias, banderín; lo demás tapa por profundidad) y el cañón giratorio solo (se apunta en el juego)
+  'barco-jugador'(o, p) { layer(o, { hide: ['Swivel_Gun', 'Markers', ...BJ_UP] }); },
+  'barco-jugador-velas'(o, p) {
+    layer(o, { only: BJ_UP, occlude: true }); hideN(o, ['Swivel_Gun', 'Markers']);
+    const s = Math.sin(p * TAU); rot(o, 'Sail', 'y', 0.04 * s); rot(o, 'Jib', 'y', -0.05 * s); rot(o, 'Pennant', 'y', 0.35 * Math.sin(p * TAU + 1));
+  },
+  'barco-jugador-canon'(o) { layer(o, { only: ['Swivel_Gun'] }); },
   'barco-guerra'(o, p) { const s = Math.sin(p * TAU); rot(o, 'Sails', 'y', 0.05 * s); rot(o, 'Flag', 'y', 0.4 * Math.sin(p * TAU + 1)); bob(o, 'Hull', 0.006 * s); },
   'barco-suministros'(o, p) { const s = Math.sin(p * TAU); rot(o, 'Sail', 'y', 0.05 * s); rot(o, 'Flag', 'y', 0.35 * Math.sin(p * TAU + 1)); bob(o, 'Hull', 0.006 * s); },
   'barco-pirata'(o, p) { const s = Math.sin(p * TAU); rot(o, 'Sail_Fore', 'y', 0.05 * s); rot(o, 'Sail_Main', 'y', -0.05 * s); rot(o, 'Flag', 'y', 0.4 * Math.sin(p * TAU + 1)); },
@@ -200,6 +207,9 @@ const POSE = {
     scl(o, 'Splash', 1 + 0.08 * Math.sin(q.t * TAU * 2), 1, 1 + 0.08 * Math.sin(q.t * TAU * 2));
   },
 };
+/** Aparejo del barco del jugador y ocultar nodos con sus hijos (para capas que tapan por profundidad). */
+const BJ_UP = ['Mast', 'Sail', 'Jib', 'Pennant', 'Rigging'];
+function hideN(o, names) { for (const n of names) { const x = o.getObjectByName(n); if (x) x.traverse(m => { if (m.isMesh) m.visible = false; }); } }
 /* ---------- Jefes épicos: capas (cuerpo sin piezas + cada pieza sola, mismo encuadre) ---------- */
 /** q.only = nodos que se ven (con sus hijos); q.hide = nodos ocultos (con sus hijos). */
 const ORIG_MAT = new WeakMap();

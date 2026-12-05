@@ -1,5 +1,5 @@
 // Dibujo en canvas: agua animada, faro 2.5D, criaturas sombreadas, efectos y clima.
-import { Game, Enemy, EType, LAMP_Y, TURRET_POS, Ship, Pickup, MEGA, megaPt, megaHd, GALEON, galMuzzle, TVF, tvfPt, KRAKEN, EPX, epicW, Voyage, TvObst } from './game';
+import { Game, Enemy, EType, LAMP_Y, TURRET_POS, Ship, Pickup, MEGA, megaPt, megaHd, GALEON, galMuzzle, TVF, tvfPt, BOAT, boatPt, KRAKEN, EPX, epicW, Voyage, TvObst } from './game';
 import type { Zone, SkinDef } from './data';
 import { MODE_RULES, COSTA, WEAPONS, WBRANCHES, WBRANCH_COL } from './data';
 import { L } from './i18n';
@@ -852,7 +852,7 @@ function drawTower(ctx: CanvasRenderingContext2D, t: number, g: Game | null) {
     c.fillStyle = '#2a2f3a'; c.beginPath(); c.arc(0, LAMP_Y - 10.5, 1.4, 0, TAU); c.fill();
   });
   if (g?.mode === 'travesia') {
-    drawPlayerShip(ctx, t, g.tv ? g.tv.heading : -Math.PI / 2);
+    drawPlayerShip(ctx, t, g.tv ? g.tv.heading : -Math.PI / 2, g.tv ? g.tv.aim : -Math.PI / 2);
   }
   else if (ready(faroArt.img)) {
     // Faro renderizado desde faro-solo.glb, parado en el claro de la isla (linterna en LAMP_Y)
@@ -1734,9 +1734,9 @@ function drawTurretOld(ctx: CanvasRenderingContext2D, g: Game, key: 'tA' | 'tR' 
 }
 
 /** Travesía: tu barco, con el farol en lo alto del mástil (donde estaría la linterna del faro). */
-function drawPlayerShip(ctx: CanvasRenderingContext2D, t: number, hd = -Math.PI / 2) {
+function drawPlayerShip(ctx: CanvasRenderingContext2D, t: number, hd = -Math.PI / 2, aim = hd) {
   const sp = boatSheet('jugador');
-  if (sp) { drawPlayerShipSprite(ctx, sp, t, hd); return; }
+  if (sp) { drawPlayerShipSprite(ctx, sp, t, hd, aim); return; }
   const rock = Math.sin(t * 1.4) * 0.04;
   // dibujo por código (visto desde arriba): ahí sí se puede girar
   ctx.save(); ctx.rotate(hd + Math.PI / 2 + rock);
@@ -1771,11 +1771,23 @@ function blitSheet(ctx: CanvasRenderingContext2D, sp: Sheet, heading: number, fr
 }
 
 /** Travesía: el barco visto desde atrás; el faro de la proa queda en LAMP_Y, de donde sale la luz. */
-function drawPlayerShipSprite(ctx: CanvasRenderingContext2D, sp: Sheet, t: number, hd = -Math.PI / 2) {
-  // La estela la dibuja drawShipWake (queda en el agua); aquí solo la sombra y la vista de su dirección (16 del modelo 3D)
+export function drawPlayerShipSprite(ctx: CanvasRenderingContext2D, sp: Sheet, t: number, hd = -Math.PI / 2, aim = hd) {
+  // La estela la dibuja drawShipWake (queda en el agua); aquí la sombra y el barco en 3 capas (16 vistas del modelo 3D):
+  // casco, y el cañón giratorio (con la vista de hacia dónde apunta, puesto en su base) delante o detrás del aparejo
   ctx.save();
   ctx.fillStyle = 'rgba(0,10,25,.35)'; ctx.beginPath(); ctx.ellipse(3, 6, 22, 16, 0, 0, TAU); ctx.fill();
-  blitSheet(ctx, sp, hd, Math.floor(t * sp.fps), sp.len / sp.ppu, 4);
+  const k = sp.len / sp.ppu, fr = Math.floor(t * sp.fps);
+  blitSheet(ctx, sp, hd, fr, k, BOAT.dy);
+  const up = boatSheet('jugadorVelas'), gun = boatSheet('jugadorCanon');
+  const drawGun = () => {
+    if (!gun) return;
+    const a = boatPt(BOAT.pivot, hd), b = boatPt(BOAT.pivot, aim);
+    ctx.save(); ctx.translate(a.x - b.x, a.y - b.y); blitSheet(ctx, gun, aim, 0, gun.len / gun.ppu, BOAT.dy); ctx.restore();
+  };
+  const front = boatPt(BOAT.pivot, hd).z > 0; // con la proa hacia la cámara, el cañón queda delante del mástil
+  if (!front) drawGun();
+  if (up) blitSheet(ctx, up, hd, fr, up.len / up.ppu, BOAT.dy);
+  if (front) drawGun();
   ctx.restore();
 }
 

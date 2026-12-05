@@ -12,7 +12,7 @@ import '@fontsource/lilita-one/latin-400.css';
 import '@fontsource/nunito/latin-700.css';
 import '@fontsource/nunito/latin-800.css';
 import '@fontsource/nunito/latin-900.css';
-import { draw, camFocus, view, lastCam, setBeam, setSkin, skinnedFaro } from './render';
+import { draw, camFocus, view, lastCam, setBeam, setSkin, skinnedFaro, drawPlayerShipSprite } from './render';
 import { ICONS, TAB_ICONS, PERM_ICONS, BRANCH_ICONS } from './icons';
 import { tvUrl, emo, iconize, weaponArt as weaponArtOf, hasEvoArt, hasMaxArt, weaponIcon, hasWeaponIcon, menuArt, menuFaroArt, bossArt, BUTTON_ART, GEAR_ART, gearIcon, BLESS_ART, RES_ART, ACH_ART, BULB_ART, ELEM_ART, UI_ART, BEST_ART, UP_ART, sheetFor, krakenSheet, jefeSheet, boatSheet } from './art';
 import { TRIAL_NAMES, FAROS, BULBS, ELEMENTS, FaroDef, ElemId, MAX_LV, elemDef, faroDef, bulbDef, faroFx, bulbFx, fxLines, collBonus, canPay, recipeFor, craftBulb, trialSpec, nextTier, addElems, winTrial } from './collection';
@@ -2205,8 +2205,11 @@ function yardLoop(now: number) {
   // El barco: la vista de su hoja que toca al rumbo (nunca se gira la imagen)
   const sp = boatSheet('jugador');
   if (sp && sp.img.complete) {
-    const dir = Math.round((((yardHd % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) / ((Math.PI * 2) / sp.dirs)) % sp.dirs, k = S / sp.ppu;
-    c.drawImage(sp.img, (Math.floor(t * sp.fps) % sp.frames) * sp.px, dir * sp.px, sp.px, sp.px, cx - sp.ox * k, cy - sp.oy * k + Math.sin(t * 1.4) * 1.5, sp.px * k, sp.px * k);
+    // Las mismas 3 capas que en la partida (casco, aparejo y cañón giratorio), a la escala del Astillero
+    const step = (Math.PI * 2) / 16, h = Math.round(yardHd / step) * step;
+    c.save(); c.translate(cx, cy + Math.sin(t * 1.4) * 1.5); c.scale(S / 60, S / 60);
+    drawPlayerShipSprite(c, sp, t, h, h);
+    c.restore();
   }
   placeYardHot();
   yardRaf = requestAnimationFrame(yardLoop);
@@ -2229,7 +2232,7 @@ function placeYardHot() {
     let at = p.at;
     if (p.id === 'costados' || p.id === 'casco') { const q = yardPt(at, h, S), m = yardPt([-at[0], at[1], at[2]], h, S); if (m.z > q.z) at = [-at[0], at[1], at[2]]; }
     const q = yardPt(at, h, S), lv = partLv(save.yard, p.id);
-    el.style.left = cx + q.x + 'px'; el.style.top = cy + q.y + 'px';
+    el.style.left = cx + q.x + 'px'; el.style.top = cy + q.y + (4 * S) / 60 + 'px';
     el.className = 'yh' + (p.id === yardSel ? ' on' : '') + (lv >= YARD_MAX ? ' max' : '');
     const lab = L(`${partName(p)} ${lv}`, `${partName(p)} ${lv}`);
     if (el.dataset.lab !== lab) { el.dataset.lab = lab; el.innerHTML = `<i>${PART_ICON[p.id]} ${lv}</i>`; }
