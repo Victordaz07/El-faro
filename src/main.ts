@@ -1355,7 +1355,7 @@ function setIco(el: HTMLElement, text: string) {
 }
 
 /* ---------- Pantallas ---------- */
-const OVS = ['settings', 'stars', 'market', 'trials', 'arsenal', 'menu', 'over', 'shop', 'map', 'missions', 'pauseov', 'cards', 'achs', 'rank', 'coll', 'dailyrw', 'endless', 'modes', 'bestiary'];
+const OVS = ['settings', 'stars', 'market', 'trials', 'arsenal', 'menu', 'over', 'shop', 'map', 'missions', 'pauseov', 'cards', 'achs', 'rank', 'coll', 'dailyrw', 'endless', 'modes', 'bestiary', 'yard'];
 let backTo = 'menu';
 function hideAll() { OVS.forEach(i => $(i).classList.remove('on')); }
 function open(id: string, from = 'menu') {
@@ -1364,7 +1364,7 @@ function open(id: string, from = 'menu') {
   if (TALLER.has(id)) playMusic(['taller', 'menu'], 0);
 }
 /** Pantallas del «taller» (mapa, arsenal, colección...): tienen su propia música; si no hay, la del menú. */
-const TALLER = new Set(['map', 'arsenal', 'coll', 'shop', 'market', 'achs', 'bestiary', 'trials', 'stars', 'modes', 'endless', 'missions', 'rank']);
+const TALLER = new Set(['yard', 'map', 'arsenal', 'coll', 'shop', 'market', 'achs', 'bestiary', 'trials', 'stars', 'modes', 'endless', 'missions', 'rank']);
 /** Qué música pide la partida: la del modo o la del mundo; con un jefe, la suya (o seguir con la que suena). */
 const WORLD_MUSIC = ['bahia', 'arrecife', 'helado', 'volcan', 'abismo'];
 const MODE_MUSIC: Record<string, string> = { costa: 'costa', asedio: 'asedio', travesia: 'travesia', escolta: 'escolta' };
@@ -2446,7 +2446,10 @@ $('overshop').addEventListener('click', () => { buildShop(); open('shop', 'over'
 $('overmis').addEventListener('click', () => { buildMissions(); open('missions', 'over'); });
 document.querySelectorAll('.back').forEach(b => b.addEventListener('click', () => {
   sfx.click();
-  if (backTo === 'over') { hideAll(); updateBadges(); $('over').classList.add('on'); } else showMenu();
+  if (backTo === 'over') { hideAll(); updateBadges(); $('over').classList.add('on'); }
+  // Del Astillero se vuelve a la pantalla de modos, de donde se abrió
+  else if (backTo === 'modes') { buildModes(); open('modes', 'menu'); }
+  else showMenu();
 }));
 $('mute').addEventListener('click', toggleMute);
 $('pmute').addEventListener('click', toggleMute);

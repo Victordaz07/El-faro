@@ -42,3 +42,4 @@ se pone al día **en tandas**, leyendo este archivo. Así no se pierde ningún c
 - **Barco del jugador V2 (4 dic, arte + lógica, va con la Travesía nueva):** hojas `barco-jugador`, `barco-jugador-velas`, `barco-jugador-canon` (320 px × 16), `BOAT`/`boatPt`/`boatMuzzle` y `tv.aim` en game.ts (disparo desde el cañón giratorio, Andanada desde los cañones de costado), dibujo en capas.
 - **Barco del jugador más grande y nítido (4 dic, arte + datos):** hojas a 448 px, `BOAT.L` 72 (antes 60), atraque +18, estela ajustada.
 - **Espuma sin puntitos (4 dic, solo dibujo):** `foamRing`/`foamLine` (bandas de grosor variable) en la estela, el Astillero y la espuma de la Costa; cintas continuas en V; el círculo de alcance ya no es punteado.
+- **Astillero: botón VOLVER (4 dic, pantalla):** la pantalla se registra en `OVS` y vuelve a Modos.
