@@ -15,7 +15,8 @@ import '@fontsource/nunito/latin-800.css';
 import '@fontsource/nunito/latin-900.css';
 import { draw, camFocus, view, lastCam, setBeam, setSkin, skinnedFaro, drawPlayerShipSprite, foamRing } from './render';
 import { ICONS, TAB_ICONS, PERM_ICONS, BRANCH_ICONS } from './icons';
-import { ev, setAnalyticsContext } from './analytics';
+import { isApp, appVersion, onAndroidBack, shareSave } from './platform';
+import { ev, setAnalyticsContext, sendFeedback, versionTag } from './analytics';
 import { TV_RARITY_COL, tvLvText, tvNeed, TvCard } from './tvcards';
 import { tvUrl, emo, iconize, weaponArt as weaponArtOf, hasEvoArt, hasMaxArt, weaponIcon, hasWeaponIcon, menuArt, menuFaroArt, bossArt, BUTTON_ART, GEAR_ART, gearIcon, BLESS_ART, RES_ART, ACH_ART, BULB_ART, ELEM_ART, UI_ART, BEST_ART, UP_ART, sheetFor, krakenSheet, jefeSheet, boatSheet, startArtLoading } from './art';
 import { TRIAL_NAMES, FAROS, BULBS, ELEMENTS, FaroDef, ElemId, MAX_LV, elemDef, faroDef, bulbDef, faroFx, bulbFx, fxLines, collBonus, canPay, recipeFor, craftBulb, trialSpec, nextTier, addElems, winTrial } from './collection';
@@ -2242,6 +2243,7 @@ $('play').addEventListener('click', () => start(false, nextLevel(save)));
 // Idioma: se guarda y se recarga para que todo el texto quede en el idioma nuevo
 /** Interruptores y selector de idioma de la pantalla de ajustes. */
 function syncSettings() {
+  $('vertag').textContent = L('Versión ', 'Version ') + versionTag();
   document.body.classList.toggle('beta', !!save.beta);
   $('mus').classList.toggle('on', !!save.music);
   document.querySelectorAll<HTMLElement>('#moodseg button').forEach(b => b.classList.toggle('on', b.dataset.m === (save.mood || 'calma')));
@@ -2258,7 +2260,10 @@ $('exportbtn').addEventListener('click', async () => {
   // Dentro de Claude (artifact) se baja con su permiso de descargas; fuera, con un enlace normal
   const cl = (window as unknown as { claude?: { use(n: string): Promise<unknown> } }).claude;
   const dls = cl ? await Promise.race([cl.use('downloads'), new Promise(r => setTimeout(() => r(null), 3000))]).catch(() => null) as { save(r: { filename: string; data: string }): Promise<unknown> } | null : null;
-  if (dls) {
+  if (isApp) {
+    // En el APK: el menú de compartir de Android (WhatsApp, Drive, correo…)
+    ok = await shareSave(name, txt) || ok;
+  } else if (dls) {
     try { await dls.save({ filename: name, data: txt }); ok = true; } catch { /* lo rechazó o no se puede: queda el texto copiado */ }
   } else {
     try {
@@ -2268,7 +2273,7 @@ $('exportbtn').addEventListener('click', async () => {
       ok = true;
     } catch { /* sin descargas */ }
   }
-  toast(ok ? t('Progreso guardado') : t('No se pudo exportar'), ok ? t('Se descargó el archivo y se copió el texto. Guárdalo para pasar tu progreso a otro teléfono.') : '');
+  toast(ok ? t('Progreso guardado') : t('No se pudo exportar'), ok ? (isApp ? t('Guarda el archivo (por ejemplo en Drive) para pasar tu progreso a otro teléfono.') : t('Se descargó el archivo y se copió el texto. Guárdalo para pasar tu progreso a otro teléfono.')) : '');
 });
 let importArm = 0;
 $('importbtn').addEventListener('click', () => {
@@ -2626,6 +2631,31 @@ document.querySelectorAll('.back').forEach(b => b.addEventListener('click', () =
   else if (backTo === 'modes') { buildModes(); open('modes', 'menu'); }
   else showMenu();
 }));
+/* Botón «atrás» de Android (APK de Capacitor): cierra lo que esté abierto, pausa la partida o pregunta antes de salir. */
+/* Comentarios de testers (Ajustes): van a Firestore `feedback` */
+$('fbopen').addEventListener('click', () => { sfx.click(); $('fbbox').classList.toggle('on'); if ($('fbbox').classList.contains('on')) $<HTMLTextAreaElement>('fbtext').focus(); });
+$('fbsend').addEventListener('click', () => {
+  const ta = $<HTMLTextAreaElement>('fbtext'), txt = ta.value.trim();
+  if (txt.length < 3) return;
+  sendFeedback(txt, 'settings'); ta.value = ''; $('fbbox').classList.remove('on'); sfx.buy();
+  toast(t('¡Gracias!'), t('Tu comentario llegó al equipo del juego.'));
+});
+let exitArm = 0;
+onAndroidBack(() => {
+  const vis = (id: string) => document.getElementById(id)?.classList.contains('on');
+  if (vis('helpov')) { ($('helpov').querySelector('button') as HTMLElement | null)?.click(); return true; }
+  if (vis('bmod')) { $('bmod').classList.remove('on'); return true; }
+  if (vis('intro')) { $('introskip').click(); return true; }
+  if (vis('tvcards') || vis('cards')) return true; // hay que elegir una carta
+  if (g && !g.over && endT < 0) { setPaused(!paused); return true; }
+  if (vis('over')) { showMenu(); return true; }
+  const scr = OVS.find(id => id !== 'menu' && vis(id));
+  if (scr) { const b = $(scr).querySelector<HTMLElement>('.back'); if (b) b.click(); else showMenu(); return true; }
+  return false;
+}, () => {
+  if (Date.now() - exitArm < 2200) return true;
+  exitArm = Date.now(); toast(t('Toca ATRÁS otra vez para salir'), ''); return false;
+});
 $('mute').addEventListener('click', toggleMute);
 $('pmute').addEventListener('click', toggleMute);
 $('mus').addEventListener('click', toggleMusic);

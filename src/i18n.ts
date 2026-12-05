@@ -36,6 +36,14 @@ export function localize<T extends object>(list: T[], fields: (keyof T)[]) {
 
 const EN: Record<string, string> = {
   /* ----- Fase 3: primera vez y menú progresivo ----- */
+  "Guarda el archivo (por ejemplo en Drive) para pasar tu progreso a otro teléfono.": "Save the file (for example in Drive) to move your progress to another phone.",
+  "¡Gracias!": "Thanks!",
+  "Tu comentario llegó al equipo del juego.": "Your comment reached the game team.",
+  "Toca ATRÁS otra vez para salir": "Press BACK again to exit",
+  "COMENTARIOS": "FEEDBACK",
+  "ENVIAR": "SEND",
+  "¿Qué viste? ¿Qué te gustó o qué falló?": "What did you see? What did you like or what went wrong?",
+  "ESCRIBIR": "WRITE",
   "EL ÚLTIMO FARERO": "THE LAST KEEPER",
   "Esta noche la tormenta trae criaturas del mar hacia tu faro.": "Tonight the storm drives sea creatures toward your lighthouse.",
   "Mantén la luz encendida.": "Keep the light burning.",

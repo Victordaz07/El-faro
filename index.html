@@ -1074,6 +1074,13 @@ canvas{touch-action:none}
 .introlist{display:flex;flex-direction:column;gap:9px;width:100%;max-width:330px;margin:4px 0 6px}
 .introlist div{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:13px;background:var(--glass2);border:1px solid var(--line);text-align:left;font-size:14px;color:var(--txt)}
 .introlist i{font-style:normal;font-size:22px;width:28px;text-align:center;flex:none}
+
+/* Ajustes: comentarios de testers y versión */
+.setrow.fbrow .fbopen{padding:8px 14px;border-radius:10px;border:1.5px solid var(--rim);background:linear-gradient(180deg,#2c5a74,#1a3a52);color:var(--txt);font-family:var(--fd);font-size:13px;box-shadow:0 2px 0 #08131f}
+.fbbox{display:none;flex-direction:column;gap:6px;width:100%}.fbbox.on{display:flex}
+.fbbox textarea{width:100%;min-height:86px;resize:vertical;padding:9px 10px;border-radius:11px;border:1.5px solid var(--rim);background:rgba(0,0,0,.35);color:var(--txt);font-family:var(--ff);font-size:14px}
+.fbbox button{align-self:flex-end;padding:8px 16px;border-radius:10px;border:0;background:var(--acc);color:#04221e;font-family:var(--fd);font-size:14px;box-shadow:0 3px 0 #1a8c80}
+.vertag{margin:2px 0 0;font-size:10.5px;color:var(--txt2);opacity:.7;text-align:center;width:100%}
 </style>
 </head>
 <body>
@@ -1266,6 +1273,9 @@ canvas{touch-action:none}
       <p class="moodtip">Guarda tu progreso en un archivo para no perderlo o pasarlo a otro teléfono.</p>
       <input type="file" id="importfile" accept=".json,application/json,text/plain" hidden>
       <p class="betatag">MODO BETA · todo abierto para pruebas</p>
+      <div class="setrow fbrow"><b>COMENTARIOS</b><button class="fbopen" id="fbopen">ESCRIBIR</button></div>
+      <div class="fbbox" id="fbbox"><textarea id="fbtext" maxlength="1200" placeholder="¿Qué viste? ¿Qué te gustó o qué falló?"></textarea><button id="fbsend">ENVIAR</button></div>
+      <p class="vertag" id="vertag"></p>
     </div>
     <button class="big sec back">VOLVER</button>
   </div>
