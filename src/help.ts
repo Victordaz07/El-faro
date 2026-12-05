@@ -112,6 +112,10 @@ export const HELP: Record<string, HelpTopic> = {
     what: ['Un grupo de hasta 20 fareros que juegan juntos. Tiene nombre, emblema, lema, nivel y un chat con frases y stickers.', 'A group of up to 20 keepers who play together. It has a name, emblem, motto, level and a chat with phrases and stickers.'],
     use: ['Beneficios: más coral (+2 % por nivel del gremio), más experiencia desde el nivel 2 y un cofre semanal más grande desde el 3. Cada partida suma tus oleadas al cofre de la semana; al llegar a 80, 250 y 600 puntos cada miembro cobra su parte. Además puedes mandar 1 regalo de coral al día a un compañero.', 'Perks: more coral (+2% per guild level), more XP from level 2 and a bigger weekly chest from level 3. Every run adds your waves to the weekly chest; at 80, 250 and 600 points each member claims their part. You can also send 1 coral gift a day to a guildmate.'],
     get: ['Toca el emblema GREMIO del menú. Únete con un código de 6 letras o desde la lista de los mejores, o funda el tuyo por 30 de coral y comparte su código.', 'Tap the GUILD emblem in the menu. Join with a 6-letter code or from the top list, or found your own for 30 coral and share its code.'] },
+  codigo: { id: 'codigo', ico: 'faro', title: ['El Código', 'The Code'],
+    what: ['El Código del Farero son las reglas de todos los jugadores: respeto, juego limpio y ayudar a los novatos. Se jura una vez antes de entrar o fundar un gremio. Además, cada gremio elige su propio código: del Farero, Pirata, de Corsario o del Cazador.', "The Keeper's Code is the rule set for every player: respect, fair play and helping beginners. You swear it once before joining or founding a guild. Each guild also picks its own code: Keeper, Pirate, Privateer or Hunter."],
+    use: ['El código del gremio da un beneficio: Farero, regalos +2 coral; Pirata, +5 % coral; Corsario, +10 % puntos del cofre semanal; Cazador, +5 % experiencia. El líder puede cambiarlo.', "The guild code gives a perk: Keeper, gifts +2 coral; Pirate, +5% coral; Privateer, +10% weekly chest points; Hunter, +5% XP. The leader can change it."],
+    get: ['Quien jura el Código y manda 10 regalos a su gremio gana el logro y el título «Guardián del Código». En el Perfil se lee el Código cuando quieras.', 'Swear the Code and send 10 gifts to your guild to earn the «Guardian of the Code» achievement and title. You can read the Code any time from your Profile.'] },
   misiones: { id: 'misiones', ico: 'misiones', title: ['Misiones diarias', 'Daily missions'],
     what: ['3 tareas nuevas cada día.', '3 new tasks every day.'],
     use: ['Cada una da coral, y completar las 3 abre el Cofre del día con un premio extra.', 'Each one gives coral, and finishing all 3 opens the Daily chest with a bonus.'] },
@@ -134,8 +138,8 @@ export const HELP: Record<string, HelpTopic> = {
 
 /** Qué temas muestra el «?» de cada pantalla (id del overlay → temas). */
 export const SCREEN_HELP: Record<string, string[]> = {
-  profile: ['perfil', 'farero', 'logros'],
-  guild: ['gremio', 'perfil'],
+  profile: ['perfil', 'codigo', 'farero', 'logros'],
+  guild: ['gremio', 'codigo', 'perfil'],
   menu: ['perlas', 'coral', 'estrellas', 'farero', 'cofre', 'desafio', 'bestiario'],
   bestiary: ['bestiario'],
   map: ['campana', 'jefes', 'estrellas'],

@@ -398,7 +398,7 @@ export interface LifeStats {
   by?: Record<string, number>;
 }
 /** Contexto de los logros: investigación, mundos, colección y campaña. */
-export interface AchCtx { research: number; zones: number; faros: number; bulbs: number; bulbMax: number; rares: number; pearl: number; trials: number; trials3: number; worldBosses: number; stars: number; }
+export interface AchCtx { research: number; zones: number; faros: number; bulbs: number; bulbMax: number; rares: number; pearl: number; trials: number; trials3: number; worldBosses: number; stars: number; oath: number; gifts: number; }
 /** Premios de un logro además del coral: elementos, bono permanente, pieza del Arsenal o título. */
 export interface AchDef {
   id: string; name: string; desc: string; reward: number; prog: (s: LifeStats, x: AchCtx) => [number, number];
@@ -437,6 +437,7 @@ export const ACHIEVEMENTS: AchDef[] = [
   { id: 'rare10', name: 'Buscatesoros', desc: 'Junta 10 elementos raros', reward: 20, prog: (_s, x) => n(x.rares, 10), el: { perlanegra: 1 } },
   { id: 'pearl1', name: 'Perla negra', desc: 'Encuentra una perla negra', reward: 15, prog: (_s, x) => n(x.pearl, 1), title: 'Cazatesoros' },
   { id: 'bosses5', name: 'Rompemundos', desc: 'Derrota al jefe de los 5 mundos', reward: 80, prog: (_s, x) => n(x.worldBosses, 5), gear: 'corona', title: 'Rompemundos' },
+  { id: 'codigo', name: 'Guardián del Código', desc: 'Jura el Código del Farero y manda 10 regalos a tu gremio', reward: 20, prog: (_s, x) => n(x.oath ? x.gifts : 0, 10), title: 'Guardián del Código' },
   { id: 'stars60', name: 'Noche estrellada', desc: 'Junta 60 estrellas en la campaña', reward: 30, prog: (_s, x) => n(x.stars, 60), fx: { pk: 0.04 }, fxText: '+4% perlas para siempre' },
   { id: 'eel300', name: 'Electricista', desc: 'Hunde 300 anguilas', reward: 20, prog: s => n(s.by?.eel || 0, 300), el: { chispa: 2 } },
   { id: 'crab1k', name: 'Pesadilla de cangrejos', desc: 'Hunde 1000 cangrejos', reward: 20, prog: s => n(s.by?.crab || 0, 1000), fx: { arm: 0.02 }, fxText: '+2% armadura para siempre' },

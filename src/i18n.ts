@@ -389,7 +389,7 @@ const EN: Record<string, string> = {
   'Mejor oleada': 'Best wave', Partidas: 'Runs', Criaturas: 'Creatures', Jefes: 'Bosses', 'Élites': 'Elites', 'Críticos': 'Crits',
   'Tiempo jugado': 'Time played',
   'No se pudo cargar el ranking ahora. Inténtalo más tarde.': "Couldn't load the leaderboard right now. Try again later.",
-  'Nadie ha jugado el desafío de hoy todavía.': "Nobody has played today's challenge yet.", 'Aún no hay puntuaciones.': 'No scores yet.', SEMANA: 'WEEK', GREMIO: 'GUILD', HOY: 'TODAY', 'Nadie ha jugado el Infinito esta semana todavía.': 'Nobody has played Endless this week yet.',
+  'Nadie ha jugado el desafío de hoy todavía.': "Nobody has played today's challenge yet.", 'Aún no hay puntuaciones.': 'No scores yet.', SEMANA: 'WEEK', GREMIO: 'GUILD', 'Guardián del Código': 'Guardian of the Code', 'Jura el Código del Farero y manda 10 regalos a tu gremio': "Swear the Keeper's Code and send 10 gifts to your guild", HOY: 'TODAY', 'Nadie ha jugado el Infinito esta semana todavía.': 'Nobody has played Endless this week yet.',
   'Tú': 'You', Farero: 'Keeper',
   'Ranking compartido con quienes tienen este juego': 'Leaderboard shared with everyone who has this game',
   'Ranking online (Firebase)': 'Online leaderboard (Firebase)', 'Solo en este dispositivo': 'This device only',

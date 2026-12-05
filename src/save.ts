@@ -39,6 +39,8 @@ export interface Save {
   introDone?: boolean;
   /** Gremio (5 dic): en cuál estoy y lo que aporto (ver guild.ts). */
   guild?: import('./guild').GuildSave | null;
+  /** Cuándo juró el Código del Farero (reglas de la comunidad) y cuántos regalos mandó a su gremio. */
+  oath?: number; giftsSent?: number;
   /** Ranking semanal: semana (`2026-W49`) y mejor oleada del Infinito en esa semana. */
   week?: { id: string; best: number };
   /** Perfil: foto, marco y contadores para desbloquearlos (ver profile.ts). */
@@ -252,6 +254,7 @@ export function achCtx(s: Save): AchCtx {
     trials: tr.filter(v => v > 0).length, trials3: tr.filter(v => v >= 3).length,
     worldBosses: ZONES.filter((_, i) => (s.camp?.[i + '-' + LEVELS_PER_WORLD] || 0) > 0).length,
     stars: totalStars(s),
+    oath: s.oath ? 1 : 0, gifts: s.giftsSent || 0,
   };
 }
 /** Revisa logros nuevos y devuelve los que se acaban de lograr; quedan por reclamar (no dan nada solos). */

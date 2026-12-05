@@ -55,6 +55,30 @@ export const MOTTOS: { id: string; es: string; en: string }[] = [
   { id: 'novatos', es: 'Novatos bienvenidos', en: 'Beginners welcome' },
 ];
 
+/* ---------- Códigos ---------- */
+/** El Código del Farero: las reglas de la comunidad. Se jura una vez antes de entrar a un gremio. */
+export const OATH: { es: [string, string]; en: [string, string] }[] = [
+  { es: ['La luz es para todos', 'Trata a cada farero con respeto, sin importar su nivel ni de dónde venga.'], en: ['The light is for everyone', 'Treat every keeper with respect, whatever their level or where they come from.'] },
+  { es: ['Nunca apagues el faro de otro', 'Nada de burlas, insultos ni acoso. Si no lo dirías en persona, no lo mandes.'], en: ["Never put out another's light", 'No mocking, insults or harassment. If you would not say it in person, do not send it.'] },
+  { es: ['El novato es tu tripulación', 'Ayuda con paciencia a quien empieza: todos fuimos grumetes alguna vez.'], en: ['Beginners are your crew', 'Help newcomers patiently: we were all deckhands once.'] },
+  { es: ['Se gana con el mar, no con trampas', 'Juego limpio: sin trucos, programas ni puntajes falsos.'], en: ['Win by the sea, not by cheating', 'Fair play: no tricks, hacks or fake scores.'] },
+  { es: ['Lo del gremio se cuida', 'Aporta, regala y celebra los logros de tus compañeros.'], en: ["Look after the guild", "Contribute, give gifts and celebrate your guildmates' wins."] },
+  { es: ['Tu nombre es tu bandera', 'Elige un nombre digno: sin groserías ni datos personales.'], en: ['Your name is your flag', 'Pick a decent name: no profanity and no personal details.'] },
+  { es: ['Si algo anda mal, avisa', 'Repórtalo en Ajustes → COMENTARIOS. El faro te escucha.'], en: ['If something is wrong, tell us', 'Report it in Settings → FEEDBACK. The lighthouse is listening.'] },
+];
+/** Código de cada gremio: lo elige quien lo funda (y el líder lo puede cambiar). Cada uno da un beneficio pequeño. */
+export const CODES: { id: string; icon: string; col: string; name: [string, string]; perk: [string, string]; rules: [string, string][] }[] = [
+  { id: 'farero', icon: '🗼', col: '#7ff0e0', name: ['Código del Farero', "Keeper's Code"], perk: ['Regalos +2 ◆', 'Gifts +2 ◆'],
+    rules: [['Ningún compañero sin regalo', 'No guildmate without a gift'], ['La luz se comparte', 'The light is shared'], ['Se celebra cada victoria', 'Every win is celebrated']] },
+  { id: 'pirata', icon: '☠️', col: '#ff8a7a', name: ['Código Pirata', 'Pirate Code'], perk: ['+5 % coral', '+5% coral'],
+    rules: [['El botín se reparte entre todos', 'The loot is shared by all'], ['Nadie se queda atrás en el barco', 'No one is left behind on the ship'], ['La palabra de un pirata es ley', "A pirate's word is law"]] },
+  { id: 'corsario', icon: '⚓', col: '#ffcf5a', name: ['Carta de Corsario', "Privateer's Charter"], perk: ['+10 % puntos del cofre', '+10% chest points'],
+    rules: [['Cada semana, el cofre completo', 'Full chest every week'], ['Se navega con honor', 'We sail with honor'], ['Se cumple la misión', 'The mission gets done']] },
+  { id: 'cazador', icon: '🔱', col: '#c084fc', name: ['Juramento del Cazador', "Hunter's Oath"], perk: ['+5 % experiencia', '+5% XP'],
+    rules: [['Ningún jefe queda en pie', 'No boss is left standing'], ['Se estudia a la bestia antes de cazarla', 'Know the beast before the hunt'], ['El trofeo es del gremio', 'The trophy belongs to the guild']] },
+];
+export const codeOf = (id?: string) => CODES.find(c => c.id === id) || CODES[0];
+
 /* ---------- Nivel y beneficios ---------- */
 /** Experiencia total del gremio para cada nivel (1-10). Todos los miembros la suben jugando. */
 export const GUILD_XP = [0, 300, 900, 2000, 4000, 7000, 11000, 16000, 22000, 30000];
@@ -65,12 +89,13 @@ export function guildLevel(xp: number) {
   return { lv, rest: xp - from, need: Math.max(1, to - from), max: lv >= GUILD_XP.length };
 }
 /** Beneficios de estar en un gremio de nivel `lv` (se suman al terminar cada partida). */
-export function guildPerks(lv: number) {
+export function guildPerks(lv: number, code = 'farero') {
   return {
-    coral: 0.02 * lv,                      // +2 % de coral por nivel
-    xp: lv >= 2 ? 0.03 * (lv - 1) : 0,     // +3 % de experiencia por nivel desde el 2
-    chest: lv >= 3 ? 0.1 * (lv - 2) : 0,   // el cofre semanal da +10 % por nivel desde el 3
-    gift: GIFT_CORAL + Math.floor(lv / 3), // lo que vale cada regalo
+    coral: 0.02 * lv + (code === 'pirata' ? 0.05 : 0),                    // +2 % de coral por nivel (+5 % Código Pirata)
+    xp: (lv >= 2 ? 0.03 * (lv - 1) : 0) + (code === 'cazador' ? 0.05 : 0), // +3 % de experiencia por nivel desde el 2 (+5 % Cazador)
+    chest: lv >= 3 ? 0.1 * (lv - 2) : 0,                                  // el cofre semanal da +10 % por nivel desde el 3
+    gift: GIFT_CORAL + Math.floor(lv / 3) + (code === 'farero' ? 2 : 0),   // lo que vale cada regalo (+2 Código del Farero)
+    pts: code === 'corsario' ? 1.1 : 1,                                    // puntos para el cofre (+10 % Corsario)
   };
 }
 
@@ -87,6 +112,7 @@ export const runPoints = (waves: number, won: boolean) => Math.max(0, Math.min(6
 /* ---------- Guardado local ---------- */
 export interface GuildSave {
   gid: string; name: string; emb: string;
+  code?: string;       // código del gremio (CODES)
   lv: number;          // nivel del gremio (copia para aplicar beneficios sin conexión)
   wk: string; pts: number; tot: number; // lo que aporto: esta semana y en total
   claimed: { wk: string; tiers: number[] }; // partes del cofre semanal ya cobradas
@@ -107,8 +133,8 @@ export function guildCode(rnd: () => number = Math.random) {
 export const cleanGuildName = (v: string) => v.replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 18);
 
 /* ---------- Tipos de lo que viene de Firestore ---------- */
-export interface Guild { id: string; name: string; emb: string; lead: string; xp: number; n: number; motto: string; ts: number }
-export interface Member { id: string; gid: string; name: string; av: string; fr: string; lv: number; wk: string; pts: number; tot: number; seen: number }
+export interface Guild { id: string; name: string; emb: string; lead: string; xp: number; n: number; motto: string; code: string; ts: number }
+export interface Member { id: string; gid: string; name: string; av: string; fr: string; lv: number; wk: string; pts: number; tot: number; seen: number; oath: boolean }
 export interface Msg { id: string; uid: string; name: string; av: string; fr: string; k: 'f' | 's' | 'e'; v: string; ts: number }
 export interface Gift { id: string; from: string; name: string; to: string; v: number }
 
@@ -146,11 +172,11 @@ const eq = (field: string, v: string) => ({ fieldFilter: { field: { fieldPath: f
 
 const toGuild = (d: { name: string; fields: Fields }): Guild => {
   const f = d.fields || {};
-  return { id: idOf(d.name), name: S(f, 'name') || '?', emb: S(f, 'emb'), lead: S(f, 'lead'), xp: N(f, 'xp'), n: N(f, 'n'), motto: S(f, 'motto'), ts: N(f, 'ts') };
+  return { id: idOf(d.name), name: S(f, 'name') || '?', emb: S(f, 'emb'), lead: S(f, 'lead'), xp: N(f, 'xp'), n: N(f, 'n'), motto: S(f, 'motto'), code: S(f, 'code') || 'farero', ts: N(f, 'ts') };
 };
 const toMember = (d: { name: string; fields: Fields }): Member => {
   const f = d.fields || {};
-  return { id: idOf(d.name), gid: S(f, 'gid'), name: S(f, 'name') || '?', av: S(f, 'av'), fr: S(f, 'fr'), lv: N(f, 'lv'), wk: S(f, 'wk'), pts: N(f, 'pts'), tot: N(f, 'tot'), seen: N(f, 'seen') };
+  return { id: idOf(d.name), gid: S(f, 'gid'), name: S(f, 'name') || '?', av: S(f, 'av'), fr: S(f, 'fr'), lv: N(f, 'lv'), wk: S(f, 'wk'), pts: N(f, 'pts'), tot: N(f, 'tot'), seen: N(f, 'seen'), oath: !!f.oath?.booleanValue };
 };
 const toMsg = (d: { name: string; fields: Fields }): Msg => {
   const f = d.fields || {}, k = S(f, 'k');
@@ -158,7 +184,7 @@ const toMsg = (d: { name: string; fields: Fields }): Msg => {
 };
 
 /** Lo que el jugador manda de sí mismo en cada escritura. */
-export interface Me { name: string; av: string; fr: string; lv: number }
+export interface Me { name: string; av: string; fr: string; lv: number; oath: boolean }
 
 export const guildOnline = on;
 export async function myUid() { return (await auth()).uid; }
@@ -223,21 +249,22 @@ async function bump(gid: string, xp: number, n: number) {
   await req('POST', url() + ':commit', { writes: [{ transform: { document: `${root()}/guilds/${gid}`, fieldTransforms } }] });
 }
 function memberFields(gid: string, me: Me, gs: { wk: string; pts: number; tot: number }) {
-  return enc({ gid, name: me.name.slice(0, 20), av: me.av.slice(0, 16), fr: me.fr.slice(0, 16), lv: me.lv, wk: gs.wk, pts: gs.pts, tot: gs.tot, seen: Date.now() });
+  return enc({ gid, name: me.name.slice(0, 20), av: me.av.slice(0, 16), fr: me.fr.slice(0, 16), lv: me.lv, wk: gs.wk, pts: gs.pts, tot: gs.tot, seen: Date.now(), oath: me.oath });
 }
 
 /** Funda un gremio con un código nuevo y entra como líder. */
-export async function createGuild(name: string, emb: string, motto: string, me: Me): Promise<GuildSave> {
+export async function createGuild(name: string, emb: string, motto: string, code: string, me: Me): Promise<GuildSave> {
   const a = await auth();
   for (let i = 0; i < 4; i++) {
     const gid = guildCode();
     // currentDocument.exists=false: si el código ya existe, falla y se prueba otro
     const r = await fetch(url(`/guilds/${gid}`) + '?currentDocument.exists=false', {
       method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + a.token },
-      body: JSON.stringify({ fields: enc({ name, emb, lead: a.uid, xp: 0, n: 1, motto, ts: Date.now() }) }),
+      body: JSON.stringify({ fields: enc({ name, emb, lead: a.uid, xp: 0, n: 1, motto, code, ts: Date.now() }) }),
     });
     if (!r.ok) continue;
     const gs = freshGuild(gid, name, emb);
+    gs.code = code;
     await req('PATCH', url(`/members/${a.uid}`), { fields: memberFields(gid, me, gs) });
     await post(gid, me, 'e', 'create').catch(() => {});
     return gs;
@@ -253,7 +280,7 @@ export async function joinGuild(gid: string, me: Me): Promise<GuildSave | 'full'
   if (list.length >= GUILD_MAX) return 'full';
   const a = await auth();
   const gs = freshGuild(gid, g.name, g.emb);
-  gs.lv = guildLevel(g.xp).lv;
+  gs.lv = guildLevel(g.xp).lv; gs.code = g.code;
   await req('PATCH', url(`/members/${a.uid}`), { fields: memberFields(gid, me, gs) });
   await bump(gid, 0, 1).catch(() => {});
   await post(gid, me, 'e', 'join').catch(() => {});
@@ -281,7 +308,7 @@ export async function report(gs: GuildSave, me: Me) {
   return p;
 }
 /** El líder cambia el lema o el emblema. */
-export async function editGuild(gid: string, patch: { motto?: string; emb?: string }) {
+export async function editGuild(gid: string, patch: { motto?: string; emb?: string; code?: string }) {
   const keys = Object.keys(patch);
   if (!keys.length) return;
   await req('PATCH', url(`/guilds/${gid}`) + '?' + keys.map(k => 'updateMask.fieldPaths=' + k).join('&'), { fields: enc(patch as Record<string, string>) });

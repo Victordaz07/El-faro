@@ -41,7 +41,7 @@ match /crashes/{id}  { allow create: if request.auth != null; allow read, update
 
 Para leerlos: consola de Firebase → Firestore → colección `events` (o exportarlos). Retención del día 1 = de los `uid` con `app_open` y `day` 0, cuántos tienen también un `app_open` con `day` 1.
 
-## Gremios (`guilds`, `guilds/{id}/chat`, `guilds/{id}/gifts`, `guilds/{id}/kicked`, `members`) — 5 dic (+ expulsar y editar)
+## Gremios (`guilds`, `guilds/{id}/chat`, `guilds/{id}/gifts`, `guilds/{id}/kicked`, `members`) — 5 dic (+ expulsar y editar, + código del gremio `code` y juramento `oath`)
 
 Agrega estos bloques dentro de `match /databases/{database}/documents { … }`. El juego no necesita índices compuestos: solo filtra por igualdad (`members.gid`, `gifts.to`) u ordena por un campo (`guilds.xp`, `chat.ts`).
 
@@ -58,15 +58,16 @@ match /guilds/{gid} {
   allow read: if true;
   // Fundar: el que lo crea queda de líder, empieza con 0 de experiencia y 1 miembro
   allow create: if request.auth != null && gid.size() == 6
-    && request.resource.data.keys().hasOnly(['name', 'emb', 'lead', 'xp', 'n', 'motto', 'ts'])
+    && request.resource.data.keys().hasOnly(['name', 'emb', 'lead', 'xp', 'n', 'motto', 'code', 'ts'])
     && request.resource.data.lead == request.auth.uid
     && request.resource.data.name is string && request.resource.data.name.size() >= 3 && request.resource.data.name.size() <= 18
     && request.resource.data.emb is string && request.resource.data.emb.size() <= 16
     && request.resource.data.motto is string && request.resource.data.motto.size() <= 16
+    && (!('code' in request.resource.data) || request.resource.data.code is string && request.resource.data.code.size() <= 16)
     && request.resource.data.xp == 0 && request.resource.data.n == 1;
   // El líder puede cambiar el líder, el lema y el emblema
   allow update: if request.auth != null && resource.data.lead == request.auth.uid
-    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lead', 'motto', 'emb', 'xp', 'n'])
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lead', 'motto', 'emb', 'code', 'xp', 'n'])
     && request.resource.data.xp - resource.data.xp >= 0 && request.resource.data.xp - resource.data.xp <= 300
     && request.resource.data.n - resource.data.n >= -1 && request.resource.data.n - resource.data.n <= 1
   // Cualquiera con cuenta: solo sumar experiencia (máx. 300 por partida) y ±1 miembro al entrar o salir
@@ -111,7 +112,7 @@ match /members/{uid} {
   allow read: if true;
   allow delete: if request.auth != null && request.auth.uid == uid;
   allow create, update: if request.auth != null && request.auth.uid == uid
-    && request.resource.data.keys().hasOnly(['gid', 'name', 'av', 'fr', 'lv', 'wk', 'pts', 'tot', 'seen'])
+    && request.resource.data.keys().hasOnly(['gid', 'name', 'av', 'fr', 'lv', 'wk', 'pts', 'tot', 'seen', 'oath'])
     && request.resource.data.gid is string && request.resource.data.gid.size() == 6
     && request.resource.data.pts is int && request.resource.data.pts >= 0 && request.resource.data.pts <= 100000
     && request.resource.data.tot is int && request.resource.data.tot >= 0
