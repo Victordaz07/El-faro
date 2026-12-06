@@ -22,6 +22,8 @@ export interface Save {
   music: boolean;
   /** Ánimo de la música: calma, puerto, tormenta o codigo (la procedural). */
   mood?: string;
+  /** Margen extra arriba por la cámara/muesca (px CSS), Ajustes → CÁMARA. */
+  notch?: number;
   runs: number;
   daily: { date: string; list: Mission[]; bonus: boolean };
   stats: LifeStats;

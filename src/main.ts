@@ -2549,6 +2549,14 @@ if (loadStatus !== 'ok') setTimeout(() => toast(
   loadStatus === 'restored' ? t('Recuperamos tu progreso') : t('Tu guardado estaba dañado'),
   loadStatus === 'restored' ? t('El guardado estaba dañado y cargamos la copia de respaldo.') : t('Si exportaste tu progreso, usa IMPORTAR en Ajustes.')), 1500);
 
+/* Cámara/muesca: margen extra arriba elegido por el jugador (se suma al borde seguro que da el sistema) */
+function applyNotch() {
+  document.documentElement.style.setProperty('--notch', (save.notch || 0) + 'px');
+  document.querySelectorAll<HTMLElement>('#notchseg button').forEach(b => b.classList.toggle('on', +b.dataset.n! === (save.notch || 0)));
+  requestAnimationFrame(() => { resize(); placeFloat(); });
+}
+document.querySelectorAll<HTMLElement>('#notchseg button').forEach(b => b.addEventListener('click', () => { save.notch = +b.dataset.n!; persist(save); applyNotch(); sfx.click(); }));
+applyNotch();
 document.querySelectorAll<HTMLElement>('#moodseg button').forEach(b => b.addEventListener('click', () => {
   audio(); sfx.click();
   save.mood = b.dataset.m; persist(save);

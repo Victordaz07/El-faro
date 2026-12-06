@@ -83,3 +83,4 @@ se pone al día **en tandas**, leyendo este archivo. Así no se pierde ningún c
 - **lógica + pantalla** (5 dic): Travesía — vuelta tranquila o de tormenta (`tvAsk`/`chooseRoute`, `TV_STORM`, overlay `#tvroute`, `RunResult.storm`), bifurcaciones con 5 tramos (`TV_FORK`, `forkUpdate`, carteles `cartel`, `tvLeg`) y oscuridad del mar de noche en render.
 - **solo web** (5 dic): pantallas anchas (columna más ancha, fondo difuminado, `--uiz`, aviso de girar) y teclado en PC. En la nativa: revisar tablets y el teclado no aplica.
 - **pantalla + lógica** (5 dic): Privacidad en Ajustes (leer la política, borrar mis datos en línea: `privacy.ts`); la nativa también debe mandar `uid` en events/feedback (ya lo hace) y ofrecer el borrado si se publica la nativa.
+- **pantalla** (5 dic): borde seguro de la cámara/muesca en toda la interfaz + ajuste manual CÁMARA en Ajustes (la nativa debe respetar `displayCutout`).
