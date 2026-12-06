@@ -1,5 +1,7 @@
 # Faro en la Tormenta: arte de los bandos (ChatGPT)
 
+> **Entregado el 5 dic (las 18).** Originales en `assets/art/originales/bandos/` (512 px; cartas 768×1024). WebP en `assets/art/bandos/` (emblemas 160 px, rangos 96 px, cartas 384×512) y en `assets/art/perfil/` (`av-almirante`, `av-azote`, `fr-liga`, `fr-hermandad`, 192 px). Ya están en el juego.
+
 Arte para **Mercaderes y Piratas** (diseño en `docs/bandos-diseno.md`). Mientras no llegue, el juego usa colores y emojis: ⚓ azul marino y oro para la Liga, ☠️ rojo y negro para la Hermandad.
 
 | Tanda | Qué | Cuántas | Archivo | Para qué |
