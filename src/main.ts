@@ -89,7 +89,14 @@ let vw = 360, vh = 400, dpr = 1;
 const zone = () => ZONES.find(z => z.id === save.zone) || ZONES[0];
 const best = () => Math.max(g?.daily ? 0 : save.zoneBest[runZone.id] || 0, g ? g.wave : 0);
 
+/** Pantallas grandes: agranda menús y pantallas (no el juego) en proporción a la columna; en celular queda en 1. */
+function fitUi() {
+  const r = $('app').getBoundingClientRect();
+  const z = Math.max(1, Math.min(1.4, r.width / 440, r.height / 900));
+  document.documentElement.style.setProperty('--uiz', z.toFixed(3));
+}
 function resize() {
+  fitUi();
   const r = stage.getBoundingClientRect();
   dpr = Math.min(2, window.devicePixelRatio || 1);
   vw = Math.max(1, r.width); vh = Math.max(1, r.height);
@@ -2877,7 +2884,8 @@ $('fbsend').addEventListener('click', () => {
   toast(t('¡Gracias!'), t('Tu comentario llegó al equipo del juego.'));
 });
 let exitArm = 0;
-onAndroidBack(() => {
+/** Botón atrás de Android y tecla Esc en PC. */
+function backAction() {
   const vis = (id: string) => document.getElementById(id)?.classList.contains('on');
   if (vis('oath')) { $('oath').classList.remove('on'); oathThen = null; return true; }
   if (vis('helpov')) { ($('helpov').querySelector('button') as HTMLElement | null)?.click(); return true; }
@@ -2889,7 +2897,8 @@ onAndroidBack(() => {
   const scr = OVS.find(id => id !== 'menu' && vis(id));
   if (scr) { const b = $(scr).querySelector<HTMLElement>('.back'); if (b) b.click(); else showMenu(); return true; }
   return false;
-}, () => {
+}
+onAndroidBack(backAction, () => {
   if (Date.now() - exitArm < 2200) return true;
   exitArm = Date.now(); toast(t('Toca ATRÁS otra vez para salir'), ''); return false;
 });
@@ -3018,6 +3027,7 @@ function loop(nowMs: number) {
 (window as unknown as { __zone: (id: string) => void }).__zone = (id: string) => { runZone = ZONES.find(z => z.id === id)!; if (g) g.zone = runZone; };
 
 $('menu').style.setProperty('--art', `url(${menuArt})`);
+document.body.style.setProperty('--bgart', `url(${menuArt})`);
 // El resto del arte se baja en fila cuando el menú ya se ve (art.ts)
 setTimeout(startArtLoading, 350);
 startMenuFx($<HTMLCanvasElement>('menufx'), menuArt, menuFaroArt, () => $('menu').classList.contains('on'), () => {
@@ -3772,3 +3782,32 @@ function huntClaim(i: number) {
   ev('hunt_claim', { tier: i, wk: h.wk });
   buildHunt(); huntBtnUI();
 }
+
+/* ---------- Teclado (PC, 5 dic): Esc atrás/pausa, Espacio pausa, F Destello, E/R herramientas, Q Andanada,
+   S velocidad, Intro ¡LISTO!, flechas o WASD llevan el barco de la Travesía ---------- */
+const keysDown = new Set<string>();
+function keySteer() {
+  if (!g?.tv || joyId >= 0) return;
+  const x = (keysDown.has('right') ? 1 : 0) - (keysDown.has('left') ? 1 : 0), y = (keysDown.has('down') ? 1 : 0) - (keysDown.has('up') ? 1 : 0);
+  g.steer(x, y);
+}
+const KEY_DIR: Record<string, string> = { arrowleft: 'left', a: 'left', arrowright: 'right', d: 'right', arrowup: 'up', w: 'up', arrowdown: 'down', s: 'down' };
+window.addEventListener('keydown', e => {
+  const tg = e.target as HTMLElement;
+  if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.isContentEditable) || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase(), playing = !!g && !g.over && endT < 0 && !$('menu').classList.contains('on');
+  const click = (id: string) => { const b = document.getElementById(id); if (b && b.offsetParent !== null && !(b as HTMLButtonElement).disabled) { b.click(); return true; } return false; };
+  if (playing && g!.tv && KEY_DIR[k]) { keysDown.add(KEY_DIR[k]); keySteer(); e.preventDefault(); return; }
+  if (k === 'escape') { if (backAction()) e.preventDefault(); return; }
+  if (!playing || e.repeat) return;
+  if (k === ' ' || k === 'p') { setPaused(!paused); e.preventDefault(); }
+  else if (paused) return;
+  else if (k === 'f') click('flash');
+  else if (k === 'q') click('volley');
+  else if (k === 'e') click('tool0');
+  else if (k === 'r') click('tool1');
+  else if (k === 's' && !g!.tv) click('spd');
+  else if (k === 'enter') click('ready');
+});
+window.addEventListener('keyup', e => { const d = KEY_DIR[e.key.toLowerCase()]; if (d && keysDown.delete(d)) keySteer(); });
+window.addEventListener('blur', () => { if (keysDown.size) { keysDown.clear(); keySteer(); } });

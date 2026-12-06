@@ -18,6 +18,21 @@
 html,body{margin:0;height:100%;background:var(--ink);color:var(--txt);font-family:var(--ff);font-weight:700;overflow:hidden;touch-action:manipulation}
 button{font-family:inherit;cursor:pointer;color:inherit}
 #app{position:relative;height:100dvh;max-width:520px;margin:0 auto;overflow:hidden;background:var(--ink)}
+/* Pantallas anchas (5 dic): la columna del juego crece con la altura (tablet, PC), sin pasar de una proporción de celular
+   para no cambiar el balance (el juego escala con el lado corto), y a los lados se ve el fondo del menú difuminado. */
+@media (min-width:540px){
+  #app{max-width:min(100vw,max(520px,calc(100dvh / 1.72)),780px);box-shadow:0 0 0 1px rgba(127,240,224,.1),0 0 80px rgba(0,0,0,.75)}
+  body::before{content:'';position:fixed;inset:-40px;background:#04121b var(--bgart,none) center/cover no-repeat;filter:blur(20px) brightness(.55) saturate(1.2);z-index:-1}
+  body::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at center,transparent 30%,rgba(2,8,14,.7) 100%);z-index:-1;pointer-events:none}
+  html{background:#020a10}body{background:transparent}
+}
+/* En tablet las pantallas se agrandan con --uiz (lo calcula fitUi() en main.ts según el tamaño de la columna) */
+#app .ov:not(#menu) > *, #menu .mbottom, #menu .mtop{zoom:var(--uiz,1)}
+/* Celular acostado: el juego es vertical */
+#rotate{display:none;position:fixed;inset:0;z-index:99;background:#04121b;color:#e9fbff;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px;font-size:17px}
+#rotate .rph{width:46px;height:78px;border:4px solid #7fe3f0;border-radius:10px;animation:rotph 2.2s ease-in-out infinite}
+@keyframes rotph{0%,20%{transform:rotate(-90deg)}55%,100%{transform:rotate(0)}}
+@media (orientation:landscape) and (max-height:520px) and (pointer:coarse){#rotate{display:flex}}
 #stage{position:absolute;inset:0}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .panel{background:var(--glass);border:1px solid var(--line);border-radius:16px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:0 8px 24px rgba(0,0,0,.35)}
@@ -1349,6 +1364,7 @@ i.sdb b{position:absolute;right:-4px;bottom:-4px;font:900 9px/1 var(--ff);color:
 </style>
 </head>
 <body>
+<div id="rotate"><i class="rph"></i><b>GIRA EL TELÉFONO</b><span>Faro en la Tormenta se juega en vertical.</span></div>
 <div id="app">
   <div id="stage">
     <canvas id="c"></canvas>
