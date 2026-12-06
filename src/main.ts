@@ -3033,9 +3033,11 @@ function codeHtml(id: string) {
 }
 function codePickHtml() {
   return `<div class="gtitle" style="margin-top:10px;font-size:13px">${L('Código del gremio', 'Guild code')}</div><div class="gcodes">` + CODES.map(c =>
-    `<button data-c="${c.id}" class="${gNew.code === c.id ? 'on' : ''}" style="--cc:${c.col}"><i>${c.icon}</i><b>${esc(L(...c.name))}</b><small>${esc(L(...c.perk))}</small></button>`).join('') + `</div>`;
+    `<button data-c="${c.id}" class="${gNew.code === c.id ? 'on' : ''}" style="--cc:${c.col}"><i>${c.icon}</i><b>${esc(L(...c.name))}</b><small>${esc(L(...c.perk))}</small></button>`).join('') + `</div>` +
+    `<button class="gcodechip gread" id="gcoderead" style="--cc:#ffe9a8">📜 ${L('Leer el código elegido', 'Read the chosen code')}</button>`;
 }
 function bindCodePick() {
+  document.getElementById('gcoderead')?.addEventListener('click', () => showCodeScroll(gNew.code));
   document.querySelectorAll<HTMLButtonElement>('#gbody .gcodes button').forEach(b => b.addEventListener('click', () => {
     gNew.code = b.dataset.c!; sfx.click();
     b.parentElement!.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
@@ -3047,9 +3049,7 @@ function showOath(then?: () => void) {
   oathThen = then || null;
   const sworn = !!save.oath, ov = $('oath');
   const ROM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
-  const art = UI_ART['pergamino-arriba'] && UI_ART['pergamino-centro'] && UI_ART['pergamino-abajo'];
-  ov.classList.toggle('art', !!art);
-  if (art) { ov.style.setProperty('--ptop', `url(${UI_ART['pergamino-arriba']})`); ov.style.setProperty('--pmid', `url(${UI_ART['pergamino-centro']})`); ov.style.setProperty('--pbot', `url(${UI_ART['pergamino-abajo']})`); }
+  oathArt();
   const date = sworn ? new Date(save.oath!).toLocaleDateString(lang === 'en' ? 'en-US' : 'es', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
   $('oathbody').innerHTML = `<div class="oroll"><i class="otop"></i><div class="omid"><div class="otext">` +
     `<div class="otitle">${L('El Código del Farero', "The Keeper's Code")}</div>` +
@@ -3074,6 +3074,37 @@ function showOath(then?: () => void) {
     setTimeout(() => { close(); toast(L('¡Juraste el Código del Farero!', "You swore the Keeper's Code!"), L('Ya puedes unirte a un gremio', 'You can now join a guild')); }, 1100);
   });
   document.getElementById('oathno')?.addEventListener('click', () => { ov.classList.remove('on'); oathThen = null; sfx.click(); });
+}
+/** Pone el pergamino pintado (si está) en el overlay del Código. */
+function oathArt() {
+  const ov = $('oath'), art = UI_ART['pergamino-arriba'] && UI_ART['pergamino-centro'] && UI_ART['pergamino-abajo'];
+  ov.classList.toggle('art', !!art);
+  if (art) { ov.style.setProperty('--ptop', `url(${UI_ART['pergamino-arriba']})`); ov.style.setProperty('--pmid', `url(${UI_ART['pergamino-centro']})`); ov.style.setProperty('--pbot', `url(${UI_ART['pergamino-abajo']})`); }
+}
+/** El código de un gremio en su pergamino: artículos, beneficio y sello del gremio. */
+function showCodeScroll(id: string, guildName?: string, emb?: string) {
+  const c = codeOf(id), ov = $('oath');
+  const ROM = ['I', 'II', 'III'];
+  const intro: Record<string, [string, string]> = {
+    farero: ['Los fareros de este gremio cuidan la luz y a sus compañeros.', 'The keepers of this guild look after the light and each other.'],
+    pirata: ['Por este código navegan los piratas de este gremio. Lo que se gana, se reparte.', 'The pirates of this guild sail by this code. What is won is shared.'],
+    corsario: ['Con esta carta navegan los corsarios del gremio: honor, misión y el cofre completo.', "The guild's privateers sail under this charter: honor, mission and a full chest."],
+    cazador: ['Los cazadores de este gremio juraron no dejar en pie a ninguna bestia.', "This guild's hunters swore to leave no beast standing."],
+  };
+  oathArt();
+  $('oathbody').innerHTML = `<div class="oroll"><i class="otop"></i><div class="omid"><div class="otext" style="--cc:${c.col}">` +
+    `<div class="okicker">${guildName ? esc(guildName) : L('Código de gremio', 'Guild code')}</div>` +
+    `<div class="otitle">${esc(L(...c.name))}</div>` +
+    `<div class="orule"><i></i><b>${c.icon}</b><i></i></div>` +
+    `<p class="ointro">${esc(L(...(intro[c.id] || intro.farero)))}</p>` +
+    `<ol class="oarts">` + c.rules.map((r, i) => `<li><em>${ROM[i]}</em><div><b>${esc(L(...r))}</b></div></li>`).join('') + `</ol>` +
+    `<div class="operk"><small>${L('Beneficio del código', 'Code perk')}</small><b>${esc(L(...c.perk))}</b></div>` +
+    `<div class="osign"><div class="oname"><span>${guildName ? esc(guildName) : esc(L(...c.name))}</span><small>${guildName ? L('Sello del gremio', 'Guild seal') : L('Elígelo al fundar tu gremio', 'Pick it when you found your guild')}</small></div>` +
+    `<div class="oseal on gseal" style="--sc:${c.col}">${emb ? gemHtml(emb, 40) : `<i>${c.icon}</i>`}</div></div>` +
+    `</div></div><i class="obot"></i></div>` +
+    `<div class="obtns"><button class="big" id="oathok">${L('CERRAR', 'CLOSE')}</button></div>`;
+  ov.classList.add('on'); sfx.click(); iconize($('oathbody'));
+  $('oathok').addEventListener('click', () => { ov.classList.remove('on'); sfx.click(); });
 }
 /** Panel del líder: cambiar emblema y lema. */
 function guildEditHtml() {
@@ -3170,10 +3201,9 @@ function buildGuild() {
   const wpts = weekPoints(gData.mem), ready = tiersReady(gs, wpts);
   let h = `<div class="gcard"><div class="ghead">${gemHtml(gs.emb, 64)}<div style="flex:1;min-width:0"><div class="gn">${esc(gs.name)}</div>` +
     (g?.motto ? `<div class="gm">«${esc(mottoTx(g.motto))}»</div>` : '') +
-    `<button class="gcodechip" id="gcodechip" style="--cc:${cd.col}">${cd.icon} ${esc(L(...cd.name))} ${gCodeOpen ? '▴' : '▾'}</button>` +
+    `<button class="gcodechip" id="gcodechip" style="--cc:${cd.col}">📜 ${cd.icon} ${esc(L(...cd.name))}</button>` +
     `<button class="gcode" id="gcopy" title="${L('Copiar código', 'Copy code')}">${L('CÓDIGO', 'CODE')} ${esc(gs.gid)} ⧉</button></div>` +
     (iLead() ? `<button class="gedit" id="gedit" title="${L('Editar gremio', 'Edit guild')}">✎</button>` : '') + `</div>` +
-    (gCodeOpen ? codeHtml(code) : '') +
     (gEdit && iLead() ? guildEditHtml() : '') +
     `<div class="glv">${L('Nv', 'Lv')} ${gl.lv}<div class="bar"><i style="width:${gl.max ? 100 : Math.round(gl.rest / gl.need * 100)}%"></i></div>${gl.max ? 'MAX' : `${num(gl.rest)}/${num(gl.need)}`}</div>` +
     `<div class="gperks"><span>+${Math.round(pk.coral * 100)}% ${L('coral', 'coral')}</span>${pk.xp ? `<span>+${Math.round(pk.xp * 100)}% XP</span>` : ''}${pk.chest ? `<span>${L('Cofre', 'Chest')} +${Math.round(pk.chest * 100)}%</span>` : ''}${pk.pts > 1 ? `<span>${L('Puntos', 'Points')} +${Math.round((pk.pts - 1) * 100)}%</span>` : ''}<span>🎁 ${pk.gift} ◆</span>` +
@@ -3187,7 +3217,7 @@ function buildGuild() {
     navigator.clipboard?.writeText(gs.gid).catch(() => {});
     toast(L('Código copiado', 'Code copied'), L(`Compártelo: ${gs.gid}`, `Share it: ${gs.gid}`));
   });
-  $('gcodechip').addEventListener('click', () => { gCodeOpen = !gCodeOpen; sfx.click(); buildGuild(); });
+  $('gcodechip').addEventListener('click', () => showCodeScroll(code, gs.name, gs.emb));
   document.getElementById('gedit')?.addEventListener('click', () => { gEdit = !gEdit; if (gEdit) gNew = { emb: gs.emb, motto: gData.g?.motto || 'juntos', code: gData.g?.code || 'farero' }; sfx.click(); buildGuild(); });
   if (gEdit && iLead()) bindGuildEdit();
   box.querySelectorAll<HTMLButtonElement>('#gtabs button').forEach(b => b.addEventListener('click', () => { gTab = b.dataset.t as typeof gTab; gPick = ''; sfx.click(); buildGuild(); }));
