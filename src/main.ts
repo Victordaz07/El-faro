@@ -3045,23 +3045,35 @@ function bindCodePick() {
 let oathThen: (() => void) | null = null;
 function showOath(then?: () => void) {
   oathThen = then || null;
-  const sworn = !!save.oath;
-  $('oathbody').innerHTML = `<div class="oscroll"><div class="otitle">📜 ${L('El Código del Farero', "The Keeper's Code")}</div>` +
-    `<p class="ointro">${L('Quien cuida un faro cuida a los demás. Estas son las reglas de todos los fareros:', 'Whoever keeps a lighthouse looks after others. These are the rules of every keeper:')}</p><ol>` +
-    OATH.map(a => `<li><b>${esc(L(a.es[0], a.en[0]))}</b><span>${esc(L(a.es[1], a.en[1]))}</span></li>`).join('') + `</ol>` +
-    (sworn ? `<p class="osworn">✓ ${L(`Lo juraste el ${new Date(save.oath!).toLocaleDateString(lang === 'en' ? 'en-US' : 'es')}`, `You swore it on ${new Date(save.oath!).toLocaleDateString('en-US')}`)}</p>` : '') + `</div>` +
-    (sworn ? `<button class="big" id="oathok">${L('CERRAR', 'CLOSE')}</button>` : `<button class="big" id="oathok">✋ ${L('JURO CUMPLIRLO', 'I SWEAR TO KEEP IT')}</button><button class="big sec" id="oathno">${L('AHORA NO', 'NOT NOW')}</button>`);
-  $('oath').classList.add('on'); sfx.click();
+  const sworn = !!save.oath, ov = $('oath');
+  const ROM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
+  const art = UI_ART['pergamino-arriba'] && UI_ART['pergamino-centro'] && UI_ART['pergamino-abajo'];
+  ov.classList.toggle('art', !!art);
+  if (art) { ov.style.setProperty('--ptop', `url(${UI_ART['pergamino-arriba']})`); ov.style.setProperty('--pmid', `url(${UI_ART['pergamino-centro']})`); ov.style.setProperty('--pbot', `url(${UI_ART['pergamino-abajo']})`); }
+  const date = sworn ? new Date(save.oath!).toLocaleDateString(lang === 'en' ? 'en-US' : 'es', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  $('oathbody').innerHTML = `<div class="oroll"><i class="otop"></i><div class="omid"><div class="otext">` +
+    `<div class="otitle">${L('El Código del Farero', "The Keeper's Code")}</div>` +
+    `<div class="orule"><i></i><b>✦</b><i></i></div>` +
+    `<p class="ointro">${L('Quien cuida un faro cuida a los demás. Estas son las reglas de todos los fareros:', 'Whoever keeps a lighthouse looks after others. These are the rules of every keeper:')}</p>` +
+    `<ol class="oarts">` + OATH.map((a, i) => `<li><em>${ROM[i]}</em><div><b>${esc(L(a.es[0], a.en[0]))}</b><span>${esc(L(a.es[1], a.en[1]))}</span></div></li>`).join('') + `</ol>` +
+    `<div class="osign"><div class="oname"><span>${esc(save.name || L('Farero', 'Keeper'))}</span><small>${sworn ? L('Juró el ', 'Sworn on ') + esc(date) : L('Firma del farero', "Keeper's signature")}</small></div>` +
+    `<div class="oseal${sworn ? ' on' : ''}" id="oseal"><i>⚓</i></div></div>` +
+    `</div></div><i class="obot"></i></div>` +
+    `<div class="obtns">` + (sworn ? `<button class="big" id="oathok">${L('CERRAR', 'CLOSE')}</button>`
+      : `<button class="big" id="oathok">${L('JURO CUMPLIRLO', 'I SWEAR TO KEEP IT')}</button><button class="olater" id="oathno">${L('Ahora no', 'Not now')}</button>`) + `</div>`;
+  ov.classList.add('on'); sfx.click();
+  const close = () => { ov.classList.remove('on'); const f = oathThen; oathThen = null; f?.(); };
   $('oathok').addEventListener('click', () => {
-    $('oath').classList.remove('on');
-    if (!save.oath) {
-      save.oath = Date.now(); persist(save); sfx.bossdown(); vibrate(40);
-      toast(L('¡Juraste el Código del Farero!', "You swore the Keeper's Code!"), L('Ya puedes unirte a un gremio', 'You can now join a guild'));
-      guildEvent('oath'); guildSync(); achievements();
-    }
-    const f = oathThen; oathThen = null; f?.();
+    if (save.oath) { close(); return; }
+    // El sello de cera cae sobre el pergamino y se cierra solo
+    save.oath = Date.now(); persist(save); sfx.bossdown(); vibrate(60);
+    $('oseal').classList.add('on', 'stamp');
+    const nm = document.querySelector<HTMLElement>('#oath .oname small'); if (nm) nm.textContent = L('Juró hoy', 'Sworn today');
+    ($('oathok') as HTMLButtonElement).disabled = true; document.getElementById('oathno')?.remove();
+    guildEvent('oath'); guildSync(); achievements();
+    setTimeout(() => { close(); toast(L('¡Juraste el Código del Farero!', "You swore the Keeper's Code!"), L('Ya puedes unirte a un gremio', 'You can now join a guild')); }, 1100);
   });
-  document.getElementById('oathno')?.addEventListener('click', () => { $('oath').classList.remove('on'); oathThen = null; sfx.click(); });
+  document.getElementById('oathno')?.addEventListener('click', () => { ov.classList.remove('on'); oathThen = null; sfx.click(); });
 }
 /** Panel del líder: cambiar emblema y lema. */
 function guildEditHtml() {

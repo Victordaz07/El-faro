@@ -77,3 +77,4 @@ se pone al día **en tandas**, leyendo este archivo. Así no se pierde ningún c
 - **lógica + pantalla + datos** (5 dic): Código del Farero (juramento `save.oath`, overlay), códigos de gremio `CODES` con beneficio (`guildPerks(lv, code)`), campo `code` en `guilds` y `oath` en `members`, logro `codigo`.
 - **lógica + pantalla + datos** (5 dic): bandos (`src/faction.ts`, pantalla `#war`, botón flotante, puntos en `endRun`, cierre semanal, insignias `sd` en ranking/gremio/perfil, fotos/marcos por rango, colección `war/{semana}/players`).
 - **arte** (5 dic): bandos — `assets/art/bandos/*.webp` (emblemas, rangos, cartas) y perfil `av-almirante`, `av-azote`, `fr-liga`, `fr-hermandad`.
+- **pantalla** (5 dic): juramento del Código rehecho — pergamino pintado (piezas `pergamino-*`), numerales romanos, firma con el nombre del jugador y sello de cera que cae al jurar (`ostamp`), botones alineados.
