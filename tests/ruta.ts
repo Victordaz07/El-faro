@@ -15,7 +15,7 @@ for (let i = 0; i < N; i++) {
   const g = new Game(s, ZONES[ZI], () => {}, () => 260, { mode: 'travesia', yard } as never);
   g.aim = 'peligro'; let steps = 0, sawTurn = false;
   while (!g.over && steps < 60 * 60 * 8) {
-    g.update(1 / 60); steps++;
+    g.update(1 / 60); steps++; if (g.tvAsk) g.chooseRoute(process.env.STORM === "1");
     if (g.state === 'cards') g.pickCard(g.cardOpts[0].id);
     // Cartas del viaje: evolución primero, luego por gusto del bot (CARTAS=0 las salta: elige la primera)
     if (g.tvOffer) { const o = g.tvOffer; const by = (id: string) => o.find(c => c.id === id); g.pickTv((process.env.CARTAS === '0' ? o[0] : o.find(c => c.rarity === 'evo') || PREF.map(by).find(Boolean) || o[0])!.id); picks++; }

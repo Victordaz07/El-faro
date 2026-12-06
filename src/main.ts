@@ -8,7 +8,15 @@ import {
   loadStatus, exportSave, importSave,
 } from './save';
 import { showBossCard, hideBossCard, tickBossCard } from './bosscard';
-import { Game, GEvent, AIMS, TAP_MAX, Mode, P, EPIC_KINDS, ROUTE, BOAT } from './game';
+import { Game, GEvent, AIMS, TAP_MAX, Mode, P, EPIC_KINDS, ROUTE, BOAT, TV_FORK, forkName } from './game';
+/** Qué trae cada tramo de las bifurcaciones de la Travesía. */
+const FORK_INFO = {
+  calma: () => L('Sin obstáculos ni grupos de criaturas · más barriles', 'No obstacles or packs · more barrels'),
+  arrecife: () => L('Muchas rocas, pero flotan cofres', 'Lots of rocks, but chests float by'),
+  fuerte: () => L('Más barcos piratas · ×2 madera por cada uno', 'More pirate ships · ×2 wood each'),
+  niebla: () => L('No ves lejos, pero hay un pecio escondido', 'You can’t see far, but a wreck is hidden here'),
+  noche: () => L('Solo ves lo que alumbra tu farol · flotan más cofres', 'You only see what your lantern lights · more chests float by'),
+};
 import '@fontsource/lilita-one/latin-400.css';
 import '@fontsource/nunito/latin-700.css';
 import '@fontsource/nunito/latin-800.css';
@@ -275,6 +283,10 @@ function onEvent(e: GEvent, d?: number) {
     case 'revive': sfx.revive(); banner(t('¡SEGUNDA LLAMA!')); vibrate(200); break;
     case 'cards': showCards(); break;
     case 'tvcards': showTvCards(); break;
+    case 'tvroute': showTvRoute(); break;
+    case 'tvsplit': sfx.warn(); vibrate(30); break;
+    case 'tvfork': { const k = TV_FORK.kinds[d || 0]; sfx.card(); toast(TV_FORK.icon[k] + ' ' + forkName(k), FORK_INFO[k]()); ev('tv_fork', { k }); break; }
+    case 'tvstorm': sfx.warn(); vibrate(80); banner('⛈️ ' + t('¡Ruta de tormenta!') + '\n' + L('×2 madera · reliquia rara o mejor', '×2 wood · rare relic or better'), 2.2); break;
     case 'cratelost': sfx.crack(); vibrate(40); break;
     case 'crate': sfx.heal(); break;
     case 'shieldblock': sfx.frost(); vibrate(30); break;
@@ -496,7 +508,7 @@ function endRun() {
   // Arsenal: cada modo fabrica su tipo de equipo; el jefe de cada mundo suelta su reliquia legendaria
   let drops: Drop[] = [];
   if (!g.daily && save.gear) drops = gearRewards(save.gear, {
-    mode: g.mode, won: g.won, wave: g.wave, progress: g.missionProgress, deliveries: g.deliveries, chests: g.chests, delivK: g.yb.delivK,
+    mode: g.mode, won: g.won, wave: g.wave, progress: g.missionProgress, deliveries: g.deliveries, chests: g.chests, delivK: g.yb.delivK, storm: g.tvStorm,
     boss: g.level && g.level.boss && !g.hunt ? g.level.zi : undefined, firstBoss: firstClear,
   });
   let frag = 0;
@@ -548,6 +560,8 @@ function endRun() {
         L(`<br>Nivel del viaje <b>${g.tvLv}</b> · ${Object.values(g.tvCards).reduce((a, b) => a + b, 0)} cartas` + (g.cargoOut >= 0 ? ` · cajas al faro <b>${g.cargoOut}/${g.cargoMax}</b>` : '') + (g.cargoBack >= 0 ? ` · al muelle <b>${g.cargoBack}/${g.cargoMax}</b>` : ''),
           `<br>Voyage level <b>${g.tvLv}</b> · ${Object.values(g.tvCards).reduce((a, b) => a + b, 0)} cards` + (g.cargoOut >= 0 ? ` · crates to the lighthouse <b>${g.cargoOut}/${g.cargoMax}</b>` : '') + (g.cargoBack >= 0 ? ` · to the pier <b>${g.cargoBack}/${g.cargoMax}</b>` : '')) +
         (yardWood ? L(` · <b style="color:#e8c48a">+${yardWood} madera</b> para el Astillero`, ` · <b style="color:#e8c48a">+${yardWood} wood</b> for the Shipyard`) : '')
+        + (g.tvForks.length ? `<br>${L('Tramos', 'Stretches')}: ${g.tvForks.map(k => TV_FORK.icon[k] + ' ' + esc(forkName(k))).join(' → ')}` : '')
+        + (g.tvStorm ? L(`<br>⛈️ <b style="color:#ffcf5a">Volviste por la ruta de tormenta</b>${g.won ? ' · ×2 madera · +1 ✦' : ''}`, `<br>⛈️ <b style="color:#ffcf5a">You took the storm route</b>${g.won ? ' · ×2 wood · +1 ✦' : ''}`) : '')
       : m === 'costa' ? L(`oleada <b>${g.wave}/${MODE_RULES.costa.waves}</b>`, `wave <b>${g.wave}/${MODE_RULES.costa.waves}</b>`)
       : L(`oleada <b>${g.wave}/${MODE_RULES.asedio.waves}</b>`, `wave <b>${g.wave}/${MODE_RULES.asedio.waves}</b>`)) +
       (better && !g.won && rec.best ? L(' <b style="color:#35e0b0">¡nuevo récord!</b>', ' <b style="color:#35e0b0">new best!</b>') : '') +
@@ -1164,6 +1178,22 @@ function showTvCards() {
   $('tvcards').classList.add('on');
 }
 $('tvreroll').addEventListener('click', () => { if (g?.rerollTv()) showTvCards(); });
+/** Travesía §4.2b: tras entregar en el faro, ¿volver tranquilo o por la ruta de tormenta? */
+function showTvRoute() {
+  if (!g?.tvAsk) return;
+  stopHold(); sfx.card(); vibrate(25);
+  $('trstormtxt').innerHTML = L('Más criaturas y más fuertes.<br><b>×2 madera · reliquia rara o mejor · +1 ✦</b>', 'More and tougher creatures.<br><b>×2 wood · rare relic or better · +1 ✦</b>');
+  iconize($('tvroute'));
+  $('tvroute').classList.add('on');
+}
+function pickTvRoute(storm: boolean) {
+  if (!g?.chooseRoute(storm)) return;
+  $('tvroute').classList.remove('on');
+  ev('tv_route', { storm, hp: Math.round((Math.max(0, g.hp) / g.st.hp) * 100), cargo: g.cargoOut, zone: g.zoneIndex });
+  sfx.click();
+}
+$('trcalm').addEventListener('click', () => pickTvRoute(false));
+$('trstorm').addEventListener('click', () => pickTvRoute(true));
 
 /* ---------- Panel de mejoras ---------- */
 interface Btn { id: string; tab: number; el: HTMLElement; n: HTMLElement; lv: HTMLElement; v: HTMLElement; k: HTMLElement; }
@@ -1670,6 +1700,7 @@ function showMenu() {
   setMusicPaused(false); playMusic(['menu'], 0);
   for (const id of ['flash', 'aim', 'taps', 'frostw', 'mod', 'boss']) $(id).style.display = 'none';
   hideTools(); $('volley').classList.remove('on');
+  $('tvroute').classList.remove('on'); $('tvcards').classList.remove('on');
   guildBtnUI(); warBtnUI(); warCheck(); warSync();
   runHunt = false; huntBtnUI(); huntSync();
   // Al llegar a farero nivel 8 se ofrece elegir bando (una vez)

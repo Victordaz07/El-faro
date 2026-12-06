@@ -1,5 +1,5 @@
 // Dibujo en canvas: agua animada, faro 2.5D, criaturas sombreadas, efectos y clima.
-import { Game, Enemy, EType, LAMP_Y, TURRET_POS, Ship, Pickup, MEGA, megaPt, megaHd, GALEON, galMuzzle, TVF, tvfPt, BOAT, boatPt, KRAKEN, EPX, epicW, Voyage, TvObst } from './game';
+import { Game, Enemy, EType, LAMP_Y, TURRET_POS, Ship, Pickup, MEGA, megaPt, megaHd, GALEON, galMuzzle, TVF, tvfPt, BOAT, boatPt, KRAKEN, EPX, epicW, Voyage, TvObst, TV_FORK, forkName } from './game';
 import type { Zone, SkinDef } from './data';
 import { MODE_RULES, COSTA, WEAPONS, WBRANCHES, WBRANCH_COL } from './data';
 import { L } from './i18n';
@@ -330,6 +330,16 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, 
   ctx.globalAlpha = 1;
 
   if (g) {
+    // Travesía, tramo «Mar de noche»: todo a oscuras salvo lo que alumbra el farol del barco
+    if (g.tvLeg?.kind === 'noche') {
+      const fl = 1 + 0.04 * Math.sin(now * 9) + 0.03 * Math.sin(now * 23);
+      ctx.fillStyle = radial(ctx, 0, 0, 260 * fl, [[0, 'rgba(4,6,16,0)'], [0.36, 'rgba(4,6,16,.05)'], [0.7, 'rgba(4,6,16,.7)'], [1, 'rgba(3,4,12,.88)']]);
+      ctx.fillRect(-1400, -1400, 2800, 2800);
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = radial(ctx, 0, -6, 120 * fl, [[0, 'rgba(255,190,110,.22)'], [1, 'rgba(255,170,80,0)']]);
+      ctx.beginPath(); ctx.arc(0, -6, 120 * fl, 0, TAU); ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+    }
     // Niebla
     if (g.mod?.id === 'niebla') {
       ctx.fillStyle = radial(ctx, 0, 0, g.range * 1.5, [[0, 'rgba(150,170,190,0)'], [0.6, 'rgba(150,170,190,0)'], [1, 'rgba(120,140,160,.8)']]);
@@ -580,7 +590,7 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, 
   }
   ctx.restore();
 
-  drawWeather(ctx, zone, vw, vh, now);
+  drawWeather(ctx, zone, vw, vh, now, !!g?.tvStorm);
 
   // Viñeta
   ctx.fillStyle = radial(ctx, vw / 2, vh / 2, Math.max(vw, vh) * 0.75, [[0.55, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.55)']]);
@@ -1955,7 +1965,21 @@ function drawBoat(ctx: CanvasRenderingContext2D, now: number) {
   ctx.restore();
 }
 
-function drawWeather(ctx: CanvasRenderingContext2D, zone: Zone, vw: number, vh: number, now: number) {
+function drawWeather(ctx: CanvasRenderingContext2D, zone: Zone, vw: number, vh: number, now: number, storm = false) {
+  if (storm) {
+    // Ruta de tormenta (Travesía): cielo más oscuro y lluvia fuerte en diagonal
+    ctx.fillStyle = 'rgba(8,12,26,.22)'; ctx.fillRect(0, 0, vw, vh);
+    ctx.strokeStyle = 'rgba(200,222,255,.3)'; ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    for (let i = 0; i < 170; i++) {
+      const s = 0.7 + hash(i) * 0.9;
+      const y = ((hash(i + 200) + now * 1.5 * s) % 1) * vh;
+      const x = ((hash(i + 400) + now * 0.18 * s) % 1) * vw;
+      ctx.moveTo(x, y); ctx.lineTo(x - 9 * s, y + 20 * s);
+    }
+    ctx.stroke();
+    return;
+  }
   if (zone.weather === 'rain') {
     ctx.strokeStyle = 'rgba(190,215,255,.22)';
     ctx.lineWidth = 1;
@@ -3094,7 +3118,39 @@ function drawTvBalls(ctx: CanvasRenderingContext2D, tv: Voyage) {
     ctx.fillStyle = 'rgba(255,170,90,.7)'; ctx.beginPath(); ctx.arc(x - 1.2, y0 - h - 1.2, 1.6, 0, TAU); ctx.fill();
   }
 }
+/** Cartel de bifurcación (Travesía §4.3): boya con un letrero de madera que dice a qué ruta lleva, con flechas hacia su lado. */
+function drawForkSign(ctx: CanvasRenderingContext2D, o: TvObst, t: number) {
+  const k = o.fk!, col = TV_FORK.col[k], side = o.sd || (o.x < 0 ? -1 : 1), bob = Math.sin(t * 2 + o.id) * 2;
+  ctx.save(); ctx.translate(o.x, o.y + bob);
+  // el del lado por donde va el barco se ve más grande y brillante; el otro, apagado
+  if (o.sel === false) ctx.globalAlpha = 0.55;
+  if (o.sel) { ctx.scale(1.12, 1.12); ctx.shadowColor = col; ctx.shadowBlur = 16 + 6 * Math.sin(t * 6); }
+  // espuma, boya y poste
+  ctx.strokeStyle = `rgba(225,245,255,${0.4 + 0.2 * Math.sin(t * 3 + o.id)})`; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.ellipse(0, 3, 20, 8, 0, 0, TAU); ctx.stroke();
+  ctx.fillStyle = '#b8322c'; ctx.beginPath(); ctx.ellipse(0, 0, 11, 6, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#5a3a22'; ctx.fillRect(-2, -46, 4, 46);
+  // letrero
+  const name = forkName(k), w = Math.max(84, name.length * 6.6 + 34), h = 34, y0 = -86;
+  ctx.fillStyle = 'rgba(0,10,20,.35)'; ctx.beginPath(); ctx.roundRect(-w / 2 + 2, y0 + 3, w, h, 7); ctx.fill();
+  const gr = ctx.createLinearGradient(0, y0, 0, y0 + h); gr.addColorStop(0, '#9a6b3f'); gr.addColorStop(1, '#6b4526');
+  ctx.fillStyle = gr; ctx.strokeStyle = col; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.roundRect(-w / 2, y0, w, h, 7); ctx.fill(); ctx.stroke();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = '15px "Lilita One", sans-serif'; ctx.fillText(TV_FORK.icon[k], 0, y0 + 10);
+  ctx.font = '11px "Lilita One", sans-serif'; ctx.fillStyle = '#fff6e4'; ctx.fillText(name.toUpperCase(), 0, y0 + 25);
+  // flechas hacia su lado
+  const p = 0.5 + 0.5 * Math.sin(t * 6);
+  ctx.fillStyle = col;
+  for (let i = 0; i < 2; i++) {
+    const ax = side * (w / 2 + 10 + i * 11 + p * 4), ay = y0 + h / 2;
+    ctx.globalAlpha = 0.9 - i * 0.35;
+    ctx.beginPath(); ctx.moveTo(ax + side * 8, ay); ctx.lineTo(ax - side * 2, ay - 8); ctx.lineTo(ax - side * 2, ay + 8); ctx.closePath(); ctx.fill();
+  }
+  ctx.globalAlpha = 1; ctx.shadowBlur = 0; ctx.restore();
+}
 function drawObst(ctx: CanvasRenderingContext2D, o: TvObst, t: number) {
+  if (o.kind === 'cartel') return drawForkSign(ctx, o, t);
   const im = tvArt('ruta-' + o.kind), S = o.kind === 'roca' ? o.r * 2.9 : o.kind === 'mina' ? o.r * 3.2 : o.r * 4.2;
   const bob = o.kind === 'roca' ? 0 : Math.sin(t * 2.2 + o.id) * 1.6;
   ctx.save(); ctx.translate(o.x, o.y + bob);

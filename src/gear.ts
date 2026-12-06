@@ -199,7 +199,7 @@ export function rollPlan(gs: GearSave, r: () => number = Math.random) {
 }
 
 /** Resultado de una partida, para decidir las recompensas. */
-export interface RunResult { mode: string; won: boolean; wave: number; progress?: number; deliveries?: number; chests?: number; boss?: number; firstBoss?: boolean; /** Astillero: cuántas entregas vale cada una (Contrabando = 2). */ delivK?: number; }
+export interface RunResult { mode: string; won: boolean; wave: number; progress?: number; deliveries?: number; chests?: number; boss?: number; firstBoss?: boolean; /** Astillero: cuántas entregas vale cada una (Contrabando = 2). */ delivK?: number; /** Travesía: volvió por la ruta de tormenta. */ storm?: boolean; }
 /** Recompensas de equipo según el modo jugado (muta gs). */
 export function gearRewards(gs: GearSave, R: RunResult, r: () => number = Math.random): Drop[] {
   const out: Drop[] = [];
@@ -211,8 +211,10 @@ export function gearRewards(gs: GearSave, R: RunResult, r: () => number = Math.r
         // Astillero «Contrabando»: cada entrega cuenta doble
         for (let k = 0; k < (R.delivK || 1); k++) {
           gs.deliv = (gs.deliv || 0) + 1;
-          if (delivPays(gs.deliv)) push(rollRelic(gs, r, gs.deliv % (DELIV_EVERY * 3) === 0));
+          if (delivPays(gs.deliv)) push(rollRelic(gs, r, R.storm || gs.deliv % (DELIV_EVERY * 3) === 0));
         }
+        // Ruta de tormenta: la reliquia que toque es rara o mejor, y además 1 fragmento
+        if (R.storm) gs.frag = (gs.frag || 0) + 1;
       }
       if (R.chests) gs.frag = (gs.frag || 0) + R.chests;
       break;

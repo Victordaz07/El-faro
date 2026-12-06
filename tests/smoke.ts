@@ -16,7 +16,7 @@ function play(name: string, make: () => Game, seconds: number) {
   let steps = 0, maxEn = 0, maxFx = 0;
   try {
     while (!g.over && steps < 60 * seconds) {
-      g.update(1 / 60); steps++;
+      g.update(1 / 60); steps++; if (g.tvAsk) g.chooseRoute(steps % 2 === 0);
       if (g.state === 'cards') g.pickCard(g.cardOpts[0].id);
       if (steps === 30) g.skipPrep();
       if (steps % 30 === 0) {

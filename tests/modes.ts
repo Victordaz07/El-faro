@@ -15,7 +15,7 @@ function play(mode: Mode, perm: number, xp: number) {
   g.aim = 'peligro';
   let steps = 0, minShip = 1, capT = 0;
   while (!g.over && steps < 60 * 60 * 20) {
-    g.update(1 / 60); steps++;
+    g.update(1 / 60); steps++; if (g.tvAsk) g.chooseRoute(process.env.STORM === "1");
     if (g.boss?.type === 'captain') capT += 1 / 60;
     if (g.ship && g.ship.phase !== 'gap') minShip = Math.min(minShip, g.ship.hp / g.ship.max);
     if (g.state === 'cards') g.pickCard(g.cardOpts[0].id);

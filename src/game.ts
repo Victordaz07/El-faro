@@ -131,7 +131,7 @@ export type GEvent = 'shot' | 'elem' | 'crit' | 'kill' | 'hurt' | 'wave' | 'boss
   /** Asedio: un barco pirata escapó (volverá) y el capitán vuelve a pasar. */
   | 'escape' | 'caphorn'
   /** Travesía: zarpar, choque con roca, galeón (aparece / dispara), vuelta al faro y llegada al muelle. */
-  | 'zarpa' | 'rock' | 'galeon' | 'galfire' | 'turn' | 'arrive' | 'supply'
+  | 'zarpa' | 'rock' | 'galeon' | 'galfire' | 'turn' | 'arrive' | 'supply' | 'tvroute' | 'tvstorm' | 'tvsplit' | 'tvfork'
   /** Golpe a un barco (astillas) y barco hundido (d = 1 si es grande). */
   | 'shiphit' | 'wreck'
   /** Jefe épico: d = índice del jefe (EPIC_KINDS) × 10 + momento (EPIC_SND). */
@@ -268,7 +268,18 @@ export const ROUTE = {
 };
 export type TvPhase = 'dock' | 'out' | 'turn' | 'back' | 'arrive';
 export interface TvMark { x: number; y: number; t: number; max: number; R: number; gx: number; gy: number }
-export interface TvObst { kind: 'roca' | 'mina' | 'remolino' | 'boya'; x: number; y: number; r: number; hitT: number; gone?: boolean; id: number }
+export interface TvObst { kind: 'roca' | 'mina' | 'remolino' | 'boya' | 'cartel'; x: number; y: number; r: number; hitT: number; gone?: boolean; id: number; /** cartel de bifurcación: qué ruta anuncia */ fk?: TvForkKind; sel?: boolean; sd?: number }
+/** Travesía §4.3: bifurcaciones. Tramos que se eligen virando a un lado (ver `forkUpdate`). */
+export type TvForkKind = 'calma' | 'arrecife' | 'fuerte' | 'niebla' | 'noche';
+export const TV_FORK = {
+  /** En qué parte del viaje se divide el mar (fracción del total; el galeón cruza en 0.2 y 0.66). */
+  at: [0.3, 0.53, 0.78],
+  /** Largo de cada tramo (fracción del total) y segundos para elegir (el lado del barco al acabarse gana). */
+  len: 0.085, pick: 6,
+  kinds: ['calma', 'arrecife', 'fuerte', 'niebla', 'noche'] as TvForkKind[],
+  icon: { calma: '🌊', arrecife: '🪸', fuerte: '☠️', niebla: '🌫️', noche: '🌙' } as Record<TvForkKind, string>,
+  col: { calma: '#7fe3f0', arrecife: '#ff9a7a', fuerte: '#ffcf5a', niebla: '#c9d4e6', noche: '#b9a6ff' } as Record<TvForkKind, string>,
+};
 export interface Voyage {
   phase: TvPhase; t: number; init: boolean;
   /** Posición del barco en la pantalla (unidades del mundo desde el centro) y su velocidad; joystick (−1..1). */
@@ -310,6 +321,9 @@ export const SIEGE = {
 };
 /** Vida del cuerpo del jefe épico en el Infinito y en las Pruebas (× la de la campaña). */
 const HUNT_PEARLS = ev('HK', 3.5);
+/** Ruta de tormenta de la Travesía: más grupitos, criaturas más fuertes y el doble de madera en la vuelta. */
+export const forkName = (k: TvForkKind) => ({ calma: t('Corriente tranquila'), arrecife: t('Arrecife del tesoro'), fuerte: t('Fuerte pirata'), niebla: t('Banco de niebla'), noche: t('Mar de noche') })[k];
+export const TV_STORM = { pack: ev('STPACK', 0.25), hp: ev('STHP', 1.15), wood: 2 };
 const EPIC_END = ev('EEND', 1), EPIC_TRIAL = ev('ETRI', 1);
 /** Refuerzo del mega barco: vida y daño de sus armas, y del casco (balance: npm run sim:costa con MGHP / MGDMG / MHULL). */
 export const MEGA_POWER = { gunHp: +(globalThis.process?.env?.MGHP ?? 10), gunDmg: +(globalThis.process?.env?.MGDMG ?? 1.8), hull: +(globalThis.process?.env?.MHULL ?? 6),
@@ -635,6 +649,10 @@ export class Game {
   private cb0: Record<CBKey, number> | null = null; private lv0: Record<string, number> | null = null;
   /** Cajas en la cubierta (la carga de ida y la de vuelta) y cuántas se entregaron en cada tramo. */
   cargo = 6; cargoMax = 6; cargoOut = -1; cargoBack = -1; private crateCd = 0;
+  /** Travesía §4.2b: tras entregar en el faro se elige la vuelta. `tvAsk` pausa la partida hasta `chooseRoute`; `tvStorm` = ruta de tormenta. */
+  tvAsk = false; tvStorm = false;
+  /** Bifurcación en curso (carteles a la vista) y tramo elegido hasta `end` (distancia del viaje); `tvForkN` = cuántas van. */
+  tvFork: { kinds: [TvForkKind, TvForkKind]; signs: [TvObst, TvObst]; t: number } | null = null; tvLeg: { kind: TvForkKind; end: number } | null = null; tvForkN = 0; tvForks: TvForkKind[] = [];
   private nid = 1;
   private wr: () => number = Math.random; // azar de la oleada (sembrado)
 
@@ -1151,6 +1169,7 @@ export class Game {
     const w = this.mode === 'travesia' ? 1 + (this.wave - 1) * 2600 / MODE_RULES.travesia.total : this.wave;
     let hs = Math.pow(1.075, w - 1) * Math.pow(1.065, Math.max(0, w - 10)) * Math.pow(1.03, Math.max(0, w - 20)) * this.zone.hp;
     if (this.mod?.id === 'caparazon') hs *= 1.35;
+    if (this.tvStorm) hs *= TV_STORM.hp;
     // Campaña: tramos cortos sin la pausa de los jefes cada 10 oleadas, un poco más suaves
     if (this.level) {
       hs *= 0.8;
@@ -1349,7 +1368,9 @@ export class Game {
       if (this.wr() < 0.22) { x = (this.wr() < 0.5 ? -1 : 1) * (hw + 40) - tv.sx; y = this.tvDir * (this.wr() * 0.6 - 0.75) * hh - tv.sy; }
       else { x = (this.wr() - 0.5) * 1.8 * hw - tv.sx; y = this.tvDir * (-hh - 45) - tv.sy; }
       // Llegan en grupitos: más presión mientras esquivas
-      if (type !== 'boss' && this.wr() < ROUTE.pack) { const t2 = this.pick(); this.make(t2, x + (this.wr() - 0.5) * 60, y - 30); this.waveTotal++; }
+      // Fuerte pirata: la mitad de lo que sale son barcos piratas
+      if (this.tvLeg?.kind === 'fuerte' && type !== 'boss' && this.wr() < 0.5) type = this.wr() < 0.65 ? 'pirate' : 'raider';
+      if (type !== 'boss' && this.tvLeg?.kind !== 'calma' && this.wr() < ROUTE.pack + (this.tvStorm ? TV_STORM.pack : 0)) { const t2 = this.pick(); this.make(t2, x + (this.wr() - 0.5) * 60, y - 30); this.waveTotal++; }
     }
     if (this.mode === 'costa') { x = this.costaXs.length ? this.costaXs.shift()! : (this.wr() * 2 - 1) * (COSTA.half + 25); y = -R * 1.1; }
     if (type === 'mega') { this.spawnMega(); return; }
@@ -1540,7 +1561,7 @@ export class Game {
     this.waveDone++;
     if (!reward) return;
     this.kills++;
-    if (this.tv && (e.type === 'pirate' || e.type === 'raider')) this.wood += WOOD_GAIN.pirate;
+    if (this.tv && (e.type === 'pirate' || e.type === 'raider')) this.wood += WOOD_GAIN.pirate * (this.tvStorm ? TV_STORM.wood : 1) * (this.tvLeg?.kind === 'fuerte' ? 2 : 1);
     // Travesía: suelta espuma dorada (experiencia para las cartas del viaje)
     if (this.tv) this.orbs.push({ x: e.x, y: e.y, v: e.type === 'pirate' || e.type === 'raider' ? 4 : e.elite ? 3 : 1, id: this.nid++ });
     this.combo++; this.comboT = 1.3; this.bestCombo = Math.max(this.bestCombo, this.combo);
@@ -2445,7 +2466,7 @@ export class Game {
       tv.vx = tv.vy = 0;
       if (tv.t > 2.2 && d < 1.5) {
         this.cargoBack = this.cargo;
-        const w = Math.max(1, Math.round((WOOD_GAIN.arrive + this.yb.woodPer) * (0.4 + 0.6 * this.cargo / this.cargoMax))); this.wood += w;
+        const w = Math.max(1, Math.round((WOOD_GAIN.arrive + this.yb.woodPer) * (0.4 + 0.6 * this.cargo / this.cargoMax) * (this.tvStorm ? TV_STORM.wood : 1))); this.wood += w;
         this.text(0, -40, L(`${this.cargo}/${this.cargoMax} cajas · +${w} madera`, `${this.cargo}/${this.cargoMax} crates · +${w} wood`), '#e8c48a', true, 1.6); this.deliveries = 1; this.winLevel();
       }
       return;
@@ -2485,9 +2506,9 @@ export class Game {
     // Objetos a la deriva
     this.pickT -= dt;
     if (this.pickT <= 0 && open) {
-      this.pickT = (tv.gal ? ROUTE.galBarrel : 3.2) + this.wr() * 3;
-      // Mientras cruza el galeón solo flotan barriles, pocos (para reparar entre andanadas)
-      const r = tv.gal ? 0 : this.wr();
+      this.pickT = (tv.gal ? ROUTE.galBarrel : this.tvLeg?.kind === 'arrecife' || this.tvLeg?.kind === 'noche' ? 1.7 : 3.2) + this.wr() * 3;
+      // Mientras cruza el galeón solo flotan barriles, pocos (para reparar entre andanadas); en el arrecife, más cofres; en la calma, más barriles
+      const lk = this.tvLeg?.kind, r = tv.gal || (lk === 'calma' && this.wr() < 0.5) ? 0 : lk === 'arrecife' ? 0.5 + this.wr() * 0.5 : lk === 'noche' ? 0.4 + this.wr() * 0.6 : this.wr();
       this.pickups.push({ x: (this.wr() - 0.5) * 1.7 * hw - tv.sx, y: ahead(0), kind: r < 0.5 ? 'barril' : r < 0.82 ? 'restos' : 'cofre', id: this.nid++ });
     }
     for (const p of [...this.pickups]) if (Math.hypot(p.x, p.y) < 28) this.collect(p);
@@ -2496,16 +2517,17 @@ export class Game {
     if (this.over || this.tvOffer) return;
     // Obstáculos: rocas, minas, remolinos y boyas
     tv.obstT -= dt;
-    if (tv.obstT <= 0 && open && !tv.gal) {
-      tv.obstT = 3.4 + this.wr() * 3.2 - Math.min(1.2, this.zoneIndex * 0.3);
-      const r = this.wr(), kind = r < 0.38 ? 'roca' : r < 0.68 ? 'mina' : r < 0.88 ? 'remolino' : 'boya';
+    const legK = this.tvLeg?.kind;
+    if (tv.obstT <= 0 && open && !tv.gal && !this.tvFork && legK !== 'calma') {
+      tv.obstT = legK === 'arrecife' ? 1.3 + this.wr() * 1.1 : 3.4 + this.wr() * 3.2 - Math.min(1.2, this.zoneIndex * 0.3);
+      const r = legK === 'arrecife' ? 0 : this.wr(), kind = r < 0.38 ? 'roca' : r < 0.68 ? 'mina' : r < 0.88 ? 'remolino' : 'boya';
       const rr = kind === 'roca' ? 26 : kind === 'mina' ? 15 : kind === 'remolino' ? 38 : 13;
       tv.obst.push({ kind, x: (this.wr() - 0.5) * 1.7 * hw - tv.sx, y: ahead(0), r: rr, hitT: 0, id: this.nid++ });
     }
     for (const o of tv.obst) {
       o.hitT = Math.max(0, o.hitT - dt);
       const d = Math.hypot(o.x, o.y);
-      if (o.kind === 'remolino' || o.gone) continue;
+      if (o.kind === 'remolino' || o.kind === 'cartel' || o.gone) continue;
       if (d < o.r + 14) {
         if (o.kind === 'mina') { this.mineBoom(o, true); continue; }
         // Choque: te empuja y, si es roca, daña el casco
@@ -2521,6 +2543,7 @@ export class Game {
       if (o.kind === 'mina') for (const e of this.enemies) if (!e.dead && Math.hypot(e.x - o.x, e.y - o.y) < o.r + e.r * 0.6) { this.mineBoom(o, false); break; }
     }
     tv.obst = tv.obst.filter(o => !o.gone && !gone(o.y));
+    this.forkUpdate(dt, open, this.voyage / total, hw, hh, ahead(0));
     // Galeón pirata: cruza por delante del barco (arriba en la ida, abajo en la vuelta), invencible, y marca dónde caen sus balas
     const frac = this.voyage / total;
     if (!tv.gal && open && tv.galDone < R.galAt.length && frac >= R.galAt[tv.galDone]) {
@@ -2661,11 +2684,72 @@ export class Game {
     tv.turnP = p;
     if (p >= 1) {
       tv.heading = Math.PI / 2; tv.vx = tv.vy = 0;
-      tv.phase = 'back'; tv.t = 0;
-      this.text(0, 60, t('¡De vuelta al muelle!'), '#8fe9ff', true, 1.6);
+      // ¿Volver tranquilo o por la ruta de tormenta? (se pausa hasta que el jugador elige)
+      this.tvAsk = true; this.emit('tvroute');
     }
   }
 
+  /**
+   * Bifurcaciones (§4.3): en TV_FORK.at el mar se divide; salen dos carteles (izquierda y derecha) con una ruta cada uno
+   * y una hilera de rocas al medio. Al pasar los carteles, gana el lado por donde va el barco y empieza ese tramo.
+   */
+  private forkUpdate(dt: number, open: boolean, frac: number, hw: number, hh: number, ay: number) {
+    const tv = this.tv!, dir = this.tvDir;
+    // Fin del tramo elegido
+    if (this.tvLeg && this.voyage >= this.tvLeg.end) {
+      if (this.tvLeg.kind === 'niebla' && this.mod?.id === 'niebla') this.mod = null;
+      this.text(0, -60 * dir, t('Fin del tramo'), '#bfe8ff', false, 1.2);
+      this.tvLeg = null;
+    }
+    if (this.tvLeg?.kind === 'niebla' && this.mod?.id !== 'niebla') this.mod = MODS.find(m => m.id === 'niebla') || null;
+    if (this.tvFork) {
+      const F = this.tvFork, [a, b] = F.signs;
+      // El cartel del lado por donde va el barco queda marcado (el barco está en x = 0 del mundo)
+      a.sel = Math.abs(a.x) <= Math.abs(b.x); b.sel = !a.sel;
+      F.t += dt;
+      if (F.t < TV_FORK.pick && !a.gone && !b.gone) return;
+      const k = F.kinds[a.sel ? 0 : 1];
+      // el elegido se queda atrás y el otro se hunde
+      (a.sel ? b : a).gone = true; this.tvFork = null;
+      this.burst((a.sel ? b : a).x, (a.sel ? b : a).y, '#bfe8ff', 10, 70);
+      this.tvLeg = { kind: k, end: this.voyage + MODE_RULES.travesia.total * TV_FORK.len };
+      this.tvForks.push(k);
+      this.text(0, -70 * dir, TV_FORK.icon[k] + ' ' + forkName(k), TV_FORK.col[k], true, 1.8);
+      this.emit('tvfork', TV_FORK.kinds.indexOf(k));
+      if (k === 'niebla') {
+        // Un pecio escondido en la niebla: restos y un cofre juntos más adelante
+        const x = (this.wr() - 0.5) * hw;
+        for (const [dx, dy, kind] of [[-22, 0, 'restos'], [22, 10, 'restos'], [0, -22, 'cofre']] as const)
+          this.pickups.push({ x: x + dx, y: ay + dir * (-220 + dy), kind, id: this.nid++ });
+      }
+      return;
+    }
+    if (!open || tv.gal || this.tvLeg || this.tvForkN >= TV_FORK.at.length || frac < TV_FORK.at[this.tvForkN]) return;
+    // Se divide el mar: dos rutas distintas al azar
+    this.tvForkN++;
+    const FK = globalThis.process?.env?.TVFORK as TvForkKind | undefined, pool = [...TV_FORK.kinds];
+    let A = pool.splice(Math.floor(this.wr() * pool.length), 1)[0], B = pool[Math.floor(this.wr() * pool.length)];
+    if (FK) { A = FK; B = FK; }
+    // Los carteles salen del agua en la parte de adelante de la pantalla (no esperan a llegar desde el borde)
+    const X = Math.min(hw * 0.5, 150), y = dir * (-hh * 0.38) - tv.sy + (dir > 0 ? 70 : -40);
+    const sA: TvObst = { kind: 'cartel', x: -X - tv.sx, y, r: 18, hitT: 0, id: this.nid++, fk: A, sd: -1 };
+    const sB: TvObst = { kind: 'cartel', x: X - tv.sx, y, r: 18, hitT: 0, id: this.nid++, fk: B, sd: 1 };
+    tv.obst.push(sA, sB);
+    for (const s of [sA, sB]) this.fx.push({ kind: 'splash', x: s.x, y: s.y, vx: 0, vy: 0, t: 0.6, max: 0.6, c: '#bfe8ff', r: 22 });
+    this.tvFork = { kinds: [A, B], signs: [sA, sB], t: 0 };
+    this.text(0, -80 * dir, t('¡El mar se divide! Vira hacia una ruta'), '#ffe9a8', true, 2.2);
+    this.emit('tvsplit');
+  }
+  /** Vuelta elegida tras el faro: tranquila o de tormenta (más criaturas y más fuertes, ×2 madera, mejor reliquia). */
+  chooseRoute(storm: boolean) {
+    const tv = this.tv;
+    if (!this.tvAsk || !tv) return false;
+    this.tvAsk = false; this.tvStorm = storm;
+    tv.phase = 'back'; tv.t = 0;
+    if (storm) { this.text(0, 60, t('¡Ruta de tormenta!'), '#ffcf5a', true, 1.8); this.lightning = 0.4; this.nextLightning = 1.5; this.emit('tvstorm'); }
+    else this.text(0, 60, t('¡De vuelta al muelle!'), '#8fe9ff', true, 1.6);
+    return true;
+  }
   /** Recoge un objeto a la deriva: el barril repara, los restos mejoran el barco y el cofre guarda fragmentos. */
   private collect(p: Pickup) {
     this.pickups = this.pickups.filter(x => x !== p);
@@ -3061,7 +3145,7 @@ export class Game {
 
   /* ---------- Bucle ---------- */
   update(dt: number) {
-    if (this.over || this.state === 'cards' || this.tvOffer) return;
+    if (this.over || this.state === 'cards' || this.tvOffer || this.tvAsk) return;
     const st = this.st;
     this.t += dt;
     // Cacería: el reloj corre desde la oleada del jefe; al acabarse, termina con lo que lograste
@@ -3076,7 +3160,7 @@ export class Game {
     this.nextLightning -= dt;
     if (this.nextLightning <= 0) {
       this.lightning = 0.4;
-      this.nextLightning = this.bl.tormenta ? 3 + Math.random() * 4 : 7 + Math.random() * 11;
+      this.nextLightning = this.bl.tormenta || this.tvStorm ? 3 + Math.random() * 4 : 7 + Math.random() * 11;
       const alive = this.enemies.filter(e => !e.dead && Math.hypot(e.x, e.y) < 260);
       if (this.bl.tormenta && alive.length) {
         const hits = alive.sort(() => Math.random() - 0.5).slice(0, 2 + 2 * this.bl.tormenta);
