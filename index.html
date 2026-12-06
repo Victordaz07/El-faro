@@ -773,6 +773,31 @@ canvas{touch-action:none}
 #menu.on #play,#menu.on #daily,#menu.on #menuinfo{animation-name:tilein,playglow;animation-duration:.45s,2.4s;animation-iteration-count:1,infinite;animation-fill-mode:both,none;animation-timing-function:cubic-bezier(.2,.9,.3,1.3),ease-in-out}
 #menu.on #daily,#menu.on #menuinfo{animation:tilein .45s cubic-bezier(.2,.9,.3,1.3) both}
 #menu.on #menuinfo{animation-delay:.05s}#menu.on #daily{animation-delay:.12s}
+/* Cacería semanal (5 dic): botón junto al desafío diario y pantalla #hunt */
+#menu .drow{display:flex;gap:8px;width:100%}#menu .drow>.big{flex:1 1 0;min-width:0;width:auto!important;margin:0!important}
+#menu .drow #daily{font-size:13.5px;padding:8px 6px}#menu .drow small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10.5px}
+#huntbtn{position:relative;padding:8px 6px 8px 44px!important;font-size:13.5px;text-align:left;background:linear-gradient(180deg,#a8343a,#6e1c26)!important;border-color:#ff8a7a!important;box-shadow:0 4px 0 #3e0f15,0 0 18px rgba(255,90,80,.25)!important;color:#fff3ea}
+#huntbtn>span:not(.badge){display:block}#huntbtn small{display:block;color:#ffd2c4}
+#menu.on #huntbtn{animation:tilein .45s cubic-bezier(.2,.9,.3,1.3) both;animation-delay:.16s}
+.hface{position:absolute;left:6px;top:50%;width:34px;height:34px;margin-top:-17px;border-radius:50%;background:#2a0c10 center/cover;border:2px solid #ffb4a4;box-shadow:0 0 10px rgba(255,120,100,.5)}
+#huntbtn .badge{position:absolute;right:-4px;top:-6px}
+#huntbtn:disabled{filter:grayscale(.6);opacity:.7}
+.hhead{display:flex;gap:12px;align-items:center;text-align:left;padding:12px!important}
+.hhead .hport{flex:0 0 84px;height:84px;border-radius:50%;background:#1a0a10 center/cover;border:3px solid #ff8a7a;box-shadow:0 0 22px rgba(255,90,80,.45)}
+.hhead b{font-family:'Lilita One',sans-serif;font-size:21px;color:#ffe3d8;display:block;line-height:1.1}.hhead small{display:block;color:#bcd;font-size:12px;margin-top:3px}
+.hrules{font-size:12.5px;color:#cfe6ea;line-height:1.4;margin:6px 4px 10px}
+.hstats{display:flex;gap:8px;margin:0 0 10px}.hstats>div{flex:1;background:rgba(10,24,38,.7);border:1px solid rgba(127,240,224,.25);border-radius:12px;padding:7px 4px;text-align:center}
+.hstats b{display:block;font-family:'Lilita One',sans-serif;font-size:20px;color:#ffe9a8}.hstats small{font-size:11px;color:#9bb}
+.htier{display:flex;align-items:center;gap:8px;background:rgba(10,24,38,.6);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:7px 9px;margin:5px 0;text-align:left}
+.htier .hn{flex:0 0 52px;font-family:'Lilita One',sans-serif;font-size:16px;color:#ffcf5a}.htier .hb{flex:1;min-width:0}
+.htier .prog{height:6px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:4px}.htier .prog i{display:block;height:100%;background:linear-gradient(90deg,#ff8a7a,#ffcf5a)}
+.htier button{flex:0 0 auto;width:auto!important;margin:0!important;padding:6px 10px!important;font-size:12px!important}.htier.done{opacity:.6}.htier .ok{color:#35e0b0;font-weight:900}
+#huntgo{margin:10px 0 6px!important;background:linear-gradient(180deg,#c8414a,#7e1f2a)!important;border-color:#ff9a8a!important;box-shadow:0 4px 0 #44101a!important}
+.htabs{display:flex;gap:6px;margin:10px 0 6px}.htabs button{flex:1;width:auto!important;margin:0!important;padding:7px!important;font-size:13px!important;opacity:.6}.htabs button.on{opacity:1}
+.hrow{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:10px;text-align:left;font-size:13.5px}.hrow:nth-child(odd){background:rgba(255,255,255,.04)}
+.hrow.me{background:rgba(63,215,196,.16);border:1px solid rgba(63,215,196,.5)}.hrow .hp{flex:0 0 26px;font-weight:900;color:#9bb;text-align:center}.hrow .hnm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hrow .hnm small{display:block;font-size:11px;color:#9bb}.hrow .hv{font-family:'Lilita One',sans-serif;color:#ffe9a8}
+
 @keyframes tilein{from{opacity:0;transform:translateY(18px) scale(.92)}}
 .press{transform:translateY(3px) scale(.94)!important}
 .mtile.press{box-shadow:0 1px 0 #06101c,0 0 16px rgba(63,215,196,.35)!important}
@@ -1372,7 +1397,7 @@ i.sdb b{position:absolute;right:-4px;bottom:-4px;font:900 9px/1 var(--ff);color:
     <div class="mbottom">
       <div class="mrow"><p id="menuinfo"></p><button id="chest"><em>🎁</em><b id="chesttxt"></b><small id="chestsub"></small><div class="prog"><div id="chestbar"></div></div></button></div>
       <button class="big" id="play"><span id="playtxt">JUGAR</span><small id="playsub"></small></button>
-      <button class="big gold" id="daily">DESAFÍO DIARIO<small id="dailyinfo"></small></button>
+      <div class="drow" id="drow"><button class="big gold" id="daily">DESAFÍO DIARIO<small id="dailyinfo"></small></button><button class="big" id="huntbtn"><i class="hface" id="hface"></i><span>CACERÍA</span><small id="huntinfo"></small><span class="badge" id="huntbadge"></span></button></div>
       <div class="mgrid">
         <button class="mtile" id="mapbtn"><i class="mi" data-ic="niveles"></i><span>NIVELES</span></button>
         <button class="mtile" id="endbtn"><i class="mi" data-ic="modos"></i><span>MODOS</span></button>
@@ -1522,6 +1547,11 @@ i.sdb b{position:absolute;right:-4px;bottom:-4px;font:900 9px/1 var(--ff);color:
     <button class="big sec back">VOLVER</button>
   </div>
   <div id="oath"><div class="obox" id="oathbody"></div></div>
+  <div class="ov" id="hunt">
+    <h2 data-rc="red">CACERÍA</h2>
+    <div id="huntbody"></div>
+    <button class="big sec back">VOLVER</button>
+  </div>
   <div class="ov" id="war">
     <h2 data-rc="red">BANDOS</h2>
     <div id="warbody"></div>

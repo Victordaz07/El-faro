@@ -1,6 +1,7 @@
 // Lógica pura de una partida (sin DOM): se puede simular en Node.
 import { Loadout, loadoutOf, gearBonus, emptyLoadout, TOOLS, ToolId, toolCd, toolPow } from './gear';
 import { collBonus, emptyCB, rollDrop, faroDef, trialSpec, ElemId, CBKey } from './collection';
+import { HUNT_TIME } from './hunt';
 import { CORAL_KILL, CORAL_WAVE, CORAL_MODE, DEFS, MODS, ModDef, Zone, BLESSINGS, Blessing, ZONES, CREATURES, LEVEL_WAVES, LEVEL_START, levelPearls, pearlsAt, levelOf, MODE_RULES, COSTA, WEAPONS, WeaponId, costaKind, WEAK, KIND_POOL, CostaKind, DIFFICULTY, FLEET } from './data';
 import { localize, t, L } from './i18n';
 import { yardBonus, YardBonus, YardSave, WOOD_GAIN } from './shipyard';
@@ -308,6 +309,7 @@ export const SIEGE = {
   gunAt: [[0.45, 0.42], [-0.25, 0.42], [0.45, -0.42], [-0.25, -0.42]] as [number, number][],
 };
 /** Vida del cuerpo del jefe épico en el Infinito y en las Pruebas (× la de la campaña). */
+const HUNT_PEARLS = ev('HK', 3.5);
 const EPIC_END = ev('EEND', 1), EPIC_TRIAL = ev('ETRI', 1);
 /** Refuerzo del mega barco: vida y daño de sus armas, y del casco (balance: npm run sim:costa con MGHP / MGDMG / MHULL). */
 export const MEGA_POWER = { gunHp: +(globalThis.process?.env?.MGHP ?? 10), gunDmg: +(globalThis.process?.env?.MGDMG ?? 1.8), hull: +(globalThis.process?.env?.MHULL ?? 6),
@@ -467,12 +469,15 @@ export function mulberry(seed: number) {
 /** Nivel de la campaña: mundo (0-4) y número (1-10). Sin nivel = modo infinito. */
 export interface GameOpts { seed?: number; daily?: boolean; level?: { zi: number; n: number }; mode?: Mode; /** Equipo del Arsenal; si falta se toma del guardado. */ gear?: Loadout;
   /** Astillero de la Travesía; si falta se toma del guardado. */ yard?: YardSave;
-  /** Prueba del faro: qué faro y en qué nivel (1-3). */ trial?: { id: string; tier: number }; }
+  /** Prueba del faro: qué faro y en qué nivel (1-3). */ trial?: { id: string; tier: number };
+  /** Cacería semanal: el nivel 10 del mundo empieza directo en la oleada del jefe y se puntúa (hunt.ts). */ hunt?: boolean; }
 /** La investigación pesa un 28% menos desde que existe el Arsenal: el equipo llena ese hueco. */
 export const RESEARCH_W = 0.72;
 export interface LevelInfo { zi: number; n: number; start: number; waves: number; boss: boolean; g: number; }
 
 export class Game {
+  /** Cacería semanal: daño al cuerpo y a las piezas del jefe y tiempo desde que empezó su oleada. */
+  hunt: { t: number; body: number; bodyMax: number; /** piezas rotas (fracción) y cuántas trae el jefe */ parts: number; partMax: number; timeout: boolean } | null = null;
   lv: Record<string, number> = {};
   bl: Record<string, number> = {};
   perm: Record<string, number>;
@@ -688,6 +693,16 @@ export class Game {
       this.wave = this.level.start - 1;
       this.pearls += levelPearls(n);
       this.pauseT = this.pearls > 60 ? 6 : 1.2; // tiempo para comprar antes de la primera oleada
+    }
+    if (opts.hunt && this.level && this.level.boss) {
+      // Cacería: directo a la oleada del jefe, con las perlas que tendrías a esa altura y tiempo para comprar
+      const L = this.level;
+      // perlas: las del nivel + lo que se juntaría en sus oleadas previas (HUNT_PEARLS, afinado con tests/hunt.ts)
+      this.pearls += Math.round(levelPearls(L.n) * (HUNT_PEARLS - 1));
+      L.start = L.start + L.waves - 1; L.waves = 1;
+      this.wave = L.start - 1;
+      this.pauseT = 12;
+      this.hunt = { t: 0, body: 0, bodyMax: 0, parts: 0, partMax: 0, timeout: false };
     }
     if (opts.trial && faroDef(opts.trial.id)?.trial) {
       const sp = trialSpec(faroDef(opts.trial.id)!, opts.trial.tier);
@@ -1085,7 +1100,7 @@ export class Game {
     let n = Math.floor((5 + ew * 1.5) * (1 + 0.1 * this.zoneIndex));
     if (this.mod?.id === 'marea') n = Math.floor(n * 1.4);
     const q: EType[] = [];
-    if (boss) { q.push(this.mode === 'asedio' ? 'captain' : 'boss'); for (let i = 0; i < Math.floor(n / 3); i++) q.push(this.pick()); }
+    if (boss) { q.push(this.mode === 'asedio' ? 'captain' : 'boss'); for (let i = 0; i < Math.floor(n / (this.hunt ? 8 : 3)); i++) q.push(this.pick()); }
     else for (let i = 0; i < n; i++) q.push(this.pick());
     if (this.mode === 'costa' && MEGA.waves.includes(w)) q.push('mega');
     if (this.trial) {
@@ -1498,6 +1513,15 @@ export class Game {
     }
     const dealt = pierce || !e.armor ? d : Math.max(d * 0.15, d - e.armor);
     e.hp -= dealt;
+    if (this.hunt) {
+      const H = this.hunt, ap = dealt + Math.min(0, e.hp);
+      // piezas: cuenta en piezas rotas (fracción de cada una) sobre las que trae el jefe (las placas que le vuelven a salir suman hasta el tope)
+      if (e.kr) { H.body += ap; H.bodyMax = Math.max(H.bodyMax, e.max); }
+      else if (e.type === 'bpart' || e.type === 'tentacle') {
+        H.parts += ap / Math.max(1, e.max);
+        if (!H.partMax) { const boss = this.enemies.find(x => x.kr); if (boss) H.partMax = this.epicTotal(boss); }
+      }
+    }
     if (e.hitT <= 0 && SHIP_TYPES.has(e.type)) this.shipHit(e, dealt);
     e.hitT = 0.12;
     if (this.bl.verdugo && e.type !== 'boss' && e.hp > 0 && e.hp < e.max * 0.12) {
@@ -2155,7 +2179,8 @@ export class Game {
   private gameOver() {
     this.over = true;
     this.hp = Math.max(0, this.hp);
-    this.earned = Math.floor(this.coral + this.wave * CORAL_WAVE * this.zone.reward);
+    // en la Cacería se empieza en la oleada del jefe: el coral por oleadas cuenta solo la que jugaste
+    this.earned = Math.floor(this.coral + (this.hunt ? this.shownWave : this.wave) * CORAL_WAVE * this.zone.reward);
     this.emit('over');
   }
 
@@ -3039,6 +3064,11 @@ export class Game {
     if (this.over || this.state === 'cards' || this.tvOffer) return;
     const st = this.st;
     this.t += dt;
+    // Cacería: el reloj corre desde la oleada del jefe; al acabarse, termina con lo que lograste
+    if (this.hunt && this.level && this.wave >= this.level.start && !this.won) {
+      this.hunt.t += dt;
+      if (this.hunt.t >= HUNT_TIME) { this.hunt.timeout = true; this.gameOver(); return; }
+    }
     this.hurtT = Math.max(0, this.hurtT - dt);
     this.shake = Math.max(0, this.shake - dt * 1.4);
     this.flashCd = Math.max(0, this.flashCd - dt);

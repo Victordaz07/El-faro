@@ -39,6 +39,7 @@ import { HELP, SCREEN_HELP, type HelpTopic, type Tx } from './help';
 import { dailyOffers, buyOffer, sellElem, sellPrice, trade, TRADE, type Offer } from './market';
 import { startMusic, setMusicEnabled, playMusic, playJingle, musicSilence, setMusicPaused, setMood, MOODS, type Mood } from './music';
 import { getBoard, Row, RankKind, weekId, msToNewWeek, rowVal } from './leaderboard';
+import { HUNT_TIME, HUNT_TRIES, HUNT_TIERS, HUNT_NAMES, huntBoss, huntScore, freshHunt, rollHunt, triesLeft, useTry, tiersReady as huntReady, huntOnline, huntRows, huntSend, guildHunt, type HuntRow } from './hunt';
 import { setLang, detectLang, lang, t, L, num } from './i18n';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -305,6 +306,8 @@ const costaKey = (zi: number) => (zi ? 'costa-' + zi : 'costa');
 /** Un mundo de la Costa se abre al ganar la Costa del mundo anterior y llegar a ese mundo en la campaña. */
 function costaOpen(zi: number) { return UNLOCK_ALL || zi === 0 ? modeOpen('costa') : !!save.modes?.[costaKey(zi - 1)]?.stars && levelUnlocked(save, zi, 1); }
 let runT0 = 0;
+/** Cacería semanal: la partida que empieza es una caza (ver «Cacería semanal» al final). */
+let runHunt = false, huntCache: { wk: string; rows: HuntRow[]; at: number } | null = null, huntTab = 0;
 function start(daily = false, level: { zi: number; n: number } | null = null, mode: Mode = level ? 'campaign' : 'endless') {
   stopHold();
   endT = -1; view.dim = view.death = view.win = 0; $('app').classList.remove('ending');
@@ -327,8 +330,18 @@ function start(daily = false, level: { zi: number; n: number } | null = null, mo
     recordFrom = 0;
   } else if (level) {
     recordFrom = 0;
+    // Cacería semanal: gasta un intento del día (si no quedan, vuelve a su pantalla)
+    const hunting = runHunt && level.n === LEVELS_PER_WORLD;
+    if (hunting) {
+      const h = huntS();
+      if (!triesLeft(h, today())) { runHunt = false; return openHunt(); }
+      useTry(h, today()); persist(save);
+      ev('hunt_start', { boss: level.zi, wk: h.wk, tries: triesLeft(h, today()) });
+    }
     runZone = ZONES[level.zi];
-    g = new Game(save, runZone, onEvent, spawnR, { level, gear: runGear() });
+    g = new Game(save, runZone, onEvent, spawnR, { level, gear: runGear(), hunt: hunting });
+    if (hunting) { setTimeout(() => banner('🎯 ' + t('CACERÍA') + ' · ' + huntName(level.zi).toUpperCase() + '\n' + L('Compra mejoras: tienes 4 minutos desde que aparece', 'Buy upgrades: you get 4 minutes once it appears'), 2.6), 300); }
+    else {
     // Mejoras nuevas que trae este nivel
     const ups = DEFS.filter(x => x.at === g!.level!.g && g!.level!.g > 1);
     ups.forEach(x => freshUps.add(x.id));
@@ -336,6 +349,7 @@ function start(daily = false, level: { zi: number; n: number } | null = null, mo
       banner(t('NIVEL') + ' ' + lvName(level.zi, level.n) + '\n' + (level.n === LEVELS_PER_WORLD ? t('¡JEFE!') : L(`${g?.level?.waves} oleadas`, `${g?.level?.waves} waves`)));
       if (ups.length) { toast('🆕 ' + (ups.length > 1 ? t('NUEVAS MEJORAS') : t('NUEVA MEJORA')), ups.map(x => x.name).join(' · ')); sfx.card(); }
     }, 300);
+    }
   } else if (mode === 'prueba' && runTrial) {
     recordFrom = 0;
     const f = faroDef(runTrial.id)!, sp = trialSpec(f, runTrial.tier);
@@ -440,7 +454,14 @@ function endRun() {
   if (endless) { const wk = weekId(); if (save.week?.id !== wk) save.week = { id: wk, best: 0 }; save.week.best = Math.max(save.week.best, g.wave); }
   // Campaña: estrellas y coral por superar el nivel
   let lvBonus = 0, stars = 0, prevStars = 0, firstClear = false;
-  if (g.level && !g.trial) {
+  // Cacería semanal: puntaje, mejor de la semana y envío al ranking
+  let huntPts = -1, huntNew = false;
+  if (g.hunt) {
+    const h = huntS();
+    huntPts = huntScore(g.hunt, g.won); huntNew = huntPts > h.best; h.best = Math.max(h.best, huntPts);
+    ev('hunt_end', { boss: g.zoneIndex, pts: huntPts, won: g.won, t: Math.round(g.hunt.t), timeout: g.hunt.timeout, quit: !!g.quit });
+  }
+  if (g.level && !g.trial && !g.hunt) {
     const key = g.level.zi + '-' + g.level.n;
     prevStars = save.camp![key] || 0;
     if (g.won) {
@@ -476,7 +497,7 @@ function endRun() {
   let drops: Drop[] = [];
   if (!g.daily && save.gear) drops = gearRewards(save.gear, {
     mode: g.mode, won: g.won, wave: g.wave, progress: g.missionProgress, deliveries: g.deliveries, chests: g.chests, delivK: g.yb.delivK,
-    boss: g.level && g.level.boss ? g.level.zi : undefined, firstBoss: firstClear,
+    boss: g.level && g.level.boss && !g.hunt ? g.level.zi : undefined, firstBoss: firstClear,
   });
   let frag = 0;
   if (!g.daily && g.mode === 'endless' && save.gear) { frag = fragReward(g.wave); save.gear.frag = (save.gear.frag || 0) + frag; }
@@ -532,6 +553,16 @@ function endRun() {
       (better && !g.won && rec.best ? L(' <b style="color:#35e0b0">¡nuevo récord!</b>', ' <b style="color:#35e0b0">new best!</b>') : '') +
       (lvBonus ? L(`<br>Premio de la misión: <b style="color:#ffb35c">+${lvBonus} ◆</b>`, `<br>Mission reward: <b style="color:#ffb35c">+${lvBonus} ◆</b>`) : '');
     $('again').textContent = g.won ? t('REPETIR') : t('REINTENTAR');
+  } else if (g.hunt && g.level) {
+    const H = g.hunt, h = huntS(), left = triesLeft(h, today()), zi2 = g.level.zi;
+    $('overtitle').textContent = g.won ? t('¡PRESA CAZADA!') : H.timeout ? t('¡SE ACABÓ EL TIEMPO!') : t('LA PRESA ESCAPÓ');
+    html = `🎯 ${esc(huntName(zi2))} · ` + L(`<b style="color:#ffe9a8;font-size:20px">${num(huntPts)}</b> puntos`, `<b style="color:#ffe9a8;font-size:20px">${num(huntPts)}</b> points`) +
+      (huntNew ? L(' <b style="color:#35e0b0">¡tu mejor caza de la semana!</b>', ' <b style="color:#35e0b0">your best hunt this week!</b>') : L(`<br>Tu mejor de la semana: ${num(h.best)}`, `<br>Your best this week: ${num(h.best)}`)) +
+      (g.won ? L(`<br>Lo hundiste en ${Math.round(H.t)} s`, `<br>You sank it in ${Math.round(H.t)} s`) : '') +
+      (huntReady(h).length ? L('<br><b style="color:#ffcf5a">🎁 Tienes premios de la Cacería por cobrar</b>', '<br><b style="color:#ffcf5a">🎁 You have Hunt rewards to claim</b>') : '') +
+      L(`<br><small>Intentos que quedan hoy: ${left}/${HUNT_TRIES}</small>`, `<br><small>Tries left today: ${left}/${HUNT_TRIES}</small>`);
+    $('again').textContent = left ? L(`CAZAR OTRA VEZ (${left})`, `HUNT AGAIN (${left})`) : t('VER CACERÍA');
+    huntSync();
   } else if (g.level && !g.trial) {
     const nm = t('NIVEL') + ' ' + lvName(g.level.zi, g.level.n);
     if (g.won) {
@@ -565,7 +596,9 @@ function endRun() {
     `<br>${g.kills} creatures · ${g.bosses} bosses · ${g.elites} elites · best combo ×${g.bestCombo}` +
     `<br>Coral earned: <b style="color:#ffb35c">+<span id="overcoral">0</span> ◆</b>`);
   // Experiencia del farero y desbloqueos
-  const before = levelOf(save.xp || 0), gained = Math.round(runXp(g.wave, g.kills, g.bosses) * (1 + gRun.xpK));
+  // Cacería: la experiencia crece con el puntaje (una caza floja no vale como un nivel 10 completo)
+  const xpWave = g.hunt ? Math.ceil(g.wave * Math.max(0.15, Math.min(1, huntPts / 1000))) : g.wave;
+  const before = levelOf(save.xp || 0), gained = Math.round(runXp(xpWave, g.kills, g.bosses) * (1 + gRun.xpK));
   save.xp = (save.xp || 0) + gained;
   const after = levelOf(save.xp);
   let lvCoral = 0;
@@ -604,7 +637,7 @@ function endRun() {
       const D = gearDef(d.id)!, rc = D.rarity ? RARITY[D.rarity].col : '#7ff0e0';
       return `<span style="--rc:${rc}">${gearIcon(D.id, D.icon, 22)} ${esc(D.name)}${D.kind === 'prov' ? ' ×' + (d.n || 1) : d.isNew ? `<i>${t('¡NUEVO!')}</i>` : ` <i>${L('Nv ', 'Lv ')}${d.lv}</i>`}</span>`;
     }).join('') + `</div><small>${L('Equípalo en ARSENAL', 'Equip it in ARSENAL')}</small>`;
-  } else if (!g.daily && g.mode === 'campaign' && !g.won) html += L('<br><small>¿Atascado? Los modos de juego te dan equipo para el ARSENAL</small>', '<br><small>Stuck? Game modes give you gear for the ARSENAL</small>');
+  } else if (!g.daily && !g.hunt && g.mode === 'campaign' && !g.won) html += L('<br><small>¿Atascado? Los modos de juego te dan equipo para el ARSENAL</small>', '<br><small>Stuck? Game modes give you gear for the ARSENAL</small>');
   if (frag > 0) html += `<div style="margin-top:10px"><b style="color:#c084fc">✦ +${frag} ${L('fragmentos', 'shards')}</b> <small>${L('· mejora tu equipo en ARSENAL', '· upgrade your gear in ARSENAL')}</small></div>`;
   if (g.drops.length) {
     const cnt: Record<string, number> = {};
@@ -1021,7 +1054,7 @@ const TUT: { title: string; text: string; target: string; at: number }[] = [
 ];
 function tutorialFor(wave: number) {
   // La Travesía y la Costa no usan perlas ni el faro: el tutorial de la campaña ahí confunde
-  if (!g || g.daily || g.mode === 'travesia' || g.mode === 'costa') return;
+  if (!g || g.daily || g.hunt || g.mode === 'travesia' || g.mode === 'costa') return;
   if (save.tut >= TUT.length) {
     // Jugadores que ya hicieron el tutorial: aviso único del toque
     save.seen = save.seen || [];
@@ -1473,6 +1506,13 @@ function updateHud() {
     const th = $('trialhud'), met = T.kills >= T.n;
     th.classList.add('on'); th.classList.toggle('ok', met);
     setIco(th, (met ? '✓ ' : '🎯 ') + `${cr} ${Math.min(T.kills, T.n)}/${T.n}` + (T.hpMin ? L(` · vida ≥ ${Math.round(T.hpMin * 100)}%`, ` · health ≥ ${Math.round(T.hpMin * 100)}%`) : ''));
+  } else if (g.hunt && g.level) {
+    const H = g.hunt, prep = g.wave < g.level.start, left = Math.max(0, HUNT_TIME - H.t);
+    $('wave').firstChild!.nodeValue = t('CACERÍA');
+    setIco($('best'), '🎯 ' + huntName(g.level.zi));
+    const th = $('trialhud'); th.classList.add('on'); th.classList.toggle('ok', g.won);
+    const txt = prep ? L('🛒 Prepárate: compra mejoras', '🛒 Get ready: buy upgrades') : `⏱ ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')} · ${num(huntScore(H, g.won))} pts`;
+    setIco(th, txt);
   } else if (g.level) {
     $('wave').firstChild!.nodeValue = t('OLEADA') + ' ' + g.shownWave + '/' + g.level.waves;
     setIco($('best'), runZone.name + ' · ' + t('NIVEL') + ' ' + lvName(g.level.zi, g.level.n));
@@ -1557,7 +1597,7 @@ function setIco(el: HTMLElement, text: string) {
 }
 
 /* ---------- Pantallas ---------- */
-const OVS = ['war', 'guild', 'profile', 'settings', 'stars', 'market', 'trials', 'arsenal', 'menu', 'over', 'shop', 'map', 'missions', 'pauseov', 'cards', 'achs', 'rank', 'coll', 'dailyrw', 'endless', 'modes', 'bestiary', 'yard'];
+const OVS = ['hunt', 'war', 'guild', 'profile', 'settings', 'stars', 'market', 'trials', 'arsenal', 'menu', 'over', 'shop', 'map', 'missions', 'pauseov', 'cards', 'achs', 'rank', 'coll', 'dailyrw', 'endless', 'modes', 'bestiary', 'yard'];
 let backTo = 'menu';
 function hideAll() { OVS.forEach(i => $(i).classList.remove('on')); }
 function open(id: string, from = 'menu') {
@@ -1567,7 +1607,7 @@ function open(id: string, from = 'menu') {
   if (TALLER.has(id)) playMusic(['taller', 'menu'], 0);
 }
 /** Pantallas del «taller» (mapa, arsenal, colección...): tienen su propia música; si no hay, la del menú. */
-const TALLER = new Set(['war', 'guild', 'profile', 'yard', 'map', 'arsenal', 'coll', 'shop', 'market', 'achs', 'bestiary', 'trials', 'stars', 'modes', 'endless', 'missions', 'rank']);
+const TALLER = new Set(['hunt', 'war', 'guild', 'profile', 'yard', 'map', 'arsenal', 'coll', 'shop', 'market', 'achs', 'bestiary', 'trials', 'stars', 'modes', 'endless', 'missions', 'rank']);
 /** Qué música pide la partida: la del modo o la del mundo; con un jefe, la suya (o seguir con la que suena). */
 const WORLD_MUSIC = ['bahia', 'arrecife', 'helado', 'volcan', 'abismo'];
 const MODE_MUSIC: Record<string, string> = { costa: 'costa', asedio: 'asedio', travesia: 'travesia', escolta: 'escolta' };
@@ -1611,7 +1651,7 @@ function menuReveal() {
   }
   (document.querySelector('#menu .mgrid') as HTMLElement).style.display = shown ? '' : 'none';
   // El desafío diario y el cofre aparecen cuando ya jugaste un poco
-  $('daily').style.display = UNLOCK_ALL || endlessUnlocked(save) ? '' : 'none';
+  $('drow').style.display = UNLOCK_ALL || endlessUnlocked(save) ? '' : 'none';
   $('chest').style.display = UNLOCK_ALL || save.runs >= 1 ? '' : 'none';
   $('play').classList.toggle('first', !UNLOCK_ALL && save.runs === 0);
   if (fresh.length && save.runs > 0) setTimeout(() => { if ($('menu').classList.contains('on')) toast('✨ ' + L('Nuevo en el menú', 'New in the menu'), fresh.join(' · ')); }, 900);
@@ -1631,6 +1671,7 @@ function showMenu() {
   for (const id of ['flash', 'aim', 'taps', 'frostw', 'mod', 'boss']) $(id).style.display = 'none';
   hideTools(); $('volley').classList.remove('on');
   guildBtnUI(); warBtnUI(); warCheck(); warSync();
+  runHunt = false; huntBtnUI(); huntSync();
   // Al llegar a farero nivel 8 se ofrece elegir bando (una vez)
   if (!side().id && !side().asked && levelOf(save.xp || 0).lv >= SIDE_LV && save.runs > 0) setTimeout(() => { if ($('menu').classList.contains('on') && !side().asked) openWar(); }, 900);
   const z = zone();
@@ -2490,6 +2531,7 @@ document.querySelectorAll<HTMLElement>('#langseg button').forEach(b => b.addEven
   gb.addEventListener('click', () => { gb.classList.remove('spin'); void gb.offsetWidth; gb.classList.add('spin'); syncSettings(); open('settings'); });
 }
 $('daily').addEventListener('click', () => start(true));
+$('huntbtn').addEventListener('click', () => openHunt());
 $('again').addEventListener('click', () => start(false, runLevel, runMode));
 $('next').addEventListener('click', () => start(false, nextLevel(save)));
 $('endbtn').addEventListener('click', () => {
@@ -3622,3 +3664,80 @@ requestAnimationFrame(loop);
 achievements();
 // Solo para pruebas (capturas): con #dev en la dirección, expone la partida y start()
 if (/dev/.test(location.hash)) (window as unknown as { __faro: unknown }).__faro = { get g() { return g; }, get endT() { return endT; }, start, card: showBossCard, costa(zi: number) { costaZi = zi; }, yard: openYard, save };
+
+/* ---------- Cacería semanal (5 dic, Fase 5; lógica y Firestore en src/hunt.ts) ---------- */
+function huntS() { const h = save.hunt = save.hunt || freshHunt(); rollHunt(h); return h; }
+function huntName(zi: number) { return L(HUNT_NAMES[zi][0], HUNT_NAMES[zi][1]); }
+function huntMe() { return { name: save.name || L('Farero', 'Keeper'), av: prof().av, fr: prof().fr, sd: sdCode(), gid: save.guild?.gid || '', gname: save.guild?.name || '' }; }
+/** Sube mi mejor caza si cambió (huntSend limita a una escritura cada 30 s). */
+function huntSync() {
+  const h = huntS();
+  if (!huntOnline() || h.best <= h.sent) return;
+  huntSend(h, huntMe()).then(ok => { if (ok) { persist(save); huntCache = null; } }).catch(() => {});
+}
+function huntBtnUI() {
+  const h = huntS(), zi = huntBoss(), left = triesLeft(h, today()), rdy = huntReady(h).length;
+  const art = bossArt[ZONES[zi].id];
+  $('hface').style.backgroundImage = art ? `url(${art})` : '';
+  $('huntinfo').textContent = huntName(zi) + ' · ' + (left ? L(`${left}/${HUNT_TRIES} intentos`, `${left}/${HUNT_TRIES} tries`) : L('vuelve mañana', 'come back tomorrow'));
+  const b = $('huntbadge'); b.textContent = rdy ? String(rdy) : ''; b.classList.toggle('on', rdy > 0);
+}
+function startHunt() {
+  const h = huntS();
+  if (!triesLeft(h, today())) { toast('⏳ ' + t('CACERÍA'), L('Ya usaste tus 3 intentos de hoy', 'You used your 3 tries today')); return; }
+  runHunt = true;
+  start(false, { zi: huntBoss(), n: LEVELS_PER_WORLD }, 'campaign');
+}
+function openHunt() { open('hunt'); huntTab = 0; buildHunt(); huntLoad(); }
+function huntLoad(force = false) {
+  const wk = huntS().wk;
+  if (!huntOnline() || (!force && huntCache && huntCache.wk === wk && Date.now() - huntCache.at < 60000)) return;
+  huntRows(wk).then(rows => { huntCache = { wk, rows, at: Date.now() }; if ($('hunt').classList.contains('on')) buildHunt(); }).catch(() => {});
+}
+function buildHunt() {
+  const h = huntS(), zi = huntBoss(), left = triesLeft(h, today()), art = bossArt[ZONES[zi].id];
+  let html = `<div class="card hhead"><i class="hport" style="${art ? `background-image:url(${art})` : ''}"></i><div><b>${esc(huntName(zi))}</b>` +
+    `<small>${esc(ZONES[zi].name)} · ${L('termina en', 'ends in')} ${fmtLeft(msToNewWeek())}</small></div></div>` +
+    `<p class="hrules">${L('4 minutos para hacerle todo el daño que puedas. Rompe sus piezas (hasta 300) y hiere el cuerpo (hasta 700); si lo hundes, 1000 + rapidez. Cuenta tu mejor caza de la semana.',
+      'You get 4 minutes to deal all the damage you can. Break its parts (up to 300) and hurt the body (up to 700); sink it for 1000 + speed. Your best hunt of the week counts.')}</p>` +
+    `<div class="hstats"><div><b>${num(h.best)}</b><small>${L('tu mejor caza', 'your best hunt')}</small></div><div><b>${left}/${HUNT_TRIES}</b><small>${L('intentos hoy', 'tries today')}</small></div></div>`;
+  html += HUNT_TIERS.map((T, i) => {
+    const got = h.claimed.includes(i), can = h.best >= T.pts && !got, p = Math.min(100, (h.best / T.pts) * 100);
+    return `<div class="htier${got ? ' done' : ''}"><span class="hn">${num(T.pts)}</span><div class="hb">+${T.coral} ◆ · +${T.frag} ✦<div class="prog"><i style="width:${p}%"></i></div></div>` +
+      (got ? `<span class="ok">✓</span>` : can ? `<button class="big" data-claim="${i}">${t('RECLAMAR')}</button>` : '') + `</div>`;
+  }).join('');
+  html += `<button class="big" id="huntgo"${left ? '' : ' disabled'}>${left ? '🎯 ' + t('CAZAR') : L('Vuelve en', 'Back in') + ' ' + fmtLeft(msToNewDay())}</button>`;
+  html += `<div class="htabs"><button class="big sec${huntTab ? '' : ' on'}" data-ht="0">${t('CAZADORES')}</button><button class="big sec${huntTab ? ' on' : ''}" data-ht="1">${t('GREMIOS')}</button></div><div id="hlist">`;
+  const rows = huntCache?.wk === h.wk ? huntCache.rows : [];
+  if (!huntOnline()) html += `<p class="hrules">${L('El ranking necesita conexión.', 'The leaderboard needs a connection.')}</p>`;
+  else if (!huntCache) html += `<p class="hrules">${t('Cargando…')}</p>`;
+  else if (!huntTab) {
+    const list = rows.filter(r => r.best > 0).sort((a, b) => b.best - a.best);
+    const top = list.slice(0, 20), meI = list.findIndex(r => r.me);
+    html += top.map((r, i) => huntRowHtml(r, i)).join('') + (meI >= 20 ? huntRowHtml(list[meI], meI) : '') +
+      (list.length ? '' : `<p class="hrules">${L('Nadie ha cazado esta semana todavía. ¡Sé el primero!', 'Nobody has hunted this week yet. Be the first!')}</p>`);
+  } else {
+    const gl = guildHunt(rows.filter(r => r.best > 0)), mine = save.guild?.gid;
+    html += gl.slice(0, 15).map((x, i) => `<div class="hrow${x.gid === mine ? ' me' : ''}"><span class="hp">${i + 1}</span><span class="hnm">🛡 ${esc(x.name)}<small>${x.n} ${x.n === 1 ? L('cazador', 'hunter') : L('cazadores', 'hunters')}</small></span><span class="hv">${num(x.pts)}</span></div>`).join('') +
+      (gl.length ? '' : `<p class="hrules">${L('Ningún gremio ha cazado todavía. Suma tu mejor caza al de tu gremio.', 'No guild has hunted yet. Your best hunt counts for your guild.')}</p>`);
+  }
+  html += '</div>';
+  $('huntbody').innerHTML = emo(html);
+  const go = document.getElementById('huntgo'); if (go) go.addEventListener('click', () => startHunt());
+  $('huntbody').querySelectorAll<HTMLElement>('[data-claim]').forEach(b => b.addEventListener('click', () => huntClaim(+b.dataset.claim!)));
+  $('huntbody').querySelectorAll<HTMLElement>('[data-ht]').forEach(b => b.addEventListener('click', () => { huntTab = +b.dataset.ht!; buildHunt(); }));
+}
+function huntRowHtml(r: HuntRow, i: number) {
+  return `<div class="hrow${r.me ? ' me' : ''}"><span class="hp">${i + 1}</span>${avatarHtml(r.av, r.fr, 30)}<span class="hnm">${esc(r.name)} ${r.sd ? sdBadge(r.sd, 16) : ''}` +
+    (r.gname ? `<small>🛡 ${esc(r.gname)}</small>` : '') + `</span><span class="hv">${num(r.best)}</span></div>`;
+}
+function huntClaim(i: number) {
+  const h = huntS(), T = HUNT_TIERS[i];
+  if (!T || h.claimed.includes(i) || h.best < T.pts) return;
+  h.claimed.push(i); save.coral += T.coral;
+  if (save.gear) save.gear.frag = (save.gear.frag || 0) + T.frag;
+  persist(save); sfx.ach(); vibrate(40);
+  toast('🎁 ' + t('CACERÍA'), `+${T.coral} ◆ · +${T.frag} ✦`);
+  ev('hunt_claim', { tier: i, wk: h.wk });
+  buildHunt(); huntBtnUI();
+}

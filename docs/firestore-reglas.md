@@ -150,3 +150,25 @@ match /war/{wk}/players/{uid} {
 ```
 
 Límite conocido: alguien puede crear varias cuentas anónimas. Los premios son chicos a propósito; más adelante se puede agregar App Check.
+
+## Cacería semanal (`hunt/{semana}/players/{uid}`) — 5 dic
+
+Un documento por jugador y semana con su mejor caza. El ranking de gremios se calcula en el juego sumando `best` por `gid` (sin contador global). El puntaje va de 0 a 1500 y solo puede subir; una escritura cada 30 s como mucho.
+
+```
+match /hunt/{wk}/players/{uid} {
+  allow read: if true;
+  allow create: if request.auth != null && request.auth.uid == uid
+    && request.resource.data.keys().hasOnly(['best', 'name', 'av', 'fr', 'sd', 'gid', 'gname', 'last'])
+    && request.resource.data.best is int && request.resource.data.best >= 0 && request.resource.data.best <= 1500
+    && request.resource.data.name is string && request.resource.data.name.size() <= 20
+    && request.resource.data.gname is string && request.resource.data.gname.size() <= 18;
+  allow update: if request.auth != null && request.auth.uid == uid
+    && request.resource.data.keys().hasOnly(['best', 'name', 'av', 'fr', 'sd', 'gid', 'gname', 'last'])
+    && request.resource.data.best is int && request.resource.data.best >= resource.data.best && request.resource.data.best <= 1500
+    && request.time.toMillis() - resource.data.last >= 25000
+    && request.resource.data.name is string && request.resource.data.name.size() <= 20
+    && request.resource.data.gname is string && request.resource.data.gname.size() <= 18;
+  allow delete: if false;
+}
+```

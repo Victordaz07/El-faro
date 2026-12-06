@@ -45,6 +45,8 @@ export interface Save {
   side?: import('./faction').SideSave;
   /** Ranking semanal: semana (`2026-W49`) y mejor oleada del Infinito en esa semana. */
   week?: { id: string; best: number };
+  /** Cacería semanal (hunt.ts): mejor puntaje de la semana, intentos de hoy y premios cobrados. */
+  hunt?: import('./hunt').HuntSave;
   /** Perfil: foto, marco y contadores para desbloquearlos (ver profile.ts). */
   prof?: import('./profile').ProfSave;
   /** Idioma elegido ('es' | 'en'); vacío = el del dispositivo. */

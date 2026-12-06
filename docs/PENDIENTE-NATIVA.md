@@ -79,3 +79,4 @@ se pone al día **en tandas**, leyendo este archivo. Así no se pierde ningún c
 - **arte** (5 dic): bandos — `assets/art/bandos/*.webp` (emblemas, rangos, cartas) y perfil `av-almirante`, `av-azote`, `fr-liga`, `fr-hermandad`.
 - **pantalla** (5 dic): juramento del Código rehecho — pergamino pintado (piezas `pergamino-*`), numerales romanos, firma con el nombre del jugador y sello de cera que cae al jurar (`ostamp`), botones alineados.
 - **pantalla** (5 dic): códigos de gremio en pergamino (`showCodeScroll`), con el emblema del gremio como sello y el beneficio destacado.
+- **lógica + pantalla + datos** (5 dic): Cacería semanal (`src/hunt.ts`; `GameOpts.hunt` en game.ts empieza en la oleada del jefe del nivel 10 con perlas ×`HUNT_PEARLS` 3.5, reloj de 240 s, puntaje por piezas y cuerpo; botón `#huntbtn` junto al desafío diario, pantalla `#hunt` con premios 250/650/1000 y ranking de cazadores y gremios; Firestore `hunt/{semana}/players`).
