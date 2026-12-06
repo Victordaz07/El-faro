@@ -1,5 +1,7 @@
 # Reglas de Firestore sugeridas (ranking sin puntajes falsos)
 
+> **Desde el 5 dic hay un archivo completo listo para pegar: [`firestore.rules`](../firestore.rules)** (todas las secciones de abajo juntas + permiso para que cada jugador borre sus propios datos, que pide Google Play). Pega ese archivo entero; lo de abajo queda como explicación por partes. Pasos en [`docs/beta-lista.md`](beta-lista.md).
+
 El juego ya descarta en pantalla los puntajes imposibles (`MAX_WAVE` = 2000 oleadas, `MAX_DAILY` = 50 000 000 puntos en `src/leaderboard.ts`), pero quien escriba directo a la base todavía puede subir uno. Para cerrarlo hay que poner estos topes también en las **reglas de Firestore** (consola de Firebase → Firestore → Reglas). Solo puede hacerlo Victor (cuenta seekergospel@gmail.com).
 
 Reemplaza el bloque de `scores` por este (deja igual el de `saves`). **Desde el 5 dic incluye `av` y `fr`** (foto y marco del perfil) **y `wk`, `wkBest`, `stars`, `lv`** (ranking mejorado: semana, mejor oleada de la semana, estrellas de la campaña y nivel de farero): si ya habías pegado una versión anterior, vuelve a pegarla, o el ranking dejará de guardarse.

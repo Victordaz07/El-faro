@@ -47,6 +47,7 @@ import { HELP, SCREEN_HELP, type HelpTopic, type Tx } from './help';
 import { dailyOffers, buyOffer, sellElem, sellPrice, trade, TRADE, type Offer } from './market';
 import { startMusic, setMusicEnabled, playMusic, playJingle, musicSilence, setMusicPaused, setMood, MOODS, type Mood } from './music';
 import { getBoard, Row, RankKind, weekId, msToNewWeek, rowVal } from './leaderboard';
+import { deleteOnline, forgetIdentity, privacyOnline } from './privacy';
 import { HUNT_TIME, HUNT_TRIES, HUNT_TIERS, HUNT_NAMES, huntBoss, huntScore, freshHunt, rollHunt, triesLeft, useTry, tiersReady as huntReady, huntOnline, huntRows, huntSend, guildHunt, type HuntRow } from './hunt';
 import { setLang, detectLang, lang, t, L, num } from './i18n';
 
@@ -1700,6 +1701,7 @@ function markMenuSeen(id: string) {
 for (const [id] of MENU_OPEN) $(id).addEventListener('pointerdown', () => markMenuSeen(id));
 
 function showMenu() {
+  requestAnimationFrame(() => requestAnimationFrame(placeFloat));
   g = null;
   if (arsSeen && save.gear) { clearNew(save.gear, arsSeen); arsSeen = null; persist(save); }
   endT = -1; view.dim = view.death = view.win = 0; $('app').classList.remove('ending');
@@ -2876,6 +2878,35 @@ document.querySelectorAll('.back').forEach(b => b.addEventListener('click', () =
 }));
 /* Botón «atrás» de Android (APK de Capacitor): cierra lo que esté abierto, pausa la partida o pregunta antes de salir. */
 /* Comentarios de testers (Ajustes): van a Firestore `feedback` */
+/* Privacidad (5 dic): leer la política (public/privacidad.html) y borrar los datos en línea con dos toques */
+$('privview').addEventListener('click', () => {
+  sfx.click();
+  $<HTMLIFrameElement>('privframe').src = 'privacidad.html' + (lang === 'en' ? '#en' : '#es');
+  $('privov').classList.add('on');
+});
+$('privclose').addEventListener('click', () => { $('privov').classList.remove('on'); sfx.click(); });
+let privArm = 0, privBusy = false;
+$('privdel').addEventListener('click', async () => {
+  if (privBusy) return;
+  if (!privacyOnline()) { toast(t('BORRAR MIS DATOS'), L('Este juego no tiene datos en línea guardados.', 'This game has no online data stored.')); return; }
+  if (Date.now() - privArm > 4000) {
+    privArm = Date.now(); $('privdel').classList.add('arm'); $('privdel').textContent = t('¿SEGURO? TOCA OTRA VEZ');
+    setTimeout(() => { if (Date.now() - privArm >= 4000) { $('privdel').classList.remove('arm'); $('privdel').textContent = t('BORRAR MIS DATOS'); } }, 4100);
+    return;
+  }
+  privBusy = true; privArm = 0; $('privdel').textContent = t('Borrando…');
+  try {
+    if (save.guild) { try { await leaveGuild(save.guild, gMe()); } catch { /* si falla, igual se borra la ficha */ } save.guild = null; }
+    const n = await deleteOnline();
+    forgetIdentity();
+    if (save.hunt) save.hunt.sent = save.hunt.best;
+    persist(save); guildBtnUI();
+    toast('🗑️ ' + t('Datos en línea borrados'), L(`${n} registros borrados. Si vuelves a usar el ranking o los gremios, se crea una cuenta anónima nueva.`, `${n} records deleted. If you use the leaderboard or guilds again, a new anonymous account is created.`));
+  } catch {
+    toast('⚠️ ' + t('BORRAR MIS DATOS'), L('No se pudo borrar todo. Revisa tu conexión e inténtalo otra vez.', 'Could not delete everything. Check your connection and try again.'));
+  }
+  privBusy = false; $('privdel').classList.remove('arm'); $('privdel').textContent = t('BORRAR MIS DATOS');
+});
 $('fbopen').addEventListener('click', () => { sfx.click(); $('fbbox').classList.toggle('on'); if ($('fbbox').classList.contains('on')) $<HTMLTextAreaElement>('fbtext').focus(); });
 $('fbsend').addEventListener('click', () => {
   const ta = $<HTMLTextAreaElement>('fbtext'), txt = ta.value.trim();
@@ -3490,6 +3521,7 @@ function bindGuildNone() {
 /** Botón flotante del menú: emblema de mi gremio y un número rojo si hay algo para mí (cofre, chat nuevo). */
 let gBtnAt = 0;
 function guildBtnUI() {
+  requestAnimationFrame(placeFloat);
   const b = $('guildbtn'), gem = b.querySelector<HTMLElement>('.gem')!, gs = save.guild;
   const e = EMBLEMS.find(x => x.id === (gs?.emb || 'faro'))!, art = COMM_ART['gremio-' + e.id];
   gem.style.backgroundImage = art ? `url(${art})` : '';
@@ -3678,6 +3710,7 @@ function bindWarChoose() {
 }
 /** Botón flotante del menú (debajo del gremio): emblema del bando y la barra de la semana. */
 function warBtnUI() {
+  requestAnimationFrame(placeFloat);
   const b = $('warbtn'), s = side(), lv = levelOf(save.xp || 0).lv;
   const show = UNLOCK_ALL || lv >= SIDE_LV || !!s.id;
   b.style.display = show ? '' : 'none';
@@ -3811,3 +3844,22 @@ window.addEventListener('keydown', e => {
 });
 window.addEventListener('keyup', e => { const d = KEY_DIR[e.key.toLowerCase()]; if (d && keysDown.delete(d)) keySteer(); });
 window.addEventListener('blur', () => { if (keysDown.size) { keysDown.clear(); keySteer(); } });
+
+/** Pantallas bajas (celulares 16:9): sube y achica los botones flotantes del gremio y los bandos para que no tapen la fila
+ * de estrellas y coral ni el botón JUGAR; nunca los deja encima del logo. Se llama al abrir el menú y al cambiar el tamaño. */
+function placeFloat() {
+  const menu = $('menu'), gb = $('guildbtn'), wb = $('warbtn');
+  for (const b of [gb, wb]) { b.style.top = ''; b.style.transform = ''; }
+  if (!menu.classList.contains('on')) return;
+  const mr = menu.getBoundingClientRect(), row = menu.querySelector('.mrow')?.getBoundingClientRect(), logo = menu.querySelector('h1')?.getBoundingClientRect();
+  if (!row || !logo) return;
+  const vis = [gb, wb].filter(b => b.offsetParent !== null);
+  if (!vis.length) return;
+  const last = vis[vis.length - 1].getBoundingClientRect();
+  if (last.bottom <= row.top - 6) return;
+  const room = row.top - 6 - (logo.bottom + 4), need = vis.length * 84;
+  const k = Math.max(0.62, Math.min(1, room / need));
+  let y = logo.bottom + 4 - mr.top;
+  for (const b of vis) { b.style.transformOrigin = 'top right'; b.style.transform = `scale(${k.toFixed(3)})`; b.style.top = y + 'px'; y += 84 * k; }
+}
+window.addEventListener('resize', () => requestAnimationFrame(placeFloat));

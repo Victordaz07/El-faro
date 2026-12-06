@@ -1,0 +1,167 @@
+rules_version = '2';
+// Faro en la Tormenta — reglas COMPLETAS de Firestore (5 dic 2026).
+// Pegar todo este archivo en: consola de Firebase → Firestore Database → Reglas → Publicar.
+// Reemplaza a las reglas anteriores (incluye scores, saves, events, gremios, bandos, cacería y el borrado de datos).
+// Explicación por partes en docs/firestore-reglas.md.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signed() { return request.auth != null; }
+    function me(uid) { return signed() && request.auth.uid == uid; }
+    function str(d, k, n) { return !(k in d) || d[k] is string && d[k].size() <= n; }
+    function num(d, k, lo, hi) { return !(k in d) || d[k] is int && d[k] >= lo && d[k] <= hi; }
+
+    // ---------- Ranking ----------
+    match /scores/{uid} {
+      allow read: if true;
+      allow delete: if me(uid);
+      allow create, update: if me(uid)
+        && request.resource.data.keys().hasOnly(['name', 'best', 'zone', 'dailyDate', 'daily', 'dailyWave', 'av', 'fr', 'wk', 'wkBest', 'stars', 'lv', 'sd'])
+        && request.resource.data.best is int && request.resource.data.best >= 0 && request.resource.data.best <= 2000
+        && request.resource.data.daily is int && request.resource.data.daily >= 0 && request.resource.data.daily <= 50000000
+        && request.resource.data.dailyWave is int && request.resource.data.dailyWave >= 0 && request.resource.data.dailyWave <= 2000
+        && request.resource.data.name is string && request.resource.data.name.size() <= 20
+        && request.resource.data.zone is string && request.resource.data.zone.size() <= 20
+        && request.resource.data.dailyDate is string && request.resource.data.dailyDate.size() <= 12
+        && str(request.resource.data, 'av', 16) && str(request.resource.data, 'fr', 16)
+        && str(request.resource.data, 'wk', 10) && str(request.resource.data, 'sd', 2)
+        && num(request.resource.data, 'wkBest', 0, 2000)
+        && num(request.resource.data, 'stars', 0, 150)
+        && num(request.resource.data, 'lv', 0, 999);
+    }
+
+    // ---------- Guardado en la nube de la app nativa (cada uno el suyo) ----------
+    match /saves/{uid} {
+      allow read, write: if me(uid);
+    }
+
+    // ---------- Beta: eventos, comentarios y fallos (cada uno puede leer y borrar los suyos) ----------
+    match /events/{id} {
+      allow create: if signed() && request.resource.data.uid == request.auth.uid;
+      allow read, delete: if signed() && resource.data.uid == request.auth.uid;
+      allow update: if false;
+    }
+    match /feedback/{id} {
+      allow create: if signed() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.text is string && request.resource.data.text.size() <= 1500;
+      allow read, delete: if signed() && resource.data.uid == request.auth.uid;
+      allow update: if false;
+    }
+    match /crashes/{id} {
+      allow create: if signed();
+      allow read, delete: if signed() && resource.data.uid == request.auth.uid;
+      allow update: if false;
+    }
+
+    // ---------- Gremios ----------
+    function isMember(gid) {
+      return signed() && exists(/databases/$(database)/documents/members/$(request.auth.uid))
+        && get(/databases/$(database)/documents/members/$(request.auth.uid)).data.gid == gid
+        && !exists(/databases/$(database)/documents/guilds/$(gid)/kicked/$(request.auth.uid));
+    }
+    function isLead(gid) {
+      return signed() && get(/databases/$(database)/documents/guilds/$(gid)).data.lead == request.auth.uid;
+    }
+    function xpStep() {
+      return request.resource.data.xp - resource.data.xp >= 0 && request.resource.data.xp - resource.data.xp <= 300
+        && request.resource.data.n - resource.data.n >= -1 && request.resource.data.n - resource.data.n <= 1
+        && request.resource.data.n <= 20;
+    }
+    match /guilds/{gid} {
+      allow read: if true;
+      allow create: if signed() && gid.size() == 6
+        && request.resource.data.keys().hasOnly(['name', 'emb', 'lead', 'xp', 'n', 'motto', 'code', 'ts'])
+        && request.resource.data.lead == request.auth.uid
+        && request.resource.data.name is string && request.resource.data.name.size() >= 3 && request.resource.data.name.size() <= 18
+        && request.resource.data.emb is string && request.resource.data.emb.size() <= 16
+        && request.resource.data.motto is string && request.resource.data.motto.size() <= 16
+        && str(request.resource.data, 'code', 16)
+        && request.resource.data.xp == 0 && request.resource.data.n == 1;
+      // El líder cambia líder, lema, emblema y código; cualquiera con cuenta solo suma experiencia y ±1 miembro
+      allow update: if (signed() && resource.data.lead == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lead', 'motto', 'emb', 'code', 'xp', 'n'])
+          && str(request.resource.data, 'code', 16) && xpStep())
+        || (signed() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['xp', 'n']) && xpStep());
+      allow delete: if signed() && resource.data.lead == request.auth.uid;
+
+      // Chat: solo frases y stickers por id (sin texto libre) y avisos automáticos; solo miembros
+      match /chat/{m} {
+        allow read: if true;
+        allow create: if isMember(gid)
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'av', 'fr', 'k', 'v', 'ts'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.k in ['f', 's', 'e']
+          && request.resource.data.v is string && request.resource.data.v.size() <= 24
+          && request.resource.data.name is string && request.resource.data.name.size() <= 20;
+        allow update, delete: if false;
+      }
+      // Expulsados: solo el líder los pone o los quita
+      match /kicked/{u} {
+        allow read: if true;
+        allow create, update: if isLead(gid) && u != request.auth.uid
+          && request.resource.data.keys().hasOnly(['by', 'ts']) && request.resource.data.by == request.auth.uid;
+        allow delete: if isLead(gid);
+      }
+      // Regalos: un miembro le manda a otro; el que lo recibe lo cobra y lo borra
+      match /gifts/{x} {
+        allow read: if signed() && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
+        allow create: if isMember(gid)
+          && request.resource.data.keys().hasOnly(['from', 'name', 'to', 'v', 'ts'])
+          && request.resource.data.from == request.auth.uid && request.resource.data.to != request.auth.uid
+          && request.resource.data.v is int && request.resource.data.v >= 1 && request.resource.data.v <= 10;
+        allow delete: if signed() && resource.data.to == request.auth.uid;
+        allow update: if false;
+      }
+    }
+    // En qué gremio está cada jugador y cuánto aporta (cada uno escribe y borra solo la suya)
+    match /members/{uid} {
+      allow read: if true;
+      allow delete: if me(uid);
+      allow create, update: if me(uid)
+        && request.resource.data.keys().hasOnly(['gid', 'name', 'av', 'fr', 'lv', 'wk', 'pts', 'tot', 'seen', 'oath', 'sd'])
+        && request.resource.data.gid is string && request.resource.data.gid.size() == 6
+        && request.resource.data.pts is int && request.resource.data.pts >= 0 && request.resource.data.pts <= 100000
+        && request.resource.data.tot is int && request.resource.data.tot >= 0
+        && request.resource.data.name is string && request.resource.data.name.size() <= 20
+        && str(request.resource.data, 'sd', 2);
+    }
+
+    // ---------- Bandos: Guerra de las Mareas ----------
+    match /war/{wk}/players/{uid} {
+      allow read: if true;
+      allow delete: if me(uid);
+      allow create: if me(uid)
+        && request.resource.data.keys().hasOnly(['side', 'pts', 'day', 'dayPts', 'last', 'rep', 'name', 'av', 'fr', 'lv'])
+        && request.resource.data.side in ['mercader', 'pirata']
+        && request.resource.data.pts is int && request.resource.data.pts >= 0 && request.resource.data.pts <= 80
+        && request.resource.data.dayPts is int && request.resource.data.dayPts <= 200
+        && request.resource.data.name is string && request.resource.data.name.size() <= 20;
+      allow update: if me(uid)
+        && request.resource.data.keys().hasOnly(['side', 'pts', 'day', 'dayPts', 'last', 'rep', 'name', 'av', 'fr', 'lv'])
+        && request.resource.data.side == resource.data.side
+        && request.resource.data.pts >= resource.data.pts
+        && request.resource.data.pts - resource.data.pts <= 80
+        && request.resource.data.pts <= 1000
+        && request.resource.data.dayPts is int && request.resource.data.dayPts <= 200
+        && request.time.toMillis() - resource.data.last >= 55000
+        && request.resource.data.name is string && request.resource.data.name.size() <= 20;
+    }
+
+    // ---------- Cacería semanal ----------
+    match /hunt/{wk}/players/{uid} {
+      allow read: if true;
+      allow delete: if me(uid);
+      allow create: if me(uid)
+        && request.resource.data.keys().hasOnly(['best', 'name', 'av', 'fr', 'sd', 'gid', 'gname', 'last'])
+        && request.resource.data.best is int && request.resource.data.best >= 0 && request.resource.data.best <= 1500
+        && request.resource.data.name is string && request.resource.data.name.size() <= 20
+        && request.resource.data.gname is string && request.resource.data.gname.size() <= 18;
+      allow update: if me(uid)
+        && request.resource.data.keys().hasOnly(['best', 'name', 'av', 'fr', 'sd', 'gid', 'gname', 'last'])
+        && request.resource.data.best is int && request.resource.data.best >= resource.data.best && request.resource.data.best <= 1500
+        && request.time.toMillis() - resource.data.last >= 25000
+        && request.resource.data.name is string && request.resource.data.name.size() <= 20
+        && request.resource.data.gname is string && request.resource.data.gname.size() <= 18;
+    }
+  }
+}
