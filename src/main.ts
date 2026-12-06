@@ -3026,11 +3026,6 @@ function guildEvent(v: string) { const gs = save.guild; if (gs && guildOnline())
 let gTab: 'chat' | 'mem' | 'week' = 'chat', gPick: '' | 'f' | 's' = '', gData: { g: Guild | null; mem: Member[]; msgs: Msg[]; at: number } = { g: null, mem: [], msgs: [], at: 0 };
 let gEdit = false, gKickAsk = { u: '', t: 0 };
 const iLead = () => !!gMyUid && gData.g?.lead === gMyUid;
-/** Los artículos del código de un gremio. */
-function codeHtml(id: string) {
-  const c = codeOf(id);
-  return `<div class="gcodebox" style="--cc:${c.col}"><b>${c.icon} ${esc(L(...c.name))}</b><ol>${c.rules.map(r => `<li>${esc(L(...r))}</li>`).join('')}</ol><small>${L('Beneficio', 'Perk')}: <b>${esc(L(...c.perk))}</b></small></div>`;
-}
 function codePickHtml() {
   return `<div class="gtitle" style="margin-top:10px;font-size:13px">${L('Código del gremio', 'Guild code')}</div><div class="gcodes">` + CODES.map(c =>
     `<button data-c="${c.id}" class="${gNew.code === c.id ? 'on' : ''}" style="--cc:${c.col}"><i>${c.icon}</i><b>${esc(L(...c.name))}</b><small>${esc(L(...c.perk))}</small></button>`).join('') + `</div>` +
@@ -3143,7 +3138,6 @@ function bindGuildEdit() {
     gBusy = false;
   });
 }
-let gCodeOpen = false;
 let gPoll = 0, gNew = { emb: 'faro', motto: 'juntos', code: 'farero' }, gBrowse: Guild[] = [], gBusy = false, gLeaveAsk = 0;
 const gBody = () => $('gbody');
 function gFail(e?: unknown) { void e; toast(L('Sin conexión', 'No connection'), L('Los gremios necesitan internet. Inténtalo otra vez.', 'Guilds need internet. Try again.')); }
@@ -3517,7 +3511,6 @@ async function warCheck() {
   void wk;
 }
 
-let warTab: 'war' | 'rank' = 'war';
 function openWar() { open('war'); buildWar(); if (side().id) warLoad(true).then(() => buildWar()).catch(() => {}); warSync(); }
 function buildWar() {
   const s = side(), box = $('warbody');
@@ -3617,7 +3610,7 @@ function warBtnUI() {
   } else bar.style.display = s.id ? '' : 'none';
   b.classList.toggle('dot', !s.id && !s.asked);
 }
-$('warbtn').addEventListener('click', () => { warTab = 'war'; openWar(); });
+$('warbtn').addEventListener('click', () => openWar());
 buildPanel();
 showMenu();
 // Primera vez (Fase 3): una tarjeta corta y directo al nivel 1-1

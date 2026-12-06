@@ -3,7 +3,7 @@
 Juego de defensa por oleadas para celular (web primero, Android con Capacitor después).
 Idiomas del juego: **español e inglés** (`src/i18n.ts`). Comentarios del código: español.
 
-**Siguiente trabajo pedido (5 dic): mejorar la Travesía** — análisis, investigación y propuesta en [`docs/travesia-plan.md`](docs/travesia-plan.md) (aún sin programar; confirmar el orden con Victor). Leer junto con [`docs/analisis-general.md`](docs/analisis-general.md): informe general del juego (14 fallas; críticas: `UNLOCK_ALL = true`, build de 19 MB, guardado frágil, ranking sin orden) y el orden combinado sugerido.
+**Hecho el 5 dic:** fases 0-3 del plan (`docs/analisis-general.md`: desbloqueo solo para testers, build liviano, guardado con respaldo, ranking ordenado, primera sesión guiada, analítica), la Travesía con cartas, carga y «casi lo logras» (`docs/travesia-plan.md` §4.1, 4.2 y 4.5), perfil, ranking mejorado, gremios con códigos y bandos. **Pendiente:** eventos semanales de jefes (Fase 5), Travesía §4.2b/4.3/4.4, pantallas anchas, monetización, página de privacidad para la beta y poner al día la app nativa (`docs/PENDIENTE-NATIVA.md`).
 
 **Al empezar una sesión, lee [`docs/ESTADO.md`](docs/ESTADO.md):** de qué se trata, cómo trabajamos (test → build → commit → push a `main` → republicar el artifact), qué se hizo, qué arte esperamos de Victor y qué sigue. Actualízalo al terminar cada tanda.
 
