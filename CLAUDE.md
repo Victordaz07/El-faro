@@ -3,7 +3,7 @@
 Juego de defensa por oleadas para celular (web primero, Android con Capacitor después).
 Idiomas del juego: **español e inglés** (`src/i18n.ts`). Comentarios del código: español.
 
-**Hecho el 5 dic:** fases 0-3 del plan (`docs/analisis-general.md`: desbloqueo solo para testers, build liviano, guardado con respaldo, ranking ordenado, primera sesión guiada, analítica), la Travesía con cartas, carga, «casi lo logras», vuelta tranquila o de tormenta, bifurcaciones y mar de noche (`docs/travesia-plan.md` §4.1-4.5), perfil, ranking mejorado, gremios con códigos, bandos y la Cacería semanal (Fase 5). pantallas anchas. **Pendiente:** monetización, página de privacidad para la beta y poner al día la app nativa (`docs/PENDIENTE-NATIVA.md`).
+**Hecho el 5 dic:** fases 0-3 del plan (`docs/analisis-general.md`: desbloqueo solo para testers, build liviano, guardado con respaldo, ranking ordenado, primera sesión guiada, analítica), la Travesía con cartas, carga, «casi lo logras», vuelta tranquila o de tormenta, bifurcaciones y mar de noche (`docs/travesia-plan.md` §4.1-4.5), perfil, ranking mejorado, gremios con códigos, bandos y la Cacería semanal (Fase 5) y pantallas anchas. **Pendiente:** monetización, página de privacidad para la beta y poner al día la app nativa (`docs/PENDIENTE-NATIVA.md`).
 
 **Al empezar una sesión, lee [`docs/ESTADO.md`](docs/ESTADO.md):** de qué se trata, cómo trabajamos (test → build → commit → push a `main` → republicar el artifact), qué se hizo, qué arte esperamos de Victor y qué sigue. Actualízalo al terminar cada tanda.
 
