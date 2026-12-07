@@ -86,3 +86,4 @@ se pone al día **en tandas**, leyendo este archivo. Así no se pierde ningún c
 - **pantalla** (5 dic): borde seguro de la cámara/muesca en toda la interfaz + ajuste manual CÁMARA en Ajustes (la nativa debe respetar `displayCutout`).
 - **solo web** (6 dic): página web del juego en `site/` (no es parte de la app; nada que portar).
 - **solo web** (7 dic): página web `web/` (usa game.ts/render.ts/menufx.ts para la portada; no toca el juego).
+- Web (7 dic): la portada no muestra los carteles grandes del juego y dibuja sus textos en el idioma de la página — solo web

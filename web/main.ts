@@ -7,6 +7,7 @@ import { startArtLoading, menuArt, menuFaroArt } from '../src/art';
 import { startMenuFx } from '../src/menufx';
 import { fresh } from '../src/save';
 import { freshGear } from '../src/gear';
+import { setLang } from '../src/i18n';
 import '@fontsource/lilita-one/latin-400.css';
 import '@fontsource/nunito/latin-500.css';
 import '@fontsource/nunito/latin-700.css';
@@ -111,6 +112,7 @@ function rGallery() {
 }
 function applyLang() {
   document.documentElement.lang = L;
+  setLang(L); // los textos que dibuja el juego en la portada siguen el idioma de la página
   document.querySelectorAll<HTMLElement>('[data-en]').forEach(el => {
     if (el.dataset.es === undefined) el.dataset.es = el.textContent || '';
     el.textContent = L === 'en' ? el.dataset.en! : el.dataset.es;
@@ -213,6 +215,7 @@ function liveTag() {
 function bot(gm: Game) {
   if (gm.state === 'cards') gm.pickCard(gm.cardOpts[0].id);
   if (gm.state === 'pause') gm.skipPrep();
+  if (gm.texts.some(x => x.big)) gm.texts = gm.texts.filter(x => !x.big); // sin carteles grandes: chocan con el logo
   if (gm.hp < gm.st.hp * 0.6) gm.hp = gm.st.hp * 0.6; // la escena nunca se pierde
   buyT -= 1;
   if (buyT > 0) return;
