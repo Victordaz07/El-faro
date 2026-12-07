@@ -879,14 +879,101 @@ function drawTower(ctx: CanvasRenderingContext2D, t: number, g: Game | null) {
   ctx.fillStyle = radial(ctx, 0, LAMP_Y, 30, [[0, `rgba(${BEAM},${0.85 * pulse})`], [1, `rgba(${BEAM},0)`]]);
   ctx.beginPath(); ctx.arc(0, LAMP_Y, 30, 0, TAU); ctx.fill();
   ctx.globalCompositeOperation = 'source-over';
-  // barrera
-  if (g && g.shield > 0) {
-    const k = g.shield / Math.max(1, g.st.bar);
-    ctx.strokeStyle = `rgba(125,211,252,${0.25 + 0.55 * k})`;
-    ctx.lineWidth = 2.5; ctx.setLineDash([7, 5]); ctx.lineDashOffset = -t * 20;
-    ctx.beginPath(); ctx.ellipse(0, -20, 44, 46, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
-    ctx.fillStyle = `rgba(125,211,252,${0.06 * k})`; ctx.fill();
+  // barrera: cúpula de luz (antes un círculo punteado)
+  if (g) drawDome(ctx, t, g);
+}
+
+/* ---------- Barrera: cúpula de luz ----------
+   Burbuja transparente del color del haz sobre la isla. Se apaga a medida que se gasta, muestra una onda donde
+   recibe un golpe, se deshace en chispas al romperse y se vuelve a formar desde la base al llenarse.
+   Todo el estado es del dibujo (no toca la partida). */
+const DOME = { by: 6, rx: 62, rb: 25, H: 90 }; // base (elipse sobre la isla) y alto de la cúpula
+interface DomeFx { g: Game | null; prev: number; lastT: number; form: number; rips: { a: number; t: number }[]; sparks: { x: number; y: number; vx: number; vy: number; t: number }[] }
+const dfx: DomeFx = { g: null, prev: 0, lastT: 0, form: 1, rips: [], sparks: [] };
+/** Silueta de la cúpula: media elipse alta arriba y la mitad de adelante de la elipse de la base abajo. */
+function domePath(ctx: CanvasRenderingContext2D) {
+  ctx.beginPath();
+  ctx.ellipse(0, DOME.by, DOME.rx, DOME.H, 0, Math.PI, TAU);
+  ctx.ellipse(0, DOME.by, DOME.rx, DOME.rb, 0, 0, Math.PI);
+  ctx.closePath();
+}
+/** Punto de la superficie que mira hacia el ángulo a (en el suelo del mundo). */
+function domePt(a: number) { return { x: Math.cos(a) * DOME.rx * 0.92, y: DOME.by + Math.sin(a) * DOME.rb - DOME.H * 0.32 }; }
+function drawDome(ctx: CanvasRenderingContext2D, t: number, g: Game) {
+  if (dfx.g !== g) { dfx.g = g; dfx.prev = g.shield; dfx.form = g.shield > 0 ? 1 : 0; dfx.rips = []; dfx.sparks = []; dfx.lastT = t; }
+  const dt = Math.max(0, Math.min(0.1, t - dfx.lastT)); dfx.lastT = t;
+  const max = Math.max(1, g.st.bar), sh = g.shield;
+  if (sh < dfx.prev - 0.01) {
+    // golpe: la onda sale del lado de la criatura más cercana
+    let best = Infinity, a = -Math.PI / 2;
+    for (const e of g.enemies) { const d = e.x * e.x + e.y * e.y; if (d < best) { best = d; a = Math.atan2(e.y, e.x); } }
+    if (dfx.rips.length < 6) dfx.rips.push({ a, t: 0 });
+    if (sh <= 0) for (let i = 0; i < 26; i++) { // se rompe en chispas
+      const b = Math.PI + Math.random() * Math.PI, r = 0.6 + Math.random() * 0.4, v = 25 + Math.random() * 45;
+      const x = Math.cos(b) * DOME.rx * r, y = DOME.by + Math.sin(b) * DOME.H * r;
+      dfx.sparks.push({ x, y, vx: Math.cos(b) * v, vy: Math.sin(b) * v * 0.6 - 20, t: 0 });
+    }
   }
+  if (sh > 0 && dfx.prev <= 0) dfx.form = 0; // se vuelve a formar
+  dfx.prev = sh;
+  dfx.form = Math.min(1, dfx.form + dt / 0.9);
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  if (sh > 0) {
+    const k = sh / max, f = dfx.form, ef = f * f * (3 - 2 * f);
+    const a0 = 0.35 + 0.65 * k; // qué tan viva se ve
+    // al formarse crece desde la base: se recorta de abajo hacia arriba
+    const bot = DOME.by + DOME.rb, top = bot - (DOME.rb + DOME.H) * ef;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(-DOME.rx - 12, top - 4, DOME.rx * 2 + 24, bot + 16 - top); ctx.clip();
+    // brillo en el agua alrededor de la base
+    ctx.fillStyle = radial(ctx, 0, DOME.by, DOME.rx * 1.12, [[0.7, `rgba(${BEAM},0)`], [0.9, `rgba(${BEAM},${0.12 * a0})`], [1, `rgba(${BEAM},0)`]]);
+    ctx.save(); ctx.translate(0, DOME.by); ctx.scale(1, DOME.rb / DOME.rx);
+    ctx.beginPath(); ctx.arc(0, 0, DOME.rx * 1.12, 0, TAU); ctx.restore(); ctx.fill();
+    // cuerpo: casi transparente al centro, más denso hacia el borde
+    domePath(ctx);
+    const cy = DOME.by - DOME.H * 0.42;
+    const body = ctx.createRadialGradient(-12, cy - 14, 6, 0, cy, DOME.H * 0.78);
+    body.addColorStop(0, `rgba(${BEAM},${0.012 * a0})`); body.addColorStop(0.7, `rgba(${BEAM},${0.045 * a0})`);
+    body.addColorStop(0.95, `rgba(${BEAM},${0.15 * a0})`); body.addColorStop(1, `rgba(${BEAM},${0.07 * a0})`);
+    ctx.fillStyle = body; ctx.fill();
+    ctx.strokeStyle = `rgba(${BEAM},${0.2 * a0})`; ctx.lineWidth = 1.2; ctx.stroke();
+    // anillo de la base, un poco más marcado adelante
+    ctx.beginPath(); ctx.ellipse(0, DOME.by, DOME.rx, DOME.rb, 0, 0.15, Math.PI - 0.15);
+    ctx.strokeStyle = `rgba(${BEAM},${0.4 * a0})`; ctx.lineWidth = 1.8; ctx.lineCap = 'round'; ctx.stroke();
+    // la parte de arriba más brillante
+    ctx.beginPath(); ctx.ellipse(0, DOME.by, DOME.rx - 1, DOME.H - 1, 0, Math.PI * 1.15, Math.PI * 1.85);
+    ctx.strokeStyle = `rgba(${BEAM},${0.42 * a0})`; ctx.lineWidth = 2; ctx.stroke();
+    // reflejo arriba a la izquierda
+    ctx.beginPath(); ctx.ellipse(0, DOME.by, DOME.rx * 0.78, DOME.H * 0.86, 0, Math.PI * 1.18, Math.PI * 1.36);
+    ctx.strokeStyle = `rgba(255,255,255,${0.32 * a0})`; ctx.lineWidth = 2.8; ctx.stroke();
+    // destello que recorre el arco de lado a lado, despacio
+    const s0 = Math.PI + ((t * 0.18) % 1) * (Math.PI - 0.4);
+    ctx.beginPath(); ctx.ellipse(0, DOME.by, DOME.rx - 1, DOME.H - 1, 0, s0, s0 + 0.4);
+    ctx.strokeStyle = `rgba(255,255,255,${0.3 * a0})`; ctx.lineWidth = 1.8; ctx.stroke();
+    // al formarse, una línea brillante sube por la cúpula
+    if (f < 1) { ctx.fillStyle = `rgba(${BEAM},${0.55 * (1 - f)})`; ctx.fillRect(-DOME.rx, top - 2, DOME.rx * 2, 3); }
+    ctx.restore();
+  }
+  // ondas de los golpes
+  for (const r of dfx.rips) {
+    r.t += dt; const u = r.t / 0.55; if (u >= 1) continue;
+    const p = domePt(r.a);
+    ctx.strokeStyle = `rgba(255,255,255,${0.7 * (1 - u)})`; ctx.lineWidth = 2 * (1 - u) + 0.6;
+    ctx.beginPath(); ctx.ellipse(p.x, p.y, 4 + 18 * u, (4 + 18 * u) * 0.8, 0, 0, TAU); ctx.stroke();
+    ctx.fillStyle = radial(ctx, p.x, p.y, 16, [[0, `rgba(${BEAM},${0.5 * (1 - u)})`], [1, `rgba(${BEAM},0)`]]);
+    ctx.beginPath(); ctx.arc(p.x, p.y, 16, 0, TAU); ctx.fill();
+  }
+  dfx.rips = dfx.rips.filter(r => r.t < 0.55);
+  // chispas al romperse
+  for (const sp of dfx.sparks) {
+    sp.t += dt; sp.x += sp.vx * dt; sp.y += sp.vy * dt; sp.vy += 60 * dt;
+    const u = sp.t / 0.8; if (u >= 1) continue;
+    ctx.fillStyle = `rgba(${BEAM},${1 - u})`;
+    ctx.beginPath(); ctx.arc(sp.x, sp.y, 1.8 * (1 - u) + 0.4, 0, TAU); ctx.fill();
+  }
+  dfx.sparks = dfx.sparks.filter(sp => sp.t < 0.8);
+  ctx.restore();
 }
 
 /* ---------- Criaturas ---------- */

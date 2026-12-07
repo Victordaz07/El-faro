@@ -88,3 +88,4 @@ se pone al día **en tandas**, leyendo este archivo. Así no se pierde ningún c
 - **solo web** (7 dic): página web `web/` (usa game.ts/render.ts/menufx.ts para la portada; no toca el juego).
 - Web (7 dic): la portada no muestra los carteles grandes del juego y dibuja sus textos en el idioma de la página — solo web
 - Web (7 dic): videos de la página regrabados a velocidad real (reloj de Playwright quieto entre cuadros) — solo web
+- Barrera (7 dic): el círculo punteado alrededor del faro pasa a ser una cúpula de luz del color del haz (se apaga al gastarse, onda en cada golpe, chispas al romperse, se forma desde la base) — arte/render (drawDome en render.ts)
