@@ -84,3 +84,4 @@ se pone al día **en tandas**, leyendo este archivo. Así no se pierde ningún c
 - **solo web** (5 dic): pantallas anchas (columna más ancha, fondo difuminado, `--uiz`, aviso de girar) y teclado en PC. En la nativa: revisar tablets y el teclado no aplica.
 - **pantalla + lógica** (5 dic): Privacidad en Ajustes (leer la política, borrar mis datos en línea: `privacy.ts`); la nativa también debe mandar `uid` en events/feedback (ya lo hace) y ofrecer el borrado si se publica la nativa.
 - **pantalla** (5 dic): borde seguro de la cámara/muesca en toda la interfaz + ajuste manual CÁMARA en Ajustes (la nativa debe respetar `displayCutout`).
+- **solo web** (6 dic): página web del juego en `site/` (no es parte de la app; nada que portar).
