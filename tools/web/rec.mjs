@@ -54,7 +54,8 @@ for (const name of pick) {
   const p = await ctx.newPage();
   await p.route(/googleapis|firebase|gstatic/, r => r.abort());
   await p.addInitScript(s => { try { localStorage.clear(); localStorage.setItem('faro_tormenta_v2', s); } catch {} }, JSON.stringify({ ...SAVE, lang: 'es', notch: 48, muted: true, music: false }));
-  await p.clock.install();
+  await p.clock.install({ time: 1765000000000 });
+  await p.clock.pauseAt(1765000001000); // reloj quieto: solo avanza con runFor (si no, el tiempo real de cada captura acelera el video)
   await p.goto('http://localhost:4173/#dev#beta#lang=es');
   await p.clock.runFor(3000); await p.waitForTimeout(1500); await p.clock.runFor(1000);
   await p.evaluate(() => { document.querySelectorAll('.ov.on').forEach(o => o.id !== 'menu' && o.classList.remove('on')); window.__faro.save.tut = 99; });
@@ -67,11 +68,14 @@ for (const name of pick) {
   const dir = `${OUT}/${name}`;
   rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
   const N = SECS * FPS + XF;
+  // Reloj quieto: si no, el tiempo real que tarda cada captura también avanza el juego (video acelerado)
+  const gt0 = await p.evaluate(() => window.__faro.g.t ?? 0);
   const t0 = Date.now();
   for (let i = 0; i < N; i++) {
     await p.clock.runFor(1000 / FPS);
     await p.screenshot({ path: `${dir}/f${String(i).padStart(4, '0')}.jpg`, type: 'jpeg', quality: 92 });
   }
+  console.log('juego avanzó', (await p.evaluate(() => window.__faro.g.t ?? 0)) - gt0, 's en', N / FPS, 's de video');
   console.log('frames', name, N, ((Date.now() - t0) / 1000).toFixed(0) + 's');
   await ctx.close();
   // Bucle sin salto: los últimos XF cuadros se funden con los primeros
