@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Faro en la Tormenta</title>
+<link rel="artifact-thumbnail" href="img/og.jpg">
+<meta name="description" content="Defiende el último faro del mar. Juego de defensa por oleadas para Android: 5 mundos, 50 niveles, jefes que se rompen pieza a pieza, 8 modos, gremios y bandos.">
+<meta property="og:title" content="Faro en la Tormenta">
+<meta property="og:description" content="Defiende el último faro del mar. 5 mundos, 50 niveles, jefes épicos, 8 modos de juego.">
+<meta property="og:image" content="img/og.jpg">
+<meta name="theme-color" content="#050d14">
+<link rel="icon" href="img/favicon.png">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+
+<header class="nav" id="nav">
+  <a class="brand" href="#top" aria-label="Faro en la Tormenta"><img src="img/icono.webp" alt="" width="40" height="40"><span data-en="Lighthouse in the Storm">Faro en la Tormenta</span></a>
+  <nav class="links" id="links" aria-label="Secciones">
+    <a href="#juego" data-en="Gameplay">Así se juega</a>
+    <a href="#mundos" data-en="Worlds">Mundos</a>
+    <a href="#jefes" data-en="Bosses">Jefes</a>
+    <a href="#modos" data-en="Modes">Modos</a>
+    <a href="#bestiario" data-en="Bestiary">Bestiario</a>
+    <a href="#comunidad" data-en="Community">Comunidad</a>
+    <a href="#faq" data-en="FAQ">Preguntas</a>
+  </nav>
+  <div class="navr">
+    <button class="lang" id="lang" type="button" aria-label="English">EN</button>
+    <a class="btn sm" href="#beta" data-en="Join the beta">Entrar a la beta</a>
+    <button class="burger" id="burger" type="button" aria-label="Menú" aria-expanded="false" aria-controls="links"><i></i><i></i><i></i></button>
+  </div>
+</header>
+
+<section class="hero" id="top">
+  <canvas id="live" aria-hidden="true"></canvas>
+  <div class="hshade" aria-hidden="true"></div>
+  <div class="hin">
+    <h1 class="hlogo"><img id="logo" src="img/logo.webp" alt="Faro en la Tormenta" width="1000" height="338"></h1>
+    <p class="htag" data-en="The sea rises. You are the last lighthouse keeper.">El mar se levanta. Eres el último farero.</p>
+    <p class="hsub" data-en="A wave-defense game for Android. Aim the light, build your defenses and break colossal bosses apart, piece by piece.">Un juego de defensa por oleadas para Android. Apunta la luz, arma tus defensas y rompe a jefes colosales pieza a pieza.</p>
+    <div class="cta">
+      <a class="btn" href="#beta" data-en="Join the beta">Entrar a la beta</a>
+      <a class="btn ghost" href="#juego" data-en="Watch it played">Ver partidas</a>
+    </div>
+    <ul class="hmeta">
+      <li data-en="Android · closed beta">Android · beta cerrada</li>
+      <li>Español · English</li>
+      <li data-en="Plays offline">Se juega sin conexión</li>
+    </ul>
+  </div>
+  <p class="live" id="livetag"><span class="dot"></span><b data-en="Live scene from the game">Escena en vivo del juego</b><span id="livezone"></span></p>
+</section>
+
+<section class="band reel" id="juego">
+  <div class="wrap">
+    <div class="head">
+      <h2 data-en="Every night, the deep comes for the light">Cada noche, el fondo del mar viene por la luz</h2>
+      <p class="lede" data-en="Real games, recorded at phone resolution. Your beam fires on its own; you decide who it aims at, what to upgrade and when to unleash the Flash.">Partidas reales, grabadas a la resolución de un teléfono. Tu haz dispara solo; tú decides a quién apunta, qué mejorar y cuándo soltar el Destello.</p>
+    </div>
+    <div class="trio" id="trio">
+      <figure><div class="dev pixel"><div class="scr"><video muted loop playsinline preload="none" poster="img/v/p-campana.webp" data-src="img/v/campana.mp4"></video></div></div><figcaption><b data-en="Campaign">Campaña</b><span data-en="50 levels across 5 worlds">50 niveles en 5 mundos</span></figcaption></figure>
+      <figure class="mid"><div class="dev pro"><div class="scr"><video muted loop playsinline preload="none" poster="img/v/p-jefe.webp" data-src="img/v/jefe.mp4"></video></div></div><figcaption><b data-en="Epic bosses">Jefes épicos</b><span data-en="Break the pieces, then the body">Rompe las piezas, luego el cuerpo</span></figcaption></figure>
+      <figure><div class="dev ultra"><div class="scr"><video muted loop playsinline preload="none" poster="img/v/p-travesia.webp" data-src="img/v/travesia.mp4"></video></div></div><figcaption><b data-en="Voyage">Travesía</b><span data-en="Sail to the lighthouse and back">Navega hasta el faro y de vuelta</span></figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="stats" aria-label="El juego en números">
+  <div class="wrap nums">
+    <div><b>5</b><span data-en="worlds">mundos</span></div>
+    <div><b>50</b><span data-en="campaign levels">niveles de campaña</span></div>
+    <div><b>6</b><span data-en="epic bosses">jefes épicos</span></div>
+    <div><b>8</b><span data-en="game modes">modos de juego</span></div>
+    <div><b>26</b><span data-en="in-game upgrades">mejoras en partida</span></div>
+    <div><b>12</b><span data-en="lighthouses to collect">faros para coleccionar</span></div>
+  </div>
+</section>
+
+<section class="band feat" id="defensa">
+  <div class="wrap row">
+    <div class="copy">
+      <h2 data-en="Your lighthouse, your strategy">Tu faro, tu estrategia</h2>
+      <p class="lede" data-en="Short games with real decisions. Every wave asks something different of you.">Partidas cortas con decisiones de verdad. Cada oleada te pide algo distinto.</p>
+      <ul class="ticks">
+        <li><b data-en="Choose the target.">Elige el objetivo.</b> <span data-en="Closest, most dangerous, strongest or weakest: the beam follows your call.">Lo más cercano, lo más peligroso, lo más fuerte o lo más débil: el haz te obedece.</span></li>
+        <li><b data-en="Build defenses.">Arma la defensa.</b> <span data-en="Harpooners, anchors and net launchers guard the rock while you upgrade on the fly.">Arponeros, anclas y lanzarredes cuidan la roca mientras mejoras en plena batalla.</span></li>
+        <li><b data-en="Touch the sea.">Toca el mar.</b> <span data-en="Taps hit what the light can't: shells, ghosts and fireballs.">Los toques golpean lo que la luz no alcanza: corazas, fantasmas y bolas de fuego.</span></li>
+        <li><b data-en="Pick blessings.">Elige bendiciones.</b> <span data-en="16 cards that change how each run plays.">16 cartas que cambian cómo se juega cada partida.</span></li>
+      </ul>
+    </div>
+    <div class="pic duo">
+      <div class="dev pro"><div class="scr"><img data-shot="campana" alt="Partida en el Arrecife Rojo" loading="lazy"></div></div>
+      <div class="dev pixel back"><div class="scr"><img data-shot="helado" alt="Partida en el Mar Helado" loading="lazy"></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="mundos">
+  <div class="wrap">
+    <div class="head row2">
+      <div>
+        <h2 data-en="Five seas, five bosses">Cinco mares, cinco jefes</h2>
+        <p class="lede" data-en="Each world brings its own creatures, weather and a boss waiting at level 10. The water changes with every sea.">Cada mundo trae sus criaturas, su clima y un jefe esperando en el nivel 10. El agua cambia con cada mar.</p>
+      </div>
+      <div class="arrows"><button id="wprev" type="button" aria-label="Anterior">‹</button><button id="wnext" type="button" aria-label="Siguiente">›</button></div>
+    </div>
+    <div class="rail" id="rail" tabindex="0" aria-label="Mundos"></div>
+  </div>
+</section>
+
+<section class="band boss" id="jefes">
+  <div class="wrap row">
+    <div class="pic">
+      <div class="dev ultra big"><div class="scr"><video muted loop playsinline preload="none" poster="img/v/p-jefe2.webp" data-src="img/v/jefe2.mp4"></video></div></div>
+    </div>
+    <div class="copy">
+      <h2 data-en="Bosses that break apart">Jefes que se rompen a pedazos</h2>
+      <p class="lede" data-en="An epic boss isn't a long health bar. Cut its tentacles, shatter claws and plates, ignore the lures… and only then strike the body.">Un jefe épico no es una barra de vida larga. Corta sus tentáculos, rompe pinzas y placas, ignora los señuelos… y solo entonces golpea el cuerpo.</p>
+      <div class="btabs" id="btabs" role="tablist" aria-label="Jefes"></div>
+      <div class="bcard" id="bcard">
+        <div class="bphases" id="bphases"></div>
+        <h3 id="bname"></h3>
+        <ul class="ticks small" id="bmech"></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="modos">
+  <div class="wrap">
+    <div class="head">
+      <h2 data-en="Eight ways to survive the night">Ocho formas de sobrevivir la noche</h2>
+      <p class="lede" data-en="Modes open as you advance the campaign. Each one is a workshop that forges a different kind of gear for your lighthouse.">Los modos se abren al avanzar la campaña. Cada uno es un taller que fabrica un tipo distinto de equipo para tu faro.</p>
+    </div>
+    <div class="modes" id="modelist"></div>
+  </div>
+</section>
+
+<section class="band feat alt" id="travesia">
+  <div class="wrap row">
+    <div class="copy">
+      <h2 data-en="The Voyage: a game of its own">La Travesía: un juego dentro del juego</h2>
+      <p class="lede" data-en="Leave port, deliver supplies to the lighthouse and make it back alive. Steer with a floating joystick and fire your swivel cannon.">Sal del puerto, lleva provisiones al faro y vuelve con vida. Maneja con un joystick flotante y dispara tu cañón giratorio.</p>
+      <ul class="ticks">
+        <li><b data-en="The pirate galleon.">El galeón pirata.</b> <span data-en="Invincible, it crosses ahead and marks where its cannonballs will fall.">Invencible, cruza por delante y marca dónde caerán sus balas.</span></li>
+        <li><b data-en="Forks in the sea.">Bifurcaciones.</b> <span data-en="Calm water, reefs, a pirate fort, fog or a moonless night: you choose.">Mar en calma, arrecifes, un fuerte pirata, niebla o noche cerrada: tú eliges.</span></li>
+        <li><b data-en="Cards and evolutions.">Cartas y evoluciones.</b> <span data-en="13 cards that level up and 4 evolutions, like the Volcanic Cannon.">13 cartas que suben de nivel y 4 evoluciones, como el Cañón volcánico.</span></li>
+        <li><b data-en="The Shipyard.">El Astillero.</b> <span data-en="Six ship parts to upgrade with wood, each with two paths.">Seis piezas del barco para mejorar con madera, cada una con dos caminos.</span></li>
+      </ul>
+    </div>
+    <div class="pic duo">
+      <div class="dev ultra"><div class="scr"><video muted loop playsinline preload="none" poster="img/v/p-travesia2.webp" data-src="img/v/travesia2.mp4"></video></div></div>
+      <div class="dev pro back"><div class="scr"><img data-shot="astillero" alt="El Astillero" loading="lazy"></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="band feat" id="costa">
+  <div class="wrap row">
+    <div class="copy">
+      <h2 data-en="Hold the wall on the Coast">Defiende la muralla en la Costa</h2>
+      <p class="lede" data-en="Pirates and monsters charge straight at the village wall. Seven slots, four weapons and fifteen waves.">Piratas y monstruos bajan derecho hacia la muralla del pueblo. Siete huecos, cuatro armas y quince oleadas.</p>
+      <ul class="ticks">
+        <li><b data-en="Cannon, crossbow, mortar and light.">Cañón, ballesta, mortero y luz.</b> <span data-en="Each one beats a kind of enemy: armoured, fast or swarms.">Cada una le gana a un tipo de enemigo: blindados, rápidos o enjambres.</span></li>
+        <li><b data-en="Two branches per weapon.">Dos ramas por arma.</b> <span data-en="At level 6 each branch reaches its final form, like the Colossus or the Sun Ray.">En el nivel 6 cada rama llega a su forma final, como el Coloso o el Rayo del sol.</span></li>
+        <li><b data-en="The mega ship and the Kraken.">El mega barco y el Kraken.</b> <span data-en="Ten weapons to break one by one, and eight tentacles before the body.">Diez armas que romper una a una, y ocho tentáculos antes del cuerpo.</span></li>
+      </ul>
+    </div>
+    <div class="pic duo">
+      <div class="dev pixel"><div class="scr"><video muted loop playsinline preload="none" poster="img/v/p-costa.webp" data-src="img/v/costa.mp4"></video></div></div>
+      <div class="dev pro back"><div class="scr"><video muted loop playsinline preload="none" poster="img/v/p-asedio.webp" data-src="img/v/asedio.mp4"></video></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="progreso">
+  <div class="wrap">
+    <div class="head">
+      <h2 data-en="Progress that stays with you">Progreso que se queda contigo</h2>
+      <p class="lede" data-en="Coral pays for permanent research. Every mode forges gear. Your keeper levels up, collects lighthouses and crafts bulbs from what the creatures drop.">El coral paga la investigación permanente. Cada modo fabrica equipo. Tu farero sube de nivel, colecciona faros y fabrica bombillas con lo que sueltan las criaturas.</p>
+    </div>
+    <div class="fan">
+      <figure><div class="dev pixel"><div class="scr"><img data-shot="investigar" alt="Investigación" loading="lazy"></div></div><figcaption data-en="Research tree">Árbol de investigación</figcaption></figure>
+      <figure class="mid"><div class="dev pro"><div class="scr"><img data-shot="arsenal" alt="Arsenal" loading="lazy"></div></div><figcaption data-en="Keeper's arsenal">Arsenal del farero</figcaption></figure>
+      <figure><div class="dev ultra"><div class="scr"><img data-shot="coleccion" alt="Colección" loading="lazy"></div></div><figcaption data-en="Lighthouses and bulbs">Faros y bombillas</figcaption></figure>
+    </div>
+    <div class="shelf"><div class="faros" id="faros"></div></div>
+  </div>
+</section>
+
+<section class="band" id="bestiario">
+  <div class="wrap">
+    <div class="head row2">
+      <div>
+        <h2 data-en="The bestiary">El bestiario</h2>
+        <p class="lede" data-en="Every creature has a power and a weakness. The eel fires from afar, the ghost jelly only feels touch, the narwhal charges in a straight line.">Cada criatura tiene un poder y una debilidad. La anguila dispara desde lejos, la medusa fantasma solo siente los toques, el narval embiste en línea recta.</p>
+      </div>
+    </div>
+    <div class="filters" id="filters" role="group" aria-label="Filtrar por mundo"></div>
+    <div class="beasts" id="beasts"></div>
+  </div>
+</section>
+
+<section class="band" id="comunidad">
+  <div class="wrap">
+    <div class="head">
+      <h2 data-en="Never keep watch alone">Nunca hagas guardia solo</h2>
+      <p class="lede" data-en="Guilds, factions, weekly hunts and rankings. Players talk with phrases and stickers only: friendly by design.">Gremios, bandos, cacerías semanales y rankings. Se habla solo con frases y stickers: amable por diseño.</p>
+    </div>
+    <div class="comm">
+      <article class="cbox war">
+        <h3 data-en="The War of the Tides">La Guerra de las Mareas</h3>
+        <p data-en="At keeper level 8 you choose a side: the Merchant League or the Pirate Brotherhood. Every game adds war points, five ranks per side, and each Monday one faction wins the week.">Al nivel 8 de farero eliges bando: la Liga de Mercaderes o la Hermandad Pirata. Cada partida suma puntos de guerra, hay cinco rangos por bando y cada lunes uno gana la semana.</p>
+        <div class="duel"><img src="img/carta-mercader.webp" alt="Liga de Mercaderes" loading="lazy"><span class="vs">VS</span><img src="img/carta-pirata.webp" alt="Hermandad Pirata" loading="lazy"></div>
+      </article>
+      <article class="cbox">
+        <img class="ci" src="img/ic-regalo.webp" alt="" loading="lazy">
+        <h3 data-en="Guilds">Gremios</h3>
+        <p data-en="Up to 20 keepers, a shared weekly chest, daily gifts and 10 guild levels with real perks. Swear the Keeper's Code to join.">Hasta 20 fareros, cofre semanal compartido, regalos diarios y 10 niveles de gremio con ventajas reales. Jura el Código del Farero para entrar.</p>
+      </article>
+      <article class="cbox">
+        <img class="ci" src="img/jefe-cangrejo-entrada.webp" alt="" loading="lazy">
+        <h3 data-en="Weekly hunt">Cacería semanal</h3>
+        <p data-en="One epic boss per week, three tries a day and four minutes on the clock. Rank among hunters and lift your guild.">Un jefe épico por semana, tres intentos al día y cuatro minutos de reloj. Compite entre cazadores y sube a tu gremio.</p>
+      </article>
+      <article class="cbox">
+        <img class="ci" src="img/ic-trofeo.webp" alt="" loading="lazy">
+        <h3 data-en="Rankings and daily challenge">Rankings y desafío diario</h3>
+        <p data-en="The same sea for everyone each day, plus weekly, all-time and star rankings.">El mismo mar para todos cada día, más rankings de la semana, de récord y de estrellas.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="band gal" id="galeria">
+  <div class="wrap">
+    <div class="head row2">
+      <div>
+        <h2 data-en="Screens from the game">Pantallas del juego</h2>
+        <p class="lede" data-en="Captured from the game at high resolution.">Capturadas del juego en alta resolución.</p>
+      </div>
+      <div class="arrows"><button id="gprev" type="button" aria-label="Anterior">‹</button><button id="gnext" type="button" aria-label="Siguiente">›</button></div>
+    </div>
+    <div class="grail" id="grail" tabindex="0" aria-label="Galería"></div>
+  </div>
+</section>
+
+<section class="band" id="faq">
+  <div class="wrap faq">
+    <h2 data-en="Questions">Preguntas</h2>
+    <div class="qs">
+      <details><summary data-en="Where can I play?">¿Dónde se juega?</summary><p data-en="On Android. The closed beta is about to open on Google Play; write to us to join.">En Android. La beta cerrada está por abrir en Google Play; escríbenos para entrar.</p></details>
+      <details><summary data-en="How much does it cost?">¿Cuánto cuesta?</summary><p data-en="The beta is free.">La beta es gratis.</p></details>
+      <details><summary data-en="Do I need internet?">¿Necesito internet?</summary><p data-en="Not to play: the campaign and the modes work offline. Rankings, guilds, factions and the weekly hunt need a connection.">No para jugar: la campaña y los modos funcionan sin conexión. El ranking, los gremios, los bandos y la cacería usan internet.</p></details>
+      <details><summary data-en="Which languages?">¿En qué idiomas?</summary><p data-en="Spanish and English, switchable in Settings.">Español e inglés, se cambia en Ajustes.</p></details>
+      <details><summary data-en="Can I move my progress to another phone?">¿Puedo pasar mi progreso a otro teléfono?</summary><p data-en="Yes: Settings → Progress lets you export it and import it on the new phone.">Sí: en Ajustes → Progreso lo exportas y lo importas en el teléfono nuevo.</p></details>
+      <details><summary data-en="What data do you keep?">¿Qué datos guardan?</summary><p><span data-en="Your progress lives on your phone. Online we only keep your keeper name, scores and guild, tied to an anonymous account, and you can erase them from Settings.">Tu progreso vive en tu teléfono. En línea solo guardamos tu nombre de farero, tus puntajes y tu gremio, con una cuenta anónima, y puedes borrarlos desde Ajustes.</span> <a href="privacidad.html" class="privlink" data-en="Read the privacy policy">Lee la política de privacidad</a>.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="beta">
+  <div class="wrap betab">
+    <div class="pic">
+      <div class="dev pro big"><div class="scr"><canvas id="menufx" aria-label="Menú del juego en vivo"></canvas><img class="menulogo" id="menulogo" src="img/logo.webp" alt=""></div></div>
+    </div>
+    <div class="copy">
+      <h2 data-en="Light the lighthouse with us">Enciende el faro con nosotros</h2>
+      <p class="lede" data-en="The closed Android beta is about to set sail on Google Play. We're looking for the first keepers to test the campaign, the modes and the community before launch.">La beta cerrada para Android está por zarpar en Google Play. Buscamos a los primeros fareros para probar la campaña, los modos y la comunidad antes del lanzamiento.</p>
+      <ol class="steps">
+        <li data-en="Write to us from the email of your Google account.">Escríbenos desde el correo de tu cuenta de Google.</li>
+        <li data-en="We add you to the testers list on Google Play.">Te sumamos a la lista de testers en Google Play.</li>
+        <li data-en="Install it, play, and send comments from Settings.">Instálalo, juega y manda comentarios desde Ajustes.</li>
+      </ol>
+      <div class="cta left">
+        <a class="btn" href="mailto:seekergospel@gmail.com?subject=Beta%20Faro%20en%20la%20Tormenta" data-en="Ask for access">Pedir acceso</a>
+        <button class="btn ghost" id="copy" type="button" data-en="Copy email">Copiar correo</button>
+      </div>
+      <p class="mail">seekergospel@gmail.com <span id="copied" role="status"></span></p>
+      <p class="note" data-en="Next to it: the game's real main menu, running live.">Al lado: el menú principal del juego, funcionando en vivo.</p>
+    </div>
+  </div>
+</section>
+
+<footer class="foot">
+  <div class="wrap">
+    <img id="logo2" src="img/logo.webp" alt="Faro en la Tormenta" width="220" loading="lazy">
+    <nav aria-label="Pie"><a href="privacidad.html" class="privlink" data-en="Privacy">Privacidad</a><a href="#beta" data-en="Beta">Beta</a><a href="#faq" data-en="FAQ">Preguntas</a><a href="mailto:seekergospel@gmail.com" data-en="Contact">Contacto</a></nav>
+    <small data-en="© 2026 Victor · portarts.dev. Original game, art and music.">© 2026 Victor · portarts.dev. Juego, arte y música originales.</small>
+  </div>
+</footer>
+
+<dialog class="lb" id="lb" aria-label="Pantalla ampliada">
+  <button class="lbx" id="lbx" type="button" aria-label="Cerrar">×</button>
+  <button class="lbn prev" id="lbp" type="button" aria-label="Anterior">‹</button>
+  <figure><div class="dev pro"><div class="scr"><img id="lbimg" alt=""></div></div><figcaption id="lbcap"></figcaption></figure>
+  <button class="lbn next" id="lbn" type="button" aria-label="Siguiente">›</button>
+</dialog>
+<script type="module" src="./main.ts"></script>
+</body>
+</html>

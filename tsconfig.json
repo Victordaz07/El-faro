@@ -8,5 +8,5 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["src", "tests", "capacitor.config.ts", "vite.config.ts"]
+  "include": ["src", "web", "tests", "capacitor.config.ts", "vite.config.ts"]
 }
