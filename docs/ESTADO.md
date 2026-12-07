@@ -74,7 +74,7 @@ _Última actualización: 28 nov 2026 (tarde, Bestiario y logo)._
 - (Hecho, se quita de la lista: balance de Escolta/Travesía/Asedio con investigación 3 y Arsenal fase B con cartas y fragmentos, 28 nov.)
 
 ## Notas para la próxima sesión
-- 6 dic: **reglas de Firestore publicadas por Victor y probadas en vivo** (36 pruebas: lo válido pasa, lo tramposo se bloquea). **Página web del juego** en `site/` (artifact https://claude.ai/artifact/Xq1ZDE2ymgi7diZoyFCBi1); falta alojarla en una dirección pública (GitHub Pages o Vercel) para usar `…/privacidad.html` en Play.
+- 6 dic: **reglas de Firestore publicadas por Victor y probadas en vivo** (36 pruebas: lo válido pasa, lo tramposo se bloquea). **Página web del juego** en `site/` (artifact https://claude.ai/artifact/Xq1ZDE2ymgi7diZoyFCBi1); falta alojarla en una dirección pública (GitHub Pages o Vercel) para usar `…/privacidad.html` en Play. Victor la quiere rehacer en **Claude Design**: lienzo https://claude.ai/artifact/PMfeJ4wFUfAJp8sse9S7qa (slug b50bbd92-8f13-4119-9a14-e84134668ee1) con la página (`Main.dc.html`) y el tablero de recursos (`Recursos.dc.html`: marca, paleta, letras y todo el arte subido); generadores en `tools/web-design/` (`map.py` = arte subido → `/_blob/…`).
 - **Web primero, nativa después.** Lo que se cambie en la web va anotado en `docs/PENDIENTE-NATIVA.md` (punto de partida: commit `ed0c924`); la nativa se actualiza leyendo esa lista.
 - El repo es `Victordaz07/El-faro` (GitHub). Si `git push` avisa "This repository moved", es solo el cambio de mayúsculas del nombre; los push llegan igual.
 - El guardado del juego está en `localStorage` con la clave `faro_tormenta_v2`; para capturas se puede preparar un guardado con progreso desde Playwright.
