@@ -90,3 +90,4 @@ se pone al día **en tandas**, leyendo este archivo. Así no se pierde ningún c
 - Web (7 dic): videos de la página regrabados a velocidad real (reloj de Playwright quieto entre cuadros) — solo web
 - Barrera (7 dic): el círculo punteado alrededor del faro pasa a ser una cúpula de luz del color del haz (se apaga al gastarse, onda en cada golpe, chispas al romperse, se forma desde la base) — arte/render (drawDome en render.ts)
 - Bestiario v3 (7 dic): hojas nuevas de los 17 enemigos (192 px, 6 cuadros, desde assets/models/v3 con clips) y fps escalado por cuadros en art.ts — arte
+- Bestiario v3 (7 dic): jefes nuevos (cuerpo + piezas, poses por huesos) en las mismas hojas; TITAN_PLATES, EPX.claw.ox/oy, brillo del núcleo y halo del señuelo ajustados — arte + datos

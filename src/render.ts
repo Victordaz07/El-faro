@@ -1253,8 +1253,8 @@ function drawEpic(ctx: CanvasRenderingContext2D, e: Enemy, time: number, g: Game
   if (k.kind === 'cangrejo' && k.shell > 0) { ctx.strokeStyle = `rgba(255,190,140,${0.35 + 0.2 * Math.sin(t * 8)})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(0, -W * 0.1, W * 0.36, W * 0.2, 0, 0, TAU); ctx.stroke(); }
   if (k.kind === 'titan' && k.cov > 0) {
     ctx.globalCompositeOperation = 'lighter';
-    ctx.fillStyle = radial(ctx, 0, -W * 0.08, W * 0.16, [[0, `rgba(255,220,120,${0.45 + 0.25 * Math.sin(t * 9)})`], [1, 'rgba(255,120,40,0)']]);
-    ctx.beginPath(); ctx.arc(0, -W * 0.08, W * 0.16, 0, TAU); ctx.fill();
+    ctx.fillStyle = radial(ctx, 0, -W * 0.19, W * 0.16, [[0, `rgba(255,220,120,${0.45 + 0.25 * Math.sin(t * 9)})`], [1, 'rgba(255,120,40,0)']]);
+    ctx.beginPath(); ctx.arc(0, -W * 0.19, W * 0.16, 0, TAU); ctx.fill();
     ctx.globalCompositeOperation = 'source-over';
   }
   ctx.restore();
@@ -1284,8 +1284,8 @@ function drawPart(ctx: CanvasRenderingContext2D, e: Enemy, time: number) {
   surfaceFoam(ctx, coil ? 46 : 18, coil ? 9 : 6, t, 1);
   if (!coil) { // halo que atrae
     ctx.globalCompositeOperation = 'lighter';
-    ctx.fillStyle = radial(ctx, 0, -H * 0.75 + sink, 34, [[0, `rgba(190,250,255,${0.4 + 0.2 * Math.sin(t * 4)})`], [1, 'rgba(150,90,255,0)']]);
-    ctx.beginPath(); ctx.arc(0, -H * 0.75 + sink, 34, 0, TAU); ctx.fill();
+    ctx.fillStyle = radial(ctx, 0, -size * 0.27 + sink, 34, [[0, `rgba(190,250,255,${0.4 + 0.2 * Math.sin(t * 4)})`], [1, 'rgba(150,90,255,0)']]);
+    ctx.beginPath(); ctx.arc(0, -size * 0.27 + sink, 34, 0, TAU); ctx.fill();
     ctx.globalCompositeOperation = 'source-over';
   }
   if (sh) drawPose(ctx, sh, Math.floor(t * 5) % 6, size, sink, e.hitT > 0 ? e.hitT * 5 : 0, sh.rows.body[0]);

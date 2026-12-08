@@ -369,3 +369,95 @@ window.makeSheetClip = async (url, kind, px, dirs = 16, frames = 4, elevDeg = 32
     meta: { px, dirs, frames, half, ox: (o.x + 1) / 2 * px, oy: (1 - o.y) / 2 * px, ppu: px / (2 * half), scale: s, size: [sz.x * s, sz.y * s, sz.z * s], clips: gltf.animations.map(a => a.name + ':' + a.duration.toFixed(2)) },
   };
 };
+
+/* ---------- Jefes del bestiario v3: cuerpo + piezas aparte, con clips ----------
+   spec = { px, half, lookY, elev,
+     body: { url, width?|height?, rotY? },                 // se escala a ese ancho (X) o alto (Y) en unidades del juego
+     parts: { nombre: { url, socket? | at:[x,y,z], rot?:[x,y,z], scale?, mirror? } },
+     rows: [{ name, frames: [{ show:[...], clip:{ body:['Idle',0.25], claw:['Attack',0.5] }, dead?, squash?, glow? }] }] }
+   El modelo mira a la cámara (+Z hacia abajo en el juego). Origen: centro en X/Z y la línea de flotación
+   (marcador Waterline si existe; si no, la base). */
+window.makeBoss = async (spec) => {
+  const px = spec.px, half = spec.half, elev = spec.elev ?? 32, ly = spec.lookY ?? 0.15;
+  const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  r.setPixelRatio(1); r.setSize(px, px); r.outputColorSpace = THREE.SRGBColorSpace; r.setClearColor(0, 0);
+  const scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight(0xe6eeff, 0x40485a, 1.5));
+  const key = new THREE.DirectionalLight(0xfff4e6, 1.7); key.position.set(-3, 6, 4); scene.add(key);
+  const rim = new THREE.DirectionalLight(0xa8c4ff, 0.7); rim.position.set(3, 2.5, -4); scene.add(rim);
+  const root = new THREE.Group(); scene.add(root);
+  const load = async (url) => { const g = await new GLTFLoader().loadAsync(url); g.scene.traverse(m => { if (m.isMesh && /Socket|Marker|Waterline|Attach_Root|Strike_Tip|Chest_Core|Bite/.test(m.name)) m.visible = false; }); return g; };
+  const objs = {};
+  const add = (name, g) => {
+    const mixer = new THREE.AnimationMixer(g.scene), acts = {};
+    for (const c of g.animations) acts[c.name] = mixer.clipAction(c);
+    const mats = []; g.scene.traverse(m => { if (m.material) for (const mm of [].concat(m.material)) mats.push([mm, mm.emissiveIntensity ?? 1]); });
+    objs[name] = { g, o: g.scene, mixer, acts, clips: g.animations, mats };
+  };
+  // cuerpo
+  const bg = await load(spec.body.url); add('body', bg);
+  const norm = new THREE.Group(); norm.add(bg.scene); root.add(norm);
+  if (spec.body.rotY) bg.scene.rotation.y = spec.body.rotY;
+  const setClip = (ob, c) => {
+    if (!ob.clips.length) return;
+    const nm = c ? c[0] : 'Idle', ac = ob.acts[nm] || ob.acts.Idle || Object.values(ob.acts)[0];
+    for (const a of Object.values(ob.acts)) { a.stop(); }
+    ac.play(); ob.mixer.setTime(ac.getClip().duration * (c ? c[1] : 0));
+  };
+  setClip(objs.body, null);
+  bg.scene.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(bg.scene, true), sz = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3());
+  const wl = bg.scene.getObjectByName('Waterline');
+  const y0 = wl ? wl.getWorldPosition(new THREE.Vector3()).y : box.min.y;
+  const s = spec.body.height ? spec.body.height / sz.y : (spec.body.width || 1) / sz.x;
+  norm.scale.setScalar(s); norm.position.set(-ctr.x * s, -y0 * s, -ctr.z * s);
+  root.updateMatrixWorld(true);
+  // piezas
+  for (const [name, p] of Object.entries(spec.parts || {})) {
+    const g = await load(p.url); add(name, g);
+    const holder = new THREE.Group(); holder.userData.part = true; holder.add(g.scene);
+    if (p.socket) {
+      // el marcador del socket puede ser una malla oculta (y ocultaría sus hijos): la pieza va en su padre, en su lugar
+      const sk = bg.scene.getObjectByName(p.socket), sock = new THREE.Group();
+      sock.position.copy(sk.position); sock.quaternion.copy(sk.quaternion); sock.scale.copy(sk.scale);
+      sk.parent.add(sock); sock.add(holder);
+      if (p.mirror) holder.scale.x = -1;
+      if (p.rot) holder.rotation.set(...p.rot);
+      if (p.scale) holder.scale.multiplyScalar(p.scale);
+    } else {
+      holder.position.set(...p.at); if (p.rot) holder.rotation.set(...p.rot);
+      holder.scale.setScalar(p.scale || 1); if (p.mirror) holder.scale.x *= -1;
+      root.add(holder);
+    }
+    objs[name].holder = holder;
+  }
+  const cam = new THREE.OrthographicCamera(-half, half, half, -half, 0.01, 50);
+  const e = elev * Math.PI / 180;
+  cam.position.set(0, Math.sin(e) * 10 + ly, Math.cos(e) * 10); cam.lookAt(0, ly, 0); cam.updateMatrixWorld();
+  const nf = Math.max(...spec.rows.map(rw => rw.frames.length));
+  const sheet = document.createElement('canvas'); sheet.width = px * nf; sheet.height = px * spec.rows.length;
+  const gx = sheet.getContext('2d');
+  spec.rows.forEach((rw, ri) => rw.frames.forEach((q, fi) => {
+    for (const [name, ob] of Object.entries(objs)) {
+      const vis = !q.show || q.show.includes(name);
+      if (name === 'body') { // ocultar solo las mallas del cuerpo: las piezas cuelgan de él y deben seguir viéndose
+        bg.scene.traverse(m => { if (!m.isMesh) return; let n = m, inPart = false; while (n) { if (n.userData.part) inPart = true; n = n.parent; } if (!inPart && !/Socket|Marker|Waterline|Attach_Root|Strike_Tip|Chest_Core|Bite/.test(m.name)) m.visible = vis; });
+      } else ob.holder.visible = vis;
+      setClip(ob, q.clip && q.clip[name]);
+      const k = q.glow ?? 1;
+      for (const [m, e0] of ob.mats) if ('emissiveIntensity' in m) m.emissiveIntensity = e0 * k;
+    }
+    // q.bones: [[pieza, hueso, rx, ry, rz], ...] giro extra sobre el clip, en los ejes locales del hueso
+    for (const [on, bn, rx, ry, rz] of q.bones || []) {
+      let bo = null; objs[on].o.traverse(n => { if (!bo && n.isBone && n.name === bn) bo = n; });
+      if (bo) { bo.rotateX(rx); bo.rotateY(ry); bo.rotateZ(rz); }
+    }
+    const d = q.dead || 0, sq = q.squash || 0;
+    root.position.y = -0.07 * d - 0.03 * sq; root.rotation.x = 0.22 * d; root.scale.set(1 + 0.02 * sq, 1 - 0.16 * sq, 1 + 0.02 * sq);
+    // cuerpo oculto: igual tapa por profundidad las piezas que quedan detrás (q.occludeBody)
+    r.render(scene, cam);
+    gx.drawImage(r.domElement, fi * px, ri * px);
+  }));
+  const o = new THREE.Vector3(0, 0, 0).project(cam);
+  return { png: sheet.toDataURL('image/png'), meta: { px, half, ox: (o.x + 1) / 2 * px, oy: (1 - o.y) / 2 * px, ppu: px / (2 * half), rows: Object.fromEntries(spec.rows.map((rw, i) => [rw.name, [i, rw.frames.length]])), scale: s, clips: Object.fromEntries(Object.entries(objs).map(([n, ob]) => [n, ob.clips.map(c => c.name + ':' + c.duration.toFixed(2))])) } };
+};

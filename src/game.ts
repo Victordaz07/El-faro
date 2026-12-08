@@ -363,7 +363,7 @@ export const EPIC: Record<Exclude<EpicKind, 'kraken'>, {
 /** Detalles de cada mecánica (en segundos, o fracción de la vida del faro/muralla). */
 /** (Los daños de los ataques son fracción de la vida máxima del faro o la muralla, como la embestida.) */
 export const EPX = {
-  claw: { every: 6.5, reach: 0.55, hold: 3.6, tick: 0.5, ox: 0.33, oy: 0.05, dps: ev('CPS', 0.07) },
+  claw: { every: 6.5, reach: 0.55, hold: 3.6, tick: 0.5, ox: 0.34, oy: 0.1, dps: ev('CPS', 0.07) },
   shell: { every: 15, time: 4, mul: 0.25 },
   coil: { wind: 1.2, stay: 8, dive: 0.8, rate: 3.2, hit: ev('SPH', 0.06) },
   breath: { every: 9, wind: 1.3, freeze: 5, campFreeze: 4.5, hit: 0.02 },
@@ -374,7 +374,8 @@ export const EPX = {
   dive: { every: 13, time: 3.4 },
 };
 /** Dónde va cada placa del Titán sobre el cuerpo (x, y en fracciones del ancho dibujado; salen del modelo). */
-export const TITAN_PLATES: [number, number][] = [[-0.068, -0.143], [0.071, -0.143], [-0.065, -0.03], [0.069, -0.03], [-0.234, -0.234], [0.237, -0.234]];
+// Centros de las 6 placas del Titán (fracción del ancho), los mismos que usa tools/glb-sprite/bake-jefes-v3.py (PLATES3)
+export const TITAN_PLATES: [number, number][] = [[-0.075, -0.226], [0.075, -0.226], [-0.075, -0.127], [0.075, -0.127], [-0.3, -0.352], [0.3, -0.352]];
 /** Ancho dibujado de un jefe épico (1 unidad del modelo) en píxeles del juego. */
 export const epicW = (e: Enemy) => e.r * 3.5;
 const PART_KIND: Record<PartKind, keyof typeof EPIC> = { claw: 'cangrejo', coil: 'serpiente', plate: 'titan', lure: 'leviatan' };
