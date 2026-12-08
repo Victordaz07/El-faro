@@ -1,0 +1,567 @@
+{
+  "formato": "glTF 2.0 binario",
+  "ejes": {
+    "arriba": "+Y",
+    "frente": "+Z"
+  },
+  "modelos": [
+    {
+      "modelo": "enemigo-dragon-algas",
+      "triangulos": 24836,
+      "huesos": 23,
+      "clips": [
+        "Idle",
+        "Attack"
+      ],
+      "recorrido_muestreado": {
+        "Idle": 0.056432,
+        "Attack": 0.053668
+      },
+      "limites": [
+        [
+          -0.13102999329566956,
+          0.09477999806404114,
+          -0.3525499999523163
+        ],
+        [
+          0.14983999729156494,
+          0.48409000039100647,
+          0.32499998807907104
+        ]
+      ],
+      "bytes": 1725988,
+      "anomalias": [],
+      "texturas_PNG_incrustadas": [
+        [
+          1024,
+          1024
+        ],
+        [
+          128,
+          128
+        ]
+      ],
+      "marcadores": {
+        "Reveal_Point": [
+          0.0,
+          0.238,
+          0.0
+        ],
+        "Mouth": [
+          0.0,
+          0.345,
+          0.324
+        ]
+      },
+      "duracion_segundos": {
+        "Idle": 2.4,
+        "Attack": 1.05
+      },
+      "materiales": [
+        "Painted Kelp and Scales",
+        "Luminous Pigments"
+      ],
+      "aristas_abiertas": 0,
+      "sha256": "301c42033c548545e468fc5330b415c12daf96469c4c4ed5573e1b83753d15a6"
+    },
+    {
+      "modelo": "enemigo-marinero",
+      "triangulos": 26472,
+      "huesos": 11,
+      "clips": [
+        "Idle",
+        "Attack"
+      ],
+      "recorrido_muestreado": {
+        "Idle": 0.061594,
+        "Attack": 0.096039
+      },
+      "limites": [
+        [
+          -0.2107200026512146,
+          0.010490000247955322,
+          -0.10081999748945236
+        ],
+        [
+          0.22291000187397003,
+          0.5912299752235413,
+          0.20444999635219574
+        ]
+      ],
+      "bytes": 1798816,
+      "anomalias": [],
+      "texturas_PNG_incrustadas": [
+        [
+          1024,
+          1024
+        ],
+        [
+          128,
+          128
+        ]
+      ],
+      "marcadores": {
+        "Lantern_Glow": [
+          -0.145,
+          0.18644,
+          0.16093
+        ],
+        "Revive_Point": [
+          0.0,
+          0.296,
+          0.006
+        ]
+      },
+      "duracion_segundos": {
+        "Idle": 2.4,
+        "Attack": 1.05
+      },
+      "materiales": [
+        "Saltworn Cloth and Spirit Skin",
+        "Luminous Pigments"
+      ],
+      "aristas_abiertas": 0,
+      "sha256": "39d7827cb660ceb01001e689f40b8df7e2b2f0c460f06c0ce9836f8793781428"
+    },
+    {
+      "modelo": "jefe-hidra",
+      "triangulos": 36844,
+      "huesos": 8,
+      "clips": [
+        "Idle",
+        "Attack"
+      ],
+      "recorrido_muestreado": {
+        "Idle": 0.036388,
+        "Attack": 0.068114
+      },
+      "limites": [
+        [
+          -0.4016200006008148,
+          0.0,
+          -0.2571600079536438
+        ],
+        [
+          0.4450500011444092,
+          0.5857999920845032,
+          0.2961699962615967
+        ]
+      ],
+      "bytes": 2289464,
+      "anomalias": [],
+      "texturas_PNG_incrustadas": [
+        [
+          1024,
+          1024
+        ]
+      ],
+      "marcadores": {
+        "Head_L_Socket": [
+          -0.331,
+          0.473,
+          0.069
+        ],
+        "Head_C_Socket": [
+          0.0,
+          0.578,
+          -0.101
+        ],
+        "Head_R_Socket": [
+          0.331,
+          0.473,
+          0.069
+        ],
+        "Exposed_Core": [
+          0.0,
+          0.218,
+          0.213
+        ]
+      },
+      "duracion_segundos": {
+        "Idle": 2.4,
+        "Attack": 1.05
+      },
+      "materiales": [
+        "Wreck Timber and Kelp",
+        "Luminous Pigments"
+      ],
+      "aristas_abiertas": 0,
+      "sha256": "5fe9986be02398b0d3b3ae59d1b14487bf9186f39dc249a7ad7dde4d8bcbdc8c"
+    },
+    {
+      "modelo": "jefe-hidra-cabeza",
+      "triangulos": 23916,
+      "huesos": 4,
+      "clips": [
+        "Idle",
+        "Attack"
+      ],
+      "recorrido_muestreado": {
+        "Idle": 0.031026,
+        "Attack": 0.119323
+      },
+      "limites": [
+        [
+          -0.24527999758720398,
+          0.0,
+          -0.1309799998998642
+        ],
+        [
+          0.24537000060081482,
+          0.3225800096988678,
+          0.3210600018501282
+        ]
+      ],
+      "bytes": 1713704,
+      "anomalias": [],
+      "texturas_PNG_incrustadas": [
+        [
+          1024,
+          1024
+        ],
+        [
+          128,
+          128
+        ]
+      ],
+      "marcadores": {
+        "Attach_Root": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "Spore_Mouth": [
+          0.0,
+          0.116,
+          0.31
+        ]
+      },
+      "duracion_segundos": {
+        "Idle": 2.4,
+        "Attack": 1.05
+      },
+      "materiales": [
+        "Bark Scales and Kelp",
+        "Luminous Pigments"
+      ],
+      "aristas_abiertas": 0,
+      "sha256": "3c49c07ccdc38736b5f8d029d28f84b8400a0c771390604085c76f3376e1831a"
+    },
+    {
+      "modelo": "enemigo-raya",
+      "triangulos": 14102,
+      "huesos": 11,
+      "clips": [
+        "Idle",
+        "Attack"
+      ],
+      "recorrido_muestreado": {
+        "Idle": 0.220836,
+        "Attack": 0.099567
+      },
+      "limites": [
+        [
+          -0.5450000166893005,
+          0.13038000464439392,
+          -0.7142400145530701
+        ],
+        [
+          0.5450000166893005,
+          0.26657000184059143,
+          0.3277899920940399
+        ]
+      ],
+      "bytes": 1250812,
+      "anomalias": [],
+      "texturas_PNG_incrustadas": [
+        [
+          1024,
+          1024
+        ],
+        [
+          128,
+          128
+        ]
+      ],
+      "marcadores": {
+        "Tail_Spark": [
+          -0.041,
+          0.18,
+          -0.713
+        ],
+        "Charge_Origin": [
+          0.0,
+          0.181,
+          0.23
+        ]
+      },
+      "duracion_segundos": {
+        "Idle": 2.4,
+        "Attack": 1.05
+      },
+      "materiales": [
+        "Storm Ray Hide",
+        "Luminous Pigments"
+      ],
+      "aristas_abiertas": 0,
+      "sha256": "47f133135a1d0833f05162a268dbd5ca6e6aebafbda028895a736d56ee9f3c1c"
+    },
+    {
+      "modelo": "enemigo-tiburon",
+      "triangulos": 20902,
+      "huesos": 8,
+      "clips": [
+        "Idle",
+        "Attack"
+      ],
+      "recorrido_muestreado": {
+        "Idle": 0.246936,
+        "Attack": 0.092674
+      },
+      "limites": [
+        [
+          -0.34657999873161316,
+          0.040380001068115234,
+          -0.5720000267028809
+        ],
+        [
+          0.34657999873161316,
+          0.4860000014305115,
+          0.407260000705719
+        ]
+      ],
+      "bytes": 1588492,
+      "anomalias": [],
+      "texturas_PNG_incrustadas": [
+        [
+          1024,
+          1024
+        ],
+        [
+          128,
+          128
+        ]
+      ],
+      "marcadores": {
+        "Bite": [
+          0.0,
+          0.164,
+          0.354
+        ],
+        "Rage_Core": [
+          0.0,
+          0.298,
+          0.067
+        ]
+      },
+      "duracion_segundos": {
+        "Idle": 2.4,
+        "Attack": 1.05
+      },
+      "materiales": [
+        "Scarred Shark Hide",
+        "Luminous Pigments"
+      ],
+      "aristas_abiertas": 0,
+      "sha256": "a581168c1b42c0f1c4c63994e2f7c0482eb6556ad2a4de7f92e9069557060314"
+    },
+    {
+      "modelo": "jefe-tormenta",
+      "triangulos": 65262,
+      "huesos": 9,
+      "clips": [
+        "Idle",
+        "Attack"
+      ],
+      "recorrido_muestreado": {
+        "Idle": 0.12111,
+        "Attack": 0.156732
+      },
+      "limites": [
+        [
+          -0.5986599922180176,
+          0.0,
+          -0.2805599868297577
+        ],
+        [
+          0.5986599922180176,
+          1.0602999925613403,
+          0.32405999302864075
+        ]
+      ],
+      "bytes": 3483404,
+      "anomalias": [],
+      "texturas_PNG_incrustadas": [
+        [
+          1024,
+          1024
+        ],
+        [
+          128,
+          128
+        ]
+      ],
+      "marcadores": {
+        "Chest_Eye": [
+          0.0,
+          0.367,
+          0.2
+        ],
+        "Lightning_Origin": [
+          0.0,
+          0.724,
+          0.315
+        ],
+        "Orb_1_Socket": [
+          0.533866,
+          0.355,
+          0.533866
+        ],
+        "Orb_2_Socket": [
+          -0.533866,
+          0.355,
+          0.533866
+        ],
+        "Orb_3_Socket": [
+          -0.533866,
+          0.355,
+          -0.533866
+        ],
+        "Orb_4_Socket": [
+          0.533866,
+          0.355,
+          -0.533866
+        ]
+      },
+      "duracion_segundos": {
+        "Idle": 2.4,
+        "Attack": 1.05
+      },
+      "materiales": [
+        "Storm Cloud and Seawater",
+        "Luminous Pigments"
+      ],
+      "aristas_abiertas": 0,
+      "sha256": "4a30750c61dbe39277a39cbfd1cd5da4879a6b884438db58d55c9d87181ad34b"
+    },
+    {
+      "modelo": "jefe-tormenta-orbe",
+      "triangulos": 8216,
+      "huesos": 4,
+      "clips": [
+        "Idle",
+        "Attack"
+      ],
+      "recorrido_muestreado": {
+        "Idle": 0.06094,
+        "Attack": 0.064547
+      },
+      "limites": [
+        [
+          -0.09707999974489212,
+          -0.07700999826192856,
+          -0.10171999782323837
+        ],
+        [
+          0.090549997985363,
+          0.07923000305891037,
+          0.08900000154972076
+        ]
+      ],
+      "bytes": 1045516,
+      "anomalias": [],
+      "texturas_PNG_incrustadas": [
+        [
+          1024,
+          1024
+        ],
+        [
+          128,
+          128
+        ]
+      ],
+      "marcadores": {
+        "Attach_Root": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "Lightning_Core": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "duracion_segundos": {
+        "Idle": 2.4,
+        "Attack": 1.05
+      },
+      "materiales": [
+        "Swirling Cloud and Rain",
+        "Luminous Pigments"
+      ],
+      "aristas_abiertas": 0,
+      "sha256": "99253d4f4e01583f6ae1eb0d2e9fa6f1b97efd473648cd8bc686ee61de493004"
+    }
+  ],
+  "prueba_de_montaje": {
+    "Hidra": {
+      "Idle": {
+        "muestras": 9,
+        "recorrido_max_por_pieza": [
+          0.031511,
+          0.02537,
+          0.021816
+        ],
+        "cierra_el_ciclo": true,
+        "distancia_max_anillo_a_vertices_del_cuello": 0.006999
+      },
+      "Attack": {
+        "muestras": 9,
+        "recorrido_max_por_pieza": [
+          0.038924,
+          0.071109,
+          0.089335
+        ],
+        "cierra_el_ciclo": true,
+        "distancia_max_anillo_a_vertices_del_cuello": 0.006999
+      }
+    },
+    "Señor de la Tormenta": {
+      "Idle": {
+        "muestras": 9,
+        "recorrido_max_por_pieza": [
+          1.51,
+          1.51,
+          1.51,
+          1.51
+        ],
+        "cierra_el_ciclo": true,
+        "radio_orbita": 0.755,
+        "separacion_angular_grados": 90,
+        "margen_minimo_esfera_a_vertices_del_cuerpo": 0.107011
+      },
+      "Attack": {
+        "muestras": 9,
+        "recorrido_max_por_pieza": [
+          1.51,
+          1.51,
+          1.51,
+          1.51
+        ],
+        "cierra_el_ciclo": true,
+        "radio_orbita": 0.755,
+        "separacion_angular_grados": 90,
+        "margen_minimo_esfera_a_vertices_del_cuerpo": 0.121277
+      }
+    }
+  },
+  "retratos_1024": [
+    "Mar-6-Bosque-de-los-Naufragios/Retratos/enemigo-dragon-algas.png",
+    "Mar-6-Bosque-de-los-Naufragios/Retratos/enemigo-marinero.png",
+    "Mar-6-Bosque-de-los-Naufragios/Retratos/jefe-hidra.png",
+    "Mar-7-Ojo-de-la-Tormenta/Retratos/enemigo-raya.png",
+    "Mar-7-Ojo-de-la-Tormenta/Retratos/enemigo-tiburon.png",
+    "Mar-7-Ojo-de-la-Tormenta/Retratos/jefe-tormenta.png"
+  ]
+}

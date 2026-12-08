@@ -41,6 +41,8 @@ export const GEAR: GearDef[] = [
   { id: 'escama-hielo', kind: 'relic', rarity: 'legendaria', boss: 2, icon: '❄️', name: 'Escama de hielo', desc: '+6% cadencia y +3% crítico por nivel', fx: { spd: 0.06, cc: 0.03 } },
   { id: 'nucleo-magma', kind: 'relic', rarity: 'legendaria', boss: 3, icon: '🌋', name: 'Núcleo de magma', desc: '+10% daño por nivel', fx: { dmg: 0.1 } },
   { id: 'perla-abismo', kind: 'relic', rarity: 'legendaria', boss: 4, icon: '🔮', name: 'Perla del abismo', desc: '+6% daño, +6% vida y +4% alcance por nivel', fx: { dmg: 0.06, hp: 0.06, rng: 0.04 } },
+  { id: 'raiz-hidra', kind: 'relic', rarity: 'legendaria', boss: 5, icon: '🌿', name: 'Raíz de la Hidra', desc: '+7% vida, +0.4 reparación/s y +4% daño por nivel', fx: { hp: 0.07, rep: 0.4, dmg: 0.04 } },
+  { id: 'ojo-tormenta', kind: 'relic', rarity: 'legendaria', boss: 6, icon: '🌩️', name: 'Ojo de la Tormenta', desc: '+8% daño, +5% cadencia y +3% crítico por nivel', fx: { dmg: 0.08, spd: 0.05, cc: 0.03 } },
   // Reliquias de logros (no salen al azar ni de jefes)
   { id: 'linterna', kind: 'relic', rarity: 'legendaria', icon: '🪔', name: 'Linterna del guardián', desc: '+5% daño, +5% vida y +5% cadencia por nivel', fx: { dmg: 0.05, hp: 0.05, spd: 0.05 } },
   { id: 'corona', kind: 'relic', rarity: 'legendaria', icon: '👑', name: 'Corona de las mareas', desc: '+8% daño y +6% armadura por nivel', fx: { dmg: 0.08, arm: 0.06 } },

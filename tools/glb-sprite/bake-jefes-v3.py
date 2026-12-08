@@ -70,8 +70,25 @@ def strike(b, c): return dict(clip={'body': ['Idle', 0]}, bones=[['body', 'Tenta
 TENT = dict(px=256, half=1.02, lookY=0.1, body=dict(url=M('kraken-tentaculo'), height=1.05),
   rows=[dict(name='body', frames=idle(6) + [strike(b, c) for b, c in STRIKE])])
 
+# ---- Hidra del Kelp (mar 6): casco del naufragio + 3 cabezas en Head_L/C/R_Socket (filas aparte: el juego las rompe por separado) ----
+HEADS = {'hL': 'Head_L_Socket', 'hC': 'Head_C_Socket', 'hR': 'Head_R_Socket'}
+def head(nm, i=None, a=None, n=4):
+    q = dict(show=[nm], clip={'body': ['Idle', 0], nm: ['Idle', (i or 0) / n]})
+    if a is not None: q['clip'][nm] = ['Attack', a]; q['glow'] = 1.6
+    return q
+HIDRA = dict(px=384, half=0.8, lookY=0.36, body=dict(url=M('jefe-hidra'), width=1.0),
+  parts={nm: dict(url=M('jefe-hidra-cabeza'), socket=s) for nm, s in HEADS.items()},
+  rows=[dict(name='body', frames=[dict(q, show=['body']) for q in idle(8) + [dict(clip={'body': ['Attack', a]}, glow=1.5) for a in (0.25, 0.45, 0.6, 0.8)] + [dead(0.5), dead(1)]])]
+       + [dict(name=nm, frames=[head(nm, i=i) for i in range(4)] + [head(nm, a=a) for a in (0.25, 0.45, 0.6, 0.8)]) for nm in HEADS])
+
+# ---- Señor de la Tormenta (mar 7, jefe final): cuerpo sin orbes + el orbe solo (el juego los hace girar alrededor) ----
+TORMENTA = dict(px=384, half=0.8, lookY=0.42, body=dict(url=M('jefe-tormenta'), width=1.0),
+  rows=[dict(name='body', frames=idle(8) + [dict(clip={'body': ['Attack', a]}, glow=1 + 1.2 * a) for a in (0.2, 0.4, 0.6, 0.8)] + [dead(0.5), dead(1)])])
+ORBE = dict(px=160, half=0.72, lookY=0.5, body=dict(url=M('jefe-tormenta-orbe'), height=1.0),
+  rows=[dict(name='body', frames=idle(6) + [dict(clip={'body': ['Attack', a]}, glow=2) for a in (0.3, 0.6)])])
+
 JEFES = {'cangrejo': CANGREJO, 'serpiente': SERPIENTE, 'anillo': ANILLO, 'titan': TITAN, 'leviatan': LEVIATAN, 'senuelo': SENUELO,
-         'kraken-mega': KRAKEN, 'kraken-tentaculo': TENT}
+         'kraken-mega': KRAKEN, 'kraken-tentaculo': TENT, 'hidra': HIDRA, 'tormenta': TORMENTA, 'orbe': ORBE}
 async def main():
     os.makedirs(os.path.join(TOOL, 'tmp', 'v3'), exist_ok=True); os.makedirs(OUTJ, exist_ok=True); os.makedirs(OUTK, exist_ok=True)
     for f in os.listdir(os.path.join(ROOT, 'assets', 'models', 'v3')):

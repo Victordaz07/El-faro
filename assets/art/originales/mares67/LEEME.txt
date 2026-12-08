@@ -1,0 +1,16 @@
+FARO EN LA TORMENTA
+Mares 6 y 7 · Modelos y retratos
+
+Cada mar incluye dos criaturas, el cuerpo de su jefe, una pieza reutilizable y tres retratos PNG de 1024 × 1024. Las carpetas Vistas-3D muestran cada GLB individual en cuatro ángulos. Catalogo-3D.jpg muestra cómo se ven los jefes con todas sus piezas.
+
+Importación
+Los ocho GLB usan glTF 2.0, +Y hacia arriba y +Z hacia delante. Conserva las mallas, Armature, los pesos y los nodos vacíos de montaje. Todos llevan dos clips de movimiento. Idle dura 2,4 s y Attack dura 1,05 s. La textura pintada y la textura emisiva están incrustadas. Verificacion.json enumera los marcadores por archivo y sus coordenadas en reposo.
+
+Hidra del Kelp
+Usa jefe-hidra.glb como cuerpo. Instancia jefe-hidra-cabeza.glb tres veces y haz cada copia hija de Head_L_Socket, Head_C_Socket o Head_R_Socket. Usa posición y rotación locales cero y escala local uno. El cuerpo incluye la apertura de cada cuello y la orientación de cada encaje. Cada cabeza tiene mandíbula animada y Spore_Mouth. Puedes retirar y reponer una cabeza sin alterar las otras dos. Exposed_Core identifica el objetivo en el cuerpo.
+
+Señor de la Tormenta
+Usa jefe-tormenta.glb como cuerpo. Coloca una instancia de jefe-tormenta-orbe.glb en cada encaje Orb_1_Socket a Orb_4_Socket. Usa las mismas transformaciones locales que para la Hidra. Orb_Orbit ya completa una vuelta en cada clip y conserva una separación de 90° entre los cuatro orbes. Para controlar la velocidad desde el juego, sustituye solamente la pista de rotación de Orb_Orbit. Chest_Eye marca el blanco del pecho y Lightning_Core marca el centro de cada orbe.
+
+Integración y alcance de las pruebas
+Las verificaciones se hicieron sobre los GLB exportados. Incluyen apertura, lectura de imágenes incrustadas, integridad de los índices, normales, UV y pesos, deformación con ambos clips y prueba de los encajes en nueve tiempos de cada clip. Las vistas se renderizaron desde las mallas. La regeneración de cabezas, la invulnerabilidad, el camuflaje, los impactos y los tiempos de combate se controlan en el código del juego. La escala de aparición y las colisiones se ajustan en el nivel.

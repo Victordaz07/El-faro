@@ -112,6 +112,12 @@ function epicVoice(k: number, len: number, vol: number, delay = 0) {
     case 3: // Titán de Magma: retumbo de roca y crepitar
       tone(42, len * 1.2, 'sine', vol * 1.4, 30, delay); tone(70, len, 'sawtooth', vol * 0.6, 38, delay);
       noise(len * 1.2, vol * 1.1, 160, 'lowpass', delay); clicks(5, 1500, delay + 0.1, 0.11); break;
+    case 5: // Hidra del Kelp: tres siseos que se pisan y madera que cruje
+      for (let i = 0; i < 3; i++) { noise(len * 0.7, vol * 0.6, 2400 + i * 900, 'bandpass', delay + i * 0.12); tone(160 - i * 30, len * 0.6, 'sawtooth', vol * 0.3, 90, delay + i * 0.12); }
+      clicks(4, 700, delay + len * 0.4, 0.09); break;
+    case 6: // Señor de la Tormenta: trueno que rueda y viento que aúlla
+      noise(len * 1.3, vol * 1.2, 120, 'lowpass', delay); tone(48, len * 1.2, 'sine', vol * 1.2, 32, delay);
+      tone(330, len, 'sine', vol * 0.35, 520, delay + 0.1); noise(len * 0.5, vol * 0.8, 3000, 'highpass', delay + 0.02); break;
     default: // Leviatán: lamento de ballena que sube y baja
       tone(110, len, 'sine', vol, 220, delay); tone(220, len * 0.8, 'sine', vol * 0.6, 95, delay + len * 0.45);
       tone(55, len * 1.1, 'triangle', vol * 0.6, 40, delay); noise(len, vol * 0.5, 220, 'lowpass', delay);

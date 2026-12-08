@@ -7,6 +7,8 @@ import reyUrl from '../assets/art/jefe-rey-cangrejo.webp';
 import serpienteUrl from '../assets/art/jefe-serpiente-hielo.webp';
 import titanUrl from '../assets/art/jefe-titan-magma.webp';
 import leviatanUrl from '../assets/art/jefe-leviatan.webp';
+import hidraUrl from '../assets/art/jefe-hidra-kelp.webp';
+import tormentaUrl from '../assets/art/jefe-senor-tormenta.webp';
 
 /* Carga del arte (Fase 1): las imágenes son archivos aparte, ya no van dentro del HTML.
    Para que el menú salga rápido, no se piden todas a la vez: se ponen en fila y se bajan de
@@ -55,6 +57,8 @@ export const bossArt: Record<string, string> = {
   helado: serpienteUrl,
   volcan: titanUrl,
   abismo: leviatanUrl,
+  naufragios: hidraUrl,
+  tormenta: tormentaUrl,
 };
 export const ready = (i: HTMLImageElement) => {
   if (srcOf.has(i)) { const k = waiting.indexOf(i); if (k >= 0) waiting.splice(k, 1); begin(i); return false; }
@@ -79,6 +83,10 @@ import pezIgneoUrl from '../assets/art/enemigos/pez-igneo.webp';
 import tortugaVolcUrl from '../assets/art/enemigos/tortuga-volcanica.webp';
 import rapeUrl from '../assets/art/enemigos/rape.webp';
 import ghostUrl from '../assets/art/enemigos/medusa-fantasma.webp';
+import dragonAlgasUrl from '../assets/art/enemigos/dragon-algas.webp';
+import marineroUrl from '../assets/art/enemigos/marinero.webp';
+import rayaUrl from '../assets/art/enemigos/raya.webp';
+import tiburonUrl from '../assets/art/enemigos/tiburon.webp';
 import sheetMeta from '../assets/art/enemigos/meta.json';
 
 export interface Sheet {
@@ -112,6 +120,11 @@ const SHEETS: Record<string, Sheet> = {
   volturtle: mk(tortugaVolcUrl, 'tortuga-volcanica', 2.9, 4),
   angler: mk(rapeUrl, 'rape', 2.8, 6),
   ghost: mk(ghostUrl, 'medusa-fantasma', 2.7, 5),
+  // Mares 6 y 7
+  kelpdragon: mk(dragonAlgasUrl, 'dragon-algas', 3.1, 6),
+  drowned: mk(marineroUrl, 'marinero', 2.7, 5),
+  ray: mk(rayaUrl, 'raya', 3.1, 6),
+  shark: mk(tiburonUrl, 'tiburon', 3.5, 7),
 };
 /** Hoja de sprites lista para un tipo de criatura, o null para usar el dibujo por código. */
 export function sheetFor(type: string): Sheet | null {
@@ -462,6 +475,7 @@ const bestFiles = import.meta.glob('../assets/art/catalogo/enemigo-*.webp', { ea
 const BEST_FILE: Record<string, string> = {
   caballito: 'seahorse', estrella: 'star', langosta: 'lobster', 'pez-leon': 'lionfish', narval: 'narwhal', foca: 'seal',
   'pez-igneo': 'firefish', 'tortuga-volcanica': 'volturtle', rape: 'angler', 'medusa-fantasma': 'ghost',
+  'dragon-algas': 'kelpdragon', marinero: 'drowned', raya: 'ray', tiburon: 'shark',
   // Básicas y barcos pirata (retratos pendientes, ver docs/bestiario-retratos.md)
   cangrejo: 'crab', medusa: 'jelly', sardina: 'sardine', anguila: 'eel', 'pez-globo': 'puffer', tortuga: 'turtle', ermitano: 'hermit',
   pirata: 'pirate', abordador: 'raider', megabarco: 'mega', capitan: 'captain',

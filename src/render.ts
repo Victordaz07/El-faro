@@ -259,6 +259,9 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, 
     ctx.beginPath(); ctx.ellipse(h.x, h.y, h.r * k, h.r * 0.7 * k, 0, 0, TAU); ctx.fill();
   }
 
+  if (g) for (const k of g.kelp) drawKelp(ctx, k, now);
+  if (g) for (const m of g.marks) drawMark(ctx, m, now);
+
   if (!g) { drawBoat(ctx, now); drawGulls(ctx, now); }
   if (costa) drawCostaBase(ctx, g!, t, now);
   else if (!g || g.mode !== 'travesia') drawIsland(ctx, t);
@@ -590,7 +593,7 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, 
   }
   ctx.restore();
 
-  drawWeather(ctx, zone, vw, vh, now, !!g?.tvStorm);
+  drawWeather(ctx, zone, vw, vh, now, !!g?.tvStorm || zone.mech === 'storm');
 
   // Viñeta
   ctx.fillStyle = radial(ctx, vw / 2, vh / 2, Math.max(vw, vh) * 0.75, [[0.55, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.55)']]);
@@ -1055,12 +1058,12 @@ function bossBody(zone: Zone) {
 const BASE_R: Record<EType, number> = {
   crab: 10, jelly: 9, mini: 9, sardine: 5, eel: 9, puffer: 11, turtle: 13, hermit: 11, boss: 32,
   seahorse: 9, star: 10, starlet: 10, lobster: 12, lionfish: 9, narwhal: 12, seal: 10, firefish: 9,
-  volturtle: 14, lavacrab: 10, angler: 11, ghost: 9, pirate: 16, raider: 8, captain: 26,
+  volturtle: 14, lavacrab: 10, angler: 11, ghost: 9, kelpdragon: 11, drowned: 11, ray: 12, shark: 13, pirate: 16, raider: 8, captain: 26,
   mega: 40, megagun: 15, tentacle: 14, bpart: 16, capgun: 8,
 };
 /** Criaturas nuevas que, mientras llegan sus modelos, usan la hoja de otra con un tinte propio. */
 /** Criaturas con modelo propio: ya traen su paleta, no se les aplica el tinte de la zona. */
-const OWN_PALETTE = new Set<string>(['seahorse', 'star', 'starlet', 'lobster', 'lionfish', 'narwhal', 'seal', 'firefish', 'volturtle', 'angler', 'ghost']);
+const OWN_PALETTE = new Set<string>(['seahorse', 'star', 'starlet', 'lobster', 'lionfish', 'narwhal', 'seal', 'firefish', 'volturtle', 'angler', 'ghost', 'kelpdragon', 'drowned', 'ray', 'shark']);
 const BORROW: Partial<Record<EType, [string, string, number, number]>> = {
   lavacrab: ['crab', '255,110,40', 0.5, 2.8],
 };
@@ -1205,6 +1208,8 @@ function drawKraken(ctx: CanvasRenderingContext2D, e: Enemy, time: number, sh: P
 function epicFrame(e: Enemy, t: number): number {
   const k = e.kr!, idle = Math.floor(t * 6) % 8;
   const wind = k.st === 'wind' ? 1 - k.t / KRAKEN.ramWind : k.st === 'ram' ? 1 : -1;
+  if (k.kind === 'hidra' && wind >= 0) return 8 + Math.min(3, Math.floor(wind * 4));
+  if (k.kind === 'tormenta') return e.lungeT > 0 ? 8 + Math.min(3, Math.floor((1 - e.lungeT / EPX.storm.wind) * 4)) : k.calm > 0 ? Math.floor(t * 2) % 8 : idle;
   if (k.kind === 'cangrejo') return k.shell > 0 ? (k.shell > EPX.shell.time - 0.3 || k.shell < 0.3 ? 8 : 9) : idle;
   if (k.kind === 'serpiente') {
     if (k.at > 0) return 8 + Math.min(3, Math.floor((1 - k.at / EPX.breath.wind) * 4));
@@ -1220,8 +1225,8 @@ function epicFrame(e: Enemy, t: number): number {
   return idle;
 }
 /** Cuadros de muerte de cada jefe (fila del cuerpo). */
-const EPIC_DEAD: Record<string, [number, number]> = { cangrejo: [10, 11], serpiente: [13, 14], titan: [15, 16], leviatan: [12, 13] };
-const EPIC_SHEET: Record<string, string> = { cangrejo: 'cangrejo', serpiente: 'serpiente', titan: 'titan', leviatan: 'leviatan' };
+const EPIC_DEAD: Record<string, [number, number]> = { cangrejo: [10, 11], serpiente: [13, 14], titan: [15, 16], leviatan: [12, 13], hidra: [12, 13], tormenta: [12, 13] };
+const EPIC_SHEET: Record<string, string> = { cangrejo: 'cangrejo', serpiente: 'serpiente', titan: 'titan', leviatan: 'leviatan', hidra: 'hidra', tormenta: 'tormenta' };
 /** Jefe épico con su modelo: el cuerpo (sin piezas) y encima las piezas vivas pegadas a él (pinzas, placas). */
 function drawEpic(ctx: CanvasRenderingContext2D, e: Enemy, time: number, g: Game, sh: LayerSheet) {
   const k = e.kr!, t = time + e.wob, W = epicW(e);
@@ -1240,10 +1245,36 @@ function drawEpic(ctx: CanvasRenderingContext2D, e: Enemy, time: number, g: Game
   }
   surfaceFoam(ctx, W * 0.5, W * 0.16, t, Math.max(0.25, born * (1 - sink / (W * 0.6))));
   const flash = e.hitT > 0 ? e.hitT * 5 : 0;
+  // Orbes del Señor de la Tormenta: los de atrás antes del cuerpo, los de delante después
+  const orbs = k.kind === 'tormenta' ? g.enemies.filter(o => !o.dead && o.bp?.hull === e && o.bp.kind === 'orb') : [];
+  const ox0 = e.x, oy0 = e.y + Math.sin(t * 1.3) * 1.5;
+  for (const o of orbs) if (o.bp!.ox < 0) drawOrb(ctx, o, t, W, o.x - ox0, o.y - oy0 + sink * 0.6);
+  // Hidra al descubierto: el corazón del naufragio brilla
+  if (k.kind === 'hidra' && k.cov > 0) {
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = radial(ctx, 0, -W * 0.085, W * 0.2, [[0, `rgba(200,255,140,${0.4 + 0.25 * Math.sin(t * 8)})`], [1, 'rgba(90,200,90,0)']]);
+    ctx.beginPath(); ctx.arc(0, -W * 0.085, W * 0.2, 0, TAU); ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+  }
   drawPose(ctx, sh, epicFrame(e, t), W, sink, flash, sh.rows.body[0]);
+  if (k.kind === 'tormenta' && (k.cov > 0 || k.calm > 0)) {
+    // El ojo del pecho al descubierto (en calma, verde y enorme: es el momento de pegarle)
+    const calm = k.calm > 0, R = W * (calm ? 0.2 : 0.12);
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = radial(ctx, 0, -W * 0.17, R, [[0, calm ? `rgba(160,255,210,${0.55 + 0.25 * Math.sin(t * 6)})` : `rgba(255,230,150,${0.45 + 0.25 * Math.sin(t * 9)})`], [1, 'rgba(120,160,255,0)']]);
+    ctx.beginPath(); ctx.arc(0, -W * 0.17, R, 0, TAU); ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+  }
   for (const o of g.enemies) {
     if (o.dead || o.bp?.hull !== e) continue;
     const b = o.bp, of = o.hitT > 0 ? o.hitT * 5 : 0;
+    if (b.kind === 'head') {
+      const f = o.lungeT > 0 ? 4 + Math.min(3, Math.floor((1 - o.lungeT / EPX.hydra.wind) * 4)) : Math.floor(t * 5 + b.i) % 4;
+      const a0 = ctx.globalAlpha; if (b.wind > 0) ctx.globalAlpha = Math.max(0, 1 - b.wind) * a0; // vuelve a crecer
+      drawPose(ctx, sh, f, W, sink, of, sh.rows[['hL', 'hC', 'hR'][b.i]][0]);
+      ctx.globalAlpha = a0;
+      continue;
+    }
     if (b.kind === 'claw') {
       const f = b.hold > 0 ? 7 : o.lungeT > 0 ? 4 + Math.min(3, Math.floor((1 - o.lungeT / EPX.claw.reach) * 4)) : Math.floor(t * 5) % 4;
       drawPose(ctx, sh, f, W, sink, of, sh.rows[b.i === 0 ? 'clawL' : 'clawR'][0]);
@@ -1257,6 +1288,19 @@ function drawEpic(ctx: CanvasRenderingContext2D, e: Enemy, time: number, g: Game
     ctx.beginPath(); ctx.arc(0, -W * 0.19, W * 0.16, 0, TAU); ctx.fill();
     ctx.globalCompositeOperation = 'source-over';
   }
+  for (const o of orbs) if (o.bp!.ox >= 0) drawOrb(ctx, o, t, W, o.x - ox0, o.y - oy0 + sink * 0.6);
+  ctx.restore();
+}
+/** Orbe de tormenta (x, y relativos al jefe ya trasladado). */
+function drawOrb(ctx: CanvasRenderingContext2D, o: Enemy, t: number, W: number, x: number, y: number) {
+  const sh = jefeSheet('orbe'), size = W * 0.17;
+  ctx.save(); ctx.translate(x, y);
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.fillStyle = radial(ctx, 0, 0, size * 0.9, [[0, `rgba(150,220,255,${0.35 + 0.2 * Math.sin(t * 7 + o.bp!.i)})`], [1, 'rgba(120,120,255,0)']]);
+  ctx.beginPath(); ctx.arc(0, 0, size * 0.9, 0, TAU); ctx.fill();
+  ctx.globalCompositeOperation = 'source-over';
+  if (sh) drawPose(ctx, sh, Math.floor(t * 6 + o.bp!.i) % 6, size, 0, o.hitT > 0 ? o.hitT * 5 : 0, sh.rows.body[0]);
+  else { ctx.fillStyle = '#9fe0ff'; ctx.beginPath(); ctx.arc(0, 0, size * 0.3, 0, TAU); ctx.fill(); }
   ctx.restore();
 }
 /** Barra de vida chica sobre una pieza. */
@@ -1269,7 +1313,7 @@ function partBar(ctx: CanvasRenderingContext2D, e: Enemy, y: number) {
 /** Piezas sueltas en el mar (anillos de la Serpiente, señuelos del Leviatán); las pegadas solo muestran su barra y su mira. */
 function drawPart(ctx: CanvasRenderingContext2D, e: Enemy, time: number) {
   const b = e.bp!, t = time + e.wob;
-  if (b.kind === 'claw' || b.kind === 'plate') {
+  if (b.kind === 'claw' || b.kind === 'plate' || b.kind === 'head' || b.kind === 'orb') {
     if (b.hull.kr?.st === 'enter') return;
     partBar(ctx, e, e.y - e.r - 10);
     return;
@@ -1433,6 +1477,22 @@ function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, time: number, zone: 
     return;
   }
   if (g.phased(e)) ctx.globalAlpha = 0.28;
+  // Mares 6-7: camuflado o metido en el kelp se ve apenas; cargada por un rayo o en frenesí, con aura
+  if (e.camo) ctx.globalAlpha = 0.22 + 0.08 * Math.sin(t * 3);
+  else if (e.inK) ctx.globalAlpha = 0.4;
+  if (e.charged || e.rage) {
+    ctx.globalCompositeOperation = 'lighter';
+    const c = e.rage ? '255,80,110' : '170,190,255';
+    ctx.fillStyle = radial(ctx, 0, -e.r * 0.4, e.r * 1.8, [[0, `rgba(${c},${0.3 + 0.15 * Math.sin(t * 13)})`], [1, `rgba(${c},0)`]]);
+    ctx.beginPath(); ctx.arc(0, -e.r * 0.4, e.r * 1.8, 0, TAU); ctx.fill();
+    if (e.charged && Math.sin(t * 7 + e.wob) > 0.6) {
+      ctx.strokeStyle = 'rgba(230,236,255,.85)'; ctx.lineWidth = 1.3; ctx.beginPath();
+      const a0 = t * 5 + e.wob; ctx.moveTo(Math.cos(a0) * e.r, Math.sin(a0) * e.r * 0.5 - e.r * 0.5);
+      for (let i = 1; i <= 3; i++) ctx.lineTo(Math.cos(a0 + i * 0.5) * e.r * (1.1 + (i % 2) * 0.3), Math.sin(a0 + i * 0.5) * e.r * 0.55 - e.r * 0.5);
+      ctx.stroke();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  }
   const borrow = BORROW[e.type];
   const sheet = e.type === 'boss' ? bossSheet(zone.id) : borrow ? sheetFor(borrow[0]) : sheetFor(e.type);
   if (sheet) drawFromSheet(ctx, e, borrow ? { ...sheet, len: borrow[3] } : sheet, t, dist, a, zone, borrow);
@@ -2203,6 +2263,9 @@ function lighting(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, vw:
       } else if (e.type === 'bpart' && e.bp?.kind === 'lure') light(e.x, e.y - 14, 70, '140,255,230', 0.7);
     }
     for (const h of g.hazards) light(h.x, h.y, h.r * 2.2, '255,110,40', 0.35 + 0.35 * (1 - h.t / 1.3));
+    for (const m of g.marks) if (m.t >= 0) light(m.x, m.y, m.r * 2, m.boss ? '255,220,140' : '200,210,255', 0.3 + 0.45 * (1 - m.t / m.max));
+    for (const k of g.kelp) if (k.burn > 0) light(k.x, k.y, k.r * 2.4, '255,140,60', 0.5 * k.burn);
+    for (const o of g.enemies) if (!o.dead && o.bp?.kind === 'orb') light(o.x, o.y, 46, '150,220,255', 0.55);
     for (const f of g.fx) {
       const k = f.t / f.max;
       if (f.kind === 'boom') light(f.x, f.y, (f.r || 40) * 2.4, '255,150,60', k);
@@ -2268,6 +2331,47 @@ function flare(ctx: CanvasRenderingContext2D, now: number) {
   ctx.restore();
 }
 
+/** Banco de kelp (mar 6): mancha oscura con hojas que se mecen; ardiendo, se encoge entre brasas. */
+function drawKelp(ctx: CanvasRenderingContext2D, k: { x: number; y: number; r: number; burn: number }, now: number) {
+  const burn = k.burn > 0 ? 1 - k.burn / 1.1 : 0, R = k.r * (1 - burn * 0.8), sd = k.x * 0.13 + k.y * 0.07;
+  ctx.save(); ctx.translate(k.x, k.y);
+  ctx.fillStyle = `rgba(14,48,28,${0.55 * (1 - burn)})`;
+  ctx.beginPath(); ctx.ellipse(0, 0, R, R * 0.72, 0, 0, TAU); ctx.fill();
+  ctx.lineCap = 'round';
+  const n = Math.round(k.r / 4.5);
+  for (let i = 0; i < n; i++) {
+    const a = hash(i + sd) * TAU, d = Math.sqrt(hash(i * 3 + sd)) * R * 0.85, x = Math.cos(a) * d, y = Math.sin(a) * d * 0.72;
+    const L = 9 + hash(i * 7 + sd) * 9, sw = Math.sin(now * 1.6 + i * 1.3) * 4;
+    ctx.strokeStyle = burn > 0 ? `rgba(255,${140 - burn * 80},60,${1 - burn})` : i % 3 ? 'rgba(84,150,70,.85)' : 'rgba(150,190,80,.85)';
+    ctx.lineWidth = 3.2 - (i % 3) * 0.6;
+    ctx.beginPath(); ctx.moveTo(x, y + 3); ctx.quadraticCurveTo(x + sw, y - L * 0.5, x + sw * 1.6, y - L); ctx.stroke();
+  }
+  if (burn > 0) {
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = radial(ctx, 0, 0, k.r, [[0, `rgba(255,170,70,${0.5 * (1 - burn)})`], [1, 'rgba(255,90,30,0)']]);
+    ctx.beginPath(); ctx.arc(0, 0, k.r, 0, TAU); ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  ctx.restore();
+}
+/** Rayo marcado (mar 7): círculo que se llena hasta que cae el rayo; los del jefe, más fuertes. */
+function drawMark(ctx: CanvasRenderingContext2D, m: { x: number; y: number; r: number; t: number; max: number; boss?: boolean }, now: number) {
+  if (m.t < 0) return;
+  const k = 1 - m.t / m.max, pulse = 0.5 + 0.5 * Math.sin(now * 16);
+  ctx.save(); ctx.translate(m.x, m.y);
+  const c = m.boss ? '255,215,120' : '200,212,255';
+  ctx.fillStyle = `rgba(${c},${0.08 + 0.22 * k})`;
+  ctx.beginPath(); ctx.ellipse(0, 0, m.r, m.r * 0.62, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = `rgba(${c},${0.55 + 0.4 * pulse})`; ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.ellipse(0, 0, m.r, m.r * 0.62, 0, 0, TAU); ctx.stroke();
+  ctx.fillStyle = `rgba(${c},${0.35 + 0.4 * k})`;
+  ctx.beginPath(); ctx.ellipse(0, 0, m.r * k, m.r * 0.62 * k, 0, 0, TAU); ctx.fill();
+  // rayo pequeño en el centro
+  ctx.fillStyle = `rgba(255,255,255,${0.7 + 0.3 * pulse})`;
+  ctx.beginPath(); ctx.moveTo(2, -11); ctx.lineTo(-5, 1); ctx.lineTo(0, 1); ctx.lineTo(-3, 10); ctx.lineTo(6, -3); ctx.lineTo(1, -3); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
 /** Gaviotas en la pantalla de inicio. */
 function drawGulls(ctx: CanvasRenderingContext2D, now: number) {
   ctx.strokeStyle = 'rgba(235,240,250,.85)';
@@ -2317,7 +2421,7 @@ function drawFromSheet(ctx: CanvasRenderingContext2D, e: Enemy, sh: Sheet, t: nu
 /* Tinte por zona: escarcha en Mar Helado, brasas en Volcán, frío violeta en el Abismo.
    Se calcula una vez por hoja y zona, y se guarda. */
 const TINT: Record<string, [string, number] | undefined> = {
-  ice: ['200,235,255', 0.28], lava: ['255,120,50', 0.2], dark: ['130,100,220', 0.18],
+  ice: ['200,235,255', 0.28], lava: ['255,120,50', 0.2], dark: ['130,100,220', 0.18], kelp: ['110,190,110', 0.16], storm: ['170,180,255', 0.16],
 };
 const tintCache = new Map<string, HTMLCanvasElement>();
 function tinted(sh: Sheet, zone: Zone): CanvasImageSource {

@@ -8,7 +8,7 @@ import { L } from './i18n';
 import { sceneArt, sceneBg } from './art';
 
 export type CardMoment = 'entrada' | 'apuro' | 'derrota';
-const KIND: Record<string, string> = { bahia: 'kraken', arrecife: 'cangrejo', helado: 'serpiente', volcan: 'titan', abismo: 'leviatan', asedio: 'capitan', mega: 'megabarco' };
+const KIND: Record<string, string> = { bahia: 'kraken', arrecife: 'cangrejo', helado: 'serpiente', volcan: 'titan', abismo: 'leviatan', naufragios: 'hidra', tormenta: 'tormenta', asedio: 'capitan', mega: 'megabarco' };
 
 /** Frases [es, en] de cada jefe en cada momento (el texto nunca va dentro de la imagen). */
 const LINES: Record<string, Record<CardMoment, [string, string]>> = {
@@ -42,6 +42,16 @@ const LINES: Record<string, Record<CardMoment, [string, string]>> = {
     apuro: ['¡Nuestras armas! ¡Se están rompiendo!', 'Our guns! They are breaking!'],
     derrota: ['¡Abandonen el barco!', 'Abandon ship!'],
   },
+  hidra: {
+    entrada: ['Corta una cabeza… y crecerán otras.', 'Cut one head… and more will grow.'],
+    apuro: ['¡Mis cabezas! ¡Todas a la vez no!', 'My heads! Not all at once!'],
+    derrota: ['Vuelvo a los pecios…', 'Back to the wrecks…'],
+  },
+  tormenta: {
+    entrada: ['Llegaste al ojo de la tormenta, farero.', 'You reached the eye of the storm, keeper.'],
+    apuro: ['¡Mis orbes! ¡El cielo se calma!', 'My orbs! The sky grows calm!'],
+    derrota: ['Los siete mares… vuelven a ser tuyos.', 'The seven seas… are yours again.'],
+  },
   leviatan: {
     entrada: ['Algo te observa desde la oscuridad.', 'Something watches you from the dark.'],
     apuro: ['¡Mi luz se agota!', 'My light is fading!'],
@@ -56,6 +66,8 @@ const THEME: Record<string, { a: string; b: string; col: string; fx: Fx }> = {
   helado: { a: '#7fc8ff', b: '#7b6bd6', col: '235,248,255', fx: 'snow' },
   volcan: { a: '#e8561f', b: '#4a1f2a', col: '255,170,70', fx: 'ember' },
   abismo: { a: '#1c3f8f', b: '#12082e', col: '127,233,255', fx: 'bubbles' },
+  naufragios: { a: '#2f8f56', b: '#1d3a2a', col: '200,255,170', fx: 'bubbles' },
+  tormenta: { a: '#5a6ad8', b: '#1a1c3c', col: '210,220,255', fx: 'bubbles' },
   mega: { a: '#ff7a3a', b: '#3a2a5c', col: '255,190,110', fx: 'ember' },
   asedio: { a: '#ff9a4a', b: '#5b3a8c', col: '255,200,120', fx: 'ember' },
 };

@@ -158,3 +158,6 @@ Victor quiere una app nativa de verdad (no Capacitor). Proyecto en `native/` (Gr
 - **Segunda tanda (1 dic, noche):** integrados los 8 íconos que faltaban (calavera, corona, caja, rayo, corazón roto, timón, provisiones, plano; originales en `originales/ui/`). Del arte de la beta solo falta el retrato pintado `catalogo/enemigo-capitan` (prompt en `docs/arte-pendiente-beta-2.md`).
 
 - **1 dic — Beta: todo desbloqueado** (`UNLOCK_ALL` en `src/save.ts` y `native/.../Data.kt`) para probar todas las funciones; los logros siguen el progreso real. Cuando se verifique el equilibrio, poner `false`.
+
+### 7 dic — Mares 6 y 7
+Bosque de los Naufragios y Ojo de la Tormenta: 20 niveles, 4 criaturas, Hidra del Kelp y Señor de la Tormenta (jefe final), con sus modelos, retratos, fichas del bestiario, reliquias y elementos. Detalle y balance en `docs/siete-mares.md`. Falta de Victor: música de estos mares (opcional).

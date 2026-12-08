@@ -698,7 +698,7 @@ function profileCtx(): ProfCtx {
   return {
     lv: levelOf(save.xp || 0).lv, stars: totalStars(save), mis: p.mis, days: p.days, runs: save.runs,
     achs: save.ach.length - (save.achClaim?.length || 0), kills: save.stats.kills,
-    bosses: [0, 1, 2, 3, 4].filter(zi => starsOf(save, zi, LEVELS_PER_WORLD) > 0),
+    bosses: ZONES.map((_, zi) => zi).filter(zi => starsOf(save, zi, LEVELS_PER_WORLD) > 0),
     modes: Object.entries(save.modes || {}).filter(([, r]) => r.stars > 0).map(([k]) => k.replace(/-\d$/, '')),
     rank: { mercader: rankOf(side().rep.mercader).r + 1, pirata: rankOf(side().rep.pirata).r + 1 },
   };
@@ -1647,7 +1647,7 @@ function open(id: string, from = 'menu') {
 /** Pantallas del «taller» (mapa, arsenal, colección...): tienen su propia música; si no hay, la del menú. */
 const TALLER = new Set(['hunt', 'war', 'guild', 'profile', 'yard', 'map', 'arsenal', 'coll', 'shop', 'market', 'achs', 'bestiary', 'trials', 'stars', 'modes', 'endless', 'missions', 'rank']);
 /** Qué música pide la partida: la del modo o la del mundo; con un jefe, la suya (o seguir con la que suena). */
-const WORLD_MUSIC = ['bahia', 'arrecife', 'helado', 'volcan', 'abismo'];
+const WORLD_MUSIC = ['bahia', 'arrecife', 'helado', 'volcan', 'abismo', 'naufragios', 'tormenta'];
 const MODE_MUSIC: Record<string, string> = { costa: 'costa', asedio: 'asedio', travesia: 'travesia', escolta: 'escolta' };
 function gameMusic(boss: Game['enemies'][number] | null): string[] {
   if (!g) return ['menu'];
@@ -1968,8 +1968,8 @@ for (const [ov, ids] of Object.entries(SCREEN_HELP)) {
 }
 
 /* ---------- Bestiario: qué es cada criatura, su poder, qué le afecta y su debilidad ---------- */
-const BEAST_COL = ['127,240,200', '255,120,100', '160,215,255', '255,160,70', '190,150,255', '255,200,110'];
-const beastCol = (b: BeastInfo) => BEAST_COL[b.zone === -2 ? b.epicZone || 0 : b.zone < 0 ? 5 : b.zone] || BEAST_COL[0];
+const BEAST_COL = ['127,240,200', '255,120,100', '160,215,255', '255,160,70', '190,150,255', '150,230,160', '190,200,255', '255,200,110'];
+const beastCol = (b: BeastInfo) => BEAST_COL[b.zone === -2 ? b.epicZone || 0 : b.zone < 0 ? 7 : b.zone] || BEAST_COL[0];
 const beastName = (b: BeastInfo) => b.name ? tx(b.name) : (CREATURES.find(c => c.id === b.id)?.name || b.id);
 const beastZone = (b: BeastInfo) => b.zone === -2 ? L(`el nivel 10 de ${ZONES[b.epicZone || 0].name}`, `level 10 of ${ZONES[b.epicZone || 0].name}`)
   : b.zone < 0 ? L('Asedio y Costa', 'Siege and Coast') : ZONES[b.zone].name;
@@ -2020,13 +2020,13 @@ function buildBestiary() {
   $('besthead').style.setProperty('--p', Math.round(seen / BEASTS.length * 100) + '%');
   $('besthead').innerHTML = `<b>${seen}/${BEASTS.length}</b><i></i><span>${t('DESCUBIERTAS')}</span>`;
   const list = $('bestlist'); list.innerHTML = '';
-  const groups: number[] = [0, 1, 2, 3, 4, -1, -2];
+  const groups: number[] = [...ZONES.map((_, i) => i), -1, -2];
   for (const z of groups) {
     const items = BEASTS.filter(b => b.zone === z);
     if (!items.length) continue;
     const sec = document.createElement('div');
     const nSeen = items.filter(beastSeen).length;
-    sec.innerHTML = `<div class="bzh" style="--zc:${z === -2 ? '255,154,213' : BEAST_COL[z < 0 ? 5 : z]}">${z === -2 ? L('Jefes épicos', 'Epic bosses') : z < 0 ? L('Asedio y Costa', 'Siege and Coast') : ZONES[z].name}<small>${nSeen}/${items.length}</small></div>`;
+    sec.innerHTML = `<div class="bzh" style="--zc:${z === -2 ? '255,154,213' : BEAST_COL[z < 0 ? 7 : z]}">${z === -2 ? L('Jefes épicos', 'Epic bosses') : z < 0 ? L('Asedio y Costa', 'Siege and Coast') : ZONES[z].name}<small>${nSeen}/${items.length}</small></div>`;
     const grid = document.createElement('div'); grid.className = 'bgrid';
     for (const b of items) {
       const ok = beastSeen(b);

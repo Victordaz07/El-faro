@@ -16,7 +16,7 @@ export const MAX_LV = 3;
 const lvMul = (lv: number) => 1 + 0.5 * (Math.max(1, lv) - 1);
 
 /* ---------- Elementos ---------- */
-export type ElemId = 'espuma' | 'nacar' | 'hielo' | 'brasa' | 'tinta' | 'chispa' | 'espina' | 'cuerno' | 'lava' | 'farolillo' | 'perlanegra';
+export type ElemId = 'espuma' | 'nacar' | 'hielo' | 'brasa' | 'tinta' | 'chispa' | 'espina' | 'cuerno' | 'lava' | 'farolillo' | 'perlanegra' | 'kelp' | 'nube' | 'farol' | 'diente';
 export interface ElemDef { id: ElemId; name: string; icon: string; rare: boolean; zi: number; from?: EType; col: string; }
 export const ELEMENTS: ElemDef[] = [
   { id: 'espuma', name: 'Sal de espuma', icon: '🫧', rare: false, zi: 0, col: '#bfefff' },
@@ -29,6 +29,10 @@ export const ELEMENTS: ElemDef[] = [
   { id: 'cuerno', name: 'Cuerno de narval', icon: '🦄', rare: true, zi: 2, from: 'narwhal', col: '#e6f4ff' },
   { id: 'lava', name: 'Corazón de lava', icon: '🌋', rare: true, zi: 3, from: 'volturtle', col: '#ff6a2e' },
   { id: 'farolillo', name: 'Farolillo de rape', icon: '🏮', rare: true, zi: 4, from: 'angler', col: '#5ee7ff' },
+  { id: 'kelp', name: 'Hebra de kelp', icon: '🌿', rare: false, zi: 5, col: '#9fd88a' },
+  { id: 'nube', name: 'Agua de tormenta', icon: '⛈️', rare: false, zi: 6, col: '#c3ccff' },
+  { id: 'farol', name: 'Farol del ahogado', icon: '🪔', rare: true, zi: 5, from: 'drowned', col: '#d8ff8a' },
+  { id: 'diente', name: 'Diente de tiburón', icon: '🦷', rare: true, zi: 6, from: 'shark', col: '#e6ecff' },
   { id: 'perlanegra', name: 'Perla negra', icon: '⚫', rare: true, zi: -1, col: '#9aa0c8' },
 ];
 localize(ELEMENTS, ['name']);
@@ -85,7 +89,7 @@ export const TRIAL_NAMES: Partial<Record<EType, [string, string]>> = {
 };
 export const faroDef = (id: string) => FAROS.find(f => f.id === id);
 /** Oleada de dificultad con la que empieza la prueba de nivel 1 en cada mundo (medido con `npm run sim:trials`). */
-export const TRIAL_START = [13, 9, 10, 13, 14];
+export const TRIAL_START = [13, 9, 10, 13, 14, 14, 15];
 /** Datos de la prueba según su nivel 1-3: oleadas, oleada de dificultad de inicio, meta y jefe final. */
 export function trialSpec(f: FaroDef, tier: number) {
   const T = f.trial!, t = Math.max(1, Math.min(MAX_LV, tier));

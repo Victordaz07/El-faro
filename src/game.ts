@@ -20,6 +20,7 @@ export interface Stats {
 }
 export type EType = 'crab' | 'jelly' | 'mini' | 'sardine' | 'eel' | 'puffer' | 'turtle' | 'hermit' | 'boss'
   | 'seahorse' | 'star' | 'starlet' | 'lobster' | 'lionfish' | 'narwhal' | 'seal' | 'firefish' | 'volturtle' | 'lavacrab' | 'angler' | 'ghost'
+  | 'kelpdragon' | 'drowned' | 'ray' | 'shark'
   | 'pirate' | 'raider' | 'captain' | 'mega' | 'megagun' | 'tentacle' | 'bpart' | 'capgun';
 export type Aim = 'cerca' | 'peligro' | 'fuerte' | 'debil';
 export const AIMS: { id: Aim; name: string }[] = [
@@ -64,6 +65,10 @@ export interface Enemy {
   /** Pieza de un jefe épico (pinza, anillo, placa, señuelo). */
   bp?: { hull: Enemy; kind: PartKind; i: number; wind: number; dive: number; act: number; hold: number; ox: number; oy: number };
   tn?: { hull: Enemy; wind: number; hits: number; dive: number; hit: boolean };
+  /** Mares 6-7: dragón de algas camuflado; marinero que ya volvió; criatura cargada por un rayo; tiburón en frenesí; dentro del kelp. */
+  camo?: boolean; back?: boolean; charged?: boolean; rage?: boolean; inK?: boolean;
+  /** Última fuente de daño (el marinero ahogado solo se queda en el fondo con toques y áreas). */
+  src?: 'beam' | 'turret' | 'tap' | 'area';
 }
 /** Estado del casco del mega barco pirata (mini jefe de la Costa). */
 export interface MegaState { ph: number; wait: number; dead: boolean[]; lvl: number; exit: number; said: number; }
@@ -98,8 +103,8 @@ export interface Slot { /** Congelado por el aliento de la Serpiente (s). */ ice
 export interface Shell { sx: number; sy: number; tx: number; ty: number; t: number; max: number; R: number; d: number; gone?: boolean; /** mortar = mortero, volley = Andanada, bomblet = racimo. */ kind?: 'mortar' | 'volley' | 'bomblet' | 'barrel'; burn?: boolean; cluster?: boolean; /** Forma final (nivel 6). */ fin?: boolean; }
 export interface EShot { x: number; y: number; d: number; c: string; gone?: boolean; }
 /** Jefes épicos: el Kraken y los 4 jefes de mundo, en la Costa (frente a la muralla) y en el nivel 10 de la campaña (frente al faro). */
-export type EpicKind = 'kraken' | 'cangrejo' | 'serpiente' | 'titan' | 'leviatan';
-export type PartKind = 'claw' | 'coil' | 'plate' | 'lure';
+export type EpicKind = 'kraken' | 'cangrejo' | 'serpiente' | 'titan' | 'leviatan' | 'hidra' | 'tormenta';
+export type PartKind = 'claw' | 'coil' | 'plate' | 'lure' | 'head' | 'orb';
 export interface EpicState {
   kind: EpicKind; st: 'enter' | 'fight' | 'wind' | 'ram' | 'back'; t: number;
   /** tent: espera para sacar otra pieza; ram: espera para embestir; hp0: vida al empezar a tomar impulso; cut/out: piezas rotas/sacadas. */
@@ -108,6 +113,8 @@ export interface EpicState {
   cy: number; act: number; at: number;
   /** shell: cangrejo encerrado; sub: leviatán sumergido; cov: titán con el núcleo al descubierto; nx: siguiente inmersión. */
   shell: number; shellCd: number; sub: number; nx: number; cov: number;
+  /** Hidra: segundos para que vuelva a crecer cada cabeza cortada. Señor de la Tormenta: calma del ojo y espera de la andanada de rayos. */
+  rg: number[]; calm: number; bar: number;
 }
 export interface Fx {
   kind: 'p' | 'ring' | 'nova' | 'wake' | 'splash' | 'boom' | 'net' | 'slam' | 'warn' | 'strike' | 'sink'
@@ -137,7 +144,7 @@ export type GEvent = 'shot' | 'elem' | 'crit' | 'kill' | 'hurt' | 'wave' | 'boss
   /** Jefe épico: d = índice del jefe (EPIC_KINDS) × 10 + momento (EPIC_SND). */
   | 'epic';
 /** Orden de los jefes épicos (también el mundo que custodian). */
-export const EPIC_KINDS: EpicKind[] = ['kraken', 'cangrejo', 'serpiente', 'titan', 'leviatan'];
+export const EPIC_KINDS: EpicKind[] = ['kraken', 'cangrejo', 'serpiente', 'titan', 'leviatan', 'hidra', 'tormenta'];
 /** Momentos con sonido propio de cada jefe épico. */
 export const EPIC_SND = { rise: 0, roar: 1, expose: 2, hit: 3, part: 4, die: 5, special: 6 } as const;
 
@@ -165,6 +172,11 @@ export const P: Record<EType, Proto> = {
   lavacrab: { hp: 6, spd: 55, r: 6, dmg: 2, rew: 1, stop: 32, atk: 0.8, armor: 0 },
   angler: { hp: 34, spd: 26, r: 11, dmg: 6, rew: 7, stop: 36, atk: 1.2, armor: 0 },
   ghost: { hp: 23, spd: 38, r: 9, dmg: 5, rew: 5, stop: 34, atk: 0.9, armor: 0 },
+  // Mar 6 (Bosque de los Naufragios) y mar 7 (Ojo de la Tormenta)
+  kelpdragon: { hp: 40, spd: 30, r: 11, dmg: 8, rew: 7, stop: 36, atk: 1.1, armor: 0 },
+  drowned: { hp: 36, spd: 22, r: 11, dmg: 8, rew: 7, stop: 38, atk: 1.3, armor: 0 },
+  ray: { hp: 32, spd: 34, r: 12, dmg: 11, rew: 7, stop: 38, atk: 1.4, armor: 0 },
+  shark: { hp: 56, spd: 30, r: 13, dmg: 8.5, rew: 9, stop: 38, atk: 1.0, armor: 0 },
   // Piratas (Asedio)
   pirate: { hp: 60, spd: 20, r: 16, dmg: 11, rew: 8, stop: 180, atk: 3.4, armor: 0 },
   raider: { hp: 13, spd: 58, r: 8, dmg: 4, rew: 3, stop: 34, atk: 0.9, armor: 0 },
@@ -188,6 +200,8 @@ const TABLE: [EType, number, number, number][] = [
   ['narwhal', 5, 2.5, 2], ['seal', 4, 3, 2],
   ['firefish', 5, 3, 3], ['volturtle', 7, 2.5, 3],
   ['angler', 5, 2.5, 4], ['ghost', 4, 3, 4],
+  ['kelpdragon', 4, 3, 5], ['drowned', 5, 2.5, 5],
+  ['ray', 4, 3, 6], ['shark', 6, 2.5, 6],
 ];
 /** Máximo de cargas de toque. */
 export const TAP_MAX = 5;
@@ -196,7 +210,7 @@ export const COLORS: Record<EType, string> = {
   puffer: '#ffd166', turtle: '#9be15d', hermit: '#e8c39e', boss: '#ffd27a',
   seahorse: '#7ef0c0', star: '#ff9f6b', starlet: '#ffbe8f', lobster: '#e0442e', lionfish: '#ff8c6b',
   narwhal: '#cfe6f5', seal: '#9fb3c4', firefish: '#ff8a3d', volturtle: '#6b5a4e', lavacrab: '#ff7a2e',
-  angler: '#5ee7ff', ghost: '#e8e6ff', pirate: '#6b4a2c', raider: '#a0764a', captain: '#3b2a20', capgun: '#ff7a2e', mega: '#3b2a20', megagun: '#ff7a2e', tentacle: '#b04a8a', bpart: '#ff9ad5',
+  angler: '#5ee7ff', ghost: '#e8e6ff', kelpdragon: '#8fc65a', drowned: '#7fb8a8', ray: '#9f8cff', shark: '#7f8ea8', pirate: '#6b4a2c', raider: '#a0764a', captain: '#3b2a20', capgun: '#ff7a2e', mega: '#3b2a20', megagun: '#ff7a2e', tentacle: '#b04a8a', bpart: '#ff9ad5',
 };
 export const LAMP_Y = -48;
 
@@ -299,7 +313,7 @@ export interface Voyage {
 /** Alto del muelle y punto de atraque (fracción del alto del dibujo, desde arriba). */
 export const DOCK_ASPECT = 720 / 1080, DOCK_BERTH = 0.3;
 /** Dónde termina el muelle de cada ciudad (fracción del alto del dibujo, desde arriba): el barco atraca en el agua, justo frente a la punta. */
-export const DOCK_PIER: Record<string, number> = { bahia: 0.33, arrecife: 0.17, helado: 0.17, volcan: 0.17, abismo: 0.17 };
+export const DOCK_PIER: Record<string, number> = { bahia: 0.33, arrecife: 0.17, helado: 0.17, volcan: 0.17, abismo: 0.17, naufragios: 0.17, tormenta: 0.17 };
 /** Punto de atraque relativo al borde de arriba del muelle (unidades del mundo). */
 export const dockBerthY = (d: { h: number }, zone: string) => d.h * (DOCK_PIER[zone] ?? 0.17) - 36;
 
@@ -359,6 +373,12 @@ export const EPIC: Record<Exclude<EpicKind, 'kraken'>, {
   // Señuelos que atraen los disparos; se sumerge y reaparece; muerde
   leviatan: { r: 80, y: -185, hp: ev('LHP', 38), camp: ev('LCAMP', 2.4), parts: 3, max: 3, partHp: ev('LPHP', 22), partDmg: 0, partR: 16,
     body: 'armor', part: 'swarm', ramEvery: ev('LRE', 6.5), ramDmg: ev('LRAM', 0.28), summon: 8, brk: ev('LBRK', 0.12) },
+  // Hidra del Kelp: 3 cabezas que vuelven a crecer si no se cortan juntas; la del centro escupe esporas que tapan el haz
+  hidra: { r: 80, y: -170, hp: ev('HYHP', 62), camp: ev('HYCAMP', 2.4), parts: 3, max: 3, partHp: ev('HYPHP', 34), partDmg: 1, partR: 24,
+    body: 'armor', part: 'swarm', ramEvery: 14, ramDmg: ev('HYRAM', 0.2), summon: 9, brk: 0.08 },
+  // Señor de la Tormenta (jefe final): 4 orbes que giran; con orbes vivos, andanada de rayos; luego la calma del ojo
+  tormenta: { r: 84, y: -180, hp: ev('THHP', 75), camp: ev('THCAMP', 3.2), parts: 4, max: 4, partHp: ev('ORHP', 40), partDmg: 1, partR: 18,
+    body: 'armor', part: 'fast', ramEvery: Infinity, ramDmg: 0, summon: 9, brk: 1 },
 };
 /** Detalles de cada mecánica (en segundos, o fracción de la vida del faro/muralla). */
 /** (Los daños de los ataques son fracción de la vida máxima del faro o la muralla, como la embestida.) */
@@ -372,13 +392,24 @@ export const EPX = {
   core: { time: 12, mul: 1.5, regrow: 3 },
   lure: { pull: 0.6 },
   dive: { every: 13, time: 3.4 },
+  /** Hidra: cada cabeza cortada vuelve a crecer en `regrow` s; el centro escupe esporas (el haz dispara ×sporeMul `spore` s); los lados muerden. */
+  hydra: { regrow: 12, regrowHp: 0.5, spit: 8.5, wind: 0.9, spore: 3.5, sporeMul: 0.55, bite: ev('HYB', 0.035), biteEvery: 5.5, open: 14 },
+  /** Tormenta: andanada de `n` rayos marcados cada `every` s con orbes vivos; expuesto, un rayo cada `bolt` s y la calma del ojo (×calmMul). */
+  storm: { every: 15, wind: 1.6, n: 5, hit: ev('THB', 0.04), bolt: 6.5, calmEvery: 11, calm: 5, calmMul: 2, open: 24, regrow: 2 },
+  /** Orbes: radio de la órbita (fracción del ancho), altura y vueltas por segundo (radianes). */
+  orb: { R: 0.63, y: -0.25, spd: 0.45 },
 };
+/** Centro de cada cabeza de la Hidra sobre el cuerpo (fracción del ancho; medido en la hoja horneada, bake-jefes-v3.py). */
+export const HYDRA_HEADS: [number, number][] = [[-0.36, -0.59], [-0.025, -0.79], [0.315, -0.59]];
+/** Mecánicas de los mares 6 y 7: bancos de kelp y rayos marcados. */
+export const KELP = { n: 4, r: [36, 50] as [number, number], d: [95, 205] as [number, number], slow: 0.55 };
+export const STORM = { every: [8, 11] as [number, number], wind: 1.5, r: 44, hit: 0.12, lh: 0.025, charge: { spd: 1.3, dmg: 1.25, rew: 1.6 } };
 /** Dónde va cada placa del Titán sobre el cuerpo (x, y en fracciones del ancho dibujado; salen del modelo). */
 // Centros de las 6 placas del Titán (fracción del ancho), los mismos que usa tools/glb-sprite/bake-jefes-v3.py (PLATES3)
 export const TITAN_PLATES: [number, number][] = [[-0.075, -0.226], [0.075, -0.226], [-0.075, -0.127], [0.075, -0.127], [-0.3, -0.352], [0.3, -0.352]];
 /** Ancho dibujado de un jefe épico (1 unidad del modelo) en píxeles del juego. */
 export const epicW = (e: Enemy) => e.r * 3.5;
-const PART_KIND: Record<PartKind, keyof typeof EPIC> = { claw: 'cangrejo', coil: 'serpiente', plate: 'titan', lure: 'leviatan' };
+const PART_KIND: Record<PartKind, keyof typeof EPIC> = { claw: 'cangrejo', coil: 'serpiente', plate: 'titan', lure: 'leviatan', head: 'hidra', orb: 'tormenta' };
 /** Clase de cada arma del mega barco (para la debilidad por arma de la Costa). */
 const MEGA_KIND: Record<MegaGunKind, CostaKind> = { bow: 'armor', mortar: 'armor', cannon: 'armor', ballista: 'fast' };
 /** Punto del modelo (lx, ly, lz) en pantalla, respecto a la base del casco, para un rumbo h del juego. */
@@ -540,6 +571,10 @@ export class Game {
   revived = false;
   frostT = 18; frozen = 0; frostWarned = false;
   eruptT = 10;
+  /** Mar 6: bancos de kelp (esconden y frenan; `burn` > 0 = ardiendo). Mar 7: rayos marcados (caen al llegar t a 0) y esporas sobre el haz. */
+  kelp: { x: number; y: number; r: number; burn: number }[] = [];
+  marks: { x: number; y: number; r: number; t: number; max: number; boss?: boolean }[] = [];
+  stormT = 9; spore = 0;
   tcd = { tA: 0, tR: 2, tN: 1 };
   tAim = { tA: -2.4, tR: -0.7 };
   slamT = 0;
@@ -1019,12 +1054,15 @@ export class Game {
     this.flashes++;
     this.frozen = 0;
     for (const sl of this.slots) sl.ice = 0; // el Destello derrite el hielo
+    // ...quema el kelp cercano y deja a la vista a los dragones de algas
+    for (const k of this.kelp) if (!k.burn && Math.hypot(k.x, k.y) < 260) this.burnKelp(k, true);
     for (const e of this.enemies) {
       if (e.dead) continue;
       const d = Math.hypot(e.x, e.y);
       if (d > 240) continue;
       this.damage(e, this.st.dmg * 4 * (e.type === 'boss' ? 0.4 : 1), true, 'area');
       if (e.type === 'seal') e.under = false;
+      if (e.camo) this.reveal(e);
       e.stun = e.type === 'boss' ? 0.6 : 1.6;
       if (d > 1 && e.type !== 'boss') { if (this.mode === 'costa') e.y -= 28; else { e.x += (e.x / d) * 28; e.y += (e.y / d) * 28; } }
     }
@@ -1046,6 +1084,16 @@ export class Game {
     for (const p of this.pickups) {
       if ((p.x - x) ** 2 + (p.y - y) ** 2 < 26 * 26) { this.collect(p); return 'pickup'; }
     }
+    // Ojo de la Tormenta: tocar un rayo marcado lo desvía (antes de que caiga)
+    for (const m of this.marks) if (m.t > 0.15 && (m.x - x) ** 2 + (m.y - y) ** 2 < (m.r + 6) ** 2 && this.taps >= 1) {
+      this.taps -= 1; this.tapsUsed++; m.t = -1;
+      this.burst(m.x, m.y, '#cfd8ff', 12, 100);
+      this.text(m.x, m.y - 12, t('¡RAYO DESVIADO!'), '#cfd8ff', false, 0.8);
+      this.emit('tap');
+      return 'ball';
+    }
+    // Bosque de los Naufragios: tocar un banco de kelp lo quema (si no hay una criatura justo ahí, la del toque sigue abajo)
+    for (const k of this.kelp) if (!k.burn && (k.x - x) ** 2 + (k.y - y) ** 2 < k.r * k.r) this.burnKelp(k, false);
     // Travesía: tocar una mina la hace estallar (sirve para llevarse criaturas de paso)
     if (this.tv) for (const o of this.tv.obst) if (o.kind === 'mina' && !o.gone && (o.x - x) ** 2 + (o.y - y) ** 2 < 26 * 26) { this.mineBoom(o, false); return 'hit'; }
     for (const f of this.fireballs) {
@@ -1082,6 +1130,8 @@ export class Game {
       this.text(e.x, e.y - 16, t('¡ATURDIDO!'), '#fff3b0', true, 0.8);
     }
     if (e.type === 'seal' && e.under) { e.under = false; e.phase = 2.2; e.stun = Math.max(e.stun, 0.8); }
+    if (e.camo) this.reveal(e);
+    if (e.type === 'ray' && e.mode === 1) { e.mode = 3; e.stun = 1.4; this.text(e.x, e.y - 16, t('¡ATURDIDA!'), '#fff3b0', true, 0.8); }
     const dealt = this.damage(e, this.st.tap, true, 'tap');
     this.fx.push({ kind: 'tap', x: e.x, y: e.y, vx: 0, vy: 0, t: 0.35, max: 0.35, c: '#ffffff', r: e.r });
     this.burst(e.x, e.y, '#e6fbff', 5, 70);
@@ -1137,6 +1187,7 @@ export class Game {
       this.plan = w < this.lastWave ? this.costaPlan(w + 1) : null;
       this.wr = p.rng;
     }
+    if (this.zone.mech === 'kelp' && this.mode !== 'travesia') this.growKelp(w);
     this.queue = q;
     this.waveTotal = q.reduce((s, t) => s + (t === 'sardine' ? 4 : 1), 0);
     this.waveDone = 0;
@@ -1216,6 +1267,7 @@ export class Game {
       hd: this.mode === 'costa' ? Math.PI / 2 : Math.atan2(-y, -x), toShip: this.mode === 'escolta' && type !== 'boss' && Math.random() < MODE_RULES.escolta.aggro,
     };
     if (type === 'lobster') e.shell = e.shellMax = e.max * 0.7;
+    if (type === 'kelpdragon') e.camo = true;
     if (type === 'captain') { e.hp = e.max = p.hp * Math.pow(1.15, w) * this.zone.hp * (this.mode === 'asedio' ? SIEGE.capHp : 1); }
     if (this.mode === 'asedio' && type === 'pirate') {
       e.hp = e.max = e.max * SIEGE.shipHp * this.siegeLate(); e.dmg *= SIEGE.shipDmg; e.spd *= SIEGE.shipSpd; e.atkRate *= SIEGE.shipRate;
@@ -1238,10 +1290,10 @@ export class Game {
       const kind = this.epicKind(), costa = this.mode === 'costa';
       const cfg = kind === 'kraken' ? { r: KRAKEN.r, y: KRAKEN.stopY, hp: KRAKEN.hp, camp: KRAKEN.camp } : EPIC[kind];
       // En la campaña, un poco más chico y más cerca del faro para que se vea entero bajo la barra del jefe
-      const cy = costa ? cfg.y : -Math.min(this.spawnR() * 0.56, 152) + (kind === 'serpiente' ? 34 : 0);
+      const cy = costa ? cfg.y : -Math.min(this.spawnR() * 0.56, 152) + (kind === 'serpiente' ? 34 : kind === 'hidra' || kind === 'tormenta' ? 24 : 0);
       e.hp = e.max = costa ? p.hp * hs * cfg.hp : e.max * cfg.camp * (this.mode === 'endless' ? EPIC_END : this.mode === 'prueba' ? EPIC_TRIAL : 1);
-      e.r = costa ? cfg.r : cfg.r * (kind === 'serpiente' ? 0.62 : 0.8); e.x = 0; e.y = cy; e.hd = Math.PI / 2; e.summonT = 9;
-      e.kr = { kind, st: 'enter', t: 0, tent: 0.3, ram: kind === 'kraken' ? KRAKEN.ramEvery : EPIC[kind].ramEvery, hp0: 0, cut: 0, out: 0, cy, act: 4, at: 0, shell: 0, shellCd: EPX.shell.every, sub: 0, nx: EPX.dive.every, cov: 0 };
+      e.r = costa ? cfg.r : cfg.r * (kind === 'serpiente' ? 0.62 : kind === 'hidra' ? 0.72 : kind === 'tormenta' ? 0.7 : 0.8); e.x = 0; e.y = cy; e.hd = Math.PI / 2; e.summonT = 9;
+      e.kr = { kind, st: 'enter', t: 0, tent: 0.3, ram: kind === 'kraken' ? KRAKEN.ramEvery : EPIC[kind].ramEvery, hp0: 0, cut: 0, out: 0, cy, act: 4, at: 0, shell: 0, shellCd: EPX.shell.every, sub: 0, nx: EPX.dive.every, cov: 0, rg: [0, 0, 0], calm: 0, bar: EPX.storm.every * 0.5 };
     }
     if (this.miniPending > 0 && this.trial && type === this.trial.type) {
       // Mini jefe de la prueba: la misma criatura, enorme y mucho más dura
@@ -1501,9 +1553,9 @@ export class Game {
   krakenOpen(e: Enemy) {
     const k = e.kr;
     if (!k || k.st === 'enter' || k.sub > 0 || k.cut < this.epicTotal(e)) return false;
-    return k.kind !== 'titan' || k.cov > 0;
+    return (k.kind !== 'titan' && k.kind !== 'hidra' && k.kind !== 'tormenta') || k.cov > 0;
   }
-  hidden(e: Enemy) { return (e.type === 'boss' && !!e.kr && !this.krakenOpen(e)) || (e.type === 'bpart' && !!e.bp && (e.bp.dive > 0 || e.bp.wind > 0.5 || e.bp.hull.kr?.st === 'enter')) || (e.type === 'tentacle' && !!e.tn && (e.tn.dive > 0 || e.tn.wind > KRAKEN.tentWind * 0.5)) || (e.type === 'seal' && e.under) || this.phased(e) || (e.type === 'megagun' && !e.gun!.on) || (e.type === 'mega' && !this.megaOpen(e)) || (!!e.cap && e.cap.gap > 0) || (e.type === 'capgun' && !!e.cg && !!e.cg.hull.cap && e.cg.hull.cap.gap > 0); }
+  hidden(e: Enemy) { return (e.type === 'kelpdragon' && !!e.camo) || !!e.inK || (e.type === 'boss' && !!e.kr && !this.krakenOpen(e)) || (e.type === 'bpart' && !!e.bp && (e.bp.dive > 0 || e.bp.wind > 0.5 || e.bp.hull.kr?.st === 'enter')) || (e.type === 'tentacle' && !!e.tn && (e.tn.dive > 0 || e.tn.wind > KRAKEN.tentWind * 0.5)) || (e.type === 'seal' && e.under) || this.phased(e) || (e.type === 'megagun' && !e.gun!.on) || (e.type === 'mega' && !this.megaOpen(e)) || (!!e.cap && e.cap.gap > 0) || (e.type === 'capgun' && !!e.cg && !!e.cg.hull.cap && e.cg.hull.cap.gap > 0); }
   /** El casco solo se puede dañar cuando ya no le quedan armas y huye. */
   megaOpen(e: Enemy) { return !!e.mega && MEGA.phases[e.mega.ph].t === 'flee'; }
   phased(e: Enemy) { return e.type === 'ghost' && e.phase % 3 > 1.8; }
@@ -1518,7 +1570,9 @@ export class Game {
       const h = e.kr ? e : e.bp?.hull;
       if (h?.kr?.kind === 'cangrejo' && h.kr.shell > 0 && src !== 'tap') d *= EPX.shell.mul; // encerrado en el caparazón
       if (e.kr?.kind === 'titan') d *= EPX.core.mul; // núcleo de magma al descubierto
+      if (e.kr?.kind === 'tormenta' && e.kr.calm > 0) d *= EPX.storm.calmMul; // calma del ojo
     }
+    e.src = src;
     if (e.shell > 0) {
       const k = src === 'beam' ? 0.25 : src === 'tap' ? 2 : 1;
       const used = Math.min(e.shell, d * k);
@@ -1556,6 +1610,14 @@ export class Game {
 
   private kill(e: Enemy, reward = true) {
     if (e.dead) return;
+    // Marinero ahogado: vuelve una vez del fondo con un tercio de vida, salvo que lo rematen un toque o un golpe en área
+    if (e.type === 'drowned' && reward && !e.back && e.src !== 'tap' && e.src !== 'area') {
+      e.back = true; e.hp = e.max / 3; e.stun = 1.3; e.hitT = 0.3; e.burn = 0; e.burnT = 0;
+      this.text(e.x, e.y - 18, t('¡VUELVE DEL FONDO!'), '#9fe8d0', true, 1);
+      this.fx.push({ kind: 'splash', x: e.x, y: e.y, vx: 0, vy: 0, t: 0.7, max: 0.7, c: '#9fe8d0', r: e.r * 1.4 });
+      this.emit('heal');
+      return;
+    }
     e.dead = true;
     if (e.type === 'megagun') { this.killMegaGun(e); return; }
     if (e.type === 'capgun') { this.killCapGun(e); return; }
@@ -1739,7 +1801,7 @@ export class Game {
     const cfg = EPIC[PART_KIND[kind]], { hs } = this.scale();
     const o = this.make('bpart', x, y);
     o.hp = o.max = P.bpart.hp * hs * cfg.partHp; o.dmg = o.dmg * cfg.partDmg; o.r = cfg.partR; o.hd = Math.PI / 2;
-    o.bp = { hull: e, kind, i, wind: kind === 'coil' ? EPX.coil.wind : kind === 'lure' ? 1 : 0, dive: 0, act: 0.8 + i * 1.4, hold: 0, ox: 0, oy: 0 };
+    o.bp = { hull: e, kind, i, wind: kind === 'coil' ? EPX.coil.wind : kind === 'lure' || kind === 'head' ? 1 : 0, dive: 0, act: kind === 'head' ? (i === 1 ? 2.5 : 1.5 + i * 1.8) : 0.8 + i * 1.4, hold: 0, ox: 0, oy: 0 };
     this.waveTotal++;
     return o;
   }
@@ -1749,13 +1811,21 @@ export class Game {
     k.cut++; h.hitT = 0.3;
     const left = total - k.cut;
     const what = k.kind === 'kraken' ? L('¡TENTÁCULO CORTADO!', 'TENTACLE CUT!') : part.bp!.kind === 'claw' ? L('¡PINZA ROTA!', 'CLAW BROKEN!')
-      : part.bp!.kind === 'coil' ? L('¡ANILLO ROTO!', 'COIL BROKEN!') : part.bp!.kind === 'plate' ? L('¡PLACA ROTA!', 'PLATE BROKEN!') : L('¡SEÑUELO ROTO!', 'LURE BROKEN!');
-    if (left > 0) { this.text(h.x, h.y - h.r - 8, what + L(` Quedan ${left}`, ` ${left} left`), '#ff9ad5', true, 1.1); this.epicSnd(k.kind, EPIC_SND.part); }
+      : part.bp!.kind === 'coil' ? L('¡ANILLO ROTO!', 'COIL BROKEN!') : part.bp!.kind === 'plate' ? L('¡PLACA ROTA!', 'PLATE BROKEN!')
+      : part.bp!.kind === 'head' ? L('¡CABEZA CORTADA!', 'HEAD CUT!') : part.bp!.kind === 'orb' ? L('¡ORBE ROTO!', 'ORB BROKEN!') : L('¡SEÑUELO ROTO!', 'LURE BROKEN!');
+    if (left > 0) {
+      this.text(h.x, h.y - h.r - 8, what + L(` Quedan ${left}`, ` ${left} left`), '#ff9ad5', true, 1.1); this.epicSnd(k.kind, EPIC_SND.part);
+      // Hidra: la cabeza vuelve a crecer si no cortas las otras a tiempo
+      if (k.kind === 'hidra') { k.rg = k.rg.map(v => v > 0 ? EPX.hydra.regrow : 0); k.rg[part.bp!.i] = EPX.hydra.regrow; // cortar otra le da más tiempo a las ya cortadas
+        this.text(h.x, h.y - h.r + 12, L(`¡Córtalas juntas! Vuelve a crecer en ${EPX.hydra.regrow} s`, `Cut them together! It grows back in ${EPX.hydra.regrow} s`), '#c8f59a', false, 1.6); }
+    }
     else {
-      this.text(h.x, h.y - h.r - 12, k.kind === 'titan' ? t('¡NÚCLEO AL DESCUBIERTO!') : t('¡QUEDA EXPUESTO!'), '#7ef0c0', true, 2);
+      this.text(h.x, h.y - h.r - 12, k.kind === 'titan' ? t('¡NÚCLEO AL DESCUBIERTO!') : k.kind === 'tormenta' ? t('¡EL OJO QUEDA AL DESCUBIERTO!') : t('¡QUEDA EXPUESTO!'), '#7ef0c0', true, 2);
       this.shake = Math.max(this.shake, 0.6); k.ram = 4; this.epicSnd(k.kind, EPIC_SND.expose);
       this.fx.push({ kind: 'ring', x: h.x, y: h.y, vx: 0, vy: 0, t: 0.9, max: 0.9, c: '#7ef0c0' });
       if (k.kind === 'titan') k.cov = EPX.core.time;
+      if (k.kind === 'hidra') { k.cov = EPX.hydra.open; k.rg = [0, 0, 0]; }
+      if (k.kind === 'tormenta') { k.cov = EPX.storm.open; k.calm = 0; k.bar = EPX.storm.calmEvery * 0.4; }
     }
   }
   /** Se planta frente a la muralla o al faro: piezas que atacan; con todas rotas, el cuerpo expuesto embiste (se puede detener). */
@@ -1776,7 +1846,9 @@ export class Game {
         // Piezas pegadas al cuerpo: salen todas a la vez
         if (kind === 'cangrejo') for (let i = 0; i < 2; i++) this.addPart(e, 'claw', i, e.x, e.y);
         if (kind === 'titan') for (let i = 0; i < 6; i++) this.addPart(e, 'plate', i, e.x, e.y);
-        if (kind === 'cangrejo' || kind === 'titan') k.out = EPIC[kind].parts;
+        if (kind === 'hidra') for (let i = 0; i < 3; i++) this.addPart(e, 'head', i, e.x, e.y);
+        if (kind === 'tormenta') for (let i = 0; i < 4; i++) this.addPart(e, 'orb', i, e.x, e.y);
+        if (kind === 'cangrejo' || kind === 'titan' || kind === 'hidra' || kind === 'tormenta') k.out = EPIC[kind].parts;
       }
       return;
     }
@@ -1809,14 +1881,16 @@ export class Game {
     if (kind === 'serpiente') this.serpentSpecial(e, dt, fury);
     if (kind === 'titan') this.titanSpecial(e, dt, fury);
     if (kind === 'leviatan') this.leviathanDive(e, dt);
-    // Titán: el núcleo se vuelve a cubrir si no lo derribas a tiempo
-    if (kind === 'titan' && k.cov > 0) {
+    if (kind === 'hidra') this.hydraRegrow(e, dt);
+    if (kind === 'tormenta') this.stormLord(e, dt, fury);
+    // Titán, Hidra y Tormenta: el cuerpo se vuelve a cubrir si no lo derribas a tiempo
+    if ((kind === 'titan' || kind === 'hidra' || kind === 'tormenta') && k.cov > 0) {
       k.cov -= dt;
       if (k.cov <= 0) {
-        const n = EPX.core.regrow;
-        for (let i = 0; i < n; i++) this.addPart(e, 'plate', i, e.x, e.y);
-        k.cut -= n;
-        this.text(e.x, e.y - e.r - 12, t('¡SE VUELVE A CUBRIR!'), '#ffb08a', true, 1.6); this.emit('enrage');
+        const n = kind === 'titan' ? EPX.core.regrow : kind === 'hidra' ? 3 : EPX.storm.regrow;
+        for (let i = 0; i < n; i++) { const o = this.addPart(e, kind === 'titan' ? 'plate' : kind === 'hidra' ? 'head' : 'orb', i, e.x, e.y); if (kind !== 'titan') o.hp = o.max * 0.6; }
+        k.cut -= n; k.calm = 0;
+        this.text(e.x, e.y - e.r - 12, kind === 'hidra' ? t('¡LE VUELVEN A CRECER LAS CABEZAS!') : kind === 'tormenta' ? t('¡LOS ORBES VUELVEN!') : t('¡SE VUELVE A CUBRIR!'), '#ffb08a', true, 1.6); this.emit('enrage');
       }
     }
     // Embestida (solo con el cuerpo expuesto)
@@ -1859,6 +1933,51 @@ export class Game {
       if (kind === 'kraken') for (let i = 0; i < 3; i++) { this.make(i ? 'eel' : 'sardine', e.x + (i - 1) * 50, e.y + e.r * 0.4); this.waveTotal += i ? 1 : 4; }
       else for (let i = 0; i < 3; i++) { const ty = this.pick(); if (ty === 'sardine') { for (let j = 0; j < 4; j++) this.make('sardine', e.x + (i - 1) * 50 + j * 6, e.y + e.r * 0.4); this.waveTotal += 4; } else { this.make(ty, e.x + (i - 1) * 50, e.y + e.r * 0.4); this.waveTotal++; } }
     }
+  }
+  /** Hidra: cada cabeza cortada vuelve a crecer a los EPX.hydra.regrow s (salvo que caigan las tres antes). */
+  private hydraRegrow(e: Enemy, dt: number) {
+    const k = e.kr!;
+    if (k.cov > 0) return;
+    for (let i = 0; i < 3; i++) {
+      if (k.rg[i] <= 0) continue;
+      k.rg[i] -= dt;
+      if (k.rg[i] > 0) continue;
+      k.rg[i] = 0;
+      if (this.enemies.some(o => !o.dead && o.bp?.hull === e && o.bp.i === i)) continue;
+      const o = this.addPart(e, 'head', i, e.x, e.y); k.cut--;
+      o.hp = o.max * EPX.hydra.regrowHp; // vuelve, pero más débil: cada intento acerca el final
+      const [hx, hy] = HYDRA_HEADS[i], W = epicW(e);
+      this.text(e.x + hx * W, e.y + hy * W - 20, t('¡LA CABEZA VUELVE A CRECER!'), '#c8f59a', true, 1.3);
+      this.epicSnd('hidra', EPIC_SND.special);
+    }
+  }
+  /** Señor de la Tormenta: con orbes, andanada de rayos marcados; expuesto, un rayo suelto y a ratos la calma del ojo (daño ×2). */
+  private stormLord(e: Enemy, dt: number, fury: number) {
+    const k = e.kr!, S = EPX.storm;
+    if (k.st !== 'fight') return;
+    if (k.calm > 0) { k.calm -= dt; if (k.calm <= 0) { k.bar = S.calmEvery; this.text(e.x, e.y - e.r - 12, t('¡LA TORMENTA VUELVE!'), '#cfd8ff', true, 1.2); } return; }
+    k.bar -= dt * fury;
+    if (k.bar > 0) return;
+    const open = k.cov > 0;
+    if (open && k.cut >= EPIC.tormenta.parts && Math.random() < 0.5) {
+      // Calma del ojo: no ataca y recibe el doble de daño
+      k.calm = S.calm;
+      this.text(e.x, e.y - e.r - 14, t('¡CALMA DEL OJO! Daño ×2'), '#7ef0c0', true, 1.8);
+      this.fx.push({ kind: 'ring', x: e.x, y: e.y, vx: 0, vy: 0, t: 0.9, max: 0.9, c: '#7ef0c0' });
+      this.epicSnd('tormenta', EPIC_SND.special);
+      return;
+    }
+    k.bar = open ? S.bolt : S.every;
+    const n = open ? 1 : S.n;
+    for (let i = 0; i < n; i++) {
+      let x: number, y: number;
+      if (this.mode === 'costa') { const sl = this.slots.filter(o => o.open); x = sl.length ? sl[Math.floor(this.wr() * sl.length)].x : (this.wr() * 2 - 1) * COSTA.half; y = -16; }
+      else { const a = this.wr() * Math.PI * 2, d = i === 0 ? 0 : 30 + this.wr() * 60; x = Math.cos(a) * d; y = Math.sin(a) * d; }
+      this.marks.push({ x, y, r: STORM.r, t: S.wind + i * 0.25, max: S.wind + i * 0.25, boss: true });
+    }
+    e.lungeT = S.wind;
+    if (!open) this.text(e.x, e.y - e.r - 14, t('¡ANDANADA DE RAYOS! Toca los círculos'), '#cfd8ff', true, 1.6);
+    this.emit('charge'); this.epicSnd('tormenta', EPIC_SND.roar);
   }
   /** Rey Cangrejo: cada tanto se encierra en el caparazón (todo le hace mucho menos daño, salvo los toques) y llama cangrejos. */
   private crabSpecial(e: Enemy, dt: number) {
@@ -1992,6 +2111,40 @@ export class Game {
       return;
     }
     if (b.kind === 'lure') { if (b.wind > 0) b.wind -= dt; e.y += Math.sin(e.age * 1.7 + e.wob) * dt * 3; return; }
+    if (b.kind === 'head') {
+      // Cabeza de la Hidra: fija en su cuello; la del centro escupe esporas (el haz pierde fuerza), las de los lados muerden
+      const [hx, hy] = HYDRA_HEADS[b.i], H = EPX.hydra;
+      e.x = h.x + hx * W; e.y = h.y + hy * W;
+      if (b.wind > 0) { b.wind -= dt; return; }
+      if (k.st === 'enter') return;
+      if (e.lungeT > 0) {
+        e.lungeT -= dt;
+        if (e.lungeT > 0) return;
+        const gp = this.goalAt(e.x);
+        if (b.i === 1) {
+          this.spore = Math.max(this.spore, H.spore);
+          this.fx.push({ kind: 'breath', x: e.x, y: e.y + 10, tx: gp.x, ty: gp.y - 30, vx: 0, vy: 0, t: 0.9, max: 0.9, c: '#b6e87a' });
+          this.text(gp.x, gp.y - 60, t('¡ESPORAS! Tu luz pierde fuerza'), '#c8f59a', true, 1.3);
+          this.bossHit(this.st.hp * H.bite * 0.5, e);
+          this.emit('poison');
+        } else {
+          this.bossHit(this.st.hp * H.bite, e);
+          this.fx.push({ kind: 'bite', x: gp.x, y: gp.y, vx: 0, vy: 0, t: 0.4, max: 0.4, c: '', r: 22 });
+          this.emit('bite');
+        }
+        b.act = (b.i === 1 ? H.spit : H.biteEvery) * (0.85 + Math.random() * 0.3);
+        return;
+      }
+      b.act -= dt * (e.stun > 0 ? 0 : 1) * (e.slowT > 0 ? 0.6 : 1);
+      if (b.act <= 0) e.lungeT = H.wind;
+      return;
+    }
+    if (b.kind === 'orb') {
+      // Orbe del Señor de la Tormenta: gira alrededor del cuerpo (ox = profundidad, para dibujarlo delante o detrás)
+      const O = EPX.orb, a = h.age * O.spd + b.i * Math.PI / 2;
+      e.x = h.x + Math.cos(a) * O.R * W; e.y = h.y + O.y * W + Math.sin(a) * O.R * W * 0.4; b.ox = Math.sin(a);
+      return;
+    }
     // Anillo de la Serpiente: sube, golpea con la cola cada tanto, se hunde y sale en otro punto
     const C = EPX.coil;
     if (b.dive > 0) {
@@ -3040,7 +3193,7 @@ export class Game {
       if (!s.open || !s.w) continue;
       if (s.ice) { s.ice = Math.max(0, s.ice - dt); if (s.ice > 0) { s.on = false; continue; } }
       s.fire = Math.max(0, s.fire - dt);
-      s.cd -= dt;
+      s.cd -= dt * (this.spore > 0 ? EPX.hydra.sporeMul : 1);
       s.on = false;
       const W = this.weaponStat(s.w, s.lv, s.br);
       const fin = s.br > 0 && s.lv >= COSTA.maxLv; // forma final
@@ -3100,6 +3253,78 @@ export class Game {
     return { x: sh.sx + (sh.tx - sh.sx) * k, y: sh.sy + (sh.ty - sh.sy) * k, h: sh.kind === 'barrel' ? 0 : Math.sin(k * Math.PI) * 70 };
   }
 
+  /* ---------- Mares 6 y 7 ---------- */
+  /** Bancos de kelp nuevos al empezar cada oleada (los quemados no vuelven hasta la siguiente). */
+  private growKelp(w: number) {
+    const R = this.wr, n = KELP.n + Math.min(2, Math.floor(w / 10));
+    this.kelp = [];
+    for (let i = 0; i < n * 3 && this.kelp.length < n; i++) {
+      const r = KELP.r[0] + R() * (KELP.r[1] - KELP.r[0]);
+      let x: number, y: number;
+      if (this.mode === 'costa') { x = (R() * 2 - 1) * (COSTA.half - 50); y = -80 - R() * 140; }
+      else { const a = R() * Math.PI * 2, d = KELP.d[0] + R() * (KELP.d[1] - KELP.d[0]); x = Math.cos(a) * d; y = Math.sin(a) * d * 0.9; }
+      if (this.kelp.every(k => Math.hypot(k.x - x, k.y - y) > k.r + r + 14)) this.kelp.push({ x, y, r, burn: 0 });
+    }
+  }
+  inKelp(x: number, y: number) { for (const k of this.kelp) if (!k.burn && (k.x - x) ** 2 + (k.y - y) ** 2 < k.r * k.r) return true; return false; }
+  private burnKelp(k: { x: number; y: number; r: number; burn: number }, quiet: boolean) {
+    k.burn = 1.1;
+    this.burst(k.x, k.y, '#ffb35c', 14, 90);
+    this.fx.push({ kind: 'boom', x: k.x, y: k.y, vx: 0, vy: 0, t: 0.6, max: 0.6, c: '#ff9a3d', r: k.r });
+    if (!quiet) this.text(k.x, k.y - k.r * 0.6, t('¡KELP QUEMADO!'), '#ffcf8a', false, 0.9);
+    for (const e of this.enemies) if (!e.dead && (e.x - k.x) ** 2 + (e.y - k.y) ** 2 < k.r * k.r) { if (e.camo) this.reveal(e); this.damage(e, this.st.dmg, true, 'area'); }
+    this.emit('fire');
+  }
+  /** El dragón de algas queda a la vista (ya se le puede apuntar). */
+  private reveal(e: Enemy) {
+    e.camo = false; e.hitT = 0.2;
+    this.text(e.x, e.y - 18, t('¡AL DESCUBIERTO!'), '#c8f59a', false, 0.9);
+    this.emit('reveal');
+  }
+  /** Rayos marcados: aparece el círculo y cae a los STORM.wind s. La mayoría cae sobre criaturas (las carga); alguno, sobre el faro. */
+  private stormMarks(n: number) {
+    const live = this.enemies.filter(e => !e.dead && !e.kr && e.type !== 'bpart' && e.type !== 'tentacle' && !SHIP_TYPES.has(e.type));
+    for (let i = 0; i < n; i++) {
+      let x: number, y: number;
+      const o = live.length && Math.random() < 0.8 ? live[Math.floor(Math.random() * live.length)] : null;
+      if (o) { x = o.x + (Math.random() - 0.5) * 30; y = o.y + (Math.random() - 0.5) * 30; }
+      else if (this.mode === 'costa') { x = (Math.random() * 2 - 1) * (COSTA.half - 30); y = -20; }
+      else { const a = Math.random() * Math.PI * 2; x = Math.cos(a) * 20; y = Math.sin(a) * 20; }
+      this.marks.push({ x, y, r: STORM.r, t: STORM.wind + i * 0.18, max: STORM.wind + i * 0.18 });
+    }
+    this.emit('charge');
+  }
+  private marksUpdate(dt: number) {
+    for (const m of this.marks) {
+      if (m.t < 0) continue;
+      m.t -= dt;
+      if (m.t > 0) continue;
+      m.t = -1;
+      this.fx.push({ kind: 'zap', x: m.x + (Math.random() - 0.5) * 40, y: m.y - 320, tx: m.x, ty: m.y, vx: 0, vy: 0, t: 0.3, max: 0.3, c: '#dfe6ff' });
+      this.fx.push({ kind: 'ring', x: m.x, y: m.y, vx: 0, vy: 0, t: 0.5, max: 0.5, c: '#cfd8ff' });
+      this.burst(m.x, m.y, '#e6ecff', 16, 130);
+      this.shake = Math.max(this.shake, 0.25);
+      this.emit('thunder');
+      for (const e of this.enemies) {
+        if (e.dead || e.kr || e.type === 'bpart' || e.type === 'tentacle' || (e.x - m.x) ** 2 + (e.y - m.y) ** 2 > (m.r + e.r) ** 2) continue;
+        this.damage(e, this.st.dmg * 2 + e.max * STORM.hit, true, 'area');
+        if (!e.dead && !e.charged && !SHIP_TYPES.has(e.type)) {
+          // Cargada: más rápida y fuerte, y suelta más perlas
+          e.charged = true; e.spd *= STORM.charge.spd; e.dmg *= STORM.charge.dmg; e.rew *= STORM.charge.rew;
+          this.text(e.x, e.y - 16, t('¡CARGADA!'), '#c9d2ff', false, 0.8);
+        }
+      }
+      // ¿Cayó sobre el faro (o la muralla)?
+      const near = this.mode === 'costa' ? m.y > -m.r - 10 : Math.hypot(m.x, m.y) < m.r + 32;
+      if (near) {
+        const tormenta = this.enemies.find(e => !e.dead && e.kr?.kind === 'tormenta');
+        if (m.boss && tormenta) this.bossHit(this.st.hp * EPX.storm.hit, tormenta);
+        else this.hurt(this.st.hp * STORM.lh);
+      }
+    }
+    this.marks = this.marks.filter(m => m.t >= 0);
+  }
+
   /* ---------- Mecánicas de zona ---------- */
   private mechanics(dt: number) {
     const m = this.zone.mech;
@@ -3126,6 +3351,19 @@ export class Game {
         }
       }
     }
+    if (m === 'storm' && this.wave > 0 && this.mode !== 'travesia' && this.state === 'spawn') {
+      this.stormT -= dt;
+      if (this.stormT <= 0) {
+        this.stormT = STORM.every[0] + Math.random() * (STORM.every[1] - STORM.every[0]);
+        this.stormMarks(2 + Math.min(2, Math.floor(this.wave / 10)));
+      }
+    }
+    if (this.kelp.length) {
+      for (const k of this.kelp) if (k.burn > 0) { k.burn -= dt; if (k.burn <= 0) k.r = 0; }
+      this.kelp = this.kelp.filter(k => k.r > 0);
+    }
+    if (this.marks.length) this.marksUpdate(dt);
+    if (this.spore > 0) this.spore = Math.max(0, this.spore - dt);
     if (this.hazards.length) {
       for (const h of this.hazards) {
         h.t -= dt;
@@ -3231,7 +3469,7 @@ export class Game {
       const diff = Math.atan2(Math.sin(want - this.lamp), Math.cos(want - this.lamp));
       this.lamp += diff * Math.min(1, dt * 18);
     } else this.lamp += dt * 0.7;
-    this.cd -= dt * (this.frozen > 0 ? 0.45 : 1) * Math.max(0.5, Math.pow(0.72, this.dim));
+    this.cd -= dt * (this.frozen > 0 ? 0.45 : 1) * (this.spore > 0 ? EPX.hydra.sporeMul : 1) * Math.max(0.5, Math.pow(0.72, this.dim));
     if (tg && this.cd <= 0) {
       this.cd = Math.max(0, this.cd + 1 / st.spd);
       const fire = (t: Enemy) => {
@@ -3266,7 +3504,7 @@ export class Game {
       b.px = b.x; b.py = b.y;
       if (d <= s + e.r * 0.6) {
         b.gone = true;
-        const dealt = this.damage(e, b.d, false, b.kind === 'light' || (this.tv && b.kind === 'cball') ? 'beam' : 'turret');
+        const dealt = this.damage(e, b.d * (b.kind === 'harpoon' && e.type === 'shark' ? 1.8 : 1), false, b.kind === 'light' || (this.tv && b.kind === 'cball') ? 'beam' : 'turret');
         if (b.kind === 'harpoon') { this.burst(e.x, e.y, '#c9a46a', 5, 70); continue; }
         this.burst(e.x, e.y, b.crit ? '#ffe27a' : '#fff6c8', b.crit ? 6 : 2, 60);
         if (e.armor && dealt < b.d * 0.5) this.text(e.x, e.y - 12, t('coraza'), '#e8c39e', false, 0.5);
@@ -3357,6 +3595,17 @@ export class Game {
       e.age += dt;
       e.hitT = Math.max(0, e.hitT - dt);
       e.slowT = Math.max(0, e.slowT - dt);
+      // Tiburón de tormenta: nada lo frena; bajo la mitad de su vida entra en frenesí
+      if (e.type === 'shark') {
+        e.slowT = 0;
+        if (!e.rage && e.hp < e.max * 0.5) {
+          e.rage = true; e.spd *= 1.5; e.atkRate *= 0.6; e.dmg *= 1.2;
+          this.text(e.x, e.y - 18, t('¡FRENESÍ!'), '#ff5c7a', true, 0.9); this.emit('enrage');
+        }
+      }
+      // Bosque de los Naufragios: dentro del kelp no se las ve (y van más lentas); el dragón de algas se muestra al acercarse
+      e.inK = this.kelp.length > 0 && !e.kr && e.type !== 'bpart' && e.type !== 'tentacle' && !SHIP_TYPES.has(e.type) && this.inKelp(e.x, e.y);
+      if (e.camo && (this.mode === 'costa' ? e.y > -115 : Math.hypot(e.x, e.y) < 115)) this.reveal(e);
       if (e.burnT > 0) {
         e.burnT -= dt;
         this.damage(e, e.burn * dt, true, 'area');
@@ -3416,8 +3665,12 @@ export class Game {
       // Foca: bucea 2.2 s y sale 1.6 s mientras se acerca; ya en la orilla, se queda arriba
       if (e.type === 'seal') e.under = d > stop + 4 && e.phase % 3.8 < 2.2;
       // Narval: a 140 se detiene a apuntar 1 s y luego embiste a toda velocidad
-      if (e.type === 'narwhal') {
-        if (e.mode === 0 && d < 140 && d > stop + 10) { e.mode = 1; e.chargeT = 1.0; this.emit('charge'); }
+      // Raya relámpago: se carga y embiste a toda velocidad; si una red la atrapa mientras se carga o embiste, se queda enredada
+      if (e.type === 'ray' && (e.mode === 1 || e.mode === 2) && e.slowT > 0) {
+        e.mode = 3; e.stun = 1.2; e.dmg *= 0.3; this.text(e.x, e.y - 16, t('¡ENREDADA!'), '#e8d9b0', true, 0.8); continue;
+      }
+      if (e.type === 'narwhal' || e.type === 'ray') {
+        if (e.mode === 0 && d < (e.type === 'ray' ? 175 : 140) && d > stop + 10) { e.mode = 1; e.chargeT = e.type === 'ray' ? (e.charged ? 0.4 : 0.7) : 1.0; this.emit('charge'); }
         if (e.mode === 1) { e.chargeT -= dt; if (e.chargeT <= 0) e.mode = 2; continue; }
         if (e.mode === 2 && d <= stop) {
           e.mode = 3;
@@ -3432,7 +3685,7 @@ export class Game {
       }
       if (d > stop) {
         const s = e.spd * dt * (e.slowT > 0 ? 0.5 : 1) * (e.type === 'sardine' ? 1 + 0.25 * Math.sin(e.age * 6 + e.wob) : 1)
-          * (e.type === 'narwhal' && e.mode === 2 ? 8 : 1);
+          * ((e.type === 'narwhal' || e.type === 'ray') && e.mode === 2 ? 8 : 1) * (e.inK && this.mode !== 'costa' ? KELP.slow : 1);
         e.x -= (rx / d) * s;
         e.y -= (ry / d) * s;
         if (e.wakeT <= 0) {
@@ -3532,8 +3785,10 @@ export class Game {
     const k = b.kr!, total = this.epicTotal(b), left = total - k.cut;
     if (k.sub > 0) return L('SUMERGIDO', 'SUBMERGED');
     if (k.kind === 'titan' && left <= 0) return L(`¡NÚCLEO AL DESCUBIERTO! ${Math.ceil(k.cov)} s`, `CORE EXPOSED! ${Math.ceil(k.cov)} s`);
+    if (k.kind === 'tormenta' && k.calm > 0) return L(`¡CALMA DEL OJO! ×2 · ${Math.ceil(k.calm)} s`, `EYE OF CALM! ×2 · ${Math.ceil(k.calm)} s`);
+    if ((k.kind === 'hidra' || k.kind === 'tormenta') && left <= 0) return L(`¡AL DESCUBIERTO! ${Math.ceil(k.cov)} s`, `EXPOSED! ${Math.ceil(k.cov)} s`);
     if (left <= 0) return L('¡CUERPO AL DESCUBIERTO!', 'BODY EXPOSED');
-    const [es, en] = ({ kraken: ['TENTÁCULOS', 'TENTACLES'], cangrejo: ['PINZAS', 'CLAWS'], serpiente: ['ANILLOS', 'COILS'], titan: ['PLACAS', 'PLATES'], leviatan: ['SEÑUELOS', 'LURES'] } as const)[k.kind];
+    const [es, en] = ({ kraken: ['TENTÁCULOS', 'TENTACLES'], cangrejo: ['PINZAS', 'CLAWS'], serpiente: ['ANILLOS', 'COILS'], titan: ['PLACAS', 'PLATES'], leviatan: ['SEÑUELOS', 'LURES'], hidra: ['CABEZAS', 'HEADS'], tormenta: ['ORBES', 'ORBS'] } as const)[k.kind];
     return L(`${es} ${left}/${total}`, `${en} ${left}/${total}`);
   }
   /** Nombre de la barra del capitán del Asedio: cañones que le quedan, o si está fuera de vista. */

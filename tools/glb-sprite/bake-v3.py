@@ -5,12 +5,12 @@ from playwright.async_api import async_playwright
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 TOOL = os.path.join(ROOT, 'tools', 'glb-sprite')
 KINDS = ['cangrejo', 'medusa', 'anguila', 'pez-globo', 'tortuga', 'ermitano', 'sardina',
-         'caballito', 'estrella', 'langosta', 'pez-leon', 'narval', 'foca', 'pez-igneo', 'tortuga-volcanica', 'rape', 'medusa-fantasma']
+         'caballito', 'estrella', 'langosta', 'pez-leon', 'narval', 'foca', 'pez-igneo', 'tortuga-volcanica', 'rape', 'medusa-fantasma', 'dragon-algas', 'marinero', 'raya', 'tiburon']
 if os.environ.get('ONLY'): KINDS = os.environ['ONLY'].split(',')
 PX = int(os.environ.get('PX', '192'))
 FR = int(os.environ.get('FR', '6'))
 # Las altas (caballito, medusa fantasma) necesitan más encuadre; el juego escala con ppu, así que el tamaño no cambia
-HALF = {'caballito': 0.98, 'medusa-fantasma': 0.92}
+HALF = {'caballito': 0.98, 'medusa-fantasma': 0.92, 'marinero': 0.98}
 async def main():
     os.makedirs(os.path.join(TOOL, 'tmp', 'v3'), exist_ok=True)
     for k in KINDS:

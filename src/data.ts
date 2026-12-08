@@ -313,12 +313,16 @@ export const CREATURES: CreatureInfo[] = [
   { id: 'volturtle', zone: 3, name: 'Tortuga volcánica', desc: 'Muy resistente. Al hundirse suelta cuatro cangrejitos de lava.' },
   { id: 'angler', zone: 4, name: 'Rape abisal', desc: 'Su farolillo debilita tu luz: el faro dispara más lento mientras esté cerca.' },
   { id: 'ghost', zone: 4, name: 'Medusa fantasma', desc: 'A ratos se vuelve intangible y la luz la atraviesa. Tus toques sí la alcanzan.' },
+  { id: 'kelpdragon', zone: 5, name: 'Dragón de algas', desc: 'Camuflado: la luz no lo ve hasta que se acerca. Tócalo, usa el Destello o quema el kelp para descubrirlo antes.' },
+  { id: 'drowned', zone: 5, name: 'Marinero ahogado', desc: 'Cuando lo hundes vuelve una vez del fondo con poca vida. Remátalo con un toque o un golpe en área para que se quede abajo.' },
+  { id: 'ray', zone: 6, name: 'Raya relámpago', desc: 'Se carga y embiste a toda velocidad. Las redes la dejan enredada y un toque mientras se carga la aturde.' },
+  { id: 'shark', zone: 6, name: 'Tiburón de tormenta', desc: 'Nada lo frena y bajo la mitad de su vida entra en frenesí. El arpón le hace mucho daño.' },
   { id: 'pirate', zone: 0, name: 'Barco pirata', desc: 'Pasa rodeando el faro y dispara cañonazos en arco. Si se escapa, vuelve con otro barco: húndelo antes de que salga. Toca las balas para desviarlas.' },
   { id: 'raider', zone: 0, name: 'Bote de abordaje', desc: 'Rápido y frágil: rema directo a tu isla. Que no se junten muchos.' },
 ];
 
 /* ---------- Zonas ---------- */
-export type Mech = 'none' | 'ice' | 'lava' | 'dark';
+export type Mech = 'none' | 'ice' | 'lava' | 'dark' | 'kelp' | 'storm';
 export type Weather = 'rain' | 'snow' | 'ash';
 export interface Zone {
   id: string;
@@ -365,6 +369,16 @@ export const ZONES: Zone[] = [
     id: 'abismo', name: 'El Abismo', desc: 'Solo ves lo que alumbra tu faro. Coral ×3.5',
     hp: 3.2, dmg: 2.2, reward: 3.5, boss: 'LEVIATÁN', bossTitle: 'Lo que vive en el fondo', mech: 'dark', weather: 'rain',
     sky0: '#1a1240', sky1: '#03020a', ring: '170,140,255', tint: '#1f6f6a', minion: 'eel',
+  },
+  {
+    id: 'naufragios', name: 'Bosque de los Naufragios', desc: 'El kelp esconde a las criaturas. Tócalo para quemarlo. Coral ×4.2',
+    hp: 3.8, dmg: 2.5, reward: 4.2, boss: 'HIDRA DEL KELP', bossTitle: 'La que crece entre los pecios', mech: 'kelp', weather: 'rain',
+    sky0: '#16402e', sky1: '#030d08', ring: '150,230,160', tint: '#2f6b3a', minion: 'kelpdragon',
+  },
+  {
+    id: 'tormenta', name: 'Ojo de la Tormenta', desc: 'Los rayos marcados cargan a las criaturas. Toca los círculos para desviarlos. Coral ×5',
+    hp: 4.4, dmg: 2.8, reward: 5, boss: 'SEÑOR DE LA TORMENTA', bossTitle: 'El fin de los siete mares', mech: 'storm', weather: 'rain',
+    sky0: '#242a4a', sky1: '#04050c', ring: '190,200,255', tint: '#4a4f9a', minion: 'ray',
   },
 ];
 
