@@ -89,7 +89,8 @@ export interface Sheet {
   /** Cuadros de animación por segundo. */
   fps: number;
 }
-const mk = (url: string, key: keyof typeof sheetMeta, len: number, fps: number): Sheet => ({ img: img(url), ...sheetMeta[key], len, fps });
+// fps pensado para 4 cuadros: las hojas del bestiario v3 traen 6 (clip Idle), así que se escala para que el ciclo dure lo mismo
+const mk = (url: string, key: keyof typeof sheetMeta, len: number, fps: number): Sheet => ({ img: img(url), ...sheetMeta[key], len, fps: fps * sheetMeta[key].frames / 4 });
 const SHEETS: Record<string, Sheet> = {
   crab: mk(cangrejoUrl, 'cangrejo', 2.8, 9),
   jelly: mk(medusaUrl, 'medusa', 2.7, 5),

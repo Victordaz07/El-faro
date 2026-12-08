@@ -1,0 +1,21 @@
+FARO EN LA TORMENTA · BESTIARIO 3D
+
+Las primeras cinco carpetas contienen los 17 enemigos por mundo. En 06-Jefes están los cinco jefes y las cinco piezas que el juego puede instanciar, animar o retirar por separado. Cada GLB contiene sus mallas, esqueleto, pesos de deformación, animaciones y texturas.
+
+Importa el GLB completo conservando el nodo Armature. El eje vertical es +Y y la criatura mira hacia +Z. El origen de una pieza desmontable sirve de punto de colocación. Ajusta el tamaño de instancia a las unidades del nivel. Los nombres de los clips distinguen mayúsculas y minúsculas. Verificacion.json enumera los clips disponibles, los marcadores y el tamaño de cada modelo en reposo. En el juego puedes reproducir Idle en bucle cuando esté presente.
+
+Montaje de jefes
+
+Kraken — Instancia kraken-tentaculo como objetivo de ataque independiente de los seis brazos del cuerpo. Attach_Root identifica su raíz y Strike_Tip el extremo del golpe.
+
+Rey Cangrejo — Alinea la raíz de jefe-cangrejo-pinza con Claw_R_Socket. Para el lado opuesto, coloca una copia reflejada en Claw_L_Socket. La pinza tiene un dedo fijo y otro animado.
+
+Serpiente de Hielo — Instancia jefe-serpiente-anillo a la altura del agua. Waterline_Front y Waterline_Back señalan los dos apoyos del arco.
+
+Titán de Magma — Alinea la placa con Armor_Socket. Chest_Core marca el núcleo que debe quedar descubierto al retirar la placa.
+
+Leviatán — Instancia el señuelo como objetivo de flotación independiente. La mandíbula y las barbas pertenecen a la cabeza.
+
+Comprobaciones realizadas
+
+Se reabrió cada GLB con trimesh, se descodificaron las texturas incrustadas y se evaluaron las animaciones sobre los vértices. Se comprobaron índices, normales, UV, suma de los pesos por vértice, pose de enlace y retorno al final de cada clip. El catálogo se renderizó a partir de los GLB exportados. El ajuste de colisiones, radios de impacto y escala definitiva se realiza en el proyecto del juego.

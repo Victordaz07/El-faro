@@ -320,3 +320,52 @@ window.makePoses = async (url, kind, px, poses, elevDeg = 32, half = 0.6, lookY 
   const o = new THREE.Vector3(0, 0, 0).project(cam);
   return { png: sheet.toDataURL('image/png'), meta: { px, frames: poses.length, half, ox: (o.x + 1) / 2 * px, oy: (1 - o.y) / 2 * px, ppu: px / (2 * half) } };
 };
+
+/* ---------- Modelos con esqueleto y clips (bestiario v3, dic 2026) ----------
+   Los modelos traen huesos y animaciones propias («Idle», «Attack»…): cada cuadro de la hoja es un instante del clip.
+   Se normalizan como los de antes: largo horizontal mayor = 1.0, base en y = 0, centrados en X/Z.
+   opts: clip (nombre, por defecto Idle), t0/t1 (tramo del clip, 0..1), long (largo al que se escala, 1.0). */
+window.makeSheetClip = async (url, kind, px, dirs = 16, frames = 4, elevDeg = 32, half = 0.72, opts = {}) => {
+  const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  r.setPixelRatio(1); r.setSize(px, px); r.outputColorSpace = THREE.SRGBColorSpace; r.setClearColor(0, 0);
+  const scene = new THREE.Scene();
+  const gltf = await new GLTFLoader().loadAsync(url);
+  const model = gltf.scene;
+  const norm = new THREE.Group(); norm.add(model);
+  const pivot = new THREE.Group(); pivot.add(norm); scene.add(pivot);
+  scene.add(new THREE.HemisphereLight(0xe6eeff, 0x40485a, 1.5));
+  const key = new THREE.DirectionalLight(0xfff4e6, 1.7); key.position.set(-3, 6, 4); scene.add(key);
+  const rim = new THREE.DirectionalLight(0xa8c4ff, 0.7); rim.position.set(3, 2.5, -4); scene.add(rim);
+  // marcadores y ayudas no se dibujan
+  model.traverse(m => { if (/Socket|Marker|Waterline|Attach_Root|Strike_Tip|RayTip|Tusk_Tip|Chest_Core/.test(m.name) && m.isMesh) m.visible = false; });
+  const mixer = new THREE.AnimationMixer(model);
+  const clip = gltf.animations.find(a => a.name === (opts.clip || 'Idle')) || gltf.animations[0];
+  if (clip) { const ac = mixer.clipAction(clip); ac.play(); mixer.setTime(0); }
+  model.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(model, true);
+  const sz = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3());
+  const s = (opts.long || 1) / Math.max(sz.x, sz.z);
+  norm.scale.setScalar(s); norm.position.set(-ctr.x * s, -box.min.y * s, -ctr.z * s);
+  const cam = new THREE.OrthographicCamera(-half, half, half, -half, 0.01, 50);
+  const e = elevDeg * Math.PI / 180;
+  const ly = opts.lookY ?? 0.18;
+  cam.position.set(0, Math.sin(e) * 10 + ly, Math.cos(e) * 10);
+  cam.lookAt(0, ly, 0); cam.updateMatrixWorld();
+  const sheet = document.createElement('canvas'); sheet.width = px * frames; sheet.height = px * dirs;
+  const g = sheet.getContext('2d');
+  const t0 = opts.t0 ?? 0, t1 = opts.t1 ?? 1;
+  for (let d = 0; d < dirs; d++) {
+    const h = (d / dirs) * TAU;
+    pivot.rotation.y = opts.fixed ? 0 : Math.PI / 2 - h;
+    for (let f = 0; f < frames; f++) {
+      if (clip) mixer.setTime(clip.duration * (t0 + (t1 - t0) * (f / frames)));
+      r.render(scene, cam);
+      g.drawImage(r.domElement, f * px, d * px);
+    }
+  }
+  const o = new THREE.Vector3(0, 0, 0).project(cam);
+  return {
+    png: sheet.toDataURL('image/png'),
+    meta: { px, dirs, frames, half, ox: (o.x + 1) / 2 * px, oy: (1 - o.y) / 2 * px, ppu: px / (2 * half), scale: s, size: [sz.x * s, sz.y * s, sz.z * s], clips: gltf.animations.map(a => a.name + ':' + a.duration.toFixed(2)) },
+  };
+};

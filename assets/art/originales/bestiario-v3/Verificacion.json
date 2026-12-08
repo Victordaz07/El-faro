@@ -1,0 +1,1296 @@
+{
+  "formato": "glTF 2.0 binario",
+  "entrega": {
+    "enemigos": 17,
+    "jefes": 5,
+    "piezas": 5
+  },
+  "modelos": [
+    {
+      "modelo": "enemigo-cangrejo",
+      "triangulos": 20476,
+      "huesos": 32,
+      "clips": [
+        "Idle",
+        "Attack"
+      ],
+      "recorrido_muestreado": {
+        "Idle": 0.061026,
+        "Attack": 0.03394
+      },
+      "limites": [
+        [
+          -0.3939400017261505,
+          0.0,
+          -0.2844200134277344
+        ],
+        [
+          0.3939400017261505,
+          0.2612200081348419,
+          0.4526599943637848
+        ]
+      ],
+      "bytes": 2591424,
+      "anomalias": [],
+      "texturas_incrustadas": [
+        [
+          1024,
+          1024
+        ],
+        [
+          128,
+          128
+        ],
+        [
+          512,
+          512
+        ],
+        [
+          1536,
+          1536
+        ]
+      ],
+      "archivo": "01-Bahia-Tranquila/enemigo-cangrejo.glb",
+      "sha256": "ce2b45b7b28abd3d1fd0bd8ffad8bed744552a4afd2b6bcbc76acbf9baeea286",
+      "tipo": "enemigo",
+      "marcadores": {}
+    },
+    {
+      "modelo": "enemigo-medusa",
+      "triangulos": 10804,
+      "huesos": 26,
+      "clips": [
+        "Idle"
+      ],
+      "recorrido_muestreado": {
+        "Idle": 0.072512
+      },
+      "limites": [
+        [
+          -0.3125799894332886,
+          0.0,
+          -0.31273001432418823
+        ],
+        [
+          0.31226998567581177,
+          0.4530400037765503,
+          0.31182000041007996
+        ]
+      ],
+      "bytes": 1174568,
+      "anomalias": [],
+      "texturas_incrustadas": [
+        [
+          1024,
+          1024
+        ],
+        [
+          128,
+          128
+        ],
+        [
+          1536,
+          1536
+        ]
+      ],
+      "archivo": "01-Bahia-Tranquila/enemigo-medusa.glb",
+      "sha256": "4dd23cff55d2886fcca5a897e4ae94a15fdab1c5976958b02b54073bea05d699",
+      "tipo": "enemigo",
+      "marcadores": {}
+    },
+    {
+      "modelo": "enemigo-sardina",
+      "triangulos": 9588,
+      "huesos": 7,
+      "clips": [
+        "Idle"
+      ],
+      "recorrido_muestreado": {
+        "Idle": 0.213251
+      },
+      "limites": [
+        [
+          -0.20857000350952148,
+          0.0,
+          -0.5754600167274475
+        ],
+        [
+          0.20857000350952148,
+          0.3869599997997284,
+          0.4070799946784973
+        ]
+      ],
+      "bytes": 1290348,
+      "anomalias": [],
+      "texturas_incrustadas": [
+        [
+          1024,
+          1024
+        ],
+        [
+          128,
+          128
+        ],
+        [
+          1536,
+          1536
+        ]
+      ],
+      "archivo": "01-Bahia-Tranquila/enemigo-sardina.glb",
+      "sha256": "07701262c24fe90000380bd81db610685e3c069525fcf458b4d1c47e1e26c9ad",
+      "tipo": "enemigo",
+      "marcadores": {}
+    },
+    {
+      "modelo": "enemigo-anguila",
+      "triangulos": 12408,
+      "huesos": 9,
+      "clips": [
+        "Idle"
+      ],
+      "recorrido_muestreado": {
+        "Idle": 0.066559
+      },
+      "limites": [
+        [
+          -0.16976000368595123,
+          0.0,
+          -0.531719982624054
+        ],
+        [
+          0.18397000432014465,
+          0.21897000074386597,
+          0.4616599977016449
+        ]
+      ],
+      "bytes": 1195824,
+      "anomalias": [],
+      "texturas_incrustadas": [
+        [
+          1024,
+          1024
+        ],
+        [
+          128,
+          128
+        ],
+        [
+          1536,
+          1536
+        ]
+      ],
+      "archivo": "01-Bahia-Tranquila/enemigo-anguila.glb",
+      "sha256": "b904bafff10616fe4a71ca125b302cf821d7f3ddeef4d76ab2cf40e632de2b13",
+      "tipo": "enemigo",
+      "marcadores": {
+        "Discharge": [
+          0.0,
+          0.09384961336033762,
+          0.456
+        ]
+      }
+    },
+    {
+      "modelo": "enemigo-pez-globo",
+      "triangulos": 19368,
+      "huesos": 7,
+      "clips": [
+        "Idle"
+      ],
+      "recorrido_muestreado": {
+        "Idle": 0.213182
+      },
+      "limites": [
+        [
+          -0.3930099904537201,
+          0.0,
+          -0.5753800272941589
+        ],
+        [
+          0.3930099904537201,
+          0.7044900059700012,
+          0.41157999634742737
+        ]
+      ],
+      "bytes": 1880684,
+      "anomalias": [],
+      "texturas_incrustadas": [
+        [
+          1024,
+          1024
+        ],
+        [
+          128,
+          128
+        ],
+        [
+          1536,
+          1536
+        ]
+      ],
+      "archivo": "01-Bahia-Tranquila/enemigo-pez-globo.glb",
+      "sha256": "af50d163d99be5e17ad179b2be49880eb24967ad9f0a8dac056553e659876083",
+      "tipo": "enemigo",
+      "marcadores": {}
+    },
+    {
+      "modelo": "enemigo-tortuga",
+      "triangulos": 12920,
+      "huesos": 11,
+      "clips": [
+        "Idle"
+      ],
+      "recorrido_muestreado": {
+        "Idle": 0.103457
+      },
+      "limites": [
+        [
+          -0.4625000059604645,
+          0.0,
+          -0.3681800067424774
+        ],
+        [
+          0.4625000059604645,
+          0.2856999933719635,
+          0.4319399893283844
+        ]
+      ],
+      "bytes": 2112132,
+      "anomalias": [],
+      "texturas_incrustadas": [
+        [
+          1024,
+          1024
+        ],
+        [
+          128,
+          128
+        ],
+        [
+          1536,
+          1536
+        ]
+      ],
+      "archivo": "01-Bahia-Tranquila/enemigo-tortuga.glb",
+      "sha256": "48b201d471c593617e7debc32eedf5c7c57b5510976f2e7829cbe40e16839ee2",
+      "tipo": "enemigo",
+      "marcadores": {}
+    },
+    {
+      "modelo": "enemigo-ermitano",
+      "triangulos": 24280,
+      "huesos": 26,
+      "clips": [
+        "Idle",
+        "Attack"
+      ],
+      "recorrido_muestreado": {
+        "Idle": 0.057396,
+        "Attack": 0.040423
+      },
+      "limites": [
+        [
+          -0.305649995803833,
+          0.0,
+          -0.3239800035953522
+        ],
+        [
+          0.3740200102329254,
+          0.44541001319885254,
+          0.47793999314308167
+        ]
+      ],
+      "bytes": 2698872,
+      "anomalias": [],
+      "texturas_incrustadas": [
+        [
+          1024,
+          1024
+        ],
+        [
+          128,
+          128
+        ],
+        [
+          1536,
+          1536
+        ]
+      ],
+      "archivo": "01-Bahia-Tranquila/enemigo-ermitano.glb",
+      "sha256": "4ab5c43d44355faf86f5796309cb8d8390efc589e81a5b91756d17a8feca628b",
+      "tipo": "enemigo",
+      "marcadores": {}
+    },
+    {
+      "modelo": "enemigo-caballito",
+      "triangulos": 10600,
+      "huesos": 7,
+      "clips": [
+        "Idle"
+      ],
+      "recorrido_muestreado": {
+        "Idle": 0.025332
+      },
+      "limites": [
+        [
+          -0.08568999916315079,
+          0.0,
+          -0.18817999958992004
+        ],
+        [
+          0.08568999916315079,
+          0.520579993724823,
+          0.22100000083446503
+        ]
+      ],
+      "bytes": 983376,
+      "anomalias": [],
+      "texturas_incrustadas": [
+        [
+          1024,
+          1024
+        ],
+        [
+          128,
+          128
+        ],
+        [
+          1536,
+          1536
+        ]
+      ],
+      "archivo": "01-Bahia-Tranquila/enemigo-caballito.glb",
+      "sha256": "3406289444f121a56806d0aa31dfa90d557ac79c93b74f20598fcc7467d75d57",
+      "tipo": "enemigo",
+      "marcadores": {}
+    },
+    {
+      "modelo": "enemigo-estrella",
+      "triangulos": 10840,
+      "huesos": 12,
+      "clips": [
+        "Idle"
+      ],
+      "recorrido_muestreado": {
+        "Idle": 0.071511
+      },
+      "limites": [
+        [
+          -0.34431999921798706,
+          0.0,
+          -0.29541999101638794
+        ],
+        [
+          0.34431999921798706,
+          0.1552100032567978,
+          0.36169999837875366
+        ]
+      ],
+      "bytes": 1245132,
+      "anomalias": [],
+      "texturas_incrustadas": [
+        [
+          1024,
+          1024
+        ],
+        [
+          128,
+          128
+        ],
+        [
+          1536,
+          1536
+        ]
+      ],
+      "archivo": "01-Bahia-Tranquila/enemigo-estrella.glb",
+      "sha256": "043e78e006aa3f2f5e034093c5337910e9386c293c50d9a511905fc02b6661b4",
+      "tipo": "enemigo",
+      "marcadores": {}
+    },
+    {
+      "modelo": "enemigo-langosta",
+      "triangulos": 24248,
+      "huesos": 37,
+      "clips": [
+        "Idle",
+        "Attack"
+      ],
+      "recorrido_muestreado": {
+        "Idle": 0.162357,
+        "Attack": 0.045254
+      },
+      "limites": [
+        [
+          -0.40241000056266785,
+          0.0,
+          -0.6155700087547302
+        ],
+        [
+          0.4030799865722656,
+          0.23687000572681427,
+          0.5595499873161316
+        ]
+      ],
+      "bytes": 3006420,
+      "anomalias": [],
+      "texturas_incrustadas": [
+        [
+          1024,
+          1024
+        ],
+        [
+          128,
+          128
+        ],
+        [
+          1536,
+          1536
+        ]
+      ],
+      "archivo": "02-Arrecife-Rojo/enemigo-langosta.glb",
+      "sha256": "aa5713836bfa1449fb4b1b5d2da120148f2fd6dc54fb40309bc4f4698de292b9",
+      "tipo": "enemigo",
+      "marcadores": {}
+    },
+    {
+      "modelo": "enemigo-pez-leon",
+      "triangulos": 13468,
+      "huesos": 7,
+      "clips": [
+        "Idle"
+      ],
+      "recorrido_muestreado": {
+        "Idle": 0.213251
+      },
+      "limites": [
+        [
+          -0.3831700086593628,
+          0.0,
+          -0.5754600167274475
+        ],
+        [
+          0.3831700086593628,
+          0.6042699813842773,
+          0.41157999634742737
+        ]
+      ],
+      "bytes": 1889364,
+      "anomalias": [],
+      "texturas_incrustadas": [
+        [
+          1024,
+          1024
+        ],
+        [
+          128,
+          128
+        ],
+        [
+          1536,
+          1536
+        ]
+      ],
+      "archivo": "02-Arrecife-Rojo/enemigo-pez-leon.glb",
+      "sha256": "8e54df07e9ab4c1a076ffe7f3ec62222c5625439a26c1f34afc2db642bf0b6e6",
+      "tipo": "enemigo",
+      "marcadores": {}
+    },
+    {
+      "modelo": "enemigo-narval",
+      "triangulos": 13198,
+      "huesos": 7,
+      "clips": [
+        "Idle"
+      ],
+      "recorrido_muestreado": {
+        "Idle": 0.191389
+      },
+      "limites": [
+        [
+          -0.38137000799179077,
+          0.0,
+          -0.546500027179718
+        ],
+        [
+          0.3803200125694275,
+          0.39699000120162964,
+          0.9101799726486206
+        ]
+      ],
+      "bytes": 1459032,
+      "anomalias": [],
+      "texturas_incrustadas": [
+        [
+          1024,
+          1024
+        ],
+        [
+          128,
+          128
+        ],
+        [
+          1536,
+          1536
+        ]
+      ],
+      "archivo": "03-Mar-Helado/enemigo-narval.glb",
+      "sha256": "d8e53dc4e1cebc9f70ce111283b2082b34e51c911fc1bfeb4b60de373153c206",
+      "tipo": "enemigo",
+      "marcadores": {
+        "Tusk_Tip": [
+          0.021,
+          0.31872203279010936,
+          0.91
+        ]
+      }
+    },
+    {
+      "modelo": "enemigo-foca",
+      "triangulos": 13872,
+      "huesos": 7,
+      "clips": [
+        "Idle"
+      ],
+      "recorrido_muestreado": {
+        "Idle": 0.191934
+      },
+      "limites": [
+        [
+          -0.3517700135707855,
+          0.0,
+          -0.5472099781036377
+        ],
+        [
+          0.35071998834609985,
+          0.4129500091075897,
+          0.42800000309944153
+        ]
+      ],
+      "bytes": 1413956,
+      "anomalias": [],
+      "texturas_incrustadas": [
+        [
+          1024,
+          1024
+        ],
+        [
+          128,
+          128
+        ],
+        [
+          1536,
+          1536
+        ]
+      ],
+      "archivo": "03-Mar-Helado/enemigo-foca.glb",
+      "sha256": "dcd32f25a7f11de3787d326bd03233cd426c4c8795e4ea6a4b45dee33a2783fd",
+      "tipo": "enemigo",
+      "marcadores": {}
+    },
+    {
+      "modelo": "enemigo-pez-igneo",
+      "triangulos": 11776,
+      "huesos": 8,
+      "clips": [
+        "Idle",
+        "Attack"
+      ],
+      "recorrido_muestreado": {
+        "Idle": 0.213182,
+        "Attack": 0.037225
+      },
+      "limites": [
+        [
+          -0.3362500071525574,
+          0.0,
+          -0.5753800272941589
+        ],
+        [
+          0.3362500071525574,
+          0.6277599930763245,
+          0.4420900046825409
+        ]
+      ],
+      "bytes": 1479728,
+      "anomalias": [],
+      "texturas_incrustadas": [
+        [
+          1024,
+          1024
+        ],
+        [
+          128,
+          128
+        ],
+        [
+          1536,
+          1536
+        ]
+      ],
+      "archivo": "04-Volcan-Submarino/enemigo-pez-igneo.glb",
+      "sha256": "75a9f6ae72d5120056ba510da64ad931d80e5dc845312cff239739057799a822",
+      "tipo": "enemigo",
+      "marcadores": {
+        "Mouth": [
+          0.0,
+          0.21183403833239617,
+          0.432
+        ]
+      }
+    },
+    {
+      "modelo": "enemigo-tortuga-volcanica",
+      "triangulos": 14548,
+      "huesos": 11,
+      "clips": [
+        "Idle"
+      ],
+      "recorrido_muestreado": {
+        "Idle": 0.103457
+      },
+      "limites": [
+        [
+          -0.4625000059604645,
+          0.0,
+          -0.3681800067424774
+        ],
+        [
+          0.4625000059604645,
+          0.3911899924278259,
+          0.4319399893283844
+        ]
+      ],
+      "bytes": 2194220,
+      "anomalias": [],
+      "texturas_incrustadas": [
+        [
+          1024,
+          1024
+        ],
+        [
+          128,
+          128
+        ],
+        [
+          1536,
+          1536
+        ]
+      ],
+      "archivo": "04-Volcan-Submarino/enemigo-tortuga-volcanica.glb",
+      "sha256": "ff28d3d37a86f322aa22f86363e01f4baf4786ef9c74b4d8f4f16a982b504afc",
+      "tipo": "enemigo",
+      "marcadores": {}
+    },
+    {
+      "modelo": "enemigo-rape",
+      "triangulos": 14296,
+      "huesos": 9,
+      "clips": [
+        "Idle",
+        "Attack"
+      ],
+      "recorrido_muestreado": {
+        "Idle": 0.213182,
+        "Attack": 0.037225
+      },
+      "limites": [
+        [
+          -0.3540099859237671,
+          0.0,
+          -0.5753800272941589
+        ],
+        [
+          0.3540099859237671,
+          0.609749972820282,
+          0.5450000166893005
+        ]
+      ],
+      "bytes": 1492240,
+      "anomalias": [],
+      "texturas_incrustadas": [
+        [
+          1024,
+          1024
+        ],
+        [
+          128,
+          128
+        ],
+        [
+          1536,
+          1536
+        ]
+      ],
+      "archivo": "05-El-Abismo/enemigo-rape.glb",
+      "sha256": "bc79820cb4cf0e1dcae4a992c3510b3b66f5efe34662f85a0ef0c288c282267a",
+      "tipo": "enemigo",
+      "marcadores": {
+        "Mouth": [
+          0.0,
+          0.2168335063116278,
+          0.432
+        ]
+      }
+    },
+    {
+      "modelo": "enemigo-medusa-fantasma",
+      "triangulos": 13136,
+      "huesos": 32,
+      "clips": [
+        "Idle"
+      ],
+      "recorrido_muestreado": {
+        "Idle": 0.098152
+      },
+      "limites": [
+        [
+          -0.27893000841140747,
+          0.0,
+          -0.2824699878692627
+        ],
+        [
+          0.2790699899196625,
+          0.665880024433136,
+          0.28060999512672424
+        ]
+      ],
+      "bytes": 1345440,
+      "anomalias": [],
+      "texturas_incrustadas": [
+        [
+          1024,
+          1024
+        ],
+        [
+          128,
+          128
+        ],
+        [
+          1536,
+          1536
+        ]
+      ],
+      "archivo": "05-El-Abismo/enemigo-medusa-fantasma.glb",
+      "sha256": "68898e5ad4b749150ed6eb5ab562bd329b1db4dfdeb79638fe499f6f5f621d2d",
+      "tipo": "enemigo",
+      "marcadores": {}
+    },
+    {
+      "modelo": "jefe-kraken",
+      "triangulos": 23230,
+      "huesos": 20,
+      "clips": [
+        "Idle"
+      ],
+      "recorrido_muestreado": {
+        "Idle": 0.05087
+      },
+      "limites": [
+        [
+          -0.47262001037597656,
+          0.0,
+          -0.3148300051689148
+        ],
+        [
+          0.4726099967956543,
+          0.3842799961566925,
+          0.26587000489234924
+        ]
+      ],
+      "bytes": 2162500,
+      "anomalias": [],
+      "texturas_incrustadas": [
+        [
+          1024,
+          1024
+        ],
+        [
+          128,
+          128
+        ],
+        [
+          1536,
+          1536
+        ]
+      ],
+      "archivo": "06-Jefes/jefe-kraken.glb",
+      "sha256": "5a2f8a1fadc2145680befaf71d26ef089d65b9b9e800a3b04c470e7d126b981e",
+      "tipo": "jefe",
+      "marcadores": {
+        "Waterline": [
+          0.0,
+          0.018966773861741,
+          0.0
+        ]
+      }
+    },
+    {
+      "modelo": "kraken-tentaculo",
+      "triangulos": 8224,
+      "huesos": 6,
+      "clips": [
+        "Idle",
+        "Attack"
+      ],
+      "recorrido_muestreado": {
+        "Idle": 0.165874,
+        "Attack": 0.296949
+      },
+      "limites": [
+        [
+          -0.11709000170230865,
+          -0.022590000182390213,
+          -0.10481999814510345
+        ],
+        [
+          0.11846999824047089,
+          0.6233800053596497,
+          0.10481999814510345
+        ]
+      ],
+      "bytes": 921788,
+      "anomalias": [],
+      "texturas_incrustadas": [
+        [
+          1024,
+          1024
+        ],
+        [
+          1536,
+          1536
+        ]
+      ],
+      "archivo": "06-Jefes/kraken-tentaculo.glb",
+      "sha256": "1492ef69b5ec7abb0d6e1e9bbdbfed2d27d7c10e18b14e12cf60ce5bfdeb6bad",
+      "tipo": "pieza",
+      "marcadores": {
+        "Attach_Root": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "Strike_Tip": [
+          0.0,
+          0.636,
+          0.017
+        ]
+      }
+    },
+    {
+      "modelo": "jefe-cangrejo",
+      "triangulos": 21932,
+      "huesos": 26,
+      "clips": [
+        "Idle"
+      ],
+      "recorrido_muestreado": {
+        "Idle": 0.070877
+      },
+      "limites": [
+        [
+          -0.501479983329773,
+          0.0,
+          -0.3276500105857849
+        ],
+        [
+          0.501479983329773,
+          0.4105600118637085,
+          0.3131900131702423
+        ]
+      ],
+      "bytes": 2934604,
+      "anomalias": [],
+      "texturas_incrustadas": [
+        [
+          1024,
+          1024
+        ],
+        [
+          128,
+          128
+        ],
+        [
+          512,
+          512
+        ],
+        [
+          1536,
+          1536
+        ]
+      ],
+      "archivo": "06-Jefes/jefe-cangrejo.glb",
+      "sha256": "760d562fed4845e9b367eb15c6abac4b80652e37a2d04eaf4e5f71b89a8651d4",
+      "tipo": "jefe",
+      "marcadores": {
+        "Claw_L_Socket": [
+          -0.25962828557641987,
+          0.13822,
+          0.2860783487161594
+        ],
+        "Claw_R_Socket": [
+          0.25962828557641987,
+          0.13822,
+          0.2860783487161594
+        ]
+      }
+    },
+    {
+      "modelo": "jefe-cangrejo-pinza",
+      "triangulos": 3864,
+      "huesos": 5,
+      "clips": [
+        "Idle",
+        "Attack"
+      ],
+      "recorrido_muestreado": {
+        "Idle": 0.001861,
+        "Attack": 0.07994
+      },
+      "limites": [
+        [
+          -0.05584999918937683,
+          -0.08465000241994858,
+          -0.088919997215271
+        ],
+        [
+          0.4812900125980377,
+          0.34325000643730164,
+          0.7553300261497498
+        ]
+      ],
+      "bytes": 1068064,
+      "anomalias": [],
+      "texturas_incrustadas": [
+        [
+          1024,
+          1024
+        ],
+        [
+          1536,
+          1536
+        ]
+      ],
+      "archivo": "06-Jefes/jefe-cangrejo-pinza.glb",
+      "sha256": "192a7f69a2691b2134b44d77262650ee36bf2082c5a437b3230cab5e6853c1d3",
+      "tipo": "pieza",
+      "marcadores": {
+        "Attach_Root": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "modelo": "jefe-serpiente",
+      "triangulos": 11912,
+      "huesos": 7,
+      "clips": [
+        "Idle",
+        "Attack"
+      ],
+      "recorrido_muestreado": {
+        "Idle": 0.111067,
+        "Attack": 0.027404
+      },
+      "limites": [
+        [
+          -0.1727299988269806,
+          0.0,
+          -0.25817999243736267
+        ],
+        [
+          0.1727299988269806,
+          0.626259982585907,
+          0.3087100088596344
+        ]
+      ],
+      "bytes": 1379572,
+      "anomalias": [],
+      "texturas_incrustadas": [
+        [
+          1024,
+          1024
+        ],
+        [
+          128,
+          128
+        ],
+        [
+          1536,
+          1536
+        ]
+      ],
+      "archivo": "06-Jefes/jefe-serpiente.glb",
+      "sha256": "45b56e579302944cd077a13c29462bebce6932b1e2cd3ec01dc318559ccd51bb",
+      "tipo": "jefe",
+      "marcadores": {
+        "Waterline": [
+          0.0,
+          0.05689164179162264,
+          -0.07
+        ]
+      }
+    },
+    {
+      "modelo": "jefe-serpiente-anillo",
+      "triangulos": 2364,
+      "huesos": 2,
+      "clips": [
+        "Idle"
+      ],
+      "recorrido_muestreado": {
+        "Idle": 0.029014
+      },
+      "limites": [
+        [
+          -0.09041000157594681,
+          -0.004310000222176313,
+          -0.4285599887371063
+        ],
+        [
+          0.09041000157594681,
+          0.44200000166893005,
+          0.3767800033092499
+        ]
+      ],
+      "bytes": 756364,
+      "anomalias": [],
+      "texturas_incrustadas": [
+        [
+          1024,
+          1024
+        ],
+        [
+          1536,
+          1536
+        ]
+      ],
+      "archivo": "06-Jefes/jefe-serpiente-anillo.glb",
+      "sha256": "0408b3e72aac3aa3e260f3f84f175530033c76f93751c6cd077dcb246cf9b7d5",
+      "tipo": "pieza",
+      "marcadores": {
+        "Waterline_Front": [
+          0.0,
+          -1.734723475976807e-17,
+          0.277
+        ],
+        "Waterline_Back": [
+          0.0,
+          1.734723475976807e-17,
+          -0.277
+        ]
+      }
+    },
+    {
+      "modelo": "jefe-titan",
+      "triangulos": 7042,
+      "huesos": 9,
+      "clips": [
+        "Idle",
+        "Attack"
+      ],
+      "recorrido_muestreado": {
+        "Idle": 0.081965,
+        "Attack": 0.051651
+      },
+      "limites": [
+        [
+          -0.4586400091648102,
+          0.0,
+          -0.17534999549388885
+        ],
+        [
+          0.45570001006126404,
+          0.5053799748420715,
+          0.2533800005912781
+        ]
+      ],
+      "bytes": 2181960,
+      "anomalias": [],
+      "texturas_incrustadas": [
+        [
+          1024,
+          1024
+        ],
+        [
+          128,
+          128
+        ],
+        [
+          1536,
+          1536
+        ]
+      ],
+      "archivo": "06-Jefes/jefe-titan.glb",
+      "sha256": "cf04061c8ade55a9593b215cc9e33148cbcf0e20b47c17427bb00f64421ee472",
+      "tipo": "jefe",
+      "marcadores": {
+        "Chest_Core": [
+          0.0,
+          0.2733798630229767,
+          0.142
+        ],
+        "Armor_Socket": [
+          0.0,
+          0.2733798630229767,
+          0.16399999999999998
+        ]
+      }
+    },
+    {
+      "modelo": "jefe-titan-placa",
+      "triangulos": 968,
+      "huesos": 2,
+      "clips": [
+        "Break"
+      ],
+      "recorrido_muestreado": {
+        "Break": 0.034595
+      },
+      "limites": [
+        [
+          -0.3149999976158142,
+          -0.09300000220537186,
+          -0.04800000041723251
+        ],
+        [
+          0.3149999976158142,
+          0.2150000035762787,
+          0.12200000137090683
+        ]
+      ],
+      "bytes": 510188,
+      "anomalias": [],
+      "texturas_incrustadas": [
+        [
+          1024,
+          1024
+        ],
+        [
+          128,
+          128
+        ],
+        [
+          1536,
+          1536
+        ]
+      ],
+      "archivo": "06-Jefes/jefe-titan-placa.glb",
+      "sha256": "0dbde4ac236835ae1dd2f88e1549ad30d219b417d3b138a3b4b7d60213cdf2e3",
+      "tipo": "pieza",
+      "marcadores": {
+        "Attach_Root": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "modelo": "jefe-leviatan",
+      "triangulos": 27944,
+      "huesos": 9,
+      "clips": [
+        "Idle",
+        "Attack"
+      ],
+      "recorrido_muestreado": {
+        "Idle": 0.05649,
+        "Attack": 0.058371
+      },
+      "limites": [
+        [
+          -0.29791000485420227,
+          0.0,
+          -0.3389599919319153
+        ],
+        [
+          0.29787999391555786,
+          0.38819000124931335,
+          0.36386001110076904
+        ]
+      ],
+      "bytes": 2352148,
+      "anomalias": [],
+      "texturas_incrustadas": [
+        [
+          1024,
+          1024
+        ],
+        [
+          128,
+          128
+        ],
+        [
+          1536,
+          1536
+        ]
+      ],
+      "archivo": "06-Jefes/jefe-leviatan.glb",
+      "sha256": "2dac7101f1de77de4b87c4cce4d21120c1b16141a17e7a6c73067891fd1ec2ad",
+      "tipo": "jefe",
+      "marcadores": {
+        "Bite": [
+          0.0,
+          0.07776869811685015,
+          0.323
+        ],
+        "Waterline": [
+          0.0,
+          -0.00023130188314984812,
+          0.0
+        ]
+      }
+    },
+    {
+      "modelo": "jefe-leviatan-senuelo",
+      "triangulos": 2592,
+      "huesos": 4,
+      "clips": [
+        "Idle"
+      ],
+      "recorrido_muestreado": {
+        "Idle": 0.043208
+      },
+      "limites": [
+        [
+          -0.06682000309228897,
+          -0.006479999981820583,
+          -0.043310001492500305
+        ],
+        [
+          0.06669999659061432,
+          0.23869000375270844,
+          0.2278899997472763
+        ]
+      ],
+      "bytes": 460500,
+      "anomalias": [],
+      "texturas_incrustadas": [
+        [
+          1024,
+          1024
+        ],
+        [
+          128,
+          128
+        ],
+        [
+          1536,
+          1536
+        ]
+      ],
+      "archivo": "06-Jefes/jefe-leviatan-senuelo.glb",
+      "sha256": "19b855d21e1ed583a7faf0eebbfcb2851f6348cac125f019e237ed8a59caec53",
+      "tipo": "pieza",
+      "marcadores": {
+        "Attach_Root": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    }
+  ]
+}
