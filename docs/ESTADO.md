@@ -3,21 +3,23 @@
 **Léelo al empezar cualquier sesión.** Resume de qué se trata, cómo trabajamos, qué se hizo y qué sigue.
 El mapa técnico detallado está en [`CLAUDE.md`](../CLAUDE.md). Actualiza este archivo al terminar cada tanda de trabajo.
 
-_Última actualización: 28 nov 2026 (tarde, Bestiario y logo)._
+_Última actualización: 10 dic 2026 (bitácora ilustrada y resumen al día)._
+
+**Bitácora ilustrada del proyecto** (resumen visual con capturas reales, 10 dic): https://claude.ai/artifact/Ca2QArfUeTfqAWGTGjwsyA (slug `5db0eea0-248d-4d51-9b45-c5ac85af8231`; fuente en `/home/claude/resumen/site`, capturas con `PW=… LANGS=es node tools/web/resumen.mjs`).
 
 ## De qué se trata
 - **Faro en la Tormenta**: juego de defensa por oleadas para celular, de Victor (Victordaz07). Eres el farero de una isla en un mar nocturno; el faro dispara solo y tú eliges mejoras, usas el Destello y tocas criaturas.
-- **Hoy** se juega como página web publicada en un artifact de Claude: https://claude.ai/artifact/MDDx3oiVwY5brfght7zNhF (slug `a3abadb9-884e-4750-876c-443cebec58ba`).
+- **Hoy** se juega como página web publicada en un artifact de Claude: https://claude.ai/artifact/QfPSLGwrCg9fgj24d4Vwwk (slug `bf9e4793-037b-48e7-a9bd-1d9d112f054f`). Página de presentación: https://claude.ai/artifact/Xq1ZDE2ymgi7diZoyFCBi1.
 - **Después**: app Android con Capacitor (ya configurado en `android/` y `capacitor.config.ts`) y Play Store.
 - Idiomas: español (principal) e inglés. Victor habla español; todo lo que se le responde va en español.
 
 ## Cómo trabajamos (cada cambio)
 1. Cambiar el código.
 2. `npm test` (perlas que cuadran, traducciones completas, todos los modos corren) y, si se tocó el balance, el bot que corresponda (`npm run sim`, `sim:camp`, etc.).
-3. `npm run build` → `dist/index.html` (un solo archivo con todo el arte).
+3. `npm run build` → `dist/` (`index.html` liviano + `assets/` con huella).
 4. Revisar con capturas en tamaño celular (Playwright + Chrome contra `npx vite preview --port 4173`).
 5. Commit en `main` y `git push origin main` (es la única rama).
-6. Republicar el artifact con `dist/index.html` (herramienta de artifacts, `publish_files`, slug de arriba).
+6. Republicar el artifact: `python3 tools/publicar/lista.py` → `publish_files` en modo patch → `lista.py --hecho`.
 7. Contarle a Victor en español qué cambió y qué no se pudo comprobar.
 
 ## Cómo hacemos el arte
@@ -28,8 +30,10 @@ _Última actualización: 28 nov 2026 (tarde, Bestiario y logo)._
 - Gustos de Victor: estilo pintado estilizado tipo juego móvil premium; nada de dorado brillante; agua plana estilizada sin reflejos; "no exagerar, sino mejorar"; que se vea original y no "hecho por Claude Code".
 
 ## Qué está hecho (resumen por áreas)
-- **Juego base:** 5 mundos con criaturas propias y jefes, torretas, Destello, toques, bendiciones, combos, clima e iluminación, música y sonidos generados.
-- **Campaña** de 50 niveles con estrellas, y **modos**: Aguante, Escolta, Travesía, Modo Costa, Asedio pirata, Infinito, desafío diario y ranking.
+- **En cifras (10 dic):** 7 mares, 70 niveles, 7 jefes épicos, 33 tipos de criatura (39 fichas en el bestiario), 6 modos + Pruebas, desafío diario y Cacería semanal; 44 piezas de equipo, 34 logros, 36 temas de ayuda; ~16 400 líneas de TypeScript, ~8 700 de Kotlin (app nativa), 124 modelos 3D, 511 imágenes pintadas, 246 commits.
+- **Juego base:** 7 mundos con criaturas propias y jefes épicos que se rompen por piezas, torretas, Destello, toques, bendiciones, combos, clima e iluminación, música Suno + sonidos generados.
+- **Campaña** de 70 niveles con estrellas, y **modos**: Aguante, Escolta, Travesía, Modo Costa, Asedio pirata, Infinito, desafío diario, Cacería y ranking. Comunidad: perfil, gremios con código, bandos y Guerra de las Mareas.
+- **Verificado el 10 dic:** `npm test` (perlas, traducciones, todos los modos y niveles) y build sin errores; capturas de los 7 mares, 3 jefes en pelea, 4 modos y 10 pantallas de progreso.
 - **Arsenal** (equipo que fabrican los modos), **Investigación** en árbol, **Colección** (faros por Pruebas del faro, bombillas por elementos), **Logros** con premios y títulos.
 - **Interfaz rediseñada** con estilo de juego: botones con relieve, cintas, tarjetas de vidrio, íconos pintados en todo el menú, bendiciones, investigación, logros (33 medallas), colección, arsenal y botones de habilidad.
 - **Noviembre 2026, últimas tandas:**
