@@ -1,7 +1,7 @@
 // Música: pistas grabadas por ánimo (Calma / Puerto / Tormenta, hechas con Suno para el juego, en public/music)
 // y, de respaldo o si el jugador la elige, la música procedural de siempre: acordes de fondo, arpegio y,
 // con un jefe en pantalla, bajo y percusión, todo generado con Web Audio.
-import { audioContext } from './audio';
+import { audioContext, rainUnderMusic } from './audio';
 import { MUSIC_FILES } from './musicList';
 
 type Level = 0 | 1 | 2; // 0 menú, 1 partida, 2 jefe
@@ -127,7 +127,7 @@ export type Mood = 'retro' | 'calma' | 'puerto' | 'tormenta' | 'codigo';
 /** 'retro' = banda sonora 8 bits low-poly (dic 2026, la completa: menú, taller, mundos, modos y jefes); es la de siempre por defecto. */
 export const MOODS: Mood[] = ['retro', 'calma', 'puerto', 'tormenta', 'codigo'];
 /** Volumen de las pistas grabadas (vienen igualadas a -16 LUFS). */
-const REAL_VOL = 0.42;
+const REAL_VOL = 0.5;
 /** Segundos del fundido al cambiar de pista y al empezar otra vuelta del bucle. */
 const XF = 2.5;
 
@@ -181,7 +181,7 @@ export function setMusicPaused(p: boolean) {
   }
 }
 
-function procGain() { if (out && ac) out.gain.setTargetAtTime(enabled && !cur && !want.jingle ? (pauseOn ? 0.12 : 0.32) : 0, ac.currentTime, 0.4); }
+function procGain() { rainUnderMusic(enabled); if (out && ac) out.gain.setTargetAtTime(enabled && !cur && !want.jingle ? (pauseOn ? 0.12 : 0.32) : 0, ac.currentTime, 0.4); }
 /** Silencio (la música se apaga con un fundido; p. ej., mientras se apaga el faro al perder). */
 export function musicSilence() { want = { ids: [], level: 0, jingle: true }; apply(true); }
 function fade(g: GainNode, to: number, sec: number) {

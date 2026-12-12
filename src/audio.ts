@@ -74,18 +74,27 @@ function noise(dur: number, vol: number, freq: number, type: BiquadFilterType = 
   s.stop(t + dur + 0.05);
 }
 
-/** Lluvia de fondo muy suave. */
+/** Lluvia de fondo muy suave y apagada (filtro grave: sin siseo). Con música grabada sonando baja casi del todo
+ *  (Victor, 11 dic: «la lluvia no deja escuchar la música»). */
+let rainG: GainNode | null = null;
+const RAIN = { solo: 0.016, music: 0.004 };
+let rainLv = RAIN.solo;
 function ambient() {
   if (!ac || !master) return;
-  const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  const s = ac.createBufferSource(), hp = ac.createBiquadFilter(), lp = ac.createBiquadFilter(), g = ac.createGain();
   s.buffer = buf();
   s.loop = true;
-  f.type = 'bandpass';
-  f.frequency.value = 1400;
-  f.Q.value = 0.4;
-  g.gain.value = 0.045;
-  s.connect(f).connect(g).connect(master);
+  hp.type = 'highpass'; hp.frequency.value = 300;
+  lp.type = 'lowpass'; lp.frequency.value = 1100; lp.Q.value = 0.3;
+  g.gain.value = rainLv;
+  s.connect(hp).connect(lp).connect(g).connect(master);
   s.start();
+  rainG = g;
+}
+/** La música avisa si hay una pista grabada sonando: la lluvia se aparta. */
+export function rainUnderMusic(on: boolean) {
+  rainLv = on ? RAIN.music : RAIN.solo;
+  if (ac && rainG) rainG.gain.setTargetAtTime(rainLv, ac.currentTime, 0.8);
 }
 
 
@@ -134,7 +143,7 @@ export const sfx = {
   boss() { tone(90, 1.3, 'sawtooth', 0.16, 45); noise(1.1, 0.18, 200); },
   bossdown() { [392, 523, 659, 784, 1046].forEach((f, i) => tone(f, 0.22, 'triangle', 0.12, undefined, i * 0.08)); },
   flash() { tone(300, 0.5, 'sine', 0.2, 1800); noise(0.4, 0.15, 3000, 'highpass'); },
-  thunder() { noise(1.7, 0.3, 240, 'lowpass', 0.15); },
+  thunder() { if (gate('thunder', 900)) noise(1.5, 0.16, 220, 'lowpass', 0.15); },
   over() { [440, 349, 262].forEach((f, i) => tone(f, 0.35, 'triangle', 0.14, undefined, i * 0.22)); },
   coin() { [880, 1320].forEach((f, i) => tone(f, 0.12, 'sine', 0.12, undefined, i * 0.07)); },
   click() { tone(900, 0.04, 'sine', 0.07); },
