@@ -95,3 +95,4 @@ se pone al día **en tandas**, leyendo este archivo. Así no se pierde ningún c
 - Música 8 bits (11 dic): ánimo `retro` por defecto con 19 pistas en `public/music/retro-*.mp4` y pistas de respaldo para jefes/mares sin música propia — arte (audio) + pantalla (botón 8 BITS en Ajustes)
 - Audio (11 dic): la lluvia de fondo es más grave y baja casi del todo con la música encendida (`rainUnderMusic`); truenos más suaves y espaciados; música grabada un poco más alta (REAL_VOL 0.5) — audio
 - 11 dic · lógica/datos: el ánimo «8 BITS» (retro) pasa a ser CLÁSICA (archivos clasica-*); se quita el botón 8 BITS; save.mood retro/codigo → clasica. Falta que lleguen calma/puerto/tormenta 8 bits.
+- 11 dic · pantalla: se quita el selector de ESTILO de música en Ajustes (solo suena la banda 8 bits 'clasica') hasta tener calma/puerto/tormenta.

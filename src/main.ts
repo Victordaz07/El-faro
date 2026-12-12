@@ -76,8 +76,9 @@ decorateUi();
 applyCosmetics();
 setMuted(save.muted);
 setMusicEnabled(save.music);
-if (save.mood === 'retro' || save.mood === 'codigo') save.mood = 'clasica';
-setMood((MOODS as string[]).includes(save.mood || '') ? save.mood as Mood : 'clasica');
+/* Por ahora solo hay un estilo (la banda sonora 8 bits); el selector de Ajustes está quitado hasta tener los demás. */
+save.mood = 'clasica';
+setMood('clasica');
 let g: Game | null = null;
 let runZone: Zone = ZONES[0];
 let introT = 0, introWave = -1, apuroWave = -1, lastCardZone: string | null = null;
