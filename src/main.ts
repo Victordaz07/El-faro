@@ -76,7 +76,7 @@ decorateUi();
 applyCosmetics();
 setMuted(save.muted);
 setMusicEnabled(save.music);
-setMood((MOODS as string[]).includes(save.mood || '') ? save.mood as Mood : 'calma');
+setMood((MOODS as string[]).includes(save.mood || '') ? save.mood as Mood : 'retro');
 let g: Game | null = null;
 let runZone: Zone = ZONES[0];
 let introT = 0, introWave = -1, apuroWave = -1, lastCardZone: string | null = null;
@@ -1649,13 +1649,17 @@ const TALLER = new Set(['hunt', 'war', 'guild', 'profile', 'yard', 'map', 'arsen
 /** Qué música pide la partida: la del modo o la del mundo; con un jefe, la suya (o seguir con la que suena). */
 const WORLD_MUSIC = ['bahia', 'arrecife', 'helado', 'volcan', 'abismo', 'naufragios', 'tormenta'];
 const MODE_MUSIC: Record<string, string> = { costa: 'costa', asedio: 'asedio', travesia: 'travesia', escolta: 'escolta' };
+/** Pistas que aún no existen: suena otra parecida (Titán y Megabarco ya están hechas en Suno, faltan descargar; mares 6-7 sin pista propia). */
+const BOSS_MUSIC_ALT: Record<string, string> = { titan: 'kraken', megabarco: 'capitan', hidra: 'serpiente', tormenta: 'leviatan' };
+const WORLD_MUSIC_ALT: Record<string, string> = { naufragios: 'abismo', tormenta: 'volcan' };
 function gameMusic(boss: Game['enemies'][number] | null): string[] {
   if (!g) return ['menu'];
-  const base = [MODE_MUSIC[g.mode] || g.zone.id];
+  const w = MODE_MUSIC[g.mode] || g.zone.id;
+  const base = WORLD_MUSIC_ALT[w] ? [w, WORLD_MUSIC_ALT[w]] : [w];
   if (!boss) return base;
   const zi = Math.max(0, WORLD_MUSIC.indexOf(g.zone.id));
   const bt = boss.type === 'mega' ? 'megabarco' : boss.type === 'captain' ? 'capitan' : boss.kr ? boss.kr.kind : EPIC_KINDS[zi];
-  return [bt, '*', ...base];
+  return [bt, ...(BOSS_MUSIC_ALT[bt] ? [BOSS_MUSIC_ALT[bt]] : []), '*', ...base];
 }
 
 /* ---------- Menú que se abre poco a poco (Fase 3) ----------
@@ -2490,7 +2494,7 @@ function syncSettings() {
   $('vertag').textContent = L('Versión ', 'Version ') + versionTag();
   document.body.classList.toggle('beta', !!save.beta);
   $('mus').classList.toggle('on', !!save.music);
-  document.querySelectorAll<HTMLElement>('#moodseg button').forEach(b => b.classList.toggle('on', b.dataset.m === (save.mood || 'calma')));
+  document.querySelectorAll<HTMLElement>('#moodseg button').forEach(b => b.classList.toggle('on', b.dataset.m === (save.mood || 'retro')));
   $('mute').classList.toggle('on', !save.muted);
   document.querySelectorAll<HTMLElement>('#langseg button').forEach(b => b.classList.toggle('on', b.dataset.l === lang));
 }

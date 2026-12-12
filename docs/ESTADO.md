@@ -165,3 +165,6 @@ Victor quiere una app nativa de verdad (no Capacitor). Proyecto en `native/` (Gr
 
 ### 7 dic — Mares 6 y 7
 Bosque de los Naufragios y Ojo de la Tormenta: 20 niveles, 4 criaturas, Hidra del Kelp y Señor de la Tormenta (jefe final), con sus modelos, retratos, fichas del bestiario, reliquias y elementos. Detalle y balance en `docs/siete-mares.md`. Falta de Victor: música de estos mares (opcional).
+
+### 11 dic — Banda sonora 8 bits
+19 pistas de Victor (4 lotes) integradas como estilo «8 BITS», el de siempre por defecto. Faltan `titan` y `megabarco` (se descargan de Suno el 11 ene 2027) y pistas para los mares 6-7; mientras tanto suenan kraken/capitán/serpiente/leviatán y abismo/volcán.

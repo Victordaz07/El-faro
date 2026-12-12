@@ -123,8 +123,9 @@ function schedule() {
 }
 
 /* ---------- Pistas grabadas ---------- */
-export type Mood = 'calma' | 'puerto' | 'tormenta' | 'codigo';
-export const MOODS: Mood[] = ['calma', 'puerto', 'tormenta', 'codigo'];
+export type Mood = 'retro' | 'calma' | 'puerto' | 'tormenta' | 'codigo';
+/** 'retro' = banda sonora 8 bits low-poly (dic 2026, la completa: menú, taller, mundos, modos y jefes); es la de siempre por defecto. */
+export const MOODS: Mood[] = ['retro', 'calma', 'puerto', 'tormenta', 'codigo'];
 /** Volumen de las pistas grabadas (vienen igualadas a -16 LUFS). */
 const REAL_VOL = 0.42;
 /** Segundos del fundido al cambiar de pista y al empezar otra vuelta del bucle. */
@@ -132,7 +133,7 @@ const XF = 2.5;
 
 type Voice = { el: HTMLAudioElement; g: GainNode; src: MediaElementAudioSourceNode; key: string; loop: boolean; next: boolean; dead: boolean };
 let rout: GainNode | null = null;
-let mood: Mood = 'calma';
+let mood: Mood = 'retro';
 /** Lo que pidió el juego: pistas a probar en orden ('*' = seguir con la que suena), nivel procedural de respaldo y si es un jingle. */
 let want: { ids: string[]; level: Level; jingle: boolean } = { ids: ['menu'], level: 0, jingle: false };
 let cur: Voice | null = null;
