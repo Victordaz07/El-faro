@@ -3,7 +3,7 @@
 
 Uso: python3 tools/musica/procesar.py <carpeta con los MP3> [más carpetas...]
 
-- Nombre de cada archivo: <ánimo>-<pista>[-b|-c].mp3  (ánimo: calma, puerto, tormenta, retro).
+- Nombre de cada archivo: <ánimo>-<pista>[-b|-c].mp3  (ánimo: calma, puerto, tormenta, clasica).
   Las versiones -b/-c son alternativas de la misma pista: el juego elige una al azar.
 - Bucles: quita el silencio del principio y el final que se apaga (el juego une las vueltas con un fundido).
 - Jingles (victoria, derrota): solo los primeros 18 s, con salida suave.
@@ -18,7 +18,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 OUT = os.path.join(ROOT, 'public', 'music')
 LIST = os.path.join(ROOT, 'src', 'musicList.ts')
 JINGLE = {'victoria', 'derrota'}
-NAME = re.compile(r'^(calma|puerto|tormenta|retro)-([a-z0-9]+?)(?:-([b-z]))?$')
+NAME = re.compile(r'^(calma|puerto|tormenta|clasica)-([a-z0-9]+?)(?:-([b-z]))?$')
 
 
 def envelope(path):

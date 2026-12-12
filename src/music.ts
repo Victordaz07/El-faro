@@ -123,9 +123,9 @@ function schedule() {
 }
 
 /* ---------- Pistas grabadas ---------- */
-export type Mood = 'retro' | 'calma' | 'puerto' | 'tormenta' | 'codigo';
-/** 'retro' = banda sonora 8 bits low-poly (dic 2026, la completa: menú, taller, mundos, modos y jefes); es la de siempre por defecto. */
-export const MOODS: Mood[] = ['retro', 'calma', 'puerto', 'tormenta', 'codigo'];
+export type Mood = 'clasica' | 'calma' | 'puerto' | 'tormenta';
+/** 'clasica' = banda sonora 8 bits low-poly (dic 2026, la completa: menú, taller, mundos, modos y jefes); es la de por defecto. Lo que falte cae a la música procedural. */
+export const MOODS: Mood[] = ['clasica', 'calma', 'puerto', 'tormenta'];
 /** Volumen de las pistas grabadas (vienen igualadas a -16 LUFS). */
 const REAL_VOL = 0.5;
 /** Segundos del fundido al cambiar de pista y al empezar otra vuelta del bucle. */
@@ -133,7 +133,7 @@ const XF = 2.5;
 
 type Voice = { el: HTMLAudioElement; g: GainNode; src: MediaElementAudioSourceNode; key: string; loop: boolean; next: boolean; dead: boolean };
 let rout: GainNode | null = null;
-let mood: Mood = 'retro';
+let mood: Mood = 'clasica';
 /** Lo que pidió el juego: pistas a probar en orden ('*' = seguir con la que suena), nivel procedural de respaldo y si es un jingle. */
 let want: { ids: string[]; level: Level; jingle: boolean } = { ids: ['menu'], level: 0, jingle: false };
 let cur: Voice | null = null;
@@ -144,7 +144,7 @@ const failed = new Set<string>();
 export function setMood(m: Mood) { mood = m; failed.clear(); apply(true); }
 export function getMood() { return mood; }
 /** ¿Existe la pista `id` en el ánimo actual? */
-export function hasTrack(id: string) { return mood !== 'codigo' && !!MUSIC_FILES[mood + '-' + id]; }
+export function hasTrack(id: string) { return !!MUSIC_FILES[mood + '-' + id]; }
 
 /** Pide música: la primera pista de `ids` que exista en el ánimo elegido; si ninguna, la procedural de `level`.
  *  `'*'` en la lista = si ya suena una pista grabada, seguir con ella (p. ej., un jefe sin pista propia). */
@@ -219,7 +219,7 @@ function kill(v: Voice, sec = XF) {
 function apply(force = false) {
   if (!ac || !rout) return;
   let id = '';
-  if (mood !== 'codigo') for (const c of want.ids) {
+  for (const c of want.ids) {
     if (c === '*') { if (cur && !cur.dead && cur.key !== 'pausa') { id = cur.key; break; } continue; }
     if (MUSIC_FILES[mood + '-' + c] && pick(c)) { id = c; break; }
   }

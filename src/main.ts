@@ -76,7 +76,8 @@ decorateUi();
 applyCosmetics();
 setMuted(save.muted);
 setMusicEnabled(save.music);
-setMood((MOODS as string[]).includes(save.mood || '') ? save.mood as Mood : 'retro');
+if (save.mood === 'retro' || save.mood === 'codigo') save.mood = 'clasica';
+setMood((MOODS as string[]).includes(save.mood || '') ? save.mood as Mood : 'clasica');
 let g: Game | null = null;
 let runZone: Zone = ZONES[0];
 let introT = 0, introWave = -1, apuroWave = -1, lastCardZone: string | null = null;
@@ -2494,7 +2495,7 @@ function syncSettings() {
   $('vertag').textContent = L('Versión ', 'Version ') + versionTag();
   document.body.classList.toggle('beta', !!save.beta);
   $('mus').classList.toggle('on', !!save.music);
-  document.querySelectorAll<HTMLElement>('#moodseg button').forEach(b => b.classList.toggle('on', b.dataset.m === (save.mood || 'retro')));
+  document.querySelectorAll<HTMLElement>('#moodseg button').forEach(b => b.classList.toggle('on', b.dataset.m === (save.mood || 'clasica')));
   $('mute').classList.toggle('on', !save.muted);
   document.querySelectorAll<HTMLElement>('#langseg button').forEach(b => b.classList.toggle('on', b.dataset.l === lang));
 }
