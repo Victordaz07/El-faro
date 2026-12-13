@@ -168,3 +168,6 @@ Bosque de los Naufragios y Ojo de la Tormenta: 20 niveles, 4 criaturas, Hidra de
 
 ### 11 dic — Banda sonora 8 bits
 19 pistas de Victor (4 lotes) integradas como estilo «8 BITS», el de siempre por defecto. Faltan `titan` y `megabarco` (se descargan de Suno el 11 ene 2027) y pistas para los mares 6-7; mientras tanto suenan kraken/capitán/serpiente/leviatán y abismo/volcán.
+
+### 12 dic — Música: solo la banda 8 bits
+Las 19 pistas 8 bits son el estilo `clasica` (archivos `clasica-*`); el selector de ESTILO de Ajustes está quitado hasta tener calma/puerto/tormenta en 8 bits (prompts para Grok en `docs/musica-8bits-prompts.md`; Suno sin descargas por ahora). Al llegar: procesar con `tools/musica/procesar.py` y volver a poner el selector (`#moodseg`). Publicado en el artifact (versión 1797137721-d244).
