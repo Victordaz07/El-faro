@@ -14,7 +14,16 @@ if (isApp) App.getInfo().then(i => { appVersion = `${i.version} (${i.build})`; }
 /** El botón «atrás» del sistema llama a `onBack`; si devuelve false (nada que cerrar) se pregunta antes de salir. */
 export function onAndroidBack(onBack: () => boolean, askExit: () => boolean) {
   if (!isApp) return;
-  void App.addListener('backButton', () => { if (!onBack() && askExit()) void App.exitApp(); });
+  // Un solo manejador para todos los caminos (plugin, evento del documento y el puente nativo de MainActivity);
+  // si llegan dos avisos seguidos por el mismo toque, el segundo se ignora.
+  let last = 0;
+  const handle = () => {
+    const n = Date.now(); if (n - last < 250) return; last = n;
+    try { if (!onBack() && askExit()) void App.exitApp(); } catch { /* sin crash: atrás no debe romper la app */ }
+  };
+  (window as unknown as { __faroBack?: () => void }).__faroBack = handle;
+  try { void App.addListener('backButton', handle).catch(() => { /* el puente nativo lo cubre */ }); } catch { /* idem */ }
+  document.addEventListener('backbutton', handle);
 }
 
 /** Comparte el archivo del progreso con el menú de Android (WhatsApp, Drive, correo…). */

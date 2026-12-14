@@ -2,6 +2,7 @@ package com.victordiaz.farotormenta;
 
 import android.os.Bundle;
 import android.view.WindowManager;
+import androidx.activity.OnBackPressedCallback;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
@@ -17,6 +18,16 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         immersive();
+        // «Atrás» (botón o gesto): se manda directo al juego, sin depender del plugin App. Se agrega después
+        // que el del plugin, así que este se atiende primero y el del plugin no se repite.
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (getBridge() != null && getBridge().getWebView() != null) {
+                    getBridge().getWebView().evaluateJavascript("window.__faroBack && window.__faroBack()", null);
+                }
+            }
+        });
     }
 
     @Override
