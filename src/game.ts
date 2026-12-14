@@ -344,6 +344,8 @@ const huntPerm = (zi: number) => Object.fromEntries(HUNT_PERM_KEYS.map(k => [k, 
 /** Ruta de tormenta de la Travesía: más grupitos, criaturas más fuertes y el doble de madera en la vuelta. */
 export const forkName = (k: TvForkKind) => ({ calma: t('Corriente tranquila'), arrecife: t('Arrecife del tesoro'), fuerte: t('Fuerte pirata'), niebla: t('Banco de niebla'), noche: t('Mar de noche') })[k];
 export const TV_STORM = { pack: ev('STPACK', 0.25), hp: ev('STHP', 1.15), wood: 2 };
+/** Tope de lo que suman juntos equipo, faro, bombilla y logros en cada estadística (balance 14 dic: antes se multiplicaban sin límite). */
+export const EQUIP_CAP: Record<string, number> = { dmg: ev('ECAP', 0.5), spd: 0.3, hp: 0.5, rng: 0.25, cc: 0.08, cf: 0.4, arm: 0.12, rep: 1.2, pk: 0.4, ck: 0.4, tur: 0.5, tap: 0.5, fcd: 0.35, chain: 0.25, splash: 0.4, burn: 0.4, slow: 0.5 };
 /** Costa: tope de Daño y Cadencia globales (balance: GMAX=… npm run sim:costa). */
 export const COSTA_GLOBAL_MAX = ev('GMAX', 10);
 const EPIC_END = ev('EEND', 1), EPIC_TRIAL = ev('ETRI', 1);
@@ -722,6 +724,13 @@ export class Game {
     this.gear = fair ? emptyLoadout() : opts.gear || loadoutOf(save.gear, levelOf(save.xp || 0).lv);
     this.gb = gearBonus(this.gear);
     if (!fair) this.cb = collBonus(save.coll, save.skin, save.beam, save.ach.filter(id => !(save.achClaim || []).includes(id)));
+    // Equipo + colección + logros suman en un solo bolsillo por estadística con tope (EQUIP_CAP): así no se apilan sin límite.
+    // La Travesía queda fuera (su barco tiene el Astillero y las cartas del viaje).
+    if (!fair && opts.mode !== 'travesia') {
+      const C = this.cb as unknown as Record<string, number>, G = this.gb as unknown as Record<string, number>;
+      for (const k of Object.keys(G)) { C[k] = (C[k] || 0) + G[k]; G[k] = 0; }
+      for (const [k, cap] of Object.entries(EQUIP_CAP)) if (C[k] > cap) C[k] = cap;
+    }
     for (const id of Object.keys(this.gear.tools)) this.toolCds[id] = TOOLS[id as ToolId]?.first ?? 10;
     if (this.gear.tools.buque) this.fleetCd = TOOLS.buque.first;
     this.spareLife = this.gear.prov === 'llama';

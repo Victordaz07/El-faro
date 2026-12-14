@@ -99,7 +99,7 @@ export const PERM: PermDef[] = [
 ];
 
 /** Investigación: más cara desde el principio y con curva más empinada (dic 2026: se subía demasiado fácil). */
-export const permCost = (p: PermDef, lv: number) => Math.ceil(p.base * 1.4 * Math.pow(1.7, lv));
+export const permCost = (p: PermDef, lv: number) => Math.ceil(p.base * 1.4 * Math.pow(+(globalThis.process?.env?.PCG ?? 1.85), lv));
 /** Coral de la partida: por criatura (× recompensa), por oleada superada y extra al ganar un modo. */
 export const CORAL_KILL = 0.015, CORAL_WAVE = 1, CORAL_MODE = 12;
 
