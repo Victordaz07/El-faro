@@ -224,7 +224,7 @@ function onEvent(e: GEvent, d?: number) {
     case 'wave': if (g && !g.daily && d && recordFrom > 0 && d === recordFrom + 1) { setTimeout(() => { banner(t('¡NUEVO RÉCORD!')); sfx.ach(); vibrate(60); }, 1300); }
       banner(t('OLEADA') + ' ' + (g?.level ? g.shownWave + '/' + g.level.waves : d) + (g?.mod ? '\n' + g.mod.name : '')); sfx.wave(); tutorialFor(d || 0); if (guideStep >= 1 && (d || 0) >= 4) guideEnd(true); break;
     case 'win': startEnding(true); break;
-    case 'boss': sfx.boss(); vibrate(150); if (g?.boss?.type === 'captain') markSeen('captain'); break;
+    case 'boss': sfx.boss(); vibrate(150); if (g?.epicHere && runMode !== 'costa') banner('⚠ ' + runZone.boss, 2.2); if (g?.boss?.type === 'captain') markSeen('captain'); break;
     case 'bossdown': if (lastCardZone) showBossCard(lastCardZone, 'derrota', cardFb(lastCardZone), 2.8, cardBg()); banner(t('¡JEFE DERROTADO!')); sfx.bossdown(); vibrate(80); break;
     case 'flash': sfx.flash(); vibrate(40); { if (guideStep === 1) guideGo(3); else guideNext(2); } break;
     case 'buy': sfx.buy(); break;

@@ -1761,8 +1761,9 @@ export class Game {
       if (m.said <= 0) {
         m.said = 20 + Math.random() * 10;
         if (this.enemies.filter(o => !o.dead && !o.gun && o.type !== 'mega').length < 1) {
-          const x = (Math.random() * 2 - 1) * (COSTA.half - 20);
-          this.make(Math.random() < 0.3 && this.wave >= 8 ? 'pirate' : 'raider', x, -this.spawnR() * 1.1);
+          // sale por delante del mega barco, como si lo llamara
+          const x = Math.max(-COSTA.half + 20, Math.min(COSTA.half - 20, e.x + (Math.random() - 0.5) * e.r * 1.4));
+          this.make(Math.random() < 0.3 && this.wave >= 8 ? 'pirate' : 'raider', x, Math.min(e.y + e.r * 0.7, -40));
           this.waveTotal++;
         }
       }
