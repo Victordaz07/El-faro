@@ -64,7 +64,7 @@ export interface Enemy {
   kr?: EpicState;
   /** Pieza de un jefe épico (pinza, anillo, placa, señuelo). */
   bp?: { hull: Enemy; kind: PartKind; i: number; wind: number; dive: number; act: number; hold: number; ox: number; oy: number };
-  tn?: { hull: Enemy; wind: number; hits: number; dive: number; hit: boolean };
+  tn?: { hull: Enemy; wind: number; hits: number; dive: number; hit: boolean; /** visitante a mitad de oleada: sin jefe detrás, golpea más suave */ guest?: boolean };
   /** Mares 6-7: dragón de algas camuflado; marinero que ya volvió; criatura cargada por un rayo; tiburón en frenesí; dentro del kelp. */
   camo?: boolean; back?: boolean; charged?: boolean; rage?: boolean; inK?: boolean;
   /** Última fuente de daño (el marinero ahogado solo se queda en el fondo con toques y áreas). */
@@ -136,7 +136,7 @@ export type GEvent = 'shot' | 'elem' | 'crit' | 'kill' | 'hurt' | 'wave' | 'boss
   /** Travesía: subes de nivel (cartas), recoges espuma, se cae / recuperas una caja, el escudo bloquea. */
   | 'tvcards' | 'orb' | 'cratelost' | 'crate' | 'shieldblock'
   /** Asedio: un barco pirata escapó (volverá) y el capitán vuelve a pasar. */
-  | 'escape' | 'caphorn'
+  | 'escape' | 'caphorn' | 'visit' | 'tide'
   /** Travesía: zarpar, choque con roca, galeón (aparece / dispara), vuelta al faro y llegada al muelle. */
   | 'zarpa' | 'rock' | 'galeon' | 'galfire' | 'turn' | 'arrive' | 'supply' | 'tvroute' | 'tvstorm' | 'tvsplit' | 'tvfork'
   /** Golpe a un barco (astillas) y barco hundido (d = 1 si es grande). */
@@ -592,6 +592,11 @@ export class Game {
   hpLost10 = 0;
   /** Daño que recibió el faro (o la muralla) por criatura, para explicar al perder qué te hundió (id del Bestiario). */
   dmgBy: Record<string, number> = {};
+  /** Marea (dificultad adaptativa): multiplica la vida de las criaturas (y un poco el daño). Se reajusta cada 2 oleadas según cómo te va. */
+  adapt = 1;
+  private adaptHurt = 0;
+  /** Visita a mitad de oleada: cuántas piezas quedan por salir y cuándo (criaturas que faltan por aparecer). */
+  private visit = 0; private visitAt = 0;
   pearlsEarned = 0;
   pearlsSpent = 0;
   pearlsStart: number;
@@ -1165,6 +1170,8 @@ export class Game {
     this.wr = mulberry(this.seed + w * 7919);
     const R = this.wr;
     this.mod = null;
+    this.retune(w, !!boss);
+    this.visit = 0;
     // Travesía: el viaje largo no hace las oleadas más grandes ni más raras que el corto de antes (ver scale())
     const ew = this.mode === 'travesia' ? 1 + (w - 1) * 2600 / MODE_RULES.travesia.total : w;
     const megaWave = this.mode === 'costa' && MEGA.waves.includes(w);
@@ -1196,6 +1203,8 @@ export class Game {
     }
     if (this.zone.mech === 'kelp' && this.mode !== 'travesia') this.growKelp(w);
     this.queue = q;
+    // Visita a mitad de oleada: cada 3 oleadas (desde la 6) sale un tentáculo del abismo (2 desde la 18) y hay que hundirlo
+    if (!boss && !megaWave && this.visitOn() && w >= 6 && w % 3 === 0) { this.visit = w >= 18 ? 2 : 1; this.visitAt = Math.floor(q.length * 0.5); }
     this.waveTotal = q.reduce((s, t) => s + (t === 'sardine' ? 4 : 1), 0);
     this.waveDone = 0;
     this.spawnT = 0.4;
@@ -1248,7 +1257,7 @@ export class Game {
     const zd = this.mode === 'costa' ? 1 + (this.zone.dmg - 1) * cw : this.zone.dmg;
     // Travesía: se pega más fuerte (el barco esquiva, el faro no)
     const tvd = this.mode === 'travesia' ? +(globalThis.process?.env?.TVDMG ?? 1.23) : 1;
-    return { hs: hs * DIFFICULTY.hp, ds: Math.pow(1.05, w - 1) * zd * DIFFICULTY.dmg * tvd };
+    return { hs: hs * DIFFICULTY.hp * this.adapt, ds: Math.pow(1.05, w - 1) * zd * DIFFICULTY.dmg * tvd * (1 + (this.adapt - 1) * 0.6) };
   }
 
   /** Hacia dónde va una criatura: al faro, o al barco de suministros si lo eligió y sigue cerca. */
@@ -2189,6 +2198,32 @@ export class Game {
     return best && Math.random() < EPX.lure.pull ? best : null;
   }
   /** Tentáculo: sale del agua (`wind` s, se le ve venir) y golpea la muralla cada `tentRate` s. */
+  /** ¿Hay visitas y marea en esta partida? Solo en el infinito, el aguante y la campaña; nunca en el desafío diario, la Cacería ni las Pruebas (todos juegan igual). */
+  private visitOn() { return !this.daily && !this.hunt && !this.trial && (this.mode === 'endless' || this.mode === 'aguante' || !!this.level); }
+  /** Un tentáculo del abismo sale a mitad de la oleada: mientras viva la oleada no termina. */
+  private spawnVisitor() {
+    const n = this.visit; this.visit = 0;
+    const hull = { dead: false, x: 0, y: -185 } as unknown as Enemy;
+    const K = KRAKEN, { hs } = this.scale(), mine: Enemy[] = [];
+    for (let i = 0; i < n; i++) {
+      const sp = this.partSpot(hull, mine, -95, -70);
+      const tn = this.make('tentacle', sp.x, sp.y);
+      tn.hp = tn.max = P.tentacle.hp * hs * K.tentHp * 0.9; tn.hd = -Math.PI / 2; tn.atk = 0;
+      tn.tn = { hull, wind: K.tentWind, hits: 0, dive: 0, hit: true, guest: true };
+      this.waveTotal++; mine.push(tn);
+    }
+    this.emit('visit', n);
+  }
+  /** Marea: cada 2 oleadas mira cuánto daño recibiste y ajusta la fuerza de las criaturas (sube si vas sobrado, baja si sufres). */
+  private retune(w: number, boss: boolean) {
+    if (!this.visitOn() || boss || w < 4 || w % 2 !== 0) return;
+    const total = Object.values(this.dmgBy).reduce((a, b) => a + b, 0), lost = (total - this.adaptHurt) / Math.max(1, this.st.hp);
+    this.adaptHurt = total;
+    const cap = this.level ? 1.12 : 1.4, was = this.adapt;
+    const step = lost < 0.06 ? 0.05 : lost < 0.2 ? 0.02 : lost > 0.5 ? -0.05 : lost > 0.3 ? -0.02 : 0;
+    this.adapt = Math.max(0.92, Math.min(cap, this.adapt + step));
+    if (Math.abs(this.adapt - was) > 0.001) this.emit('tide', this.adapt > was ? 1 : -1);
+  }
   private tentUpdate(e: Enemy, dt: number) {
     const tn = e.tn!, K = KRAKEN;
     if (tn.hull.dead) { e.dead = true; return; }
@@ -2220,7 +2255,7 @@ export class Game {
   /** El tentáculo cae sobre la muralla. */
   private tentSlam(e: Enemy) {
     e.tn!.hits++;
-    this.bossHit(e.dmg * KRAKEN.tentDmg, e);
+    this.bossHit(e.dmg * KRAKEN.tentDmg * (e.tn!.guest ? 0.5 : 1), e);
     const gp = this.goalAt(e.x);
     this.fx.push({ kind: 'bash', x: gp.x, y: gp.y, vx: 0, vy: 0, t: 0.45, max: 0.45, c: '', r: 26 });
     this.burst(gp.x, gp.y - 2, '#d7c8b0', 10, 90);
@@ -3438,6 +3473,7 @@ export class Game {
       if (this.spawnT <= 0 && this.queue.length && (!this.tv || ((this.tv.phase === 'out' || this.tv.phase === 'back') && !this.tv.gal && !(this.tv.phase === 'out' && this.tv.lh) && !(this.tv.phase === 'back' && this.tv.dock)))) {
         this.spawn(this.queue.shift()!);
         this.spawnT = Math.max(0.18, 0.95 - this.wave * 0.025);
+        if (this.visit > 0 && this.queue.length <= this.visitAt) this.spawnVisitor();
       }
       if (!this.queue.length) this.state = 'clear';
     } else if (this.state === 'clear') {

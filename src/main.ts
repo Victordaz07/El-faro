@@ -252,6 +252,8 @@ function onEvent(e: GEvent, d?: number) {
     case 'megahorn': markSeen('mega'); sfx.megahorn(); vibrate(200); break;
     case 'caphorn': sfx.megahorn(); vibrate(120); break;
     case 'escape': sfx.warn(); vibrate(60); break;
+    case 'visit': sfx.warn(); vibrate(120); banner(L(d && d > 1 ? '¡TENTÁCULOS DEL ABISMO!' : '¡UN TENTÁCULO DEL ABISMO!', d && d > 1 ? 'TENTACLES FROM THE DEEP!' : 'A TENTACLE FROM THE DEEP!'), 2); break;
+    case 'tide': toast((d && d > 0 ? '🌊 ' : '🌤 ') + L(d && d > 0 ? 'El mar se agita' : 'El mar se calma', d && d > 0 ? 'The sea churns' : 'The sea calms'), L(d && d > 0 ? 'Las criaturas vienen más fuertes' : 'Respiras: criaturas algo más débiles', d && d > 0 ? 'Creatures come back stronger' : 'A breather: creatures a bit weaker')); break;
     case 'shiphit': sfx.shiphit(); break;
     case 'wreck': sfx.wreck(d || 0); vibrate(d ? 220 : 60); break;
     case 'megaturn': sfx.megaturn(); vibrate(40); break;
