@@ -179,3 +179,4 @@ Los jugadores nuevos (`save.tut === 0`) reciben en el nivel 1-1 una guía de 4 p
 
 ### 13 dic — Historia por sellos (primer mar)
 `src/story.ts`: 6 sellos en la Bahía que detienen la campaña y te mandan a otro modo (Investigar → Aguante → Costa → Escolta → Prueba → Travesía para llegar al Arrecife). Bitácora del Capitán como página al volver al menú; JUGAR y el mapa enseñan la tarea. Los modos y fichas del menú se abren con la historia; lo bloqueado se esconde. Bots: Aguante llega a ~12 oleadas, Escolta ≥ 2 entregas, Costa sin investigación cae en la ola 1-2 (por eso el sello pide 3 oleadas; con taller 1 llega a 6-8). Falta: pantalla de Bitácora con todos los capítulos y sellos de los mares 2-7.
+- 13 dic: acabado premium de la interfaz (bloque «Acabado premium» al final del CSS de index.html: variables `--plate`, `--well`, `--brassr`, `--steelr`). Victor pidió que no se vea «hecho con Claude Code»; si algo sigue plano, aplicarle esas variables.

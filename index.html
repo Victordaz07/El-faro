@@ -1415,6 +1415,55 @@ i.sdb b{position:absolute;right:-4px;bottom:-4px;font:900 9px/1 var(--ff);color:
 #oath .oseal.gseal .gem2{filter:drop-shadow(0 1px 1px rgba(0,0,0,.5))}
 #oath .oseal.gseal i{color:#fff}
 .gcodechip.gread{display:flex;margin:8px auto 0}
+
+/* ================= Acabado premium (13 dic): HUD, avisos, barra y botones con relieve, borde metálico y texto con contorno ================= */
+:root{--plate:linear-gradient(180deg,#2c4d6c 0%,#1b3752 46%,#112640 100%);--well:linear-gradient(180deg,#07121f 0%,#102740 100%);
+  --brassr:linear-gradient(180deg,#f3d595 0%,#b98a45 48%,#6b4b25 100%);--steelr:linear-gradient(180deg,#c6e2f4 0%,#7599b3 50%,#3b566d 100%);--lip2:#050e19}
+/* Contadores del HUD: pozo oscuro con aro de latón, como las monedas de un juego */
+.chip{height:34px;padding:0 13px 0 4px;gap:7px;font-size:18px;letter-spacing:.02em;border:2px solid transparent;background:var(--well) padding-box,var(--brassr) border-box;
+  box-shadow:0 3px 0 var(--lip2),0 7px 12px rgba(0,0,0,.45),inset 0 2px 4px rgba(0,0,0,.55);text-shadow:0 2px 0 rgba(0,0,0,.65)}
+.chip i{width:25px;height:25px;font-size:12px;box-shadow:0 2px 3px rgba(0,0,0,.55),inset 0 -3px 4px rgba(0,0,0,.22),inset 0 2px 2px rgba(255,255,255,.4)}
+.ibtn{width:37px;height:34px;border-radius:12px;font-size:15px;border:2px solid transparent;background:var(--plate) padding-box,var(--steelr) border-box;
+  box-shadow:0 3px 0 var(--lip2),0 6px 10px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.22);text-shadow:0 2px 0 rgba(0,0,0,.6);transition:transform .08s,box-shadow .08s}
+.ibtn:active{transform:translateY(3px);box-shadow:0 0 0 var(--lip2),inset 0 1px 0 rgba(255,255,255,.12)}
+#wave{font-size:20px;text-shadow:0 2px 0 #06101c,0 0 10px rgba(0,0,0,.75);-webkit-text-stroke:.6px rgba(4,12,22,.55)}
+#wave small{font-size:10.5px;color:#bcd0e2;text-shadow:0 1px 2px #000;-webkit-text-stroke:0}
+#wprog{height:4px;background:linear-gradient(90deg,#3fd7c4,#a6f8ee);box-shadow:0 0 8px rgba(63,215,196,.75)}
+#hpwrap{margin-top:8px}
+#hpbar{height:14px;border-radius:9px;background:var(--well);border:2px solid #04101b;box-shadow:0 0 0 1.5px rgba(150,195,225,.4),0 3px 0 var(--lip2),inset 0 2px 4px rgba(0,0,0,.65)}
+#hpfill{border-radius:7px;background:linear-gradient(180deg,#ffa3b0 0%,#ff6b7f 42%,#c23850 100%);box-shadow:inset 0 2px 0 rgba(255,255,255,.45),0 0 8px rgba(255,107,127,.5)}
+#hpfill.mid{background:linear-gradient(180deg,#ffe4a8 0%,#ffbf5f 42%,#d68a20 100%)}
+#hpfill.ok{background:linear-gradient(180deg,#a8f7cf 0%,#4fd99a 42%,#1f9f69 100%)}
+#shfill{height:4px;background:linear-gradient(180deg,#d6f0ff,#8fd8ff)}
+#hptxt{margin-top:3px;font-family:var(--fd);font-weight:400;font-size:11.5px;letter-spacing:.05em;color:#dbe8f4;text-shadow:0 2px 0 rgba(0,0,0,.7)}
+/* Objetivo, aviso de oleada y avisos */
+#aim,#cnexttxt{border:2px solid transparent;border-radius:14px;background:var(--plate) padding-box,var(--steelr) border-box;box-shadow:0 3px 0 var(--lip2),0 7px 12px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.16);text-shadow:0 2px 0 rgba(0,0,0,.55)}
+#aim{padding:6px 13px 7px;font-size:14px}#aim b{font-size:9px;color:#a8cbe2}
+.toast{border:2px solid transparent;border-radius:16px;padding:10px 16px;background:linear-gradient(180deg,#2c506f,#122a43) padding-box,var(--brassr) border-box;
+  box-shadow:0 4px 0 var(--lip2),0 12px 24px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.22);text-shadow:0 2px 0 rgba(0,0,0,.55)}
+.toast small{color:#c6d8e9;text-shadow:0 1px 2px rgba(0,0,0,.7)}
+/* Barra de mejoras: marco de acero, pestañas y tarjetas con labio */
+#bar{border:2px solid transparent;border-radius:18px;background:linear-gradient(180deg,rgba(26,48,72,.97),rgba(8,19,33,.98)) padding-box,var(--steelr) border-box;
+  box-shadow:0 8px 24px rgba(0,0,0,.55),inset 0 2px 0 rgba(255,255,255,.1)}
+.tab{border-radius:11px;border:1.5px solid rgba(165,208,236,.28);background:var(--plate);box-shadow:0 3px 0 var(--lip2),inset 0 1px 0 rgba(255,255,255,.18);transition:transform .08s,box-shadow .08s}
+.tab:active{transform:translateY(2px);box-shadow:0 1px 0 var(--lip2)}
+.tab.on{background:linear-gradient(180deg,color-mix(in srgb,var(--c) 42%,#1b3752),color-mix(in srgb,var(--c) 16%,#0f2238));border-color:color-mix(in srgb,var(--c) 80%,#fff 8%);box-shadow:0 0 12px color-mix(in srgb,var(--c) 40%,transparent),0 3px 0 var(--lip2),inset 0 1px 0 rgba(255,255,255,.35)}
+.up{box-shadow:0 3px 0 rgba(3,10,18,.9),inset 0 1px 0 rgba(255,255,255,.16)}
+/* Botones secundarios (VOLVER, fila del final, ajustes): acero con relieve */
+.big.sec{border:2px solid transparent;background:var(--plate) padding-box,var(--steelr) border-box;color:#eaf4fc;text-shadow:0 2px 0 rgba(0,0,0,.6);
+  box-shadow:0 5px 0 var(--lip2),0 9px 16px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.22)}
+.big.sec:active{transform:translateY(4px);box-shadow:0 1px 0 var(--lip2),inset 0 1px 0 rgba(255,255,255,.14)}
+.big.gold{border:2px solid transparent;background:linear-gradient(180deg,#30567b,#183552) padding-box,var(--brassr) border-box;text-shadow:0 2px 0 rgba(0,0,0,.6);box-shadow:0 5px 0 var(--lip2),0 9px 16px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,236,200,.28)}
+.row3 .big.sec,.row2 .big.sec{padding:12px 4px;font-size:13px}
+.row3{max-width:340px}
+/* Pestañas y paneles de pantallas */
+.seg{padding:5px;border-radius:16px;border:2px solid transparent;background:var(--well) padding-box,var(--steelr) border-box;box-shadow:0 3px 0 var(--lip2),inset 0 2px 5px rgba(0,0,0,.6)}
+.seg button{border-radius:11px;text-shadow:0 2px 0 rgba(0,0,0,.6)}
+.seg button.on{background:linear-gradient(180deg,#3a7692,#1d4660);border:1.5px solid rgba(190,235,255,.5);box-shadow:0 3px 0 var(--lip2),0 0 12px rgba(63,215,196,.3),inset 0 1px 0 rgba(255,255,255,.3);color:#fff}
+#rdet,#lvdet{border:2px solid transparent;background:linear-gradient(180deg,rgba(30,56,84,.97),rgba(10,22,38,.98)) padding-box,var(--brassr) border-box;box-shadow:0 5px 0 var(--lip2),0 10px 20px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.12)}
+#rdet.x,#lvdet.boss{border-color:transparent}
+#shopcoral>*:first-child{filter:drop-shadow(0 3px 0 rgba(0,0,0,.5))}
+.whylost,#tip{border-radius:16px;box-shadow:0 5px 0 var(--lip2),0 12px 22px rgba(0,0,0,.5)}
 </style>
 </head>
 <body>
