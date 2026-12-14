@@ -36,3 +36,9 @@ export async function shareSave(name: string, txt: string): Promise<boolean> {
     try { await Share.share({ title: name, text: txt }); return true; } catch { return false; }
   }
 }
+
+/** El APK avisa cuando la app pasa a segundo plano (a = false) o vuelve (a = true). */
+export function onAppActive(cb: (active: boolean) => void) {
+  if (!isApp) return;
+  try { App.addListener('appStateChange', st => cb(st.isActive)); } catch { /* sin aviso */ }
+}

@@ -35,14 +35,14 @@ import {
   freshSide, rollSide, addWar, rankOf, warZone, warScore, weekPrize, warRows, warSend, warOnline, other, type SideId, type SideSave, type WarRow,
 } from './faction';
 import { AVATARS, FRAMES, ProfItem, ProfCtx, freshProf, profItem, profOpen, profHow, profNew, randomName, cleanName } from './profile';
-import { isApp, appVersion, onAndroidBack, shareSave } from './platform';
+import { isApp, appVersion, onAndroidBack, shareSave, onAppActive } from './platform';
 import { ev, setAnalyticsContext, sendFeedback, sendReport, versionTag } from './analytics';
 import { TV_RARITY_COL, tvLvText, tvNeed, TvCard } from './tvcards';
 import { PROF_ART, COMM_ART, FACTION_ART, tvUrl, emo, iconize, weaponArt as weaponArtOf, hasEvoArt, hasMaxArt, weaponIcon, hasWeaponIcon, menuArt, menuFaroArt, bossArt, BUTTON_ART, GEAR_ART, gearIcon, BLESS_ART, RES_ART, ACH_ART, BULB_ART, ELEM_ART, UI_ART, BEST_ART, UP_ART, sheetFor, krakenSheet, jefeSheet, boatSheet, startArtLoading } from './art';
 import { TRIAL_NAMES, FAROS, BULBS, ELEMENTS, FaroDef, ElemId, MAX_LV, elemDef, faroDef, bulbDef, faroFx, bulbFx, fxLines, collBonus, canPay, recipeFor, craftBulb, trialSpec, nextTier, addElems, winTrial } from './collection';
 import { GEAR, gearDef, RARITY, relicSlots, cardSlots, cardStart, TOOL_SLOTS, loadoutOf, gearRewards, fragReward, forgeCost, forge, Drop, ToolId, GearKind, newCount, clearNew, delivLeft, freshGear } from './gear';
 import { PARTS, PartId, partDef, partName, partLv, partCost, upgradePart, emptyYard, YARD_MAX, YARD_BRANCH, BRANCH_CORAL, partNow } from './shipyard';
-import { initAudio, setMuted, sfx } from './audio';
+import { initAudio, setMuted, setAudioAway, sfx } from './audio';
 import { startMenuFx } from './menufx';
 import { HELP, SCREEN_HELP, type HelpTopic, type Tx } from './help';
 import { dailyOffers, buyOffer, sellElem, sellPrice, trade, TRADE, type Offer } from './market';
@@ -2937,7 +2937,7 @@ function buildModes() {
     if (m.id === 'travesia' && open) {
       // Una ruta por ciudad: sales de su puerto, rodeas su faro y vuelves; las reliquias salen por entregas
       const wr = document.createElement('div'); wr.className = 'cworlds tvports';
-      ZONES.forEach((z, zi) => {
+      ZONES.slice(0, TV_PORTS.length).forEach((z, zi) => {
         const ok = tvOpen(zi), u = tvUrl('muelle-' + z.id);
         const c = document.createElement('button');
         c.className = 'cw' + (zi === tvZi ? ' on' : '') + (ok ? '' : ' lock');
@@ -3215,7 +3215,10 @@ $('aim').addEventListener('click', () => {
 });
 window.addEventListener('resize', resize);
 if ('ResizeObserver' in window) new ResizeObserver(resize).observe(stage);
-document.addEventListener('visibilitychange', () => { if (document.hidden && g && !g.over) setPaused(true); });
+document.addEventListener('visibilitychange', () => { setAudioAway(document.hidden); if (document.hidden && g && !g.over) setPaused(true); });
+window.addEventListener('pagehide', () => setAudioAway(true));
+window.addEventListener('pageshow', () => setAudioAway(document.hidden));
+onAppActive(a => { setAudioAway(!a); if (!a && g && !g.over) setPaused(true); });
 document.addEventListener('pointerdown', () => audio(), { once: true });
 
 /* ---------- Bucle ---------- */

@@ -17,10 +17,20 @@ export function initAudio() {
       ambient();
     } catch { ac = null; }
   }
-  if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
+  if (ac && ac.state === 'suspended' && !away) ac.resume().catch(() => {});
 }
 
 export function audioContext() { return ac; }
+
+/** Al minimizar la app todo el audio se detiene (música, mar, lluvia y efectos); al volver sigue donde iba. */
+let away = false;
+export function setAudioAway(on: boolean) {
+  away = on;
+  if (!ac) return;
+  if (on) ac.suspend().catch(() => {});
+  else ac.resume().catch(() => {});
+}
+export const audioAway = () => away;
 
 export function setMuted(m: boolean) {
   muted = m;
