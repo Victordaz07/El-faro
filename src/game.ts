@@ -96,6 +96,8 @@ export interface Bolt {
   vx?: number; vy?: number; left?: number;
   /** Vuela en línea recta aunque no sea de la Costa (balas del buque de guerra). */
   straight?: boolean;
+  /** Vuela libre en línea recta porque su objetivo murió en el camino (no se redirige). */
+  free?: boolean;
 }
 /** Hueco de la muralla (Modo Costa): arma, nivel y estado para dibujarla. */
 export interface Slot { /** Congelado por el aliento de la Serpiente (s). */ ice?: number; x: number; open: boolean; w: WeaponId | null; lv: number; cd: number; aim: number; fire: number; on: boolean; tx: number; ty: number; /** Rama elegida en el nivel 4 (0 = ninguna). */ br: number; pulse: number; /** Para no llenar de textos: último aviso de eficaz/resiste. */ say: number; }
@@ -3543,10 +3545,33 @@ export class Game {
     // Proyectiles del faro y arpones
     for (const b of this.bolts) {
       if (b.w || b.straight) { this.costaBolt(b, dt); continue; }
-      if (!b.t || b.t.dead) { b.t = this.nearestTo(b.x, b.y, 400); if (!b.t) { b.gone = true; continue; } }
-      const e = b.t, dx = e.x - b.x, dy = e.y - b.y, d = Math.hypot(dx, dy) || 1, s = b.speed * dt;
-      b.px = b.x; b.py = b.y;
-      if (d <= s + e.r * 0.6) {
+      // Si su objetivo muere en el camino, la bala sigue derecha: si no toca a nadie, se pierde (no se redirige)
+      if (!b.free && (!b.t || b.t.dead)) {
+        if (!b.t) { b.gone = true; continue; }
+        const vx = b.x - b.px, vy = b.y - b.py, vl = Math.hypot(vx, vy);
+        if (vl < 0.001) { b.gone = true; continue; }
+        b.free = true; b.vx = vx / vl; b.vy = vy / vl; b.left = 260;
+      }
+      let e: Enemy | null = null;
+      if (b.free) {
+        const step = b.speed * dt;
+        b.px = b.x; b.py = b.y; b.x += b.vx! * step; b.y += b.vy! * step; b.left! -= step;
+        let best = Infinity;
+        for (const o of this.enemies) {
+          if (o.dead || this.hidden(o)) continue;
+          const ex = o.x - b.px, ey = o.y - b.py, k = Math.max(0, Math.min(step, ex * b.vx! + ey * b.vy!));
+          const cx = b.px + b.vx! * k - o.x, cy = b.py + b.vy! * k - o.y, rr = o.r + 5;
+          if (cx * cx + cy * cy <= rr * rr && k < best) { best = k; e = o; }
+        }
+        if (!e) {
+          if (b.left! <= 0) { b.gone = true; this.fx.push({ kind: 'splash', x: b.x, y: b.y, vx: 0, vy: 0, t: 0.45, max: 0.45, c: '#bfe8ff', r: b.kind === 'cball' ? 9 : 5 }); }
+          continue;
+        }
+        b.x = e.x; b.y = e.y;
+      } else e = b.t!;
+      const dx = e.x - b.x, dy = e.y - b.y, d = Math.hypot(dx, dy) || 1, s = b.speed * dt;
+      if (!b.free) { b.px = b.x; b.py = b.y; }
+      if (b.free || d <= s + e.r * 0.6) {
         b.gone = true;
         const dealt = this.damage(e, b.d * (b.kind === 'harpoon' && e.type === 'shark' ? 1.8 : 1), false, b.kind === 'light' || (this.tv && b.kind === 'cball') ? 'beam' : 'turret');
         if (b.kind === 'harpoon') { this.burst(e.x, e.y, '#c9a46a', 5, 70); continue; }
