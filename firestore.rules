@@ -119,6 +119,14 @@ service cloud.firestore {
         allow update: if false;
       }
     }
+    // Partida en la nube (cuenta de Google): cada jugador lee y escribe solo la suya (src/cloud.ts)
+    match /saves/{uid} {
+      allow read, delete: if me(uid);
+      allow create, update: if me(uid)
+        && request.resource.data.keys().hasOnly(['data', 'at', 'stars', 'xp', 'runs', 'v'])
+        && request.resource.data.data is string && request.resource.data.data.size() < 600000
+        && request.resource.data.at is int;
+    }
     // En qué gremio está cada jugador y cuánto aporta (cada uno escribe y borra solo la suya)
     match /members/{uid} {
       allow read: if true;

@@ -3,6 +3,8 @@
 // y comprando con coral (cada compra del día cuesta más). Lógica pura, sin DOM.
 // Quedan libres el desafío diario y la Cacería (ya tienen su propio límite por día) y las primeras partidas.
 
+/** Encendido o apagado. Victor (14 dic): apagado mientras prueba; se enciende para el juego final. */
+export const OIL_ON = false;
 export const OIL_MAX = 10;
 /** Minutos para recargar 1 aceite. */
 export const OIL_EVERY = 20;

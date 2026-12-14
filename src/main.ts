@@ -6,7 +6,7 @@ import {
   load, persist, ensureDaily, track, zoneUnlocked, readyMissions, checkAchievements, claimAchievement,
   researchTotal, zonesOpen, achCtx, challengeZone, challengeSeed, today, chestState,
   starsOf, levelUnlocked, nextLevel, endlessUnlocked, totalStars, UNLOCK_ALL, setUnlockAll, msToNewDay,
-  loadStatus, exportSave, importSave,
+  loadStatus, exportSave, importSave, type Save,
 } from './save';
 import { showBossCard, hideBossCard, tickBossCard } from './bosscard';
 import { Game, GEvent, AIMS, TAP_MAX, Mode, P, EPIC_KINDS, ROUTE, BOAT, TV_FORK, forkName } from './game';
@@ -35,7 +35,8 @@ import {
   freshSide, rollSide, addWar, rankOf, warZone, warScore, weekPrize, warRows, warSend, warOnline, other, type SideId, type SideSave, type WarRow,
 } from './faction';
 import { AVATARS, FRAMES, ProfItem, ProfCtx, freshProf, profItem, profOpen, profHow, profNew, randomName, cleanName } from './profile';
-import { OIL_MAX, OIL_EVERY, OIL_FREE_RUNS, OIL_PACK, OIL_REWARD, OIL_REAL_SHOP, freshOil, oilTick, oilNext, oilSpend, oilGive, oilBuyPrice, oilBuy } from './oil';
+import { OIL_ON, OIL_MAX, OIL_EVERY, OIL_FREE_RUNS, OIL_PACK, OIL_REWARD, OIL_REAL_SHOP, freshOil, oilTick, oilNext, oilSpend, oilGive, oilBuyPrice, oilBuy } from './oil';
+import { cloudAvailable, cloudState, cloudLink, cloudUnlink, cloudPush, cloudPull, saveInfo, type SaveInfo } from './cloud';
 import { isApp, appVersion, onAndroidBack, shareSave, onAppActive } from './platform';
 import { ev, setAnalyticsContext, sendFeedback, sendReport, versionTag } from './analytics';
 import { TV_RARITY_COL, tvLvText, tvNeed, TvCard } from './tvcards';
@@ -343,7 +344,7 @@ const DEV = location.hash.includes('dev');
 let oilPaid = false;
 const oilS = () => oilTick(save.oil ||= freshOil(Date.now()), Date.now());
 /** Sin gasto: las primeras partidas (tutorial) y el modo #dev. */
-const oilFree = () => DEV || (save.runs || 0) < OIL_FREE_RUNS;
+const oilFree = () => !OIL_ON || DEV || (save.runs || 0) < OIL_FREE_RUNS;
 const mmss = (ms: number) => { const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 function oilChip() {
   const el = document.getElementById('oilchip'); if (!el) return;
@@ -517,6 +518,7 @@ function loseWhy(g: Game) {
   return `<div class="whylost"><b>${L('¿Qué pasó?', 'What happened?')}</b>${lines.map(x => `<div>${x}</div>`).join('')}</div>`;
 }
 function endRun() {
+  cloudSoon();
   guideStep = -1; $('coach').classList.remove('on'); document.querySelectorAll('.coachhi').forEach(e => e.classList.remove('coachhi')); guideLocks();
   stopHold();
   if (!g) return;
@@ -1965,7 +1967,7 @@ function showMenu() {
   const z = zone();
   void z;
   const nl = nextLevel(save);
-  $('menuinfo').innerHTML = `<button class="chip" id="starchip">${starIco(18)}<b>${totalStars(save)}</b></button><button class="chip" id="coralchip">${coralIco(18)}<b>${Math.floor(save.coral)}</b><i class="plus">+</i></button>` + (oilFree() && !DEV ? '' : `<button class="chip" id="oilchip">🪔<b></b><small></small></button>`);
+  $('menuinfo').innerHTML = `<button class="chip" id="starchip">${starIco(18)}<b>${totalStars(save)}</b></button><button class="chip" id="coralchip">${coralIco(18)}<b>${Math.floor(save.coral)}</b><i class="plus">+</i></button>` + (!OIL_ON || (oilFree() && !DEV) ? '' : `<button class="chip" id="oilchip">🪔<b></b><small></small></button>`);
   document.getElementById('oilchip')?.addEventListener('click', () => openOil()); oilChip();
   $('starchip').addEventListener('click', () => { buildStars(); open('stars'); });
   $('coralchip').addEventListener('click', () => { mtab = 0; buildMarket(); open('market'); });
@@ -2737,7 +2739,72 @@ function setPaused(p: boolean) {
 $('play').addEventListener('click', () => { const x = UNLOCK_ALL ? undefined : activeSeal(save); if (x) { sfx.click(); showSeal(x, false); return; } start(false, nextLevel(save)); });
 // Idioma: se guarda y se recarga para que todo el texto quede en el idioma nuevo
 /** Interruptores y selector de idioma de la pantalla de ajustes. */
+/* ---------- Cuenta de Google y partida en la nube (src/cloud.ts) ---------- */
+const G_LOGO = '<svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.8 6.1C12.3 13.6 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4 7.1-10 7.1-17.5z"/><path fill="#FBBC05" d="M10.4 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.8-6.1C1 16.4 0 20.1 0 24s1 7.6 2.6 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.4 0-11.7-4.1-13.6-9.8l-7.8 6.1C6.6 42.6 14.6 48 24 48z"/></svg>';
+let cloudBusy = false, cloudOffer: { save: Save; info: SaveInfo } | null = null, cloudTimer = 0;
+const agoTxt = (at: number) => { if (!at) return t('sin guardar todavía'); const m = Math.round((Date.now() - at) / 60000); return m < 1 ? t('guardado hace un momento') : m < 60 ? L(`guardado hace ${m} min`, `saved ${m} min ago`) : L(`guardado hace ${Math.round(m / 60)} h`, `saved ${Math.round(m / 60)} h ago`); };
+const infoTxt = (i: SaveInfo) => L(`Farero ${levelOf(i.xp).lv} · ${i.stars} ★ · ${i.runs} partidas`, `Keeper ${levelOf(i.xp).lv} · ${i.stars} ★ · ${i.runs} runs`);
+function buildCloud() {
+  const box = $('cloudbox'), st = cloudState();
+  if (!cloudAvailable()) { box.innerHTML = `<small>${t('Guarda tu partida en tu cuenta de Google desde la app de Android.')}</small>`; return; }
+  if (cloudOffer) {
+    box.innerHTML = `<small>${t('Hay una partida en tu cuenta. ¿Cuál quieres usar?')}</small>
+      <div class="cmp"><div><b>${t('EN LA NUBE')}</b>${infoTxt(cloudOffer.info)}</div><div><b>${t('EN ESTE TELÉFONO')}</b>${infoTxt(saveInfo(save))}</div></div>
+      <div class="seg"><button id="cluse">${t('USAR LA DE LA NUBE')}</button><button id="clkeep">${t('QUEDARME CON ESTA')}</button></div>`;
+    $('cluse').addEventListener('click', () => {
+      if (!cloudOffer) return;
+      importSave(JSON.stringify(cloudOffer.save)); cloudOffer = null;
+      toast('☁ ' + t('Partida cargada'), t('Cargando…')); setTimeout(() => location.reload(), 900);
+    });
+    $('clkeep').addEventListener('click', async () => { cloudOffer = null; await cloudSave(true); });
+    return;
+  }
+  if (!st) {
+    box.innerHTML = `<button class="gbtn" id="cllink">${G_LOGO}<span>${cloudBusy ? t('Conectando…') : t('Conectar con Google')}</span></button><small>${t('Tu partida se guarda en la nube y la recuperas si cambias de teléfono.')}</small>`;
+    $('cllink').addEventListener('click', cloudConnect);
+    return;
+  }
+  box.innerHTML = `<small>☁ <b>${esc(st.email || t('Cuenta de Google'))}</b> · ${agoTxt(st.at)}</small>
+    <div class="seg"><button id="clsave">${t('GUARDAR')}</button><button id="clload">${t('CARGAR')}</button><button id="clout">${t('SALIR')}</button></div>`;
+  $('clsave').addEventListener('click', () => cloudSave(true));
+  $('clload').addEventListener('click', async () => {
+    if (cloudBusy) return; cloudBusy = true;
+    const c = await cloudPull().catch(() => null); cloudBusy = false;
+    if (!c) { toast('☁ ' + t('No hay partida en la nube'), ''); return; }
+    cloudOffer = c; buildCloud();
+  });
+  $('clout').addEventListener('click', async () => { await cloudUnlink(); toast('☁ ' + t('Cuenta desconectada'), t('Tu partida sigue en este teléfono')); buildCloud(); });
+}
+async function cloudConnect() {
+  if (cloudBusy) return; cloudBusy = true; buildCloud();
+  try {
+    await cloudLink();
+    const c = await cloudPull().catch(() => null);
+    cloudBusy = false;
+    ev('cloud_link', { had: !!c });
+    if (c && (c.info.xp > (save.xp || 0) || c.info.stars > saveInfo(save).stars)) { cloudOffer = c; buildCloud(); return; }
+    await cloudSave(true);
+  } catch (e) {
+    cloudBusy = false;
+    const m = String((e as Error)?.message || '');
+    toast('☁ ' + t('No se pudo conectar'), /cancel/i.test(m) ? t('Cancelaste el inicio de sesión') : t('Revisa tu conexión e inténtalo otra vez'));
+    buildCloud();
+  }
+}
+/** Sube la partida (al terminar una partida, al minimizar la app o con el botón). */
+async function cloudSave(loud = false) {
+  if (!cloudState() || cloudBusy) return;
+  cloudBusy = true;
+  const ok = await cloudPush(save).catch(() => false);
+  cloudBusy = false;
+  if (loud) toast('☁ ' + (ok ? t('Partida guardada en la nube') : t('No se pudo guardar')), ok ? '' : t('Revisa tu conexión e inténtalo otra vez'));
+  if ($('settings').classList.contains('on')) buildCloud();
+}
+/** Guardado automático en la nube, como mucho una vez cada 30 s. */
+function cloudSoon() { if (!cloudState()) return; window.clearTimeout(cloudTimer); cloudTimer = window.setTimeout(() => cloudSave(), 30000); }
+
 function syncSettings() {
+  buildCloud();
   $('vertag').textContent = L('Versión ', 'Version ') + versionTag();
   document.body.classList.toggle('beta', !!save.beta);
   $('mus').classList.toggle('on', !!save.music);
@@ -3267,7 +3334,7 @@ if ('ResizeObserver' in window) new ResizeObserver(resize).observe(stage);
 document.addEventListener('visibilitychange', () => { setAudioAway(document.hidden); if (document.hidden && g && !g.over) setPaused(true); });
 window.addEventListener('pagehide', () => setAudioAway(true));
 window.addEventListener('pageshow', () => setAudioAway(document.hidden));
-onAppActive(a => { setAudioAway(!a); if (!a && g && !g.over) setPaused(true); });
+onAppActive(a => { setAudioAway(!a); if (!a) cloudSave(); if (!a && g && !g.over) setPaused(true); });
 document.addEventListener('pointerdown', () => audio(), { once: true });
 
 /* ---------- Bucle ---------- */

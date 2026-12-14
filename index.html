@@ -1506,6 +1506,16 @@ i.sdb b{position:absolute;right:-4px;bottom:-4px;font:900 9px/1 var(--ff);color:
 .oilcard .oilbar i{display:block;height:100%;background:linear-gradient(90deg,#ffb347,#ffe08a)}
 .oilcard p{margin:0;font-size:13.5px;color:var(--txt2);line-height:1.4}
 .oilcard ul{margin:4px 0 0;padding:0;list-style:none;font-size:13px;color:var(--txt2);text-align:left;display:flex;flex-direction:column;gap:3px}
+/* Cuenta de Google y partida en la nube */
+.setrow.cloudrow{flex-direction:column;align-items:stretch;gap:8px}
+#cloudbox{display:flex;flex-direction:column;gap:8px;text-align:left}
+#cloudbox small{font-size:12.5px;color:var(--txt2);line-height:1.35}
+#cloudbox .gbtn{display:flex;align-items:center;justify-content:center;gap:10px;padding:10px 12px;border-radius:12px;border:0;background:#fff;color:#1f1f1f;font-family:var(--ff);font-weight:800;font-size:14px;box-shadow:0 3px 0 rgba(0,0,0,.35)}
+#cloudbox .gbtn svg{width:20px;height:20px}
+#cloudbox .seg{width:100%;display:flex}#cloudbox .seg button{flex:1;font-size:12px;padding:8px 4px}
+#cloudbox .cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#cloudbox .cmp div{padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.28);font-size:12.5px;color:var(--txt2)}
+#cloudbox .cmp b{display:block;font-family:var(--fd);font-weight:400;color:var(--txt);font-size:13px;margin-bottom:2px}
 </style>
 </head>
 <body>
@@ -1705,6 +1715,7 @@ i.sdb b{position:absolute;right:-4px;bottom:-4px;font:900 9px/1 var(--ff);color:
       <div class="setrow notchrow"><b>CÁMARA</b><div class="seg" id="notchseg"><button data-n="0">AUTO</button><button data-n="20">+1</button><button data-n="34">+2</button><button data-n="48">+3</button></div></div>
       <p class="moodtip notchtip">Si la cámara del teléfono tapa algo arriba, baja la pantalla con +1, +2 o +3.</p>
       <div class="setrow"><b>SONIDO</b><button class="sw" id="mute" aria-label="Sonido"><i></i></button></div>
+      <div class="setrow cloudrow"><b>CUENTA</b><div id="cloudbox"></div></div>
       <div class="setrow saverow"><b>PROGRESO</b><div class="seg"><button id="exportbtn">EXPORTAR</button><button id="importbtn">IMPORTAR</button></div></div>
       <p class="moodtip">Guarda tu progreso en un archivo para no perderlo o pasarlo a otro teléfono.</p>
       <input type="file" id="importfile" accept=".json,application/json,text/plain" hidden>

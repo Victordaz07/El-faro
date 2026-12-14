@@ -7,6 +7,8 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
+import com.google.firebase.FirebaseApp;
+import com.google.firebase.FirebaseOptions;
 
 /**
  * Faro en la Tormenta (Capacitor). Pantalla completa: se esconden la barra de estado y la de navegación
@@ -15,6 +17,17 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        // El plugin de la cuenta de Google necesita Firebase iniciado. Si todavía no está android/app/google-services.json,
+        // se inicia con datos mínimos para que la app no se cierre (el botón «Conectar con Google» avisará que no pudo).
+        try {
+            if (FirebaseApp.getApps(this).isEmpty() && getResources().getIdentifier("google_app_id", "string", getPackageName()) == 0) {
+                FirebaseApp.initializeApp(this, new FirebaseOptions.Builder()
+                    .setApiKey("AIzaSyDiv7wN2vx1aF8bOZrOkCKBpV2oJvoGm_Y")
+                    .setApplicationId("1:000000000000:android:0000000000000000")
+                    .setProjectId("faro-tormenta-4427b")
+                    .build());
+            }
+        } catch (Exception ignored) { }
         super.onCreate(savedInstanceState);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         immersive();

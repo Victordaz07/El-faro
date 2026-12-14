@@ -2,5 +2,13 @@
 	"appId": "com.victordiaz.farotormenta",
 	"appName": "Faro en la Tormenta",
 	"webDir": "dist-android",
-	"backgroundColor": "#07101c"
+	"backgroundColor": "#07101c",
+	"plugins": {
+		"FirebaseAuthentication": {
+			"skipNativeAuth": true,
+			"providers": [
+				"google.com"
+			]
+		}
+	}
 }

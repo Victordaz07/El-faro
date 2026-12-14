@@ -18,6 +18,7 @@ export async function deleteOnline(): Promise<number> {
   const del = async (p: string) => { await req('DELETE', url(p)); n++; };
   await del(`/scores/${me}`);
   await del(`/members/${me}`);
+  await del(`/saves/${me}`);
   for (const w of [wk, prevWeek(wk)]) { await del(`/war/${w}/players/${me}`); await del(`/hunt/${w}/players/${me}`); }
   // eventos, comentarios y fallos que mandó este jugador (la regla deja leer y borrar solo los propios)
   for (const coll of ['events', 'feedback', 'crashes', 'reports']) {
@@ -32,5 +33,5 @@ export async function deleteOnline(): Promise<number> {
 }
 /** Olvida la cuenta anónima y la fila local del ranking: la próxima conexión crea otra cuenta. */
 export function forgetIdentity() {
-  try { localStorage.removeItem('faro_fb_auth'); localStorage.removeItem('faro_local_board'); } catch { /* sin almacenamiento */ }
+  try { localStorage.removeItem('faro_cloud'); localStorage.removeItem('faro_fb_auth'); localStorage.removeItem('faro_local_board'); } catch { /* sin almacenamiento */ }
 }
