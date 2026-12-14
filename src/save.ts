@@ -38,6 +38,8 @@ export interface Save {
   /** Fase 3: cuándo abrió el juego por primera vez (ms) y qué fichas del menú ya vio (el menú se abre poco a poco). */
   born?: number;
   menuSeen?: string[];
+  /** Opciones del menú que el juego ya ofreció abrir con «IR AHORA» (una sola vez cada una). */
+  menuTold?: string[];
   introDone?: boolean;
   /** Gremio (5 dic): en cuál estoy y lo que aporto (ver guild.ts). */
   guild?: import('./guild').GuildSave | null;

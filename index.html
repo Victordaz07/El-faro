@@ -241,6 +241,12 @@ html[lang=en] .up.new::after{content:'NEW'}
 .namebox{display:flex;gap:6px;width:100%;max-width:350px}
 .namebox input{flex:1;padding:10px;border-radius:11px;border:1px solid var(--line2);background:rgba(255,255,255,.06);color:#fff;font-family:var(--ff);font-weight:800;font-size:14px;user-select:text;-webkit-user-select:text}
 .namebox button{padding:10px 14px;border-radius:11px;border:0;font-family:var(--fd);color:#04221e;background:var(--acc)}
+#gotoov{position:absolute;inset:0;z-index:9;display:none;align-items:center;justify-content:center;padding:24px;background:rgba(2,8,14,.72)}
+#gotoov.on{display:flex}
+#gotoov .gotocard{width:100%;max-width:340px;padding:22px 18px 18px;border-radius:20px;background:linear-gradient(#17374a,#0f2535);border:2px solid #5be9d6;text-align:center;box-shadow:0 14px 50px rgba(0,0,0,.7);animation:pop .3s both;display:flex;flex-direction:column;gap:10px}
+#gotoov .gotonew{font-family:var(--fd);font-size:13px;letter-spacing:.14em;color:#5be9d6}
+#gotoov b{font-family:var(--fd);font-weight:400;font-size:24px;color:#fff}
+#gotoov span{font-size:14px;line-height:1.4;color:#c7d8e6}
 #coach{position:absolute;z-index:7;left:12px;right:12px;display:none;padding:12px 14px;border-radius:15px;background:linear-gradient(#1b6f78,#12525b);border:2px solid #5be9d6;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.55);font-size:14px;line-height:1.35;pointer-events:none}
 #coach.on{display:flex;align-items:flex-start;gap:10px;animation:pop .3s both}
 #coach b{display:block;font-family:var(--fd);font-weight:400;font-size:16px;margin-bottom:2px;color:#d9fff8}
@@ -1671,6 +1677,7 @@ i.sdb b{position:absolute;right:-4px;bottom:-4px;font:900 9px/1 var(--ff);color:
     <div class="list" id="ranklist"></div>
     <button class="big sec back">VOLVER</button>
   </div>
+  <div id="gotoov"><div class="gotocard"><div class="gotonew"></div><b id="gototitle"></b><span id="gototext"></span><button class="big" id="gotogo" type="button"></button><button class="big sec" id="gotolater" type="button"></button></div></div>
   <div id="coach"><div id="coachbody"><b id="coachtitle"></b><span id="coachtext"></span></div><button id="coachskip" type="button"></button></div>
   <div id="tip"><b id="tiptitle"></b><span id="tiptext"></span><br><button id="tipok">ENTENDIDO</button></div>
   <div id="toasts"></div>

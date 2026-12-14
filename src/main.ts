@@ -1730,6 +1730,31 @@ function gameMusic(boss: Game['enemies'][number] | null): string[] {
    Un jugador nuevo ve solo JUGAR; cada ficha aparece cuando sirve para algo, con la etiqueta NUEVO
    hasta que la toca. En modo beta (#beta) se ve todo. */
 const cleared = (n: number) => UNLOCK_ALL || starsOf(save, 0, n) > 0;
+/** Qué es cada opción nueva del menú, para llevar al jugador directo a ella cuando se abre. */
+const MENU_INFO: Record<string, [string, string]> = {
+  mapbtn: ['Elige tu siguiente nivel y mira las estrellas que llevas.', 'Pick your next level and see your stars.'],
+  misbtn: ['Misiones del día: dan coral y un cofre.', 'Daily missions: they give coral and a chest.'],
+  shopbtn: ['Gasta coral en mejoras permanentes para tu faro.', 'Spend coral on permanent upgrades for your lighthouse.'],
+  endbtn: ['Otros modos de juego, cada uno con sus recompensas.', 'Other game modes, each with its own rewards.'],
+  achbtn: ['Metas con premio: reclámalas cuando las cumplas.', 'Goals with rewards: claim them when you reach them.'],
+  trialbtn: ['Retos para ganar faros nuevos.', 'Challenges to win new lighthouses.'],
+  arsbtn: ['El equipo que fabricas jugando cada modo.', 'The gear you craft by playing each mode.'],
+  collbtn: ['Faros y bombillas con ventajas para tus partidas.', 'Lighthouses and bulbs with perks for your runs.'],
+  guildbtn: ['Únete a un gremio con otros fareros.', 'Join a guild with other keepers.'],
+};
+let gotoId = '';
+function offerGoto(id: string, name: string) {
+  const info = MENU_INFO[id]; if (!info) return;
+  gotoId = id;
+  $('gototitle').textContent = name;
+  (document.querySelector('#gotoov .gotonew') as HTMLElement).textContent = '✨ ' + L('NUEVO EN EL MENÚ', 'NEW IN THE MENU');
+  $('gototext').textContent = L(info[0], info[1]);
+  $('gotogo').textContent = L('¡IR AHORA!', 'GO NOW!'); $('gotolater').textContent = L('DESPUÉS', 'LATER');
+  $('gotoov').classList.add('on'); sfx.card();
+}
+$('gotogo').addEventListener('click', () => { $('gotoov').classList.remove('on'); markMenuSeen(gotoId); sfx.click(); ev('menu_goto', { id: gotoId }); $(gotoId).click(); });
+$('gotolater').addEventListener('click', () => { $('gotoov').classList.remove('on'); sfx.click(); });
+
 const MENU_OPEN: [string, () => boolean, string, string][] = [
   ['mapbtn', () => cleared(1), 'Niveles', 'Levels'],
   ['misbtn', () => save.runs >= 1, 'Misiones diarias', 'Daily missions'],
@@ -1760,7 +1785,20 @@ function menuReveal() {
   $('drow').style.display = UNLOCK_ALL || endlessUnlocked(save) ? '' : 'none';
   $('chest').style.display = UNLOCK_ALL || save.runs >= 1 ? '' : 'none';
   $('play').classList.toggle('first', !UNLOCK_ALL && save.runs === 0);
-  if (fresh.length && save.runs > 0) setTimeout(() => { if ($('menu').classList.contains('on')) toast('✨ ' + L('Nuevo en el menú', 'New in the menu'), fresh.join(' · ')); }, 900);
+  // Lo primero que se abrió se ofrece con «¡IR AHORA!» (una sola vez); lo demás queda con su etiqueta NUEVO
+  if (!save.menuTold) { save.menuTold = MENU_OPEN.filter(([, ok]) => ok()).map(([id]) => id); persist(save); } // jugadores que ya tenían cosas abiertas: no se les ofrece de golpe
+  const told = save.menuTold;
+  const offer = MENU_OPEN.find(([id, ok]) => !UNLOCK_ALL && ok() && !seen.includes(id) && !told.includes(id));
+  if (offer && save.runs > 0 && MENU_INFO[offer[0]]) {
+    // Espera a que el menú esté libre (p. ej. después del premio diario) y entonces lo ofrece, una sola vez
+    let tries = 0;
+    const tryOffer = () => {
+      if (!$('menu').classList.contains('on') || ++tries > 12) return;
+      if (document.querySelector('.ov.on:not(#menu)')) { setTimeout(tryOffer, 1200); return; }
+      told.push(offer[0]); persist(save); offerGoto(offer[0], L(offer[2], offer[3]));
+    };
+    setTimeout(tryOffer, 900);
+  } else if (fresh.length && save.runs > 0) setTimeout(() => { if ($('menu').classList.contains('on')) toast('✨ ' + L('Nuevo en el menú', 'New in the menu'), fresh.join(' · ')); }, 900);
 }
 function markMenuSeen(id: string) {
   const seen = save.menuSeen = save.menuSeen || [];
@@ -2997,6 +3035,7 @@ function backAction() {
   if (vis('oath')) { $('oath').classList.remove('on'); oathThen = null; return true; }
   if (vis('helpov')) { ($('helpov').querySelector('button') as HTMLElement | null)?.click(); return true; }
   if (vis('bmod')) { $('bmod').classList.remove('on'); return true; }
+  if (vis('gotoov')) { $('gotolater').click(); return true; }
   if (vis('intro')) { $('introskip').click(); return true; }
   if (vis('tvcards') || vis('cards')) return true; // hay que elegir una carta
   if (g && !g.over && endT < 0) { setPaused(!paused); return true; }
