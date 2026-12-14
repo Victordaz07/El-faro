@@ -1468,6 +1468,31 @@ i.sdb b{position:absolute;right:-4px;bottom:-4px;font:900 9px/1 var(--ff);color:
 #wave{white-space:nowrap;font-size:18.5px}
 .chip{font-size:16.5px;padding:0 10px 0 4px;gap:5px}.chip i{width:23px;height:23px}
 .ibtn{width:34px}
+
+/* Simetría (14 dic): una sola columna de 348 px para tarjetas, pestañas y botones; pestañas de ancho igual y todo centrado */
+.ov{--col:350px}
+.ov>.big,.ov>.card,.ov>.seg,.ov>.ptabs,.ov>.cworlds,.ov>p,.ov>.tiny{width:100%;max-width:var(--col);margin-inline:auto}
+.ov>.big{max-width:var(--col)}
+.seg,.ptabs{max-width:var(--col)}
+.seg>button{flex:1 1 0;min-width:0;padding-inline:2px;white-space:nowrap}
+.seg:has(>button:nth-child(5))>button{font-size:9.5px;letter-spacing:0}
+.seg:has(>button:nth-child(4))>button{font-size:11.5px}
+.cworlds{max-width:var(--col);justify-content:space-between}
+.cworlds .cw{flex:1 1 0;min-width:0;max-width:66px}
+.cworlds.tvports{justify-content:center}
+#warbody{max-width:var(--col);align-items:center}
+#warbody>*{width:100%}
+#warbody>.big{max-width:var(--col);margin-inline:auto}
+#wlater{width:100%}
+.seg>button{border:1.5px solid transparent}
+#huntbody,#gbody,#mislist,#arslist,#modelist,#starlist,#wtabs,#lvgrid,#trlist,#bestlist,#achlist{width:100%;max-width:var(--col);margin-inline:auto}
+.ov .big{max-width:var(--col)}
+/* Menú: JUGAR, la fila del desafío y la cuadrícula con el mismo ancho; botones de la fila iguales */
+#menu #play,#menu .drow,#menu .mgrid{box-sizing:border-box;width:100%;max-width:350px}
+#menu .drow>.big{flex:1 1 0!important;max-width:none!important}
+/* HUD: las cargas de toque centradas sobre el botón de objetivo */
+#aim{width:104px;text-align:center;white-space:nowrap;overflow:hidden}
+#taps{left:2px;width:104px;justify-content:center}
 </style>
 </head>
 <body>
