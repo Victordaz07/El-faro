@@ -35,6 +35,7 @@ import {
   freshSide, rollSide, addWar, rankOf, warZone, warScore, weekPrize, warRows, warSend, warOnline, other, type SideId, type SideSave, type WarRow,
 } from './faction';
 import { AVATARS, FRAMES, ProfItem, ProfCtx, freshProf, profItem, profOpen, profHow, profNew, randomName, cleanName } from './profile';
+import { OIL_MAX, OIL_EVERY, OIL_FREE_RUNS, OIL_PACK, OIL_REWARD, OIL_REAL_SHOP, freshOil, oilTick, oilNext, oilSpend, oilGive, oilBuyPrice, oilBuy } from './oil';
 import { isApp, appVersion, onAndroidBack, shareSave, onAppActive } from './platform';
 import { ev, setAnalyticsContext, sendFeedback, sendReport, versionTag } from './analytics';
 import { TV_RARITY_COL, tvLvText, tvNeed, TvCard } from './tvcards';
@@ -337,8 +338,50 @@ function costaOpen(zi: number) { return UNLOCK_ALL || zi === 0 ? modeOpen('costa
 let runT0 = 0;
 /** Cacería semanal: la partida que empieza es una caza (ver «Cacería semanal» al final). */
 let runHunt = false, huntCache: { wk: string; rows: HuntRow[]; at: number } | null = null, huntTab = 0;
+/* ---------- Aceite del faro ---------- */
+const DEV = location.hash.includes('dev');
+let oilPaid = false;
+const oilS = () => oilTick(save.oil ||= freshOil(Date.now()), Date.now());
+/** Sin gasto: las primeras partidas (tutorial) y el modo #dev. */
+const oilFree = () => DEV || (save.runs || 0) < OIL_FREE_RUNS;
+const mmss = (ms: number) => { const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+function oilChip() {
+  const el = document.getElementById('oilchip'); if (!el) return;
+  const o = oilS(), nx = oilNext(o, Date.now());
+  el.querySelector('b')!.textContent = String(o.n);
+  el.querySelector('small')!.textContent = nx ? mmss(nx) : '';
+  el.classList.toggle('low', o.n < 1);
+}
+function buildOil(empty = false) {
+  const o = oilS(), nx = oilNext(o, Date.now()), price = oilBuyPrice(o, today());
+  $('oilbody').innerHTML = `<div class="oilbig">🪔 ${o.n}<small> / ${OIL_MAX}</small></div>
+    <div class="oilbar"><i style="width:${Math.min(100, o.n / OIL_MAX * 100)}%"></i></div>
+    <p>${empty ? '<b>' + t('Se acabó el aceite del faro.') + '</b> ' : ''}${nx ? L(`Próximo aceite en <b>${mmss(nx)}</b>`, `Next oil in <b>${mmss(nx)}</b>`) : t('El faro está lleno de aceite.')}</p>
+    <p>${L(`Cada partida gasta 1. Se recarga 1 cada ${OIL_EVERY} min hasta ${OIL_MAX}.`, `Each run uses 1. It refills 1 every ${OIL_EVERY} min up to ${OIL_MAX}.`)}</p>
+    <ul><li>✅ ${L(`Cada misión diaria: +${OIL_REWARD.mission}`, `Each daily mission: +${OIL_REWARD.mission}`)}</li><li>🎁 ${L(`Cofre del día: +${OIL_REWARD.dailyChest} · Premio diario: +${OIL_REWARD.streak}`, `Daily chest: +${OIL_REWARD.dailyChest} · Daily reward: +${OIL_REWARD.streak}`)}</li><li>🗓 ${t('Desafío diario y Cacería: no gastan aceite')}</li></ul>`;
+  const b = $('oilbuy') as HTMLButtonElement;
+  b.innerHTML = L(`+${OIL_PACK} ACEITE`, `+${OIL_PACK} OIL`) + `<small>${price} ${t('coral')}</small>`;
+  b.disabled = save.coral < price;
+  ($('oilreal') as HTMLButtonElement).hidden = !OIL_REAL_SHOP;
+}
+function openOil(empty = false) { open('oil'); buildOil(empty); }
+$('oilbuy').addEventListener('click', () => {
+  const o = oilS(), price = oilBuyPrice(o, today());
+  if (save.coral < price) return;
+  save.coral -= price; oilBuy(o, today()); persist(save); sfx.buy(); vibrate(20);
+  ev('oil_buy', { price, n: o.n });
+  buildOil();
+});
+window.setInterval(() => { if ($('oil').classList.contains('on')) buildOil(); if ($('menu').classList.contains('on')) oilChip(); }, 1000);
+
 function start(daily = false, level: { zi: number; n: number } | null = null, mode: Mode = level ? 'campaign' : 'endless') {
   stopHold();
+  // Aceite del faro: cada partida gasta 1 (libres el desafío diario, la Cacería y las primeras partidas)
+  oilPaid = false;
+  if (!daily && !(runHunt && level?.n === LEVELS_PER_WORLD) && !oilFree()) {
+    if (!oilSpend(oilS(), Date.now())) { runHunt = false; runTrial = mode === 'prueba' ? runTrial : null; openOil(true); return; }
+    oilPaid = true; persist(save);
+  }
   endT = -1; view.dim = view.death = view.win = 0; $('app').classList.remove('ending');
   runLevel = daily ? null : level;
   runMode = daily ? 'endless' : mode;
@@ -854,12 +897,12 @@ $('dailyclaim').addEventListener('click', () => {
   const st = save.streak || { day: 0, last: '' };
   if (st.last !== today()) {
     const v = STREAK[st.day];
-    save.coral += v;
+    save.coral += v; oilGive(oilS(), OIL_REWARD.streak);
     save.streak = { day: (st.day + 1) % STREAK.length, last: today() };
     prof().days++;
     persist(save);
     sfx.ach(); vibrate(40);
-    toast('🎁 +' + v + ' ◆', L(`Premio del día ${st.day + 1}`, `Day ${st.day + 1} reward`));
+    toast('🎁 +' + v + ' ◆ · +' + OIL_REWARD.streak + ' 🪔', L(`Premio del día ${st.day + 1}`, `Day ${st.day + 1} reward`));
   }
   showMenu();
 });
@@ -1744,7 +1787,7 @@ function setIco(el: HTMLElement, text: string) {
 }
 
 /* ---------- Pantallas ---------- */
-const OVS = ['hunt', 'war', 'guild', 'profile', 'settings', 'stars', 'market', 'trials', 'arsenal', 'menu', 'over', 'shop', 'map', 'missions', 'pauseov', 'cards', 'achs', 'rank', 'coll', 'dailyrw', 'endless', 'modes', 'bestiary', 'yard'];
+const OVS = ['oil', 'hunt', 'war', 'guild', 'profile', 'settings', 'stars', 'market', 'trials', 'arsenal', 'menu', 'over', 'shop', 'map', 'missions', 'pauseov', 'cards', 'achs', 'rank', 'coll', 'dailyrw', 'endless', 'modes', 'bestiary', 'yard'];
 let backTo = 'menu';
 function hideAll() { OVS.forEach(i => $(i).classList.remove('on')); }
 function open(id: string, from = 'menu') {
@@ -1922,7 +1965,8 @@ function showMenu() {
   const z = zone();
   void z;
   const nl = nextLevel(save);
-  $('menuinfo').innerHTML = `<button class="chip" id="starchip">${starIco(18)}<b>${totalStars(save)}</b></button><button class="chip" id="coralchip">${coralIco(18)}<b>${Math.floor(save.coral)}</b><i class="plus">+</i></button>`;
+  $('menuinfo').innerHTML = `<button class="chip" id="starchip">${starIco(18)}<b>${totalStars(save)}</b></button><button class="chip" id="coralchip">${coralIco(18)}<b>${Math.floor(save.coral)}</b><i class="plus">+</i></button>` + (oilFree() && !DEV ? '' : `<button class="chip" id="oilchip">🪔<b></b><small></small></button>`);
+  document.getElementById('oilchip')?.addEventListener('click', () => openOil()); oilChip();
   $('starchip').addEventListener('click', () => { buildStars(); open('stars'); });
   $('coralchip').addEventListener('click', () => { mtab = 0; buildMarket(); open('market'); });
   $('playtxt').textContent = t('JUGAR');
@@ -2448,7 +2492,7 @@ function buildMissions() {
     b.innerHTML = ms.claimed ? '✓' : `${RES_ART.coral ? `<img src="${RES_ART.coral}" alt="" style="width:18px;height:18px;vertical-align:-4px">` : '◆'} ${ms.reward}`; b.disabled = ms.claimed || !done;
     b.addEventListener('click', () => {
       if (ms.claimed || ms.prog < ms.goal) return;
-      ms.claimed = true; save.coral += ms.reward; prof().mis++; persist(save); sfx.coin(); buildMissions(); updateBadges();
+      ms.claimed = true; save.coral += ms.reward; oilGive(oilS(), OIL_REWARD.mission); prof().mis++; persist(save); sfx.coin(); buildMissions(); updateBadges();
     });
     row.appendChild(b); list.appendChild(row);
   }
@@ -2462,7 +2506,7 @@ function buildMissions() {
   b.innerHTML = save.daily.bonus ? '✓' : `${RES_ART.coral ? `<img src="${RES_ART.coral}" alt="" style="width:18px;height:18px;vertical-align:-4px">` : '◆'} ${DAILY_BONUS}`; b.disabled = save.daily.bonus || !all;
   b.addEventListener('click', () => {
     if (save.daily.bonus || !all) return;
-    save.daily.bonus = true; save.coral += DAILY_BONUS; persist(save); sfx.bossdown(); buildMissions(); updateBadges();
+    save.daily.bonus = true; save.coral += DAILY_BONUS; oilGive(oilS(), OIL_REWARD.dailyChest); persist(save); sfx.bossdown(); buildMissions(); updateBadges();
   });
   row.appendChild(b); list.appendChild(row);
 }
@@ -3159,7 +3203,10 @@ $('pmus').addEventListener('click', toggleMusic);
 $('spd').addEventListener('click', () => { speed = speed === 1 ? 2 : 1; $('spd').textContent = '×' + speed; sfx.click(); });
 $('pause').addEventListener('click', () => setPaused(!paused));
 $('resume').addEventListener('click', () => setPaused(false));
-$('quit').addEventListener('click', () => { if (!g) return; $('pauseov').classList.remove('on'); paused = false; g.abandon(); });
+$('quit').addEventListener('click', () => { if (!g) return; $('pauseov').classList.remove('on'); paused = false;
+  // Si te rindes en los primeros 20 s, el aceite vuelve
+  if (oilPaid && Date.now() - runT0 < 20000) { oilGive(oilS(), 1); oilPaid = false; persist(save); toast('🪔 ' + t('Aceite devuelto'), t('Saliste antes de empezar')); }
+  g.abandon(); });
 // Botones de habilidad en 3D: imagen a color y en gris; si no carga, queda la silueta SVG
 for (const [id, url] of Object.entries(BUTTON_ART).filter(([k]) => k === 'flash' || k === 'volley')) {
   const b = $(id), imgs = b.querySelectorAll('img'), sh = b.querySelector('.shine') as HTMLElement;

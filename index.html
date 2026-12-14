@@ -1496,6 +1496,16 @@ i.sdb b{position:absolute;right:-4px;bottom:-4px;font:900 9px/1 var(--ff);color:
 /* Mejora al máximo: precio dorado «MÁX», sin flecha */
 .up.max{opacity:1!important}.up.max .k{background:linear-gradient(180deg,#ffe08a,#e0a83a)!important;color:#3a2500!important;letter-spacing:.06em}
 .up.max .k::before{display:none!important}
+/* Aceite del faro */
+#oilchip b{min-width:28px}#oilchip small{font-size:10.5px;color:#a8cbe2;font-weight:800;margin-left:3px}
+#oilchip.low{box-shadow:0 0 0 2px rgba(255,120,90,.55)}
+.oilcard{text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;padding:18px 16px}
+.oilcard .oilbig{font-family:var(--fd);font-size:46px;line-height:1;color:#ffd98a;text-shadow:0 3px 0 rgba(0,0,0,.5)}
+.oilcard .oilbig small{font-size:20px;color:#a8cbe2}
+.oilcard .oilbar{width:100%;height:12px;border-radius:7px;background:rgba(0,0,0,.4);overflow:hidden}
+.oilcard .oilbar i{display:block;height:100%;background:linear-gradient(90deg,#ffb347,#ffe08a)}
+.oilcard p{margin:0;font-size:13.5px;color:var(--txt2);line-height:1.4}
+.oilcard ul{margin:4px 0 0;padding:0;list-style:none;font-size:13px;color:var(--txt2);text-align:left;display:flex;flex-direction:column;gap:3px}
 </style>
 </head>
 <body>
@@ -1704,6 +1714,13 @@ i.sdb b{position:absolute;right:-4px;bottom:-4px;font:900 9px/1 var(--ff);color:
       <div class="setrow privrow"><b>PRIVACIDAD</b><div class="seg"><button id="privview">LEER</button><button id="privdel">BORRAR MIS DATOS</button></div></div>
       <p class="vertag" id="vertag"></p>
     </div>
+    <button class="big sec back">VOLVER</button>
+  </div>
+  <div class="ov" id="oil">
+    <h2 data-rc="blue">ACEITE DEL FARO</h2>
+    <div class="card oilcard" id="oilbody"></div>
+    <button class="big gold" id="oilbuy"></button>
+    <button class="big sec" id="oilreal" hidden>TIENDA</button>
     <button class="big sec back">VOLVER</button>
   </div>
   <div class="ov" id="profile">

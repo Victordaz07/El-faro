@@ -182,3 +182,4 @@ Los jugadores nuevos (`save.tut === 0`) reciben en el nivel 1-1 una guía de 4 p
 - 13 dic: acabado premium de la interfaz (bloque «Acabado premium» al final del CSS de index.html: variables `--plate`, `--well`, `--brassr`, `--steelr`). Victor pidió que no se vea «hecho con Claude Code»; si algo sigue plano, aplicarle esas variables.
 - 13 dic: Marea adaptativa + tentáculo visitante a mitad de oleada (ver PENDIENTE-NATIVA). Bot infinito: ~1-3 oleadas menos en talleres altos.
 - 14 dic: topes de mejoras (ver PENDIENTE-NATIVA). Costa: antes gastar solo en Daño+Cadencia ganaba 8/8 con la muralla casi intacta; ahora equilibrado ≈ solo daño ≈ 50-60 % con investigación 3.
+- 14 dic: Aceite del faro + topes de poder (equipo/colección/logros con tope conjunto, investigación más cara arriba, mejoras con MÁX). Bot del viaje completo: tests/viaje.ts.

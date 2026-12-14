@@ -124,6 +124,10 @@ export const HELP: Record<string, HelpTopic> = {
     what: ['Cada semana se caza a un jefe épico distinto (Kraken, Rey Cangrejo, Serpiente de Hielo, Titán de Magma o Leviatán). La caza empieza directo en su oleada, con perlas para prepararte. Todos cazan en igualdad: no cuentan tu investigación, tu equipo ni tu colección, así que gana la habilidad.', 'Every week a different epic boss is hunted (Kraken, Crab King, Ice Serpent, Magma Titan or Leviathan). The hunt starts right at its wave, with pearls to get ready. Everyone hunts on equal terms: your research, gear and collection do not count, so skill wins.'],
     use: ['Tienes 4 minutos para hacerle todo el daño posible: romper sus piezas da hasta 300 puntos y herir el cuerpo hasta 700. Si lo hundes, 1000 más hasta 500 por rapidez. 3 intentos al día; cuenta tu mejor puntaje de la semana, para ti y para tu gremio.', 'You have 4 minutes to deal as much damage as you can: breaking its parts gives up to 300 points and hurting the body up to 700. Sink it for 1000 plus up to 500 for speed. 3 tries a day; your best score of the week counts, for you and for your guild.'],
     get: ['Con 250, 650 y 1000 puntos abres tres premios de coral y fragmentos (se cobran en la pantalla de la Cacería). El ranking y los premios se reinician el lunes.', 'At 250, 650 and 1000 points you open three rewards of coral and shards (claim them on the Hunt screen). The leaderboard and rewards reset on Monday.'] },
+  aceite: { id: 'aceite', ico: 'cofre-faro', title: ['Aceite del faro', 'Lighthouse oil'],
+    what: ['El faro necesita aceite para encenderse: cada partida gasta 1. Así el viaje por los siete mares dura y cada partida cuenta.', 'The lighthouse needs oil to light up: each run uses 1. That way the journey across the seven seas lasts and every run counts.'],
+    use: ['Tienes hasta 10 y se recarga 1 cada 20 minutos. Si te rindes en los primeros 20 segundos, te lo devuelve. El desafío diario y la Cacería no gastan aceite.', 'You hold up to 10 and 1 refills every 20 minutes. If you give up in the first 20 seconds, you get it back. The daily challenge and the Hunt use no oil.'],
+    get: ['Esperando, con cada misión diaria (+1), el cofre del día (+2) y el premio diario (+2), o comprando 3 con coral (el precio se dobla con cada compra del día).', 'By waiting, with each daily mission (+1), the daily chest (+2) and the daily reward (+2), or buying 3 with coral (the price doubles with each purchase that day).'] },
   misiones: { id: 'misiones', ico: 'misiones', title: ['Misiones diarias', 'Daily missions'],
     what: ['3 tareas nuevas cada día.', '3 new tasks every day.'],
     use: ['Cada una da coral, y completar las 3 abre el Cofre del día con un premio extra.', 'Each one gives coral, and finishing all 3 opens the Daily chest with a bonus.'] },
@@ -146,6 +150,7 @@ export const HELP: Record<string, HelpTopic> = {
 
 /** Qué temas muestra el «?» de cada pantalla (id del overlay → temas). */
 export const SCREEN_HELP: Record<string, string[]> = {
+  oil: ['aceite', 'misiones'],
   profile: ['perfil', 'codigo', 'farero', 'logros'],
   guild: ['gremio', 'codigo', 'perfil'],
   war: ['bandos', 'gremio'],

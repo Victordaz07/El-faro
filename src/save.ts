@@ -31,6 +31,8 @@ export interface Save {
   ach: string[];
   /** Logros cumplidos que el jugador todavía no ha reclamado (su premio se da al tocar RECLAMAR). */
   achClaim?: string[];
+  /** Aceite del faro (src/oil.ts). */
+  oil?: import('./oil').OilSave;
   tut: number;
   name: string;
   challenge: { date: string; score: number; wave: number; zone: string } | null;
