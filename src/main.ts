@@ -278,7 +278,7 @@ function onEvent(e: GEvent, d?: number) {
         toast('🆕 ' + (ups.length > 1 ? t('NUEVAS MEJORAS') : t('NUEVA MEJORA')), ups.length === 1 && HINTS[ups[0].id] ? ups[0].name + ': ' + t(HINTS[ups[0].id]) : ups.map(x => x.name).join(' · '));
         sfx.card();
         if (newTab) $('dock').classList.remove('closed');
-        updatePanel();
+        showFreshUp(ups);
       }, 1500);
       break;
     }
@@ -370,7 +370,7 @@ function start(daily = false, level: { zi: number; n: number } | null = null, mo
     ups.forEach(x => freshUps.add(x.id));
     setTimeout(() => {
       banner(t('NIVEL') + ' ' + lvName(level.zi, level.n) + '\n' + (level.n === LEVELS_PER_WORLD ? t('¡JEFE!') : L(`${g?.level?.waves} oleadas`, `${g?.level?.waves} waves`)));
-      if (ups.length) { toast('🆕 ' + (ups.length > 1 ? t('NUEVAS MEJORAS') : t('NUEVA MEJORA')), ups.map(x => x.name).join(' · ')); sfx.card(); }
+      if (ups.length) { toast('🆕 ' + (ups.length > 1 ? t('NUEVAS MEJORAS') : t('NUEVA MEJORA')), ups.map(x => x.name).join(' · ')); sfx.card(); setTimeout(() => showFreshUp(ups), 700); }
     }, 300);
     }
   } else if (mode === 'prueba' && runTrial) {
@@ -452,6 +452,20 @@ function tvRoute(val: number, best: number) {
   const b = best > val ? `<span class="bt" style="left:${best}%">${L('récord', 'best')} ${best}%</span>` : '';
   return `<div class="tvroute"><span class="lb" style="left:0">⚓</span><span class="lb" style="left:50%;transform:translateX(-50%)">🗼</span><span class="lb" style="right:0">⚓</span>` +
     `<div class="ln"><i style="width:${val}%"></i></div><span class="pt" style="left:${val}%">⛵</span>${b}</div>`;
+}
+/** «¿Qué pasó?»: quién te hizo más daño (con su debilidad del Bestiario) y, si sobraron, las perlas sin gastar. */
+function loseWhy(g: Game) {
+  const tot = Object.values(g.dmgBy).reduce((a, b) => a + b, 0);
+  const top = Object.entries(g.dmgBy).sort((a, b) => b[1] - a[1])[0];
+  const lines: string[] = [];
+  const b = top && BEASTS.find(x => x.id === top[0] && x.name);
+  if (b && tot > 0 && top[1] / tot >= 0.3) {
+    lines.push(L(`Te hizo más daño: <b>${esc(L(...b.name!))}</b> (${Math.round(top[1] / tot * 100)} %)`, `Most damage came from: <b>${esc(L(...b.name!))}</b> (${Math.round(top[1] / tot * 100)}%)`));
+    lines.push(`<i>${esc(L(...b.weak))}</i>`);
+  }
+  if (g.mode !== 'aguante' && g.mode !== 'travesia' && g.pearls >= 40) lines.push(L(`Terminaste con <b>${Math.round(g.pearls)}</b> perlas sin gastar: compra mejoras antes de que llegue la oleada.`, `You ended with <b>${Math.round(g.pearls)}</b> unspent pearls: buy upgrades before the wave arrives.`));
+  if (!lines.length) return '';
+  return `<div class="whylost"><b>${L('¿Qué pasó?', 'What happened?')}</b>${lines.map(x => `<div>${x}</div>`).join('')}</div>`;
 }
 function endRun() {
   guideStep = -1; $('coach').classList.remove('on'); document.querySelectorAll('.coachhi').forEach(e => e.classList.remove('coachhi')); guideLocks();
@@ -617,6 +631,7 @@ function endRun() {
   }
   if (endless && g.wave <= prevBest && prevBest - g.wave <= 3)
     html += L(`<br><b style="color:#7ff0e0">¡Te faltaron ${prevBest - g.wave + 1} oleada${prevBest - g.wave ? 's' : ''} para tu récord!</b>`, `<br><b style="color:#7ff0e0">Just ${prevBest - g.wave + 1} more wave${prevBest - g.wave ? 's' : ''} to beat your best!</b>`);
+  if (!g.won && g.hp <= 0 && !g.hunt) html += loseWhy(g);
   html += L(`<br>${g.kills} criaturas · ${g.bosses} jefes · ${g.elites} élites · combo máximo ×${g.bestCombo}` +
     `<br>Coral ganado: <b style="color:#ffb35c">+<span id="overcoral">0</span> ◆</b>`,
     `<br>${g.kills} creatures · ${g.bosses} bosses · ${g.elites} elites · best combo ×${g.bestCombo}` +
@@ -1065,8 +1080,17 @@ function newCreature(i: number) {
   if (save.seen.includes(c.id)) return;
   save.seen.push(c.id); persist(save);
   sfx.newtype();
-  if ($('tip').classList.contains('on') || guideStep >= 0) { toast('🆕 ' + c.name, c.desc); return; }
+  if (guideStep >= 0) { toast('🆕 ' + c.name, c.desc); return; }
+  // Un aviso a la vez: si ya hay una ficha abierta, esta espera a que la cierres
+  if ($('tip').classList.contains('on')) { tipQueue.push(i); return; }
   tipKind = 'creature';
+  showTip(t('NUEVA CRIATURA') + ': ' + c.name, c.desc, '');
+}
+const tipQueue: number[] = [];
+function tipNext() {
+  const i = tipQueue.shift(), c = i === undefined ? undefined : CREATURES[i];
+  if (!c || !g || g.over || guideStep >= 0) return;
+  tipKind = 'creature'; paused = true;
   showTip(t('NUEVA CRIATURA') + ': ' + c.name, c.desc, '');
 }
 
@@ -1184,6 +1208,7 @@ $('tipok').addEventListener('click', () => {
   persist(save);
   paused = false;
   sfx.click();
+  if (tipQueue.length) setTimeout(tipNext, 350);
 });
 
 /* ---------- Cartas ---------- */
@@ -1522,6 +1547,14 @@ function buildPanel() {
 
 /** Mejoras que acaban de aparecer (llevan la etiqueta NUEVO hasta que se compran o se mira su pestaña). */
 const freshUps = new Set<string>();
+/** Lleva la vista a la mejora nueva: abre su pestaña y centra su botón en la fila para que se vea. */
+function showFreshUp(ups: { id: string; tab: number }[]) {
+  const f = ups.find(x => g && g.isOpen(x.id));
+  if (f && tabOpen(f.tab) && !(g && g.mode === 'costa' && f.tab === 3)) { tab = f.tab; $('dock').classList.remove('closed'); }
+  updatePanel();
+  const o = f && btns.find(b => b.id === f.id);
+  if (o) { const sh = $('sheet'), r = o.el.getBoundingClientRect(), sr = sh.getBoundingClientRect(); sh.scrollTo({ left: sh.scrollLeft + r.left - sr.left - (sr.width - r.width) / 2, behavior: 'smooth' }); }
+}
 const tabOpen = (i: number) => !!g && (g.mode === 'costa' && i === 3 || DEFS.some(d => d.tab === i && g!.isOpen(d.id)));
 
 function updatePanel() {

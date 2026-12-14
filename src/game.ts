@@ -334,7 +334,11 @@ export const SIEGE = {
   gunAt: [[0.45, 0.42], [-0.25, 0.42], [0.45, -0.42], [-0.25, -0.42]] as [number, number][],
 };
 /** Vida del cuerpo del jefe épico en el Infinito y en las Pruebas (× la de la campaña). */
-const HUNT_PEARLS = ev('HK', 3.5);
+const HUNT_PEARLS = ev('HK', 7);
+/** Cacería justa: todos cazan con la misma investigación (la que pide cada mundo), sin equipo, colección ni logros. */
+export const HUNT_PERM_LV = [2, 6, 6, 8, 10, 10, 10];
+export const HUNT_PERM_KEYS = ['dmg', 'spd', 'hull', 'flash', 'pearl', 'coral', 'start', 'pcrit', 'prep', 'pbar'];
+const huntPerm = (zi: number) => Object.fromEntries(HUNT_PERM_KEYS.map(k => [k, HUNT_PERM_LV[Math.min(zi, HUNT_PERM_LV.length - 1)]]));
 /** Ruta de tormenta de la Travesía: más grupitos, criaturas más fuertes y el doble de madera en la vuelta. */
 export const forkName = (k: TvForkKind) => ({ calma: t('Corriente tranquila'), arrecife: t('Arrecife del tesoro'), fuerte: t('Fuerte pirata'), niebla: t('Banco de niebla'), noche: t('Mar de noche') })[k];
 export const TV_STORM = { pack: ev('STPACK', 0.25), hp: ev('STHP', 1.15), wood: 2 };
@@ -586,6 +590,8 @@ export class Game {
   combo = 0; comboT = 0; bestCombo = 0;
   kills = 0; crits = 0; buys = 0; bosses = 0; flashes = 0; earned = 0; elites = 0; puffers = 0; cards = 0;
   hpLost10 = 0;
+  /** Daño que recibió el faro (o la muralla) por criatura, para explicar al perder qué te hundió (id del Bestiario). */
+  dmgBy: Record<string, number> = {};
   pearlsEarned = 0;
   pearlsSpent = 0;
   pearlsStart: number;
@@ -701,11 +707,12 @@ export class Game {
   ) {
     this.daily = !!opts.daily;
     this.seed = opts.seed ?? Math.floor(Math.random() * 1e9);
-    this.perm = this.daily ? {} : save.perm;
-    // Arsenal: el desafío diario se juega sin equipo para que sea igual para todos
-    this.gear = this.daily ? emptyLoadout() : opts.gear || loadoutOf(save.gear, levelOf(save.xp || 0).lv);
+    // El desafío diario y la Cacería semanal se juegan en igualdad: sin tu investigación, equipo ni colección
+    const fair = this.daily || !!opts.hunt;
+    this.perm = this.daily ? {} : opts.hunt ? huntPerm(opts.level?.zi ?? 0) : save.perm;
+    this.gear = fair ? emptyLoadout() : opts.gear || loadoutOf(save.gear, levelOf(save.xp || 0).lv);
     this.gb = gearBonus(this.gear);
-    if (!this.daily) this.cb = collBonus(save.coll, save.skin, save.beam, save.ach.filter(id => !(save.achClaim || []).includes(id)));
+    if (!fair) this.cb = collBonus(save.coll, save.skin, save.beam, save.ach.filter(id => !(save.achClaim || []).includes(id)));
     for (const id of Object.keys(this.gear.tools)) this.toolCds[id] = TOOLS[id as ToolId]?.first ?? 10;
     if (this.gear.tools.buque) this.fleetCd = TOOLS.buque.first;
     this.spareLife = this.gear.prov === 'llama';
@@ -2283,6 +2290,7 @@ export class Game {
 
   private hurt(d: number, attacker?: Enemy, quiet = false) {
     d *= 1 - this.st.arm;
+    if (attacker && d > 0) { const k = attacker.kr ? 'epic-' + attacker.kr.kind : attacker.type === 'tentacle' ? 'part-tentacle' : attacker.type; this.dmgBy[k] = (this.dmgBy[k] || 0) + d; }
     if (this.tv && d > 0) {
       // Escudo de olas (carta): bloquea el golpe entero cada cierto tiempo
       if (this.tvf.shield && this.tvShieldT <= 0) {

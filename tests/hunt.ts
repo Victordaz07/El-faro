@@ -1,6 +1,6 @@
 // Cacería semanal: el bot caza al jefe de cada mundo con distinta investigación y se mide el puntaje (0-1500).
 // Uso: npx tsx tests/hunt.ts   (N=partidas, CASOS="0:2,4:10" mundo:investigación)
-import { botGear, botTools } from './gearbot';
+import { botTools } from './gearbot';
 import { Game } from '../src/game';
 import { ZONES } from '../src/data';
 import { fresh } from '../src/save';
@@ -9,8 +9,7 @@ import { huntScore } from '../src/hunt';
 const W: Record<string, number> = { dmg: 3, spd: 3, cc: 1, cf: 1, rng: 1, chain: 1, tA: 1.5, tR: 1, tN: 1.2, hp: 2, rep: 1, arm: 1, bar: 1, thorn: 1, vamp: 1, pk: 2, pw: 1, int: 1, ck: 1, cw: 1, fcd: 0.5, tap: 0 };
 function hunt(zi: number, perm: number) {
   const save = fresh();
-  for (const k of ['dmg', 'spd', 'hull', 'flash', 'pearl', 'coral', 'start', 'pcrit', 'prep', 'pbar']) save.perm[k] = perm;
-  botGear(save, perm);
+  void perm; // la Cacería ya no usa tu investigación: todos cazan con la misma (HUNT_PERM_LV en game.ts)
   const g = new Game(save, ZONES[zi], () => {}, () => 260, { level: { zi, n: 10 }, hunt: true });
   g.aim = 'peligro';
   let steps = 0;
