@@ -107,3 +107,4 @@ se pone al día **en tandas**, leyendo este archivo. Así no se pierde ningún c
 - 13 dic · lógica + pantalla: «¿Qué pasó?» al perder (`g.dmgBy` suma el daño recibido por criatura en `hurt()`; `loseWhy()` en main.ts muestra al que más daño hizo —con su debilidad del Bestiario— y las perlas sin gastar; no sale en Cacería).
 - 13 dic · pantalla: avisos de uno en uno (las fichas de «Nueva criatura» esperan en cola, `tipQueue`/`tipNext`, a que cierres la que está abierta) y **las mejoras nuevas abren su pestaña** y centran su botón en la fila (`showFreshUp`); el botón NUEVO late con un brillo.
 - 13 dic · pantalla/solo web: estilo premium (HUD con aro de latón, barra de vida con relieve, avisos, pestañas, panel de mejoras y botones secundarios en acero; solo CSS al final de index.html)
+- 13 dic · arte/solo web: criaturas a ras del agua (parte de abajo sumergida, espuma en la flotación, estela de nado en vez de circulitos; render.ts drawFromSheet/swimWake)

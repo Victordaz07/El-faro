@@ -287,6 +287,7 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, 
     for (const e of g.enemies) layers.push({ y: e.cg ? e.cg.hull.y + 0.01 : e.y, draw: () => {
       const ship = SHIP_SET.has(e.type);
       if (ship && e.type !== 'mega' && e.stun <= 0) shipWake(ctx, e, t);
+      else if (!ship && SWIMS(e)) swimWake(ctx, e, t);
       drawEnemy(ctx, e, t, zone, g);
       if (ship) shipDamage(ctx, e, t);
     } });
@@ -665,6 +666,38 @@ function shipWake(ctx: CanvasRenderingContext2D, e: Enemy, t: number) {
     ctx.strokeStyle = `rgba(230,245,255,${0.7 * (1 - k)})`; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.ellipse(e.x, e.y + r * 0.2, r * (1 + k * 1.6), r * (0.45 + k * 0.7), 0, 0, TAU); ctx.stroke();
   }
+}
+
+
+/** ¿Esta criatura nada a ras del agua (con estela y parte sumergida)? Los jefes y piezas tienen su propio dibujo. */
+function SWIMS(e: Enemy) {
+  return e.type !== 'boss' && e.type !== 'bpart' && e.type !== 'tentacle' && e.type !== 'capgun' && e.type !== 'megagun' && e.type !== 'mega' && !(e.type === 'seal' && e.under);
+}
+/** Cinta de espuma que se afina hacia atrás (pincel, sin puntos ni circulitos). */
+function foamTrail(ctx: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number, w0: number, a: number, sway: number) {
+  const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, N = 7;
+  const up: number[] = [], dn: number[] = [];
+  for (let i = 0; i <= N; i++) {
+    const u = i / N, w = w0 * Math.pow(1 - u, 0.8) * Math.min(1, 0.55 + u * 3) * (0.75 + 0.25 * Math.sin(u * 9 + sway)), off = Math.sin(u * 5 + sway) * w0 * 0.25 * u;
+    const cx = x0 + dx * u + nx * off, cy = y0 + dy * u + ny * off;
+    up.push(cx + nx * w / 2, cy + ny * w / 2); dn.push(cx - nx * w / 2, cy - ny * w / 2);
+  }
+  ctx.beginPath(); ctx.moveTo(up[0], up[1]);
+  for (let i = 2; i < up.length; i += 2) ctx.lineTo(up[i], up[i + 1]);
+  for (let i = dn.length - 2; i >= 0; i -= 2) ctx.lineTo(dn[i], dn[i + 1]);
+  ctx.closePath(); ctx.fillStyle = `rgba(236,248,255,${a})`; ctx.fill();
+}
+/** Estela de una criatura que nada: dos cintas en V detrás, y un arco de espuma en la proa. */
+function swimWake(ctx: CanvasRenderingContext2D, e: Enemy, t: number) {
+  const ux = Math.cos(e.hd), uy = Math.sin(e.hd), r = e.r, L = r * 2.6, fade = Math.min(1, e.age / 0.5);
+  const sx = e.x - ux * r * 0.35, sy = e.y - uy * r * 0.35 + r * 0.3;
+  ctx.save(); ctx.globalAlpha *= fade;
+  // estela central suave y dos cintas que se abren
+  foamTrail(ctx, sx, sy, sx - ux * L * 0.8, sy - uy * L * 0.8, r * 0.7, 0.16, t * 1.5 + e.id);
+  for (const sg of [-1, 1]) {
+    foamTrail(ctx, sx - uy * sg * r * 0.5, sy + ux * sg * r * 0.5, sx - ux * L - uy * sg * L * 0.32, sy - uy * L + ux * sg * L * 0.32, Math.max(3, r * 0.42), 0.3, t * 2 + sg + e.id);
+  }
+  ctx.restore();
 }
 
 /** Humo y llamas de un barco dañado (encima del sprite). */
@@ -1452,11 +1485,6 @@ function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, time: number, zone: 
   // sombra en el agua
   ctx.fillStyle = 'rgba(0,10,25,.35)';
   ctx.beginPath(); ctx.ellipse(2, 4, e.r * 1.05, e.r * 0.7, 0, 0, TAU); ctx.fill();
-  if (e.type !== 'boss') {
-    const bob = Math.sin(t * 3 + e.wob);
-    ctx.strokeStyle = `rgba(225,242,255,${0.28 + 0.12 * bob})`; ctx.lineWidth = 1.2;
-    ctx.beginPath(); ctx.ellipse(0, 2, e.r * (1.15 + 0.08 * bob), e.r * (0.62 + 0.05 * bob), 0, 0.15, Math.PI - 0.15); ctx.stroke();
-  }
   if (e.elite) {
     ctx.globalCompositeOperation = 'lighter';
     ctx.fillStyle = radial(ctx, 0, 0, e.r * 2, [[0.4, 'rgba(255,210,122,.45)'], [1, 'rgba(255,210,122,0)']]);
@@ -2407,6 +2435,19 @@ function drawFromSheet(ctx: CanvasRenderingContext2D, e: Enemy, sh: Sheet, t: nu
     ctx.translate(0, (1 - born) * e.r * 0.5);
   } else if (born < 1) { k *= 0.5 + 0.5 * born; ctx.globalAlpha = born * a0; }
   const sx = frame * sh.px, sy = dir * sh.px, w = sh.px * k;
+  const wet = SWIMS(e) && e.type !== 'pirate' && e.type !== 'raider' && e.type !== 'captain';
+  const wl = e.r * 0.3;
+  if (wet) {
+    // La parte de abajo queda bajo el agua: se ve apenas, azulada, a través de la superficie
+    ctx.save(); ctx.globalAlpha = a0 * 0.2 * (rising ? born : Math.min(1, e.age / 0.35));
+    ctx.beginPath(); ctx.rect(-e.r * 3, wl, e.r * 6, e.r * 0.9); ctx.clip();
+    ctx.drawImage(sh.img, sx, sy, sh.px, sh.px, -sh.ox * k, -sh.oy * k + e.r * 0.1, w, w);
+    ctx.restore();
+    ctx.save();
+    ctx.beginPath(); ctx.moveTo(-e.r * 4, -e.r * 6); ctx.lineTo(e.r * 4, -e.r * 6); ctx.lineTo(e.r * 4, wl);
+    for (let i = 12; i >= 0; i--) { const x = -e.r * 4 + (i / 12) * e.r * 8; ctx.lineTo(x, wl + Math.sin(x * 0.28 + t * 3 + e.id) * Math.max(0.8, e.r * 0.05)); }
+    ctx.closePath(); ctx.clip();
+  }
   ctx.drawImage(e.type === 'boss' || e.type === 'pirate' || e.type === 'captain' || e.type === 'raider' || OWN_PALETTE.has(e.type) ? sh.img : borrow ? tintedWith(sh, borrow[1], borrow[2]) : tinted(sh, zone), sx, sy, sh.px, sh.px, -sh.ox * k, -sh.oy * k, w, w);
   ctx.globalAlpha = a0;
   if (e.hitT > 0) {
@@ -2416,6 +2457,29 @@ function drawFromSheet(ctx: CanvasRenderingContext2D, e: Enemy, sh: Sheet, t: nu
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
   }
+  if (wet) {
+    ctx.restore();
+    // Espuma pegada al cuerpo en la línea de flotación (solo el frente, no tapa al animal)
+    const fa = a0 * Math.min(1, e.age / 0.35) * (rising ? born : 1);
+    ctx.save(); ctx.globalAlpha = fa;
+    foamFront(ctx, e.r * 0.95, wl, e.r * 0.34, Math.max(2, e.r * 0.17), t, e.id);
+    ctx.restore();
+  }
+}
+/** Medio arco de espuma de grosor variable, delante del cuerpo (la mitad de abajo de una elipse). */
+function foamFront(ctx: CanvasRenderingContext2D, rx: number, cy: number, ry: number, w: number, t: number, seed: number) {
+  const N = 20, out: number[] = [], inn: number[] = [];
+  for (let i = 0; i <= N; i++) {
+    const th = 0.1 + (i / N) * (Math.PI - 0.2), u = i / N;
+    const k = 0.5 + 0.5 * Math.sin(th * 3 + seed + t * 1.2), ww = w * (0.15 + 0.85 * Math.sin(u * Math.PI)) * (0.55 + 0.45 * k);
+    const rxx = rx * (1 + 0.03 * Math.sin(th * 5 + t * 1.5 + seed));
+    out.push(Math.cos(th) * (rxx + ww / 2), cy + Math.sin(th) * (ry + ww / 2));
+    inn.push(Math.cos(th) * (rxx - ww / 2), cy + Math.sin(th) * (ry - ww / 2));
+  }
+  ctx.beginPath(); ctx.moveTo(out[0], out[1]);
+  for (let i = 2; i < out.length; i += 2) ctx.lineTo(out[i], out[i + 1]);
+  for (let i = inn.length - 2; i >= 0; i -= 2) ctx.lineTo(inn[i], inn[i + 1]);
+  ctx.closePath(); ctx.fillStyle = 'rgba(238,249,255,.62)'; ctx.fill();
 }
 
 /* Tinte por zona: escarcha en Mar Helado, brasas en Volcán, frío violeta en el Abismo.
