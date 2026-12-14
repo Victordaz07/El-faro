@@ -109,3 +109,4 @@ se pone al día **en tandas**, leyendo este archivo. Así no se pierde ningún c
 - 13 dic · pantalla/solo web: estilo premium (HUD con aro de latón, barra de vida con relieve, avisos, pestañas, panel de mejoras y botones secundarios en acero; solo CSS al final de index.html)
 - 13 dic · arte/solo web: criaturas a ras del agua (parte de abajo sumergida, espuma en la flotación, estela de nado en vez de circulitos; render.ts drawFromSheet/swimWake)
 - 13 dic · solo Android: «atrás» con puente nativo (MainActivity → window.__faroBack) además del plugin; manejador único con antirrebote en platform.ts
+- 13 dic · arte/solo web: lienzo a resolución hasta 3x (antes 2x), mega barco rehorneado más nítido (half 0.72, armas 256 px), aviso del jefe sigue la altura del HUD (--hudh)

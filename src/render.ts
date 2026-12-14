@@ -27,6 +27,7 @@ function adaptQuality(now: number) {
   slow = ema > 0.04 ? slow + dt : Math.max(0, slow - dt * 0.5);
   if (slow > 3 && quality > 0) { quality--; slow = 0; ema = 1 / 60; }
 }
+export const getQuality = () => quality;
 /** Color de la luz del faro (colección) y faro recoloreado. */
 let BEAM = '255,236,160';
 export function setBeam(rgb: string) { BEAM = rgb; }

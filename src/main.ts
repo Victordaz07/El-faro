@@ -22,7 +22,7 @@ import '@fontsource/lilita-one/latin-400.css';
 import '@fontsource/nunito/latin-700.css';
 import '@fontsource/nunito/latin-800.css';
 import '@fontsource/nunito/latin-900.css';
-import { draw, camFocus, view, lastCam, setBeam, setSkin, skinnedFaro, drawPlayerShipSprite, foamRing } from './render';
+import { draw, getQuality, camFocus, view, lastCam, setBeam, setSkin, skinnedFaro, drawPlayerShipSprite, foamRing } from './render';
 import { ICONS, TAB_ICONS, PERM_ICONS, BRANCH_ICONS } from './icons';
 import {
   EMBLEMS, STICKERS, PHRASES, MOTTOS, GUILD_MAX, GUILD_COST, WEEK_TIERS, guildLevel, guildPerks, runPoints, freshGuild, cleanGuildName,
@@ -89,6 +89,8 @@ let comboShown = 0;
 let tab = 0, rtab = 0, speed = 1, paused = false, last = 0, hudT = 0, bannerT = 0;
 const cv = $<HTMLCanvasElement>('c'), ctx = cv.getContext('2d')!, stage = $('stage');
 let vw = 360, vh = 400, dpr = 1;
+/** Tope de resolución del lienzo: 3 para que el mar y los barcos se vean tan nítidos como los botones; si el equipo va justo, baja a 2. */
+let dprCap = 3;
 
 const zone = () => ZONES.find(z => z.id === save.zone) || ZONES[0];
 const best = () => Math.max(g?.daily ? 0 : save.zoneBest[runZone.id] || 0, g ? g.wave : 0);
@@ -99,10 +101,12 @@ function fitUi() {
   const z = Math.max(1, Math.min(1.4, r.width / 440, r.height / 900));
   document.documentElement.style.setProperty('--uiz', z.toFixed(3));
 }
+// La altura real del HUD (puede crecer) la usan el aviso del jefe y los modificadores para no encimarse
+try { new ResizeObserver(() => { const h = document.getElementById('hud')?.getBoundingClientRect().height; if (h) $('app').style.setProperty('--hudh', Math.round(h) + 'px'); }).observe($('hud')); } catch { /* sin ResizeObserver */ }
 function resize() {
   fitUi();
   const r = stage.getBoundingClientRect();
-  dpr = Math.min(2, window.devicePixelRatio || 1);
+  dpr = Math.min(dprCap, window.devicePixelRatio || 1);
   vw = Math.max(1, r.width); vh = Math.max(1, r.height);
   cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr);
 }
@@ -3260,6 +3264,7 @@ function loop(nowMs: number) {
     view.offY += (target - view.offY) * Math.min(1, dt * 8);
   } else view.offY = 0;
   draw(ctx, g, g ? runZone : zone(), vw, vh, dpr, now);
+  if (dprCap > 2 && getQuality() < 2) { dprCap = 2; resize(); }
   requestAnimationFrame(loop);
 }
 
