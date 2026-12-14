@@ -171,3 +171,6 @@ Bosque de los Naufragios y Ojo de la Tormenta: 20 niveles, 4 criaturas, Hidra de
 
 ### 12 dic — Música: solo la banda 8 bits
 Las 19 pistas 8 bits son el estilo `clasica` (archivos `clasica-*`); el selector de ESTILO de Ajustes está quitado hasta tener calma/puerto/tormenta en 8 bits (prompts para Grok en `docs/musica-8bits-prompts.md`; Suno sin descargas por ahora). Al llegar: procesar con `tools/musica/procesar.py` y volver a poner el selector (`#moodseg`). Publicado en el artifact (versión 1797137721-d244).
+
+### 13 dic — Tutorial guiado del 1-1
+Los jugadores nuevos (`save.tut === 0`) reciben en el nivel 1-1 una guía de 4 pasos que espera la acción (`GUIDE`, `guideGo/guideNext/guideEnd` en main.ts, aviso `#coach`): comprar Daño → tocar el mar → Destello → comprar Integridad (el Destello tarda unos segundos en cargar). Los demás botones quedan atenuados (`.glock`). SALTAR la omite. Al terminar `save.tut = 4` (quedan los avisos de Bendiciones y Torretas). Jugadores existentes (`tut` 99) no la ven. Pendiente de la misma idea: presentaciones por pasos de Costa, Travesía y Escolta; cola de avisos.

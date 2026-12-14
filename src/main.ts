@@ -217,11 +217,11 @@ function onEvent(e: GEvent, d?: number) {
     case 'kill': sfx.kill(); break;
     case 'hurt': sfx.hurt(); vibrate(15); break;
     case 'wave': if (g && !g.daily && d && recordFrom > 0 && d === recordFrom + 1) { setTimeout(() => { banner(t('¡NUEVO RÉCORD!')); sfx.ach(); vibrate(60); }, 1300); }
-      banner(t('OLEADA') + ' ' + (g?.level ? g.shownWave + '/' + g.level.waves : d) + (g?.mod ? '\n' + g.mod.name : '')); sfx.wave(); tutorialFor(d || 0); break;
+      banner(t('OLEADA') + ' ' + (g?.level ? g.shownWave + '/' + g.level.waves : d) + (g?.mod ? '\n' + g.mod.name : '')); sfx.wave(); tutorialFor(d || 0); if (guideStep >= 1 && (d || 0) >= 4) guideEnd(true); break;
     case 'win': startEnding(true); break;
     case 'boss': sfx.boss(); vibrate(150); if (g?.boss?.type === 'captain') markSeen('captain'); break;
     case 'bossdown': if (lastCardZone) showBossCard(lastCardZone, 'derrota', cardFb(lastCardZone), 2.8, cardBg()); banner(t('¡JEFE DERROTADO!')); sfx.bossdown(); vibrate(80); break;
-    case 'flash': sfx.flash(); vibrate(40); break;
+    case 'flash': sfx.flash(); vibrate(40); { if (guideStep === 1) guideGo(3); else guideNext(2); } break;
     case 'buy': sfx.buy(); break;
     case 'early': sfx.coin(); sfx.wave(); vibrate(40); break;
     case 'fleet': sfx.wave(); banner(t('¡Llega el buque de guerra!'), 1.6); break;
@@ -267,21 +267,21 @@ function onEvent(e: GEvent, d?: number) {
     case 'zap': sfx.zap(); vibrate(25); break;
     case 'charge': sfx.charge(); break;
     case 'bite': sfx.bite(); break;
-    case 'tap': sfx.tap(); vibrate(8); break;
+    case 'tap': sfx.tap(); vibrate(8); guideNext(1); break;
     case 'combo': sfx.coin(); vibrate(20); break;
     case 'reveal': {
       const ups = DEFS.filter(x => x.at === d && g && !g.lv[x.id]);
       ups.forEach(x => freshUps.add(x.id));
       const newTab = ups.some(x => DEFS.filter(y => y.tab === x.tab).every(y => y.at >= (d || 0)));
       setTimeout(() => {
-        toast('🆕 ' + (ups.length > 1 ? t('NUEVAS MEJORAS') : t('NUEVA MEJORA')), ups.map(x => x.name).join(' · '));
+        toast('🆕 ' + (ups.length > 1 ? t('NUEVAS MEJORAS') : t('NUEVA MEJORA')), ups.length === 1 && HINTS[ups[0].id] ? ups[0].name + ': ' + t(HINTS[ups[0].id]) : ups.map(x => x.name).join(' · '));
         sfx.card();
         if (newTab) $('dock').classList.remove('closed');
         updatePanel();
       }, 1500);
       break;
     }
-    case 'tapmiss': sfx.tapmiss(); break;
+    case 'tapmiss': sfx.tapmiss(); guideNext(1); break;
     case 'heal': sfx.heal(); break;
     case 'crack': sfx.crack(); vibrate(30); break;
     case 'fire': sfx.fire(); break;
@@ -414,7 +414,7 @@ function start(daily = false, level: { zi: number; n: number } | null = null, mo
   setMusicPaused(false); playMusic(gameMusic(null), 1);
   introT = 0; introWave = -1; apuroWave = -1; camFocus.x = camFocus.y = 0; camFocus.z = 1; stage.classList.remove('cine');
   updatePanel(); updateHud();
-  if (save.tut === 0) setTimeout(() => tutorialFor(0), 400);
+  guideBegin();
 }
 
 /* ---------- Final de la partida: animación antes de la pantalla de resultados ---------- */
@@ -453,6 +453,7 @@ function tvRoute(val: number, best: number) {
     `<div class="ln"><i style="width:${val}%"></i></div><span class="pt" style="left:${val}%">⛵</span>${b}</div>`;
 }
 function endRun() {
+  guideStep = -1; $('coach').classList.remove('on'); document.querySelectorAll('.coachhi').forEach(e => e.classList.remove('coachhi')); guideLocks();
   stopHold();
   if (!g) return;
   const z = runZone, zi = ZONES.indexOf(z);
@@ -992,6 +993,66 @@ function countUp(el: HTMLElement, to: number, ms = 900) {
 }
 
 /* ---------- Criaturas nuevas: ficha la primera vez que aparecen ---------- */
+
+/* ---------- Tutorial guiado del nivel 1-1 (13 dic): un paso a la vez, el juego espera a que lo hagas ---------- */
+type GuideStep = { title: string; text: string; target: () => HTMLElement | null; lock?: () => boolean };
+let guideStep = -1, guideT = 0;
+const upBtn = (id: string) => btns.find(b => b.id === id)?.el || null;
+const GUIDE: GuideStep[] = [
+  { title: L('Compra Daño', 'Buy Damage'), text: L('Tus perlas ● compran mejoras. Toca DAÑO para que tu faro pegue más fuerte.', 'Your pearls ● buy upgrades. Tap DAMAGE so your lighthouse hits harder.'), target: () => upBtn('dmg'), lock: () => true },
+  { title: L('Toca una criatura', 'Tap a creature'), text: L('Tú también puedes golpear: toca una criatura. Los puntos sobre OBJETIVO son tus toques; se recargan solos.', 'You can strike too: tap a creature. The dots above TARGET are your taps; they recharge on their own.'), target: () => $('aim') },
+  { title: L('El Destello ⚡', 'The Flash ⚡'), text: L('Aturde y daña a todo lo que esté cerca. Tócalo ahora.', 'It stuns and damages everything nearby. Tap it now.'), target: () => $('flash') },
+  { title: L('Defiende el faro', 'Defend the lighthouse'), text: L('Compra INTEGRIDAD para aguantar más golpes. Con esto termina el tutorial.', 'Buy INTEGRITY to withstand more hits. That finishes the tutorial.'), target: () => (tab === 1 && !$('dock').classList.contains('closed') ? upBtn('hp') : ($('tabs').children[1] as HTMLElement)), lock: () => true },
+];
+function guideShow() {
+  const co = $('coach');
+  document.querySelectorAll('.coachhi').forEach(e => e.classList.remove('coachhi'));
+  if (guideStep < 0 || guideStep >= GUIDE.length || !g) { co.classList.remove('on'); guideLocks(); return; }
+  const st = GUIDE[guideStep];
+  $('coachtitle').textContent = st.title; $('coachtext').textContent = st.text;
+  $('coachskip').textContent = L('SALTAR', 'SKIP');
+  co.classList.add('on'); co.classList.remove('up', 'down');
+  const el = st.target();
+  if (el) el.classList.add('coachhi');
+  const app = $('app').getBoundingClientRect();
+  const r = el && el.offsetParent !== null ? el.getBoundingClientRect() : null;
+  if (r) {
+    const th = co.offsetHeight || 90;
+    const above = r.top - app.top > th + 20;
+    co.style.top = (above ? r.top - app.top - th - 12 : r.bottom - app.top + 12) + 'px';
+    co.classList.add(above ? 'down' : 'up');
+    co.style.setProperty('--ax', Math.max(20, Math.min(app.width - 44, r.left - app.left + r.width / 2)) + 'px');
+  } else co.style.top = '92px';
+  guideLocks();
+}
+function guideLocks() {
+  const lockOn = guideStep >= 0 && guideStep < GUIDE.length && !!GUIDE[guideStep].lock;
+  const keep = lockOn ? GUIDE[guideStep].target() : null;
+  for (const b of btns) b.el.classList.toggle('glock', lockOn && b.el !== keep);
+  Array.from($('tabs').children).forEach((el, i) => el.classList.toggle('glock', lockOn && el !== keep && !(guideStep === 3 && i === 1)));
+}
+function guideGo(n: number) {
+  guideStep = n; guideT = 0;
+  if (n >= GUIDE.length) { guideEnd(true); return; }
+  guideShow();
+}
+function guideNext(from: number) { if (guideStep === from) { sfx.coin(); guideGo(from + 1); } }
+function guideEnd(done: boolean) {
+  const was = guideStep; guideStep = -1;
+  $('coach').classList.remove('on');
+  document.querySelectorAll('.coachhi').forEach(e => e.classList.remove('coachhi'));
+  guideLocks();
+  if (was < 0 && !done) return;
+  save.tut = 4; save.seen = save.seen || []; if (!save.seen.includes('_tap')) save.seen.push('_tap'); persist(save);
+  ev(done ? 'guide_done' : 'guide_skip', { step: was });
+}
+$('coachskip').addEventListener('click', () => { sfx.click(); guideEnd(false); });
+function guideBegin() {
+  const ok = !!g && save.tut === 0 && !UNLOCK_ALL && !g.daily && !g.hunt && g.mode === 'campaign' && !!runLevel && runLevel.zi === 0 && runLevel.n === 1;
+  guideStep = -1; $('coach').classList.remove('on');
+  if (ok) setTimeout(() => { if (g && !g.over) guideGo(0); }, 600); else guideLocks();
+}
+
 let tipKind: 'tut' | 'creature' = 'tut';
 function newCreature(i: number) {
   const c = CREATURES[i];
@@ -1000,7 +1061,7 @@ function newCreature(i: number) {
   if (save.seen.includes(c.id)) return;
   save.seen.push(c.id); persist(save);
   sfx.newtype();
-  if ($('tip').classList.contains('on')) { toast('🆕 ' + c.name, c.desc); return; }
+  if ($('tip').classList.contains('on') || guideStep >= 0) { toast('🆕 ' + c.name, c.desc); return; }
   tipKind = 'creature';
   showTip(t('NUEVA CRIATURA') + ': ' + c.name, c.desc, '');
 }
@@ -1078,7 +1139,7 @@ const TUT: { title: string; text: string; target: string; at: number }[] = [
 ];
 function tutorialFor(wave: number) {
   // La Travesía y la Costa no usan perlas ni el faro: el tutorial de la campaña ahí confunde
-  if (!g || g.daily || g.hunt || g.mode === 'travesia' || g.mode === 'costa') return;
+  if (!g || g.daily || g.hunt || g.mode === 'travesia' || g.mode === 'costa' || guideStep >= 0) return;
   if (save.tut >= TUT.length) {
     // Jugadores que ya hicieron el tutorial: aviso único del toque
     save.seen = save.seen || [];
@@ -1429,7 +1490,7 @@ function buildPanel() {
     }, () => {
       if (!g || paused || g.over) return false;
       const ok = g.buy(d.id);
-      if (ok) { freshUps.delete(d.id); updatePanel(); updateHud(); }
+      if (ok) { freshUps.delete(d.id); updatePanel(); updateHud(); if (d.id === 'dmg') guideNext(0); else if (d.id === 'hp') guideNext(3); }
       return ok;
     });
     el.style.display = d.tab === 0 ? '' : 'none';
@@ -1449,6 +1510,7 @@ function buildPanel() {
       if (tab === i && !dock.classList.contains('closed')) dock.classList.add('closed');
       else { tab = i; dock.classList.remove('closed'); }
       updatePanel();
+      if (guideStep === 3) guideShow();
     });
     $('tabs').appendChild(b);
   });

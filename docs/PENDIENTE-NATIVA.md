@@ -98,3 +98,4 @@ se pone al día **en tandas**, leyendo este archivo. Así no se pierde ningún c
 - 11 dic · pantalla: se quita el selector de ESTILO de música en Ajustes (solo suena la banda 8 bits 'clasica') hasta tener calma/puerto/tormenta.
 - 13 dic · pantalla: la tarjeta de bienvenida (#intro) se cierra al pulsar ¡ENCENDER EL FARO! (antes se quedaba encima de la partida).
 - 13 dic · pantalla: el aviso de criatura nueva (#tip sin objetivo) sale arriba bajo el HUD (antes sobre el faro) y ya no dibuja la flechita suelta.
+- 13 dic · lógica + pantalla: tutorial guiado del nivel 1-1 para jugadores nuevos (save.tut 0): 4 pasos que esperan la acción (comprar Daño, tocar el mar, usar el Destello, comprar Integridad), con aviso #coach, resalte del botón y bloqueo del resto; SALTAR lo omite; al terminar save.tut = 4. El aviso de mejora nueva explica qué hace (HINTS) y la criatura nueva sale como aviso pequeño durante la guía.

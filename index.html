@@ -241,6 +241,17 @@ html[lang=en] .up.new::after{content:'NEW'}
 .namebox{display:flex;gap:6px;width:100%;max-width:350px}
 .namebox input{flex:1;padding:10px;border-radius:11px;border:1px solid var(--line2);background:rgba(255,255,255,.06);color:#fff;font-family:var(--ff);font-weight:800;font-size:14px;user-select:text;-webkit-user-select:text}
 .namebox button{padding:10px 14px;border-radius:11px;border:0;font-family:var(--fd);color:#04221e;background:var(--acc)}
+#coach{position:absolute;z-index:7;left:12px;right:12px;display:none;padding:12px 14px;border-radius:15px;background:linear-gradient(#1b6f78,#12525b);border:2px solid #5be9d6;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.55);font-size:14px;line-height:1.35;pointer-events:none}
+#coach.on{display:flex;align-items:flex-start;gap:10px;animation:pop .3s both}
+#coach b{display:block;font-family:var(--fd);font-weight:400;font-size:16px;margin-bottom:2px;color:#d9fff8}
+#coach #coachbody{flex:1}
+#coach button{pointer-events:auto;flex:none;padding:6px 10px;border-radius:9px;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.25);color:#cfe;font-size:11px}
+#coach::after{content:'';position:absolute;left:var(--ax,50%);width:14px;height:14px;background:#12525b;border:2px solid #5be9d6;transform:translateX(-50%) rotate(45deg)}
+#coach.down::after{bottom:-9px;border-top:0;border-left:0}#coach.up::after{top:-9px;border-bottom:0;border-right:0}
+#coach:not(.up):not(.down)::after{display:none}
+.coachhi{animation:coachpulse 1s ease-in-out infinite;position:relative;z-index:6}
+@keyframes coachpulse{0%,100%{box-shadow:0 0 0 0 rgba(91,233,214,.9)}50%{box-shadow:0 0 0 10px rgba(91,233,214,0)}}
+.glock{opacity:.3;pointer-events:none!important;filter:grayscale(.6)}
 #tip{position:absolute;z-index:8;left:12px;right:12px;display:none;padding:14px;border-radius:15px;background:#f4f8fb;color:#0b1a28;box-shadow:0 12px 40px rgba(0,0,0,.6);font-size:14px;line-height:1.4}
 #tip.on{display:block;animation:pop .3s both}
 #tip b{display:block;font-family:var(--fd);font-weight:400;font-size:17px;margin-bottom:4px}
@@ -1660,6 +1671,7 @@ i.sdb b{position:absolute;right:-4px;bottom:-4px;font:900 9px/1 var(--ff);color:
     <div class="list" id="ranklist"></div>
     <button class="big sec back">VOLVER</button>
   </div>
+  <div id="coach"><div id="coachbody"><b id="coachtitle"></b><span id="coachtext"></span></div><button id="coachskip" type="button"></button></div>
   <div id="tip"><b id="tiptitle"></b><span id="tiptext"></span><br><button id="tipok">ENTENDIDO</button></div>
   <div id="toasts"></div>
 </div>
