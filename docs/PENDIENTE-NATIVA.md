@@ -96,3 +96,4 @@ se pone al día **en tandas**, leyendo este archivo. Así no se pierde ningún c
 - Audio (11 dic): la lluvia de fondo es más grave y baja casi del todo con la música encendida (`rainUnderMusic`); truenos más suaves y espaciados; música grabada un poco más alta (REAL_VOL 0.5) — audio
 - 11 dic · lógica/datos: el ánimo «8 BITS» (retro) pasa a ser CLÁSICA (archivos clasica-*); se quita el botón 8 BITS; save.mood retro/codigo → clasica. Falta que lleguen calma/puerto/tormenta 8 bits.
 - 11 dic · pantalla: se quita el selector de ESTILO de música en Ajustes (solo suena la banda 8 bits 'clasica') hasta tener calma/puerto/tormenta.
+- 13 dic · pantalla: la tarjeta de bienvenida (#intro) se cierra al pulsar ¡ENCENDER EL FARO! (antes se quedaba encima de la partida).

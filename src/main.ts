@@ -3745,7 +3745,7 @@ buildPanel();
 showMenu();
 // Primera vez (Fase 3): una tarjeta corta y directo al nivel 1-1
 if (save.runs === 0 && !UNLOCK_ALL && !save.introDone) { iconize($('intro')); $('intro').classList.add('on'); ev('intro'); }
-$('introgo').addEventListener('click', () => { save.introDone = true; persist(save); ev('intro_go'); start(false, nextLevel(save)); });
+$('introgo').addEventListener('click', () => { save.introDone = true; persist(save); ev('intro_go'); $('intro').classList.remove('on'); start(false, nextLevel(save)); });
 $('introskip').addEventListener('click', () => { save.introDone = true; persist(save); ev('intro_skip'); $('intro').classList.remove('on'); sfx.click(); });
 resize();
 requestAnimationFrame(loop);
