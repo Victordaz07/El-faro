@@ -964,7 +964,7 @@ export class Game {
       if (theme && this.wr() < 0.7) { const pool = KIND_POOL[theme].filter(ty => ty !== 'pirate' || w >= 2); return pool[Math.floor(this.wr() * pool.length)] as EType; }
       return this.pick();
     };
-    if (w === this.lastWave) { q.push('boss'); for (let i = 0; i < Math.floor(n / 3); i++) q.push(one()); }
+    if (w === this.lastWave) { q.push('boss'); for (let i = 0; i < Math.floor(n / 10); i++) q.push(one()); }
     else for (let i = 0; i < n; i++) q.push(one());
     // La oleada del mega barco es solo para él (los barquitos llegan muy de vez en cuando, ver megaUpdate)
     if (MEGA.waves.includes(w)) { q.length = 0; q.push('mega'); }
@@ -1185,7 +1185,7 @@ export class Game {
     let n = Math.floor((5 + ew * 1.5) * (1 + 0.1 * this.zoneIndex));
     if (this.mod?.id === 'marea') n = Math.floor(n * 1.4);
     const q: EType[] = [];
-    if (boss) { q.push(this.mode === 'asedio' ? 'captain' : 'boss'); for (let i = 0; i < Math.floor(n / (this.hunt ? 8 : 3)); i++) q.push(this.pick()); }
+    if (boss) { q.push(this.mode === 'asedio' ? 'captain' : 'boss'); for (let i = 0; i < Math.floor(n / (this.hunt ? 8 : this.mode === 'asedio' ? 3 : 10)); i++) q.push(this.pick()); }
     else for (let i = 0; i < n; i++) q.push(this.pick());
     if (this.mode === 'costa' && MEGA.waves.includes(w)) q.push('mega');
     if (this.trial) {
@@ -1309,7 +1309,7 @@ export class Game {
       const cfg = kind === 'kraken' ? { r: KRAKEN.r, y: KRAKEN.stopY, hp: KRAKEN.hp, camp: KRAKEN.camp } : EPIC[kind];
       // En la campaña, un poco más chico y más cerca del faro para que se vea entero bajo la barra del jefe
       const cy = costa ? cfg.y : -Math.min(this.spawnR() * 0.56, 152) + (kind === 'serpiente' ? 34 : kind === 'hidra' || kind === 'tormenta' ? 24 : 0);
-      e.hp = e.max = costa ? p.hp * hs * cfg.hp : e.max * cfg.camp * (this.mode === 'endless' ? EPIC_END : this.mode === 'prueba' ? EPIC_TRIAL : 1);
+      e.hp = e.max = costa ? p.hp * hs * cfg.hp : e.max * cfg.camp * (this.mode === 'endless' ? EPIC_END : this.mode === 'aguante' ? EPIC_END * 0.35 : this.mode === 'prueba' ? EPIC_TRIAL : 1);
       e.r = costa ? cfg.r : cfg.r * (kind === 'serpiente' ? 0.62 : kind === 'hidra' ? 0.72 : kind === 'tormenta' ? 0.7 : 0.8); e.x = 0; e.y = cy; e.hd = Math.PI / 2; e.summonT = 9;
       e.kr = { kind, st: 'enter', t: 0, tent: 0.3, ram: kind === 'kraken' ? KRAKEN.ramEvery : EPIC[kind].ramEvery, hp0: 0, cut: 0, out: 0, cy, act: 4, at: 0, shell: 0, shellCd: EPX.shell.every, sub: 0, nx: EPX.dive.every, cov: 0, rg: [0, 0, 0], calm: 0, bar: EPX.storm.every * 0.5 };
     }
@@ -1445,6 +1445,9 @@ export class Game {
     }
     if (this.mode === 'costa') { x = this.costaXs.length ? this.costaXs.shift()! : (this.wr() * 2 - 1) * (COSTA.half + 25); y = -R * 1.1; }
     if (type === 'mega') { this.spawnMega(); return; }
+    // Con un jefe épico en el mar, las criaturas emergen delante de él, como si las llamara, y van hacia lo que defiendes
+    const bo = type === 'boss' || type === 'captain' ? null : this.enemies.find(o => !o.dead && o.kr && o.kr.st !== 'enter');
+    if (bo) { x = bo.x + (this.wr() - 0.5) * bo.r * 1.5; y = bo.y + bo.r * 0.6; }
     if (type === 'sardine') {
       for (let i = 0; i < 4; i++) this.make('sardine', x + (Math.random() - 0.5) * 30, y + (Math.random() - 0.5) * 30);
       return;
@@ -1562,7 +1565,7 @@ export class Game {
   /** La foca bajo el agua y la medusa fantasma intangible no se pueden apuntar. */
   /** ¿El jefe de esta oleada es épico? En la Costa y en el nivel del jefe de la campaña. */
   /** Jefe épico: Costa, nivel 10 de la campaña, Infinito (cada 10 oleadas) y la Prueba del faro con jefe del mundo. */
-  get epicHere() { return this.mode === 'costa' || this.mode === 'endless' || (this.mode === 'campaign' && !!this.level?.boss) || (this.mode === 'prueba' && this.trial?.boss === 'boss'); }
+  get epicHere() { return this.mode === 'costa' || this.mode === 'endless' || this.mode === 'aguante' || (this.mode === 'campaign' && !!this.level?.boss) || (this.mode === 'prueba' && this.trial?.boss === 'boss'); }
   epicKind(): EpicKind { return EPIC_KINDS[this.zoneIndex] || 'kraken'; }
   private epicSnd(kind: EpicKind, m: number) { this.emit('epic', EPIC_KINDS.indexOf(kind) * 10 + m); }
   /** Piezas que tiene en total cada jefe épico. */
@@ -3472,6 +3475,8 @@ export class Game {
     if (this.siegeBack.length) this.siegeReturns(dt);
     if (this.state === 'spawn') {
       this.spawnT -= dt;
+      // Con un jefe épico emergiendo, el resto espera a que termine de salir
+      if (this.spawnT <= 0 && this.queue.length && this.queue[0] !== 'boss' && this.enemies.some(o => !o.dead && o.kr?.st === 'enter')) this.spawnT = 0.3;
       if (this.spawnT <= 0 && this.queue.length && (!this.tv || ((this.tv.phase === 'out' || this.tv.phase === 'back') && !this.tv.gal && !(this.tv.phase === 'out' && this.tv.lh) && !(this.tv.phase === 'back' && this.tv.dock)))) {
         this.spawn(this.queue.shift()!);
         this.spawnT = Math.max(0.18, 0.95 - this.wave * 0.025);
