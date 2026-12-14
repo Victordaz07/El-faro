@@ -344,6 +344,8 @@ const huntPerm = (zi: number) => Object.fromEntries(HUNT_PERM_KEYS.map(k => [k, 
 /** Ruta de tormenta de la Travesía: más grupitos, criaturas más fuertes y el doble de madera en la vuelta. */
 export const forkName = (k: TvForkKind) => ({ calma: t('Corriente tranquila'), arrecife: t('Arrecife del tesoro'), fuerte: t('Fuerte pirata'), niebla: t('Banco de niebla'), noche: t('Mar de noche') })[k];
 export const TV_STORM = { pack: ev('STPACK', 0.25), hp: ev('STHP', 1.15), wood: 2 };
+/** Costa: tope de Daño y Cadencia globales (balance: GMAX=… npm run sim:costa). */
+export const COSTA_GLOBAL_MAX = ev('GMAX', 10);
 const EPIC_END = ev('EEND', 1), EPIC_TRIAL = ev('ETRI', 1);
 /** Refuerzo del mega barco: vida y daño de sus armas, y del casco (balance: npm run sim:costa con MGHP / MGDMG / MHULL). */
 export const MEGA_POWER = { gunHp: +(globalThis.process?.env?.MGHP ?? 10), gunDmg: +(globalThis.process?.env?.MGDMG ?? 1.8), hull: +(globalThis.process?.env?.MHULL ?? 6),
@@ -739,6 +741,7 @@ export class Game {
       const L = levelOf(save.xp || 0).lv, base = Math.min(12, 2 + Math.floor(L * 0.7));
       for (const k of ['dmg', 'spd', 'hp', 'rep', 'cc', 'rng', 'arm', 'bar']) this.lv[k] = base;
       for (const k of ['cf', 'chain', 'vamp', 'thorn', 'fcd']) this.lv[k] = Math.floor(base / 2);
+      for (const d of DEFS) this.lv[d.id] = Math.min(this.lv[d.id], d.max);
       if (L >= 3) this.lv.tA = 1 + Math.floor(L / 5);
       if (L >= 6) this.lv.tN = 1 + Math.floor(L / 8);
       this.st = this.stats(); this.hp = this.st.hp;
@@ -828,8 +831,16 @@ export class Game {
     return this.st.rng * (this.mod?.id === 'niebla' ? 0.65 : 1) * (this.zone.mech === 'dark' ? 0.85 : 1);
   }
 
+  /** Nivel máximo de una mejora. En la Costa, Daño y Cadencia mueven las 7 armas a la vez: tope más bajo (la fuerza está en el nivel de cada arma). */
+  maxLv(id: string) {
+    const d = DEFS.find(x => x.id === id)!;
+    if (this.mode === 'costa' && (id === 'dmg' || id === 'spd')) return COSTA_GLOBAL_MAX;
+    return d.max;
+  }
+  atMax(id: string) { return this.lv[id] >= this.maxLv(id); }
   cost(id: string) {
     const d = DEFS.find(x => x.id === id)!;
+    if (this.atMax(id)) return Infinity;
     return Math.ceil(d.base * Math.pow(d.tab === 3 ? 1.6 : 1.3, this.lv[id]));
   }
 
@@ -854,7 +865,7 @@ export class Game {
   skipPrep() { if (this.state === 'pause' && this.pauseT > 0.3) this.pauseT = 0.3; }
 
   buy(id: string) {
-    if (this.over || this.state === 'cards' || !this.isOpen(id)) return false;
+    if (this.over || this.state === 'cards' || !this.isOpen(id) || this.atMax(id)) return false;
     const c = this.cost(id);
     if (!this.pay(c)) return false;
     this.lv[id]++;
@@ -2978,7 +2989,7 @@ export class Game {
     } else {
       const pool = ['dmg', 'spd', 'cc', 'rng', 'hp', 'arm', 'bar', 'chain', 'cf'];
       const n = p.kind === 'restos' ? 1 : 1;
-      for (let i = 0; i < n; i++) { const id = pool[Math.floor(Math.random() * pool.length)]; this.lv[id]++; got.push(DEFS.find(d => d.id === id)!.name); }
+      for (let i = 0; i < n; i++) { const open = pool.filter(k => !this.atMax(k)), id = open[Math.floor(Math.random() * open.length)] || pool[0]; if (!this.atMax(id)) this.lv[id]++; got.push(DEFS.find(d => d.id === id)!.name); }
       if (p.kind === 'cofre') { this.chests++; got.push(t('fragmento')); }
       // Madera para el Astillero (las mejoras de arriba son solo para este viaje)
       if (this.tv) { const w = p.kind === 'cofre' ? WOOD_GAIN.cofre : Math.random() < WOOD_GAIN.restos ? 1 : 0; if (w) { this.wood += w; got.push(L(`${w} madera`, `${w} wood`)); } }

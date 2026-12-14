@@ -1604,8 +1604,10 @@ function updatePanel() {
     const c = g.cost(d.id);
     o.n.textContent = d.name;
     o.lv.textContent = g.lv[d.id] ? String(g.lv[d.id]) : '';
-    o.v.innerHTML = d.fmt(g.st[key]) + ' <i>→ ' + d.fmt(g.preview(d.id)[key]) + '</i>';
-    o.k.textContent = String(c);
+    const mx = g.atMax(d.id);
+    o.v.innerHTML = d.fmt(g.st[key]) + (mx ? '' : ' <i>→ ' + d.fmt(g.preview(d.id)[key]) + '</i>');
+    o.k.textContent = mx ? t('MÁX') : String(c);
+    o.el.classList.toggle('max', mx);
     o.el.classList.toggle('off', g.pearls < c);
     o.el.classList.toggle('ready', g.pearls >= c);
   }

@@ -5,7 +5,7 @@ import { Game } from '../src/game';
 import { ZONES, COSTA, WEAPONS, WeaponId } from '../src/data';
 import { fresh } from '../src/save';
 
-const W: Record<string, number> = { dmg: 3, spd: 3, cc: 1, cf: 1, rng: 1, tap: 0.001, hp: 2, rep: 1, arm: 1, bar: 1, thorn: 1, vamp: 1, pk: 2, pw: 1, int: 1, ck: 1, cw: 1, fcd: 1 };
+const W: Record<string, number> = process.env.GLASS ? { dmg: 5, spd: 5, pk: 1, pw: 0.5 } : { dmg: 3, spd: 3, cc: 1, cf: 1, rng: 1, tap: 0.001, hp: 2, rep: 1, arm: 1, bar: 1, thorn: 1, vamp: 1, pk: 2, pw: 1, int: 1, ck: 1, cw: 1, fcd: 1 };
 const N = +(process.env.N || 6), PERMS = (process.env.PERM || '0,3').split(',').map(Number);
 if (process.env.HP) COSTA.hp = +process.env.HP;
 if (process.env.SC) COSTA.slotCost.splice(0, 7, ...process.env.SC.split(',').map(Number));
