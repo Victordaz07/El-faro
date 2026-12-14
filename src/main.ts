@@ -1110,7 +1110,7 @@ function showTip(title: string, text: string, target: string) {
     tip.style.top = (above ? r.top - app.top - th - 12 : r.bottom - app.top + 12) + 'px';
     tip.classList.add(above ? 'down' : 'up');
     tip.style.setProperty('--ax', Math.max(20, Math.min(app.width - 44, r.left - app.left + r.width / 2 - 12)) + 'px');
-  } else tip.style.top = '30%';
+  } else tip.style.top = '92px'; /* sin objetivo (criatura nueva): arriba, debajo del HUD, sin tapar el faro del centro */
 }
 $('tipok').addEventListener('click', () => {
   $('tip').classList.remove('on');

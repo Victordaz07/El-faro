@@ -97,3 +97,4 @@ se pone al día **en tandas**, leyendo este archivo. Así no se pierde ningún c
 - 11 dic · lógica/datos: el ánimo «8 BITS» (retro) pasa a ser CLÁSICA (archivos clasica-*); se quita el botón 8 BITS; save.mood retro/codigo → clasica. Falta que lleguen calma/puerto/tormenta 8 bits.
 - 11 dic · pantalla: se quita el selector de ESTILO de música en Ajustes (solo suena la banda 8 bits 'clasica') hasta tener calma/puerto/tormenta.
 - 13 dic · pantalla: la tarjeta de bienvenida (#intro) se cierra al pulsar ¡ENCENDER EL FARO! (antes se quedaba encima de la partida).
+- 13 dic · pantalla: el aviso de criatura nueva (#tip sin objetivo) sale arriba bajo el HUD (antes sobre el faro) y ya no dibuja la flechita suelta.
