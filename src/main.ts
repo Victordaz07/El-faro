@@ -130,11 +130,12 @@ function decorateUi() {
     investigar: '<path d="M9 3h6M10 3v6L5 19a1.5 1.5 0 0 0 1.3 2h11.4a1.5 1.5 0 0 0 1.3-2l-5-10V3"/><path d="M7.5 15h9"/>',
     coleccion: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/>',
     logros: '<circle cx="12" cy="14" r="6"/><path d="M8.5 3h7l-1.5 5.5h-4zM12 11.5l.9 1.8 2 .3-1.4 1.4.3 2-1.8-.9-1.8.9.3-2-1.4-1.4 2-.3z"/>',
+    inicio: '<path d="M12 3v15M8 7h8M5 13a7 7 0 0 0 14 0M5 13H3M19 13h2"/>',
     misiones: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/>',
   };
   document.querySelectorAll<HTMLElement>('.mi[data-ic]').forEach(el => {
     const k = el.dataset.ic!;
-    const art = UI_ART['menu-' + k] || (k === 'coleccion' ? BULB_ART.calida : '');
+    const art = UI_ART['menu-' + k] || (k === 'coleccion' ? BULB_ART.calida : k === 'inicio' ? UI_ART['ic-ancla'] : '');
     el.innerHTML = art ? `<img src="${art}" alt="">` : `<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${MENU_SVG[k] || ''}</svg>`;
   });
   // Logo: la pintura (`logo.webp` en español, `logo-en.webp` en inglés) si existe; si no, el texto con relieve

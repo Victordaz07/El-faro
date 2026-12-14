@@ -1516,6 +1516,12 @@ i.sdb b{position:absolute;right:-4px;bottom:-4px;font:900 9px/1 var(--ff);color:
 #cloudbox .cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #cloudbox .cmp div{padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.28);font-size:12.5px;color:var(--txt2)}
 #cloudbox .cmp b{display:block;font-family:var(--fd);font-weight:400;color:var(--txt);font-size:13px;margin-bottom:2px}
+/* Pantalla final: los atajos con las mismas fichas del menú principal */
+#over .overgrid{box-sizing:border-box;width:100%;max-width:var(--col);padding:8px;border-radius:20px;background:rgba(6,16,28,.45);border:1px solid rgba(160,205,235,.1);margin-inline:auto}
+#over .overgrid .mtile{min-height:78px}
+#over.on .overgrid .mtile{animation:tilein .45s cubic-bezier(.2,.9,.3,1.3) both;animation-delay:calc(.25s + var(--i,0) * .05s)}
+#over>#overinfo{width:100%;max-width:var(--col);margin-inline:auto}
+#overinfo>div{box-sizing:border-box;width:100%;max-width:none!important;margin-left:0;margin-right:0}
 </style>
 </head>
 <body>
@@ -1594,11 +1600,11 @@ i.sdb b{position:absolute;right:-4px;bottom:-4px;font:900 9px/1 var(--ff);color:
     <p id="overinfo"></p>
     <button class="big" id="next">SIGUIENTE NIVEL</button>
     <button class="big" id="again">OTRA VEZ</button>
-    <div class="row3">
-      <button class="big sec" id="overshop">INVESTIGAR</button>
-      <button class="big sec" id="overars">ARSENAL</button>
-      <button class="big sec" id="overmis">MISIONES<span class="badge" id="misbadge2"></span></button>
-      <button class="big sec" id="tomenu">MENÚ</button>
+    <div class="mgrid overgrid">
+      <button class="mtile" id="overshop" style="--i:0"><i class="mi" data-ic="investigar"></i><span>INVESTIGAR</span></button>
+      <button class="mtile" id="overars" style="--i:1"><i class="mi" data-ic="arsenal"></i><span>ARSENAL</span></button>
+      <button class="mtile" id="overmis" style="--i:2"><i class="mi" data-ic="misiones"></i><span>MISIONES</span><span class="badge" id="misbadge2"></span></button>
+      <button class="mtile" id="tomenu" style="--i:3"><i class="mi" data-ic="inicio"></i><span>MENÚ</span></button>
     </div>
   </div>
   <div class="ov" id="pauseov">
