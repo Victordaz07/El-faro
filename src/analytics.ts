@@ -8,7 +8,9 @@ import { isApp, appVersion } from './platform';
 
 export const WEB_VERSION = 'web-2026.12.05';
 /** Versión que va en cada evento: `apk-<versionName> (<versionCode>)` dentro del APK, `web-…` en la web. */
-export const versionTag = () => isApp ? 'apk-' + (appVersion || '?') : WEB_VERSION;
+declare const __BUILD__: string;
+export const buildStamp = typeof __BUILD__ === 'string' ? __BUILD__ : 'dev';
+export const versionTag = () => (isApp ? 'apk-' + (appVersion || '?') : WEB_VERSION) + ' · ' + buildStamp;
 type Val = string | number | boolean;
 const queue: ({ __col: string } & Record<string, Val>)[] = [];
 let sending = false, ctx: Record<string, Val> = {};

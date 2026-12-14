@@ -120,3 +120,4 @@ se pone al día **en tandas**, leyendo este archivo. Así no se pierde ningún c
 - 14 dic · lógica+pantalla: Aceite del faro (`src/oil.ts`, `save.oil`, `#oil`, `#oilchip`): 1 por partida, máx. 10, +1/20 min, premios diarios, compra con coral; libres diario, Cacería y primeras 6 partidas.
 - 14 dic · lógica+pantalla: aceite apagado mientras se prueba (`OIL_ON = false` en oil.ts). Cuenta de Google y partida en la nube (`src/cloud.ts`, Ajustes → CUENTA, Firestore `saves/{uid}`, plugin @capacitor-firebase/authentication, guía en docs/cuenta-google.md).
 - 14 dic · pantalla: fin de partida con los atajos como fichas del menú (`.overgrid` con `.mtile`: Investigar, Arsenal, Misiones y Menú con ancla `ic-ancla`) y tarjetas al ancho de la columna.
+- 14 dic · solo web/app: sello de build (commit + fecha) junto a la versión en Ajustes (`__BUILD__` en vite.config.ts).

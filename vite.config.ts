@@ -1,4 +1,8 @@
 import { defineConfig } from 'vite';
+import { execSync } from 'node:child_process';
+
+// Sello del build: commit corto + fecha (se ve en Ajustes → versión, para saber qué código corre el teléfono)
+const stamp = (() => { try { return execSync('git rev-parse --short HEAD').toString().trim(); } catch { return 'sin-git'; } })() + ' ' + new Date().toISOString().slice(5, 16).replace('T', ' ');
 
 // base './' para que funcione dentro de Capacitor y dentro del artifact.
 // Fase 1 (5 dic): la web ya no es un HTML único con todo el arte en base64 (19 MB). Ahora la página
@@ -7,5 +11,6 @@ import { defineConfig } from 'vite';
 // Modo `android` (npm run build:android): lo mismo en dist-android para Capacitor.
 export default defineConfig(({ mode }) => ({
   base: './',
+  define: { __BUILD__: JSON.stringify(stamp) },
   build: { target: 'es2019', outDir: mode === 'android' ? 'dist-android' : 'dist', assetsInlineLimit: 4096, chunkSizeWarningLimit: 1500 },
 }));
