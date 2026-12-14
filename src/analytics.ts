@@ -20,6 +20,8 @@ export function setAnalyticsContext(c: Record<string, Val>) { ctx = { ...ctx, ..
 export function ev(name: string, fields: Record<string, Val> = {}) { push('events', { name, ...fields }); }
 /** Comentario escrito por un tester (colección `feedback`, la misma que la app nativa). */
 export function sendFeedback(text: string, screen: string) { push('feedback', { text, screen }); }
+/** Reporte de un compañero del gremio (colección `reports`): quién, en qué gremio y por qué. Sin texto libre. */
+export function sendReport(gid: string, target: string, name: string, why: string) { push('reports', { gid, target, name: name.slice(0, 20), why }); }
 function push(col: string, f: Record<string, Val>) {
   if (!FIREBASE.apiKey || /dev/.test(location.hash)) return;
   queue.push({ __col: col, ...ctx, ...f, ts: Date.now() });

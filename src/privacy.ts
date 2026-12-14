@@ -20,7 +20,7 @@ export async function deleteOnline(): Promise<number> {
   await del(`/members/${me}`);
   for (const w of [wk, prevWeek(wk)]) { await del(`/war/${w}/players/${me}`); await del(`/hunt/${w}/players/${me}`); }
   // eventos, comentarios y fallos que mandó este jugador (la regla deja leer y borrar solo los propios)
-  for (const coll of ['events', 'feedback', 'crashes']) {
+  for (const coll of ['events', 'feedback', 'crashes', 'reports']) {
     for (let round = 0; round < 20; round++) {
       const docs = await query('', coll, { where: { fieldFilter: { field: { fieldPath: 'uid' }, op: 'EQUAL', value: { stringValue: me } } }, limit: 200 });
       if (!docs.length) break;

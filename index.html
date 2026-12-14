@@ -1303,6 +1303,14 @@ canvas{touch-action:none}
 .ghead{position:relative}.gedit{position:absolute;right:0;top:0;width:34px;height:30px;padding:0;margin:0;border-radius:9px;border:1px solid var(--rim);background:rgba(255,255,255,.07);color:var(--txt);font-size:15px}
 .gedpanel{margin-top:10px;padding-top:10px;border-top:1px dashed rgba(180,140,240,.35)}
 .gmem .gkick{margin:0;flex:none;min-width:34px;height:34px;padding:0 6px;border-radius:10px;font-size:13px;font-weight:900;background:rgba(255,90,90,.1);border:1px solid rgba(255,120,120,.4);color:#ff9b9b}
+.gmem .grepbtn{margin:0;flex:none;width:34px;height:34px;padding:0;border-radius:10px;font-size:15px;background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--txt2)}
+.gmsg[data-u] .pav{cursor:pointer}
+.grep{display:flex;flex-direction:column;gap:8px;padding:10px 12px;margin-bottom:8px;border-radius:14px;background:linear-gradient(180deg,rgba(91,233,214,.14),rgba(4,12,22,.75));border:2px solid #5be9d6;box-shadow:0 6px 16px rgba(0,0,0,.4)}
+.grep .gtitle{font-family:var(--fd);font-size:16px}
+.grep small{font-size:11.5px;color:var(--txt2);line-height:1.3}
+.gwhy{display:flex;flex-direction:column;gap:6px}
+.gwhy button{margin:0;padding:9px 12px;border-radius:10px;font:800 13px var(--ff);text-align:left;background:rgba(255,90,90,.1);border:1px solid rgba(255,120,120,.4);color:#ffb4b4}
+.grep .grepno{align-self:center;margin:0 auto;padding:6px 14px;background:none;border:0;box-shadow:none;color:#c8d6e5;font:800 13px var(--ff);text-decoration:underline;text-underline-offset:3px}
 .gmem .gkick.ask{background:#c03d3d;color:#fff;font-size:10.5px}
 
 /* Código del Farero (juramento) v2: pergamino pintado, artículos con numeral romano, firma y sello de cera */
@@ -1313,8 +1321,10 @@ canvas{touch-action:none}
 #oath .otop,#oath .obot{flex:none;display:block;height:28px;margin:0 -10px;border-radius:14px;position:relative;z-index:1;background:linear-gradient(180deg,#e9cf9c,#b88a52 55%,#8a5f30);box-shadow:inset 0 2px 0 rgba(255,255,255,.35),inset 0 -3px 4px rgba(0,0,0,.3)}
 #oath .otop{margin-bottom:-6px}#oath .obot{margin-top:-6px}
 #oath .omid{position:relative;min-height:0;overflow-y:auto;background:linear-gradient(90deg,#d9bd8a,#f3e2bd 12%,#f6e8c8 50%,#f3e2bd 88%,#d9bd8a);box-shadow:inset 0 10px 12px -8px rgba(80,50,20,.5),inset 0 -10px 12px -8px rgba(80,50,20,.5)}
-#oath.art .otop{background:var(--ptop) center/100% 100% no-repeat;box-shadow:none;border-radius:0;height:auto;aspect-ratio:4/1;margin:0 0 -1px}
-#oath.art .obot{background:var(--pbot) center/100% 100% no-repeat;box-shadow:none;border-radius:0;height:auto;aspect-ratio:4/1;margin:-1px 0 0}
+/* Se recorta el papel sobrante de las dos puntas del pergamino (sin hueco enorme arriba y abajo) y el borde se difumina para que no se note la costura */
+#oath.art .otop{background:var(--ptop) center top/100% auto no-repeat;box-shadow:none;border-radius:0;height:calc(min(100vw - 32px,380px)/4*.7);aspect-ratio:auto;margin:0 0 -18px;-webkit-mask-image:linear-gradient(#000 calc(100% - 18px),transparent);mask-image:linear-gradient(#000 calc(100% - 18px),transparent)}
+#oath.art .obot{background:var(--pbot) center bottom/100% auto no-repeat;box-shadow:none;border-radius:0;height:calc(min(100vw - 32px,380px)/4*.7);aspect-ratio:auto;margin:-18px 0 0;-webkit-mask-image:linear-gradient(transparent,#000 18px);mask-image:linear-gradient(transparent,#000 18px)}
+#oath.art .otext{padding-top:16px;padding-bottom:20px}
 #oath.art .omid{background:var(--pmid) center top/100% auto repeat-y;box-shadow:none}
 #oath .otext{padding:4px 12% 8px;color:#3b2a14;text-align:left}
 #oath .otitle{font-family:var(--fd);font-size:24px;line-height:1.05;text-align:center;color:#4a2d0c;text-shadow:0 1px 0 rgba(255,255,255,.5)}

@@ -36,7 +36,7 @@ import {
 } from './faction';
 import { AVATARS, FRAMES, ProfItem, ProfCtx, freshProf, profItem, profOpen, profHow, profNew, randomName, cleanName } from './profile';
 import { isApp, appVersion, onAndroidBack, shareSave } from './platform';
-import { ev, setAnalyticsContext, sendFeedback, versionTag } from './analytics';
+import { ev, setAnalyticsContext, sendFeedback, sendReport, versionTag } from './analytics';
 import { TV_RARITY_COL, tvLvText, tvNeed, TvCard } from './tvcards';
 import { PROF_ART, COMM_ART, FACTION_ART, tvUrl, emo, iconize, weaponArt as weaponArtOf, hasEvoArt, hasMaxArt, weaponIcon, hasWeaponIcon, menuArt, menuFaroArt, bossArt, BUTTON_ART, GEAR_ART, gearIcon, BLESS_ART, RES_ART, ACH_ART, BULB_ART, ELEM_ART, UI_ART, BEST_ART, UP_ART, sheetFor, krakenSheet, jefeSheet, boatSheet, startArtLoading } from './art';
 import { TRIAL_NAMES, FAROS, BULBS, ELEMENTS, FaroDef, ElemId, MAX_LV, elemDef, faroDef, bulbDef, faroFx, bulbFx, fxLines, collBonus, canPay, recipeFor, craftBulb, trialSpec, nextTier, addElems, winTrial } from './collection';
@@ -3317,6 +3317,28 @@ function guildEvent(v: string) { const gs = save.guild; if (gs && guildOnline())
 
 let gTab: 'chat' | 'mem' | 'week' = 'chat', gPick: '' | 'f' | 's' = '', gData: { g: Guild | null; mem: Member[]; msgs: Msg[]; at: number } = { g: null, mem: [], msgs: [], at: 0 };
 let gEdit = false, gKickAsk = { u: '', t: 0 };
+/** Reporte abierto: a quién y cuál ficha (la tarjeta sale arriba del chat o de la lista de miembros). */
+let gRep: { u: string; n: string } | null = null;
+const REPORT_WHY: [string, string, string][] = [['name', 'Nombre ofensivo', 'Offensive name'], ['spam', 'Spam o molestar', 'Spam or harassment'], ['cheat', 'Trampas o puntajes falsos', 'Cheating or fake scores']];
+function reportHtml() {
+  if (!gRep) return '';
+  return `<div class="grep"><div class="gtitle">⚑ ${L('Reportar a', 'Report')} ${esc(gRep.n)}</div><small>${L('Elige el motivo. Además dejarás de ver sus mensajes.', "Pick a reason. You will also stop seeing their messages.")}</small>` +
+    `<div class="gwhy">${REPORT_WHY.map(r => `<button data-w="${r[0]}">${esc(L(r[1], r[2]))}</button>`).join('')}</div>` +
+    `<button class="olater grepno" id="grepno">${L('Cancelar', 'Cancel')}</button></div>`;
+}
+function bindReport() {
+  document.getElementById('grepno')?.addEventListener('click', () => { gRep = null; sfx.click(); buildGuild(); });
+  document.querySelectorAll<HTMLButtonElement>('#gbody .gwhy button').forEach(b => b.addEventListener('click', () => {
+    const gs = save.guild, r = gRep;
+    if (!gs || !r) return;
+    sendReport(gs.gid, r.u, r.n, b.dataset.w!);
+    save.hidden = [...new Set([...(save.hidden || []), r.u])].slice(-60); persist(save);
+    ev('report', { why: b.dataset.w! });
+    gRep = null; sfx.buy();
+    toast(L('Reporte enviado', 'Report sent'), L('Ya no verás sus mensajes.', "You won't see their messages anymore."));
+    buildGuild();
+  }));
+}
 const iLead = () => !!gMyUid && gData.g?.lead === gMyUid;
 function codePickHtml() {
   return `<div class="gtitle" style="margin-top:10px;font-size:13px">${L('Código del gremio', 'Guild code')}</div><div class="gcodes">` + CODES.map(c =>
@@ -3506,7 +3528,8 @@ function buildGuild() {
   $('gcodechip').addEventListener('click', () => showCodeScroll(code, gs.name, gs.emb));
   document.getElementById('gedit')?.addEventListener('click', () => { gEdit = !gEdit; if (gEdit) gNew = { emb: gs.emb, motto: gData.g?.motto || 'juntos', code: gData.g?.code || 'farero' }; sfx.click(); buildGuild(); });
   if (gEdit && iLead()) bindGuildEdit();
-  box.querySelectorAll<HTMLButtonElement>('#gtabs button').forEach(b => b.addEventListener('click', () => { gTab = b.dataset.t as typeof gTab; gPick = ''; sfx.click(); buildGuild(); }));
+  box.querySelectorAll<HTMLButtonElement>('#gtabs button').forEach(b => b.addEventListener('click', () => { gTab = b.dataset.t as typeof gTab; gPick = ''; gRep = null; sfx.click(); buildGuild(); }));
+  bindReport();
   if (gTab === 'chat') bindGuildChat();
   else if (gTab === 'mem') bindGuildMem();
   else bindGuildWeek(wpts, gl.lv);
@@ -3521,7 +3544,7 @@ function buildGuild() {
   }, 12000);
 }
 function guildChatHtml() {
-  let h = `<div class="gchat" id="gchat"></div><div class="gsend"><button class="big sec" id="gpf">💬 ${L('FRASES', 'PHRASES')}</button><button class="big sec" id="gps">😀 STICKERS</button></div>`;
+  let h = reportHtml() + `<div class="gchat" id="gchat"></div><div class="gsend"><button class="big sec" id="gpf">💬 ${L('FRASES', 'PHRASES')}</button><button class="big sec" id="gps">😀 STICKERS</button></div>`;
   if (gPick === 'f') h += `<div class="gpick" id="gpick">${PHRASES.map(p => `<button data-v="${p.id}">${esc(L(p.es, p.en))}</button>`).join('')}</div>`;
   if (gPick === 's') h += `<div class="gpick stk" id="gpick">${STICKERS.map(s => { const a = COMM_ART['sticker-' + s.id]; return `<button data-v="${s.id}" ${a ? `style="background-image:url(${a})"` : ''}>${a ? '' : s.icon}</button>`; }).join('')}</div>`;
   return h;
@@ -3530,14 +3553,15 @@ let gMyUid = '';
 function paintChat() {
   const el = document.getElementById('gchat');
   if (!el) return;
-  const ms = gData.msgs;
+  const hid = save.hidden || [], ms = gData.msgs.filter(m => m.k === 'e' || !hid.includes(m.uid));
   el.innerHTML = ms.length ? ms.map(m => {
     if (m.k === 'e') { const tx = eventTx(m.name, m.v); return tx ? `<div class="gev">${tx}</div>` : ''; }
     const mine = m.uid === gMyUid;
     const body = m.k === 's' ? stickerHtml(m.v) : `<div class="bub">${mine ? '' : `<small>${esc(m.name)}</small>`}${esc(phraseTx(m.v))}</div>`;
-    return `<div class="gmsg${mine ? ' me' : ''}">${avatarHtml(m.av, m.fr, 30)}${m.k === 's' && !mine ? `<div><small style="font-size:10px;color:#b9a3e8;font-weight:900">${esc(m.name)}</small>${body}</div>` : body}</div>`;
+    return `<div class="gmsg${mine ? ' me' : ''}"${mine ? '' : ` data-u="${esc(m.uid)}" data-n="${esc(m.name)}"`}>${avatarHtml(m.av, m.fr, 30)}${m.k === 's' && !mine ? `<div><small style="font-size:10px;color:#b9a3e8;font-weight:900">${esc(m.name)}</small>${body}</div>` : body}</div>`;
   }).join('') : `<div class="gempty">${L('Aún no hay mensajes. ¡Saluda a tu gremio!', 'No messages yet. Say hi to your guild!')}</div>`;
   el.scrollTop = el.scrollHeight;
+  el.querySelectorAll<HTMLElement>('.gmsg[data-u]').forEach(m => m.querySelector('.pav')?.addEventListener('click', () => { gRep = { u: m.dataset.u!, n: m.dataset.n || '?' }; sfx.click(); buildGuild(); }));
 }
 function bindGuildChat() {
   myUid().then(u => { gMyUid = u; paintChat(); }).catch(() => paintChat());
@@ -3559,11 +3583,12 @@ function bindGuildChat() {
 function guildMemHtml() {
   const gs = save.guild!, wk = weekId(), lead = gData.g?.lead || '', gaveToday = gs.giftDay === today();
   const list = [...gData.mem].sort((a, b) => (b.wk === wk ? b.pts : 0) - (a.wk === wk ? a.pts : 0) || b.tot - a.tot);
-  let h = `<div style="display:flex;flex-direction:column;gap:6px">` + list.map(m => {
+  let h = reportHtml() + `<div style="display:flex;flex-direction:column;gap:6px">` + list.map(m => {
     const me = m.id === gMyUid;
     return `<div class="gmem${me ? ' me' : ''}">${avatarHtml(m.av, m.fr, 40)}<div class="mi"><b>${m.id === lead ? '👑 ' : ''}${sdBadge(m.sd, 16)}${esc(m.name)}${me ? L(' (tú)', ' (you)') : ''}${m.oath ? ' <i class="goath" title="' + L('Juró el Código del Farero', "Swore the Keeper's Code") + '">📜</i>' : ''}</b><small>${L('Nv', 'Lv')} ${m.lv} · ${agoTx(m.seen)}</small></div>` +
       `<div class="mp">${m.wk === wk ? m.pts : 0}<small>${L('esta semana', 'this week')}</small></div>` +
       (me ? '' : `<button class="gift" data-u="${esc(m.id)}" data-n="${esc(m.name)}" ${gaveToday ? 'disabled' : ''} title="${L('Mandar regalo', 'Send gift')}">🎁</button>`) +
+      (me ? '' : `<button class="grepbtn" data-u="${esc(m.id)}" data-n="${esc(m.name)}" title="${L('Reportar', 'Report')}">⚑</button>`) +
       (!me && iLead() ? `<button class="gkick${gKickAsk.u === m.id && gKickAsk.t > Date.now() ? ' ask' : ''}" data-u="${esc(m.id)}" data-n="${esc(m.name)}" title="${L('Sacar del gremio', 'Remove from guild')}">${gKickAsk.u === m.id && gKickAsk.t > Date.now() ? L('¿SACAR?', 'REMOVE?') : '✕'}</button>` : '') + `</div>`;
   }).join('') + `</div>`;
   h += `<small style="color:var(--txt2);text-align:center">${gaveToday ? L('Ya mandaste tu regalo de hoy. Mañana puedes otro.', 'You sent your gift today. Another one tomorrow.') : L('Puedes mandar 1 regalo de coral al día a un compañero.', 'You can send 1 coral gift a day to a guildmate.')}</small>`;
@@ -3585,6 +3610,7 @@ function bindGuildMem() {
     } catch (e) { gFail(e); }
     gBusy = false;
   }));
+  document.querySelectorAll<HTMLButtonElement>('#gbody .grepbtn').forEach(b => b.addEventListener('click', () => { gRep = { u: b.dataset.u!, n: b.dataset.n || '?' }; sfx.click(); buildGuild(); }));
   document.querySelectorAll<HTMLButtonElement>('#gbody .gkick').forEach(b => b.addEventListener('click', async () => {
     const gs = save.guild, u = b.dataset.u!;
     if (!gs || gBusy || !iLead()) return;

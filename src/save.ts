@@ -43,6 +43,8 @@ export interface Save {
   story?: { done: string[]; shown: string[] };
   /** Opciones del menú que el juego ya ofreció abrir con «IR AHORA» (una sola vez cada una). */
   menuTold?: string[];
+  /** Fareros del gremio que reporté: su chat se me oculta (ids anónimos). */
+  hidden?: string[];
   introDone?: boolean;
   /** Gremio (5 dic): en cuál estoy y lo que aporto (ver guild.ts). */
   guild?: import('./guild').GuildSave | null;

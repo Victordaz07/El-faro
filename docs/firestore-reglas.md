@@ -56,6 +56,9 @@ function isMember(gid) {
 function isLead(gid) {
   return request.auth != null && get(/databases/$(database)/documents/guilds/$(gid)).data.lead == request.auth.uid;
 }
+// Reportes de compañeros (13 dic): ⚑ en Miembros o tocando su foto en el chat; motivo name | spam | cheat
+match /reports/{id} { allow create: if request.auth != null && request.resource.data.uid == request.auth.uid && request.resource.data.why in ['name','spam','cheat']; allow read, delete: if request.auth != null && resource.data.uid == request.auth.uid; allow update: if false; }
+
 match /guilds/{gid} {
   allow read: if true;
   // Fundar: el que lo crea queda de líder, empieza con 0 de experiencia y 1 miembro
