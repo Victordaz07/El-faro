@@ -1,5 +1,6 @@
 // Controlador de interfaz: pantallas, panel de mejoras, HUD, tutorial y bucle principal.
 import { BEASTS, BeastInfo } from './bestiary';
+import { SEALS, activeSeal, sealDone, sealBlocking, sealById, type Seal } from './story';
 import { MODES, MODE_RULES, LEVELS_PER_WORLD, LEVEL_WAVES, levelClearCoral, starsFor, levelOf, runXp, levelCoral, SKINS, BEAMS, STREAK, CHEST_HOURS, CREATURES, DEFS, tabName, branchName, BLESSINGS, PERM, BRANCHES, TABS, ZONES, MPOOL, DAILY_BONUS, UNLOCK_WAVE, HINTS, ACHIEVEMENTS, permCost, Zone, FLEET, COSTA, WEAPONS, WeaponId, WBRANCHES, WBRANCH_COL, WBRANCH_CHIPS, KIND_INFO, CostaKind } from './data';
 import {
   load, persist, ensureDaily, track, zoneUnlocked, readyMissions, checkAchievements, claimAchievement,
@@ -737,8 +738,10 @@ function buildProfile() {
   document.querySelectorAll<HTMLButtonElement>('#ptabs button').forEach(b => b.classList.toggle('on', b.dataset.p === ptab));
   const list = ptab === 'av' ? AVATARS : FRAMES, grid = $('pgrid');
   grid.innerHTML = '';
+  let hid = 0;
   for (const it of list) {
     const open = profOpen(it, c), key = it.kind + '-' + it.id, cur = (it.kind === 'av' ? p.av : p.fr) === it.id;
+    if (!open && !UNLOCK_ALL) { hid++; continue; } // lo que no tienes no se ve
     const el = document.createElement('button');
     el.className = 'pit' + (cur ? ' on' : '') + (open ? '' : ' lock') + (psel === key ? ' sel' : '');
     el.innerHTML = avatarHtml(it.kind === 'av' ? it.id : p.av, it.kind === 'fr' ? it.id : p.fr, 58) + (open && !p.seen.includes(key) ? `<span class="nw">${t('NUEVO')}</span>` : '');
@@ -753,6 +756,7 @@ function buildProfile() {
     });
     grid.appendChild(el);
   }
+  if (hid) { const m = document.createElement('div'); m.className = 'pit pmore'; m.innerHTML = `<b>+${hid}</b><small>${L('por descubrir', 'to discover')}</small>`; grid.appendChild(m); }
   const sel = [...AVATARS, ...FRAMES].find(x => x.kind + '-' + x.id === psel);
   $('pdet').innerHTML = sel ? `<b>${esc(sel.name)}</b><br>${profOpen(sel, c) ? L('¡Tuya! Ya la llevas puesta.', 'Yours! You are wearing it.') : '🔒 ' + esc(profHow(sel, c, zi => L('el jefe de ', 'the boss of ') + ZONES[zi].name, id => MODES.find(m => m.id === id)?.name || id))}`
     : L('Toca una foto o un marco para ponértelo o ver cómo se consigue.', 'Tap a picture or frame to wear it or see how to get it.');
@@ -864,7 +868,7 @@ const elIcon = (id: string, size = 22) => { const d = elemDef(id)!; return ELEM_
 const pips = (lv: number) => `<span class="cpips">${[1, 2, 3].map(i => `<i class="${i <= lv ? 'f' : ''}"></i>`).join('')}</span>`;
 const fxHtml = (fx: ReturnType<typeof faroFx>) => { const ls = fxLines(fx, lang === 'en'); return ls.length ? ls.map(l => `<span class="${l.good ? 'gd' : 'bd'}">${esc(l.txt)}</span>`).join('') : `<span class="nt">${L('Sin efectos: equilibrado', 'No effects: balanced')}</span>`; };
 /** Una prueba se abre al llegar al nivel 3 de su mundo. */
-const trialOpen = (zi: number) => levelUnlocked(save, zi, 3);
+const trialOpen = (zi: number) => zi === 0 ? UNLOCK_ALL || starsOf(save, 0, 9) > 0 : levelUnlocked(save, zi, 3);
 function craftable() { return save.coll ? BULBS.filter(b => b.recipe && (C().bulbs[b.id] || 0) < MAX_LV && canPay(C(), recipeFor(b, (C().bulbs[b.id] || 0) + 1))).length : 0; }
 function trialText(f: FaroDef, tier: number) {
   const sp = trialSpec(f, tier), cr = { name: tName(sp.type) };
@@ -1742,29 +1746,81 @@ const MENU_INFO: Record<string, [string, string]> = {
   collbtn: ['Faros y bombillas con ventajas para tus partidas.', 'Lighthouses and bulbs with perks for your runs.'],
   guildbtn: ['Únete a un gremio con otros fareros.', 'Join a guild with other keepers.'],
 };
-let gotoId = '';
+let gotoId = '', gotoAct: (() => void) | null = null;
 function offerGoto(id: string, name: string) {
   const info = MENU_INFO[id]; if (!info) return;
-  gotoId = id;
+  gotoId = id; gotoAct = null; $('gotoov').classList.remove('seal');
   $('gototitle').textContent = name;
   (document.querySelector('#gotoov .gotonew') as HTMLElement).textContent = '✨ ' + L('NUEVO EN EL MENÚ', 'NEW IN THE MENU');
   $('gototext').textContent = L(info[0], info[1]);
   $('gotogo').textContent = L('¡IR AHORA!', 'GO NOW!'); $('gotolater').textContent = L('DESPUÉS', 'LATER');
   $('gotoov').classList.add('on'); sfx.card();
 }
-$('gotogo').addEventListener('click', () => { $('gotoov').classList.remove('on'); markMenuSeen(gotoId); sfx.click(); ev('menu_goto', { id: gotoId }); $(gotoId).click(); });
+$('gotogo').addEventListener('click', () => {
+  $('gotoov').classList.remove('on'); sfx.click();
+  if (gotoAct) { const a = gotoAct; gotoAct = null; a(); return; }
+  markMenuSeen(gotoId); ev('menu_goto', { id: gotoId }); $(gotoId).click();
+});
+/* ---------- Historia por sellos: páginas de la Bitácora del Capitán ---------- */
+function sealGo(go: string) {
+  if (go === 'play') { start(false, nextLevel(save)); return; }
+  markMenuSeen(go); $(go).click();
+}
+/** Página de la Bitácora: un sello nuevo (te manda al modo) o uno cumplido (sigue la historia). */
+function showSeal(x: Seal, done: boolean) {
+  const [c, need] = x.prog(save);
+  $('gotoov').classList.add('seal');
+  (document.querySelector('#gotoov .gotonew') as HTMLElement).textContent = '📜 ' + (done ? L('SELLO CUMPLIDO', 'SEAL BROKEN') : L('BITÁCORA DEL CAPITÁN', "CAPTAIN'S LOG"));
+  $('gototitle').textContent = L(x.title[0], x.title[1]);
+  $('gototext').innerHTML = done ? esc(L(x.done[0], x.done[1]))
+    : `<i>${esc(L(x.story[0], x.story[1]))}</i><span class="sealtask"><b>${L('Para seguir la historia:', 'To continue the story:')}</b> ${esc(L(x.task[0], x.task[1]))}${need > 1 ? ` · ${c}/${need}` : ''}</span>`;
+  const go = done ? x.doneGo : x.go;
+  $('gotogo').textContent = done ? (go === 'play' ? L('¡SEGUIR LA HISTORIA!', 'CONTINUE THE STORY!') : L('¡IR AHORA!', 'GO NOW!')) : L('¡IR AHORA!', 'GO NOW!');
+  $('gotolater').textContent = done ? L('CERRAR', 'CLOSE') : L('DESPUÉS', 'LATER');
+  gotoAct = () => { ev(done ? 'seal_go_done' : 'seal_go', { id: x.id }); sealGo(go); };
+  $('gotoov').classList.add('on'); sfx.card();
+}
+/** Al volver al menú: primero los sellos (cumplido o nuevo), una página a la vez. Devuelve si va a mostrar una. */
+let sealPending = false;
+function storyCheck(): boolean {
+  if (UNLOCK_ALL) return false;
+  if (sealPending) return true;
+  const st = save.story = save.story || { done: [], shown: [] };
+  let page: [Seal, boolean] | null = null;
+  for (const x of SEALS) {
+    const trig = starsOf(save, x.at[0], x.at[1]) > 0;
+    if (!trig) continue;
+    const d = sealDone(save, x);
+    if (d && !st.shown.includes(x.id)) { st.shown.push(x.id, x.id + ':ok'); continue; } // ya lo había cumplido: sin página
+    if (!d && !st.shown.includes(x.id)) { page = [x, false]; break; }
+    if (d && !st.shown.includes(x.id + ':ok')) { page = [x, true]; break; }
+  }
+  if (!page) { persist(save); return false; }
+  const [x, done] = page;
+  // lo que abre este sello ya no se ofrece aparte
+  const told = save.menuTold = save.menuTold || [];
+  for (const id of [x.go, x.doneGo]) if (id !== 'play' && !told.includes(id)) told.push(id);
+  let tries = 0; sealPending = true;
+  const tryShow = () => {
+    if (!$('menu').classList.contains('on') || ++tries > 15) { sealPending = false; return; }
+    if (document.querySelector('.ov.on:not(#menu)') || $('gotoov').classList.contains('on')) { setTimeout(tryShow, 1200); return; }
+    sealPending = false; st.shown.push(done ? x.id + ':ok' : x.id); persist(save); ev('seal_page', { id: x.id, done }); showSeal(x, done);
+  };
+  setTimeout(tryShow, 700);
+  return true;
+}
 $('gotolater').addEventListener('click', () => { $('gotoov').classList.remove('on'); sfx.click(); });
 
 const MENU_OPEN: [string, () => boolean, string, string][] = [
   ['mapbtn', () => cleared(1), 'Niveles', 'Levels'],
-  ['misbtn', () => save.runs >= 1, 'Misiones diarias', 'Daily missions'],
+  ['misbtn', () => cleared(3), 'Misiones diarias', 'Daily missions'],
   ['shopbtn', () => cleared(2), 'Investigación', 'Research'],
   ['endbtn', () => modeOpen('aguante'), 'Modos de juego', 'Game modes'],
-  ['achbtn', () => save.runs >= 2, 'Logros', 'Achievements'],
-  ['trialbtn', () => cleared(3), 'Pruebas del faro', 'Lighthouse trials'],
-  ['arsbtn', () => cleared(3) || !!save.gear && (Object.keys(save.gear.own).length > 0 || Object.values(save.gear.prov).some(n => n > 0)), 'Arsenal', 'Arsenal'],
-  ['collbtn', () => cleared(4), 'Colección', 'Collection'],
-  ['guildbtn', () => cleared(3) || !!save.guild, 'Gremios', 'Guilds'],
+  ['achbtn', () => cleared(5), 'Logros', 'Achievements'],
+  ['trialbtn', () => cleared(9), 'Pruebas del faro', 'Lighthouse trials'],
+  ['arsbtn', () => cleared(5) && !!sealById('aguante') && sealDone(save, sealById('aguante')!) || !!save.gear && (Object.keys(save.gear.own).length > 0 || Object.values(save.gear.prov).some(n => n > 0)), 'Arsenal', 'Arsenal'],
+  ['collbtn', () => cleared(9), 'Colección', 'Collection'],
+  ['guildbtn', () => levelUnlocked(save, 1, 1) || !!save.guild, 'Gremios', 'Guilds'],
 ];
 function menuReveal() {
   const seen = save.menuSeen = save.menuSeen || [];
@@ -1786,10 +1842,12 @@ function menuReveal() {
   $('chest').style.display = UNLOCK_ALL || save.runs >= 1 ? '' : 'none';
   $('play').classList.toggle('first', !UNLOCK_ALL && save.runs === 0);
   // Lo primero que se abrió se ofrece con «¡IR AHORA!» (una sola vez); lo demás queda con su etiqueta NUEVO
+  const storyPage = storyCheck();
   if (!save.menuTold) { save.menuTold = MENU_OPEN.filter(([, ok]) => ok()).map(([id]) => id); persist(save); } // jugadores que ya tenían cosas abiertas: no se les ofrece de golpe
   const told = save.menuTold;
   const offer = MENU_OPEN.find(([id, ok]) => !UNLOCK_ALL && ok() && !seen.includes(id) && !told.includes(id));
-  if (offer && save.runs > 0 && MENU_INFO[offer[0]]) {
+  if (storyPage) { /* la página de la Bitácora va primero; lo demás queda con su NUEVO */ }
+  else if (offer && save.runs > 0 && MENU_INFO[offer[0]]) {
     // Espera a que el menú esté libre (p. ej. después del premio diario) y entonces lo ofrece, una sola vez
     let tries = 0;
     const tryOffer = () => {
@@ -1827,7 +1885,9 @@ function showMenu() {
   $('starchip').addEventListener('click', () => { buildStars(); open('stars'); });
   $('coralchip').addEventListener('click', () => { mtab = 0; buildMarket(); open('market'); });
   $('playtxt').textContent = t('JUGAR');
-  $('playsub').textContent = t('NIVEL') + ' ' + lvName(nl.zi, nl.n) + ' · ' + ZONES[nl.zi].name;
+  const seal = UNLOCK_ALL ? undefined : activeSeal(save);
+  $('playsub').textContent = seal ? '📜 ' + L(seal.task[0], seal.task[1]) + (seal.prog(save)[1] > 1 ? ` · ${seal.prog(save)[0]}/${seal.prog(save)[1]}` : '')
+    : t('NIVEL') + ' ' + lvName(nl.zi, nl.n) + ' · ' + ZONES[nl.zi].name;
   const anyMode = modeOpen('aguante');
   $('endbtn').classList.toggle('lock', !anyMode);
   $('endbtn').querySelector('span')!.textContent = t('MODOS');
@@ -1985,7 +2045,7 @@ function buildMap() {
     const face = boss && bossArt[z.id] ? `<img src="${bossArt[z.id]}" alt="">${open ? '' : `<em>${LOCK_SVG}</em>`}` : !open ? LOCK_SVG : `<b>${n}</b>`;
     b.innerHTML = `<i>${face}</i><small>${[0, 1, 2].map(k => `<u class="${k < st ? 'f' : ''}">★</u>`).join('')}</small>`;
     b.addEventListener('click', () => {
-      if (!open) { sfx.click(); toast('🔒 ' + L('Nivel ', 'Level ') + n, L('Supera el nivel anterior', 'Beat the previous level')); return; }
+      if (!open) { sfx.click(); const sx = sealBlocking(save, mapWorld, n); if (sx && levelUnlocked(save, mapWorld, n, true)) { showSeal(sx, false); return; } toast('🔒 ' + L('Nivel ', 'Level ') + n, L('Supera el nivel anterior', 'Beat the previous level')); return; }
       sfx.click();
       if (mapSel === n) { start(false, { zi: mapWorld, n }); return; }
       mapSel = n; buildMap();
@@ -2589,7 +2649,7 @@ function setPaused(p: boolean) {
 }
 
 /* ---------- Eventos ---------- */
-$('play').addEventListener('click', () => start(false, nextLevel(save)));
+$('play').addEventListener('click', () => { const x = UNLOCK_ALL ? undefined : activeSeal(save); if (x) { sfx.click(); showSeal(x, false); return; } start(false, nextLevel(save)); });
 // Idioma: se guarda y se recarga para que todo el texto quede en el idioma nuevo
 /** Interruptores y selector de idioma de la pantalla de ajustes. */
 function syncSettings() {
@@ -2822,8 +2882,10 @@ function buildYard() {
 }
 function buildModes() {
   const list = $('modelist'); list.innerHTML = '';
+  let hiddenModes = 0;
   for (const m of MODES) {
     const open = modeOpen(m.id), rec = save.modes?.[m.id];
+    if (!open) { hiddenModes++; continue; }
     const row = document.createElement('div');
     row.className = 'card mode' + (open ? '' : ' lock');
     const recTxt = m.id === 'endless' ? '' : rec ? (rec.stars ? ' · ' + '★'.repeat(rec.stars) : '') + (m.id === 'aguante' ? L(' · Récord ', ' · Best ') + rec.best : '') : '';
@@ -2878,6 +2940,7 @@ function buildModes() {
       list.appendChild(wr); list.appendChild(lbl);
     }
   }
+  if (hiddenModes) { const p = document.createElement('p'); p.className = 'tiny morehid'; p.textContent = L(`${hiddenModes} modos más por descubrir en la historia`, `${hiddenModes} more modes to discover in the story`); list.appendChild(p); }
 }
 /* ---------- Arsenal ---------- */
 let atab: GearKind = 'relic', arsSeen: GearKind | null = null;

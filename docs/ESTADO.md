@@ -174,3 +174,6 @@ Las 19 pistas 8 bits son el estilo `clasica` (archivos `clasica-*`); el selector
 
 ### 13 dic — Tutorial guiado del 1-1
 Los jugadores nuevos (`save.tut === 0`) reciben en el nivel 1-1 una guía de 4 pasos que espera la acción (`GUIDE`, `guideGo/guideNext/guideEnd` en main.ts, aviso `#coach`): comprar Daño → tocar el mar → Destello → comprar Integridad (el Destello tarda unos segundos en cargar). Los demás botones quedan atenuados (`.glock`). SALTAR la omite. Al terminar `save.tut = 4` (quedan los avisos de Bendiciones y Torretas). Jugadores existentes (`tut` 99) no la ven. Pendiente de la misma idea: presentaciones por pasos de Costa, Travesía y Escolta; cola de avisos.
+
+### 13 dic — Historia por sellos (primer mar)
+`src/story.ts`: 6 sellos en la Bahía que detienen la campaña y te mandan a otro modo (Investigar → Aguante → Costa → Escolta → Prueba → Travesía para llegar al Arrecife). Bitácora del Capitán como página al volver al menú; JUGAR y el mapa enseñan la tarea. Los modos y fichas del menú se abren con la historia; lo bloqueado se esconde. Bots: Aguante llega a ~12 oleadas, Escolta ≥ 2 entregas, Costa sin investigación cae en la ola 1-2 (por eso el sello pide 3 oleadas; con taller 1 llega a 6-8). Falta: pantalla de Bitácora con todos los capítulos y sellos de los mares 2-7.

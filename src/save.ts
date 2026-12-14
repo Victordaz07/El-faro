@@ -1,5 +1,6 @@
 // Guardado local, misiones diarias y desbloqueo de zonas.
 import type { MarketSave } from './market';
+import { sealBlocking } from './story';
 import type { YardSave } from './shipyard';
 import { GearSave, freshGear, grant } from './gear';
 import { CollSave, migrateColl, FAROS, BULBS, ElemId } from './collection';
@@ -38,6 +39,8 @@ export interface Save {
   /** Fase 3: cuándo abrió el juego por primera vez (ms) y qué fichas del menú ya vio (el menú se abre poco a poco). */
   born?: number;
   menuSeen?: string[];
+  /** Historia por sellos: cumplidos y páginas de la Bitácora ya mostradas. */
+  story?: { done: string[]; shown: string[] };
   /** Opciones del menú que el juego ya ofreció abrir con «IR AHORA» (una sola vez cada una). */
   menuTold?: string[];
   introDone?: boolean;
@@ -230,6 +233,7 @@ export const starsOf = (s: Save, zi: number, n: number) => s.camp?.[zi + '-' + n
 export function levelUnlocked(s: Save, zi: number, n: number, real = false): boolean {
   if (UNLOCK_ALL && !real) return true;
   if (zi === 0 && n === 1) return true;
+  if (!real && sealBlocking(s, zi, n)) return false;
   return n === 1 ? starsOf(s, zi - 1, LEVELS_PER_WORLD) > 0 : starsOf(s, zi, n - 1) > 0;
 }
 /** Siguiente nivel por jugar: el primero abierto sin estrellas (o el último si ya están todos). */
