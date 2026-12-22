@@ -16,8 +16,8 @@ export const freshProf = (): ProfSave => ({ av: 'farero', fr: 'madera', mis: 0, 
 /** Lo que el perfil necesita saber del progreso. */
 export interface ProfCtx {
   lv: number; stars: number; mis: number; days: number; runs: number; achs: number;
-  /** Jefes de mundo vencidos (índice del mundo 0-4). */
-  bosses: number[];
+  /** Jefes de mundo vencidos (índice del mundo 0-6). */
+  bosses: number[]; midSea: number[];
   /** Modos ganados al menos una vez. */
   modes: string[];
   kills: number;
@@ -27,7 +27,7 @@ export interface ProfCtx {
 
 type Need =
   | { k: 'start' } | { k: 'lv'; n: number } | { k: 'stars'; n: number } | { k: 'mis'; n: number } | { k: 'days'; n: number }
-  | { k: 'boss'; n: number } | { k: 'allBoss' } | { k: 'mode'; id: string } | { k: 'achs'; n: number } | { k: 'kills'; n: number } | { k: 'runs'; n: number }
+  | { k: 'boss'; n: number } | { k: 'allBoss' } | { k: 'midSea'; n: number } | { k: 'seven' } | { k: 'mode'; id: string } | { k: 'achs'; n: number } | { k: 'kills'; n: number } | { k: 'runs'; n: number }
   | { k: 'rank'; side: 'mercader' | 'pirata'; n: number };
 
 export interface ProfItem { id: string; kind: 'av' | 'fr'; name: string; icon: string; col: string; need: Need }
@@ -72,6 +72,28 @@ export const FRAMES: ProfItem[] = [
 localize(AVATARS, ['name']);
 localize(FRAMES, ['name']);
 
+// El identificador de cada par permanece estable en guardados y clasificaciones.
+export const SEA_SETS = [
+  ['Brisa del puerto', 'Harbor Breeze', 'Ancla de bahía', 'Bay Anchor', '#54c9c8'],
+  ['Chispa del arrecife', 'Reef Spark', 'Corona de coral', 'Coral Crown', '#ff8366'],
+  ['Zorro de la aurora', 'Aurora Fox', 'Hielo polar', 'Polar Ice', '#a6eaff'],
+  ['Forjador de mareas', 'Tide Smith', 'Roca fundida', 'Molten Rock', '#ff9a48'],
+  ['Lucero abisal', 'Abyssal Star', 'Ventosas de luz', 'Glowing Tentacles', '#bb91fa'],
+  ['Capitana Nutria', 'Captain Otter', 'Timón del bosque', 'Forest Helm', '#8cd671'],
+  ['Águila del trueno', 'Thunder Eagle', 'Acero de tormenta', 'Storm Steel', '#77baff'],
+  ['Almirante de los siete mares', 'Admiral of the Seven Seas', 'Laurel de oro', 'Golden Laurel', '#ffd37b']
+].map(([av, enAv, fr, enFr, col], i) => {
+  const id = 'mar' + (i + 1);
+  function piece(kind: 'av'|'fr'): ProfItem {
+    const photo = kind === 'av';
+    return { id, kind, col, icon: '⚓', get name() { return photo ? L(av,enAv) : L(fr,enFr); },
+      need: i === 7 ? {k:'seven'} : {k:photo ? 'midSea' : 'boss', n:i} };
+  }
+  return { av:piece('av'), fr:piece('fr'), id, col };
+});
+AVATARS.push(...SEA_SETS.map(s => s.av));
+FRAMES.push(...SEA_SETS.map(s => s.fr));
+
 export const profItem = (kind: 'av' | 'fr', id: string) => (kind === 'av' ? AVATARS : FRAMES).find(x => x.id === id);
 
 export function profOpen(it: ProfItem, c: ProfCtx): boolean {
@@ -85,6 +107,8 @@ export function profOpen(it: ProfItem, c: ProfCtx): boolean {
     case 'runs': return c.runs >= n.n;
     case 'achs': return c.achs >= n.n;
     case 'kills': return c.kills >= n.n;
+    case 'midSea': return c.midSea.includes(n.n) || c.bosses.includes(n.n);
+    case 'seven': return [0,1,2,3,4,5,6].every(i => c.bosses.includes(i));
     case 'boss': return c.bosses.includes(n.n);
     case 'allBoss': return [0, 1, 2, 3, 4].every(i => c.bosses.includes(i));
     case 'mode': return c.modes.includes(n.id);
@@ -105,7 +129,9 @@ export function profHow(it: ProfItem, c: ProfCtx, bossName: (zi: number) => stri
     case 'achs': return L(`Reclama ${n.n} logros (${c.achs})`, `Claim ${n.n} achievements (${c.achs})`);
     case 'kills': return L(`Hunde ${n.n} criaturas (${c.kills})`, `Sink ${n.n} creatures (${c.kills})`);
     case 'boss': return L(`Vence a ${bossName(n.n)} (nivel 10 de su mundo)`, `Defeat ${bossName(n.n)} (level 10 of its world)`);
-    case 'allBoss': return L(`Vence a los 5 jefes de mundo (${c.bosses.length}/5)`, `Defeat the 5 world bosses (${c.bosses.length}/5)`);
+    case 'midSea': return L('Supera el nivel ', 'Clear level ') + (n.n + 1) + '–5';
+    case 'seven': return L('Vence a los siete jefes','Defeat all seven bosses') + ' (' + c.bosses.length + '/7)';
+    case 'allBoss': return L(`Vence a los 5 primeros jefes de mundo (${c.bosses.filter(i=>i<5).length}/5)`, `Defeat the first 5 world bosses (${c.bosses.filter(i=>i<5).length}/5)`);
     case 'mode': return L(`Gana el modo ${modeName(n.id)}`, `Win the ${modeName(n.id)} mode`);
     case 'rank': return n.side === 'mercader' ? L(`Llega al rango ${n.n} de la Liga de Mercaderes (tienes ${c.rank.mercader})`, `Reach rank ${n.n} in the Merchant League (you have ${c.rank.mercader})`) : L(`Llega al rango ${n.n} de la Hermandad Pirata (tienes ${c.rank.pirata})`, `Reach rank ${n.n} in the Pirate Brotherhood (you have ${c.rank.pirata})`);
   }

@@ -36,7 +36,7 @@ import {
   SIDES, SIDE_IDS, SIDE_LV, CAP_DAY, CAP_WEEK, CAP_RUN, CONTRACT_PTS, CONTRACT_SHIPS, WAR_GOAL, MIN_PAY, MIN_SIDE, CHANGE_COST, PRIZE, VICTOR_DAYS, RIVAL_SHIPS,
   freshSide, rollSide, addWar, rankOf, warZone, warScore, weekPrize, warRows, warSend, warOnline, other, type SideId, type SideSave, type WarRow,
 } from './faction';
-import { AVATARS, FRAMES, ProfItem, ProfCtx, freshProf, profItem, profOpen, profHow, profNew, randomName, cleanName } from './profile';
+import { SEA_SETS, AVATARS, FRAMES, ProfItem, ProfCtx, freshProf, profItem, profOpen, profHow, profNew, randomName, cleanName } from './profile';
 import { OIL_ON, OIL_MAX, OIL_EVERY, OIL_FREE_RUNS, OIL_PACK, OIL_REWARD, OIL_REAL_SHOP, freshOil, oilTick, oilNext, oilSpend, oilGive, oilBuyPrice, oilBuy } from './oil';
 import { cloudAvailable, cloudState, cloudLink, cloudUnlink, cloudPush, cloudPull, saveInfo, type SaveInfo } from './cloud';
 import { isApp, appVersion, onAndroidBack, shareSave, onAppActive } from './platform';
@@ -773,19 +773,61 @@ const prof = () => (save.prof = save.prof || freshProf());
 function avatarHtml(av: string, fr: string, size = 56, alba = false) {
   const a = profItem('av', av) || AVATARS[0], f = profItem('fr', fr) || FRAMES[0];
   const ai = PROF_ART[alba ? 'av-alba' : 'av-' + a.id], fi = PROF_ART[alba ? 'fr-alba' : 'fr-' + f.id];
-  return `<span class="pav${ai ? ' pimg' : ''}" style="--s:${size}px;--ac:${a.col};--fc:${f.col}"><span class="ph">${ai ? `<img src="${ai}" alt="">` : emo(a.icon)}</span><i class="fr${fi ? ' img' : ''}"${fi ? ` style="background-image:url(${fi})"` : ''}></i></span>`;
+  return `<span class="pav${!alba && f.id.startsWith('mar') ? ' seaRim' : ''}${ai ? ' pimg' : ''}" style="--s:${size}px;--ac:${a.col};--fc:${f.col}"><span class="ph">${ai ? `<img src="${ai}" alt="">` : emo(a.icon)}</span><i class="fr${fi ? ' img' : ''}"${fi ? ` style="background-image:url(${fi})"` : ''}></i></span>`;
 }
 function profileCtx(): ProfCtx {
   const p = prof();
   return {
     lv: levelOf(save.xp || 0).lv, stars: totalStars(save), mis: p.mis, days: p.days, runs: save.runs,
     achs: save.ach.length - (save.achClaim?.length || 0), kills: save.stats.kills,
+    midSea: ZONES.map((_, zi) => zi).filter(zi => starsOf(save, zi, 5) > 0),
     bosses: ZONES.map((_, zi) => zi).filter(zi => starsOf(save, zi, LEVELS_PER_WORLD) > 0),
     modes: Object.entries(save.modes || {}).filter(([, r]) => r.stars > 0).map(([k]) => k.replace(/-\d$/, '')),
     rank: { mercader: rankOf(side().rep.mercader).r + 1, pirata: rankOf(side().rep.pirata).r + 1 },
   };
 }
-let ptab: 'av' | 'fr' | 'shop' = 'av', psel = '';
+let selectedSea = 0;
+function drawSeas(c: ProfCtx) {
+  const box = $('seaBook'), p = prof();
+  const {id, av, fr, col} = SEA_SETS[selectedSea];
+  const photo = profOpen(av,c), rim = profOpen(fr,c);
+  const full = photo && rim;
+  const worn = !wearingAlba() && (full ? p.av === id && p.fr === id : photo && p.av === id);
+  const done = SEA_SETS.filter(s => profOpen(s.fr,c)).length;
+  const zone = ZONES[selectedSea];
+  const hint = !zone ? L('Vence a los siete jefes', 'Defeat all seven bosses') + ' · ' + c.bosses.length + '/7'
+    : !photo ? L('Foto al superar ', 'Portrait at ') + (selectedSea+1) + '–5 · ' + L('Marco al vencer al jefe', 'Frame for beating the boss')
+    : L('Marco al vencer a ', 'Frame for defeating ') + zone.boss;
+  box.style.setProperty('--tide', col);
+  box.innerHTML = `<div class="seaTitle">${L('Siete mares','Seven Seas')}<span>${done}/8 ${L('conjuntos','sets')}</span></div>
+    <div class="seaHero">${avatarHtml(id,id,112)}
+      <div><small>${zone ? esc(zone.name) : L('Gran recompensa','Grand reward')}</small>
+      <b>${esc(av.name)}</b><span>${esc(fr.name)}</span></div></div>
+    <div class="seaGrid">${SEA_SETS.map((s,i) => {
+      const complete = profOpen(s.fr,c), partial = profOpen(s.av,c);
+      const status = complete ? L('Completo','Complete') : partial ? L('Foto obtenida','Portrait earned') : L('Por ganar','Locked');
+      return `<button aria-label="${esc(s.av.name + ' · ' + status)}" aria-pressed="${i === selectedSea}" data-sea="${i}">
+        ${avatarHtml(s.id,s.id,54)}<span class="${complete?'won':partial?'half':''}">${complete?'✓':partial?'½':i===7?'★':i+1}</span></button>`;
+    }).join('')}</div>
+    <div class="seaGoal" aria-live="polite">${full ? L('Foto y marco conseguidos','Portrait and frame earned') : esc(hint)}</div>
+    ${photo ? `<button id="wearSea" ${worn?'disabled':''}>${worn ? L('En uso','Equipped') : full ? L('Equipar conjunto','Equip set') : L('Equipar solo foto','Equip portrait only')}</button>` : ''}`;
+  box.querySelectorAll<HTMLButtonElement>('[data-sea]').forEach(btn => btn.onclick = () => {
+    selectedSea = Number(btn.dataset.sea); sfx.click(); drawSeas(profileCtx());
+    box.querySelector<HTMLButtonElement>('[aria-pressed=true]')?.focus({preventScroll:true});
+  });
+  const wear = box.querySelector<HTMLButtonElement>('#wearSea');
+  if (wear) wear.onclick = () => {
+    const now = profileCtx();
+    if (!profOpen(av,now) || (full && !profOpen(fr,now))) return;
+    removeAlba();
+    p.av = id;
+    if (full) p.fr = id;
+    for (const key of full ? ['av-'+id,'fr-'+id] : ['av-'+id]) if (!p.seen.includes(key)) p.seen.push(key);
+    persist(save); levelUI(); sfx.click(); buildProfile(); void pushRank();
+  };
+}
+
+let ptab: 'av' | 'fr' | 'seas' | 'shop' = 'av', psel = '';
 // El probador solo recibe identificadores visuales. Nunca equipa ni escribe en el perfil.
 function dawnPreview(av: string, fr: string) {
   const panel = $('dawn');
@@ -816,7 +858,7 @@ function buildProfile() {
   $('profhead').innerHTML = avatarHtml(p.av, p.fr, 84, wearingAlba()) + `<div class="pinfo"><div class="pname"><span id="pnm">${esc(save.name || L('Farero', 'Keeper'))}</span><button id="pren">✎</button></div>` +
     `<small>${ti ? '🎖 ' + esc(ti) + ' · ' : ''}${L('Farero nivel', 'Keeper level')} ${c.lv}</small>` +
     `<div class="pst"><span><b>${c.stars}</b>${L('estrellas', 'stars')}</span><span><b>${num(S.kills)}</b>${L('criaturas', 'creatures')}</span><span><b>${S.bestWave}</b>${L('mejor oleada', 'best wave')}</span>` +
-    `<span><b>${save.runs}</b>${L('partidas', 'runs')}</span><span><b>${c.bosses.length}/5</b>${L('jefes', 'bosses')}</span><span><b>${c.achs}</b>${L('logros', 'achievements')}</span></div>` +
+    `<span><b>${save.runs}</b>${L('partidas', 'runs')}</span><span><b>${c.bosses.length}/${ZONES.length}</b>${L('jefes', 'bosses')}</span><span><b>${c.achs}</b>${L('logros', 'achievements')}</span></div>` +
     (side().id ? `<div class="psd">${sdBadge(sdCode(), 18)} ${esc(rankName(side().id!, rankOf(side().rep[side().id!]).r))} · ${esc(sideName(side().id!))}</div>` : '') +
     `<button class="gcodechip" id="poath" style="--cc:#ffe9a8;margin-top:8px">📜 ${save.oath ? L('Juraste el Código del Farero', "You swore the Keeper's Code") : L('Leer el Código del Farero', "Read the Keeper's Code")}</button></div>`;
   // Cambiar el nombre aquí mismo (window.prompt no funciona dentro del artifact ni en la app): campo, dado y guardar
@@ -838,10 +880,13 @@ function buildProfile() {
     inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') done(); else if (ev.key === 'Escape') buildProfile(); });
   });
   document.querySelectorAll<HTMLButtonElement>('#ptabs button').forEach(b => b.classList.toggle('on', b.dataset.p === ptab));
+  $('seasTab').textContent = L('MARES','SEAS');
   $('dawnTab').textContent = L('TIENDA', 'SHOP');
   const preview = ptab === 'shop';
-  $('pgrid').hidden = $('pdet').hidden = preview;
+  $('pgrid').hidden = $('pdet').hidden = preview || ptab === 'seas';
+  $('seaBook').hidden = ptab !== 'seas';
   $('dawn').hidden = !preview;
+  if (ptab === 'seas') { drawSeas(c); iconize($('profile')); return; }
   if (preview) { dawnPreview(p.av, p.fr); iconize($('profile')); return; }
   const list = ptab === 'av' ? AVATARS : FRAMES, grid = $('pgrid');
   grid.innerHTML = '';
@@ -879,7 +924,7 @@ function profNotice() {
   const p = prof(), told = (p.told = p.told || []), n = profNew(p, profileCtx()).filter(it => !told.includes(it.kind + '-' + it.id));
   if (!n.length) return;
   n.forEach(it => told.push(it.kind + '-' + it.id)); persist(save);
-  setTimeout(() => toast('🖼 ' + L('¡Nuevo para tu perfil!', 'New for your profile!'), n.map(x => x.name).join(' · ')), 1300);
+  setTimeout(() => toast('🖼 ' + L('¡Nuevo para tu perfil!', 'New for your profile!'), n.length > 3 ? L(n.length + ' piezas disponibles', n.length + ' items available') : n.map(x => x.name).join(' · ')), 1300);
 }
 
 function levelUI() {
