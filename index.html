@@ -1198,6 +1198,16 @@ canvas{touch-action:none}
 .profhead .pst span{padding:4px 2px;border-radius:8px;background:rgba(0,0,0,.25);text-align:center;font-size:10px;color:var(--txt2);font-weight:800}
 .profhead .pst b{display:block;font-family:var(--fd);font-size:15px;color:var(--txt);font-weight:400}
 .ptabs{max-width:350px}
+#profile [hidden]{display:none!important}
+#dawn{width:100%;max-width:var(--col);border:1px solid #b18e54;border-radius:19px;padding:13px 10px;text-align:center;background:radial-gradient(ellipse 64% 53% at 50% 34%,#694c39,transparent),linear-gradient(#19394d,#0a2133 75%);color:#ffebbc}
+#dawn h3{font:22px var(--fd);margin:2px 0 6px}
+#dawn small{display:block;font-size:12px;line-height:1.35;color:#c4dce7}
+#dawn .dchoices{display:flex;gap:5px;margin:8px 0 10px}
+#dawn button{flex:1;min-height:44px;padding:4px 2px;border:1px solid #568297;border-radius:11px;background:#102c40;color:#d5e9f4;font:14px var(--fd)}
+#dawn button[aria-pressed=true]{background:#ffdc94;color:#202432;border-color:#ffeac3}
+#dawn strong{display:block;margin:9px auto 3px;font-size:14px}
+#dawn .pav .fr.img{border-radius:0}
+#dawnTab:not(.on){color:#ffdc94}
 .ptabs button.on{background:linear-gradient(180deg,#2c5a74,#1a3a52);color:var(--txt)}
 .pgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:100%;max-width:350px}
 .pgrid .pit{position:relative;display:grid;place-items:center;aspect-ratio:1;padding:4px;border-radius:14px;border:1.5px solid rgba(255,255,255,.07);background:rgba(10,22,36,.7)}
@@ -1764,7 +1774,8 @@ i.sdb b{position:absolute;right:-4px;bottom:-4px;font:900 9px/1 var(--ff);color:
   <div class="ov" id="profile">
     <h2 data-rc="teal">PERFIL</h2>
     <div class="profhead" id="profhead"></div>
-    <div class="seg ptabs" id="ptabs"><button data-p="av">FOTOS</button><button data-p="fr">MARCOS</button></div>
+    <div class="seg ptabs" id="ptabs"><button data-p="av">FOTOS</button><button data-p="fr">MARCOS</button><button data-p="shop" id="dawnTab"></button></div>
+    <section id="dawn" hidden></section>
     <div class="pgrid" id="pgrid"></div>
     <div class="pdet" id="pdet"></div>
     <button class="big sec back">VOLVER</button>

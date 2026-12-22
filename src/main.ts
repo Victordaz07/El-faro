@@ -784,7 +784,30 @@ function profileCtx(): ProfCtx {
     rank: { mercader: rankOf(side().rep.mercader).r + 1, pirata: rankOf(side().rep.pirata).r + 1 },
   };
 }
-let ptab: 'av' | 'fr' = 'av', psel = '';
+let ptab: 'av' | 'fr' | 'shop' = 'av', psel = '';
+// El probador solo recibe identificadores visuales. Nunca equipa ni escribe en el perfil.
+function dawnPreview(av: string, fr: string) {
+  const panel = $('dawn');
+  const options = [L('Conjunto', 'Both'), L('Solo foto', 'Photo only'), L('Solo marco', 'Frame only'), L('Actual', 'Current')];
+  panel.innerHTML = `<small>${L('VISTA PREVIA · FOTO Y MARCO', 'PREVIEW · PHOTO AND FRAME')}</small>
+    <h3>${L('Guardián del Alba', 'Dawn Keeper')}</h3>
+    <div id="dawnArt"></div>
+    <div class="dchoices">${options.map(label => `<button>${label}</button>`).join('')}</div>
+    <small>${L('Solo cambia tu aspecto. Conservas tus estadísticas y recompensas.', 'Only your look changes. Stats and rewards stay the same.')}</small>
+    <strong>${L('Precio propuesto · US$2,99', 'Proposed price · US$2.99')}</strong>
+    <small>${L('Compra única · Aún no está a la venta', 'One-time purchase · Not yet for sale')}</small>`;
+  const buttons = panel.querySelectorAll('button');
+  function pick(i: number) {
+    const photo = i === 0 || i === 1, frame = i === 0 || i === 2;
+    const art = $('dawnArt');
+    art.innerHTML = avatarHtml(av, fr, 130);
+    if (photo) art.querySelector('img')!.src = PROF_ART['av-alba'];
+    if (frame) art.querySelector<HTMLElement>('.fr')!.style.backgroundImage = 'url(' + PROF_ART['fr-alba'] + ')';
+    buttons.forEach((btn, j) => btn.setAttribute('aria-pressed', String(i === j)));
+  }
+  buttons.forEach((btn, i) => btn.onclick = () => { sfx.click(); pick(i); });
+  pick(0);
+}
 function buildProfile() {
   const p = prof(), c = profileCtx(), S = save.stats;
   const ti = save.coll?.title ? ACHIEVEMENTS.find(a => a.id === save.coll!.title)?.title : '';
@@ -813,6 +836,11 @@ function buildProfile() {
     inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') done(); else if (ev.key === 'Escape') buildProfile(); });
   });
   document.querySelectorAll<HTMLButtonElement>('#ptabs button').forEach(b => b.classList.toggle('on', b.dataset.p === ptab));
+  $('dawnTab').textContent = L('TIENDA', 'SHOP');
+  const preview = ptab === 'shop';
+  $('pgrid').hidden = $('pdet').hidden = preview;
+  $('dawn').hidden = !preview;
+  if (preview) { dawnPreview(p.av, p.fr); iconize($('profile')); return; }
   const list = ptab === 'av' ? AVATARS : FRAMES, grid = $('pgrid');
   grid.innerHTML = '';
   let hid = 0;
@@ -841,8 +869,8 @@ function buildProfile() {
 }
 /** Manda la foto y el marco nuevos al ranking (si hay ranking en línea). */
 async function pushRank() { try { const b = await getBoard(); if (save.stats.bestWave > 0 || save.challenge) await b.submit(entry()); } catch { /* sin conexión */ } }
-document.querySelectorAll<HTMLButtonElement>('#ptabs button').forEach(b => b.addEventListener('click', () => { ptab = b.dataset.p as 'av' | 'fr'; psel = ''; sfx.click(); buildProfile(); }));
-$('lvl').addEventListener('click', () => { psel = ''; buildProfile(); open('profile'); });
+document.querySelectorAll<HTMLButtonElement>('#ptabs button').forEach(b => b.addEventListener('click', () => { ptab = b.dataset.p as typeof ptab; psel = ''; sfx.click(); buildProfile(); }));
+$('lvl').addEventListener('click', () => { if (ptab === 'shop') ptab = 'av'; psel = ''; buildProfile(); open('profile'); });
 /** Al volver al menú: avisa de fotos o marcos recién ganados. */
 function profNotice() {
   const p = prof(), told = (p.told = p.told || []), n = profNew(p, profileCtx()).filter(it => !told.includes(it.kind + '-' + it.id));
