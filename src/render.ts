@@ -3,7 +3,7 @@ import { Game, Enemy, EType, LAMP_Y, TURRET_POS, Ship, Pickup, MEGA, megaPt, meg
 import type { Zone, SkinDef } from './data';
 import { MODE_RULES, COSTA, WEAPONS, WBRANCHES, WBRANCH_COL } from './data';
 import { L } from './i18n';
-import { contacts, flow, inBay, tide } from './bay';
+import { contacts, flow, inBay, tide, seaOf, SEAS, type Sea } from './bay';
 import { pose, newPose, fallPose, species, FALL_T, fallBits, type Hit, type Pose } from './anim';
 import { Water } from './water';
 import { tvArt } from './art';
@@ -122,12 +122,14 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, 
   lastCam.x = cam.x; lastCam.y = cam.y; lastCam.s = cam.s;
   const lampA = g ? g.lamp : now * 0.6;
 
-  const bay = inBay(g);
+  // Agua con profundidad: la Bahía y, desde la fase 3, los otros seis mares (bay.ts SEAS); no en Costa ni Travesía
+  const sea = seaOf(g), bay = !!sea;
+  SEA = sea || SEAS.bahia;
   const detail = bay && g ? Math.min(quality, g.enemies.length > 36 ? 0 : g.enemies.length > 18 ? 1 : 2) : -1;
   // Fondo y agua: shader en la GPU, o patrón 2D si no hay WebGL
   if (water === undefined) water = Water.create();
   if (water) {
-    const c = water.render(vw, vh, quality === 2 ? Math.min(1, dpr * 0.6) : quality === 1 ? 0.45 : 0.3, zone, bay ? t : now, cam.x, cam.y, cam.s, lampA, (costa || tv ? 0 : 1) * (1 - view.dim), g ? g.lightning : 0, quality, BEAM, g?.mode === 'travesia' ? g.tvScroll : 0, costa ? 2 : g?.mode === 'travesia', tv ? [tv.sx, tv.sy] : [0, 0], detail);
+    const c = water.render(vw, vh, quality === 2 ? Math.min(1, dpr * 0.6) : quality === 1 ? 0.45 : 0.3, zone, bay ? t : now, cam.x, cam.y, cam.s, lampA, (costa || tv ? 0 : 1) * (1 - view.dim), g ? g.lightning : 0, quality, BEAM, g?.mode === 'travesia' ? g.tvScroll : 0, costa ? 2 : g?.mode === 'travesia', tv ? [tv.sx, tv.sy] : [0, 0], detail, sea);
     ctx.drawImage(c, 0, 0, vw, vh);
   } else {
     ctx.fillStyle = radial(ctx, vw / 2, vh / 2, Math.max(vw, vh) * 0.8, [[0, zone.sky0], [1, zone.sky1]]);
@@ -2492,12 +2494,12 @@ function drawGulls(ctx: CanvasRenderingContext2D, now: number) {
 /** Contacto de las criaturas con la superficie. Conserva la pose y sus 16 orientaciones. */
 function drawBayBody(ctx: CanvasRenderingContext2D, e: Enemy, sh: Sheet, t: number, time: number,
                      sx:number, sy:number, k:number, born:number, detail:number, sink = 0, flash = 0) {
-  const p = contacts[e.type]!, r = e.r, pulse = Math.sin(t*p.pulse);
-  const swell = tide(e.x,e.y,time);
-  const line = r*(p.line + p.depth*pulse + .11*swell);
+  const p = contacts[e.type]!, r = e.r, pulse = Math.sin(t*p.pulse), S = SEA;
+  const swell = tide(e.x,e.y,time,S)*Math.min(1.25,S.amp);
+  const line = r*(p.line + p.depth*S.depth*pulse + .11*swell);
   const deep = !p.width;
   const alpha = ctx.globalAlpha;
-  const shift = deep ? r*(.22 + p.depth*pulse + .12*swell) : r*.055*swell;
+  const shift = deep ? r*(.22*S.depth + p.depth*S.depth*pulse + .12*swell) : r*.055*swell;
   const x = -sh.ox*k, y = -sh.oy*k + shift + sink, w = sh.px*k;
   const jelly = e.type === 'jelly' || e.type === 'mini';
   ctx.save();
@@ -2511,7 +2513,7 @@ function drawBayBody(ctx: CanvasRenderingContext2D, e: Enemy, sh: Sheet, t: numb
     ctx.globalCompositeOperation = 'source-over';
   }
   // Las franjas refractadas se toman del mismo cuadro, sin leer los píxeles de la GPU.
-  ctx.globalAlpha = alpha*(p.opacity + .055*swell);
+  ctx.globalAlpha = alpha*Math.min(1,(p.opacity + .055*swell)*(deep ? S.clear : 1));
   const start = deep ? 0 : Math.max(0,Math.min(1,(line-y-r*.15)/w));
   const bands = detail === 2 ? 5 : detail === 1 ? 3 : 1;
   for (let i=0; i<bands && start<1; i++) {
@@ -2542,7 +2544,7 @@ function drawBayBody(ctx: CanvasRenderingContext2D, e: Enemy, sh: Sheet, t: numb
   const rx = r*(deep ? .82 : p.width);
   const cy = deep ? r*(-.55+.26*swell) : line;
   ctx.lineWidth=Math.max(.8,r*.1);
-  ctx.strokeStyle=deep?'#87ecff':'#d9fffa';
+  ctx.strokeStyle=deep?S.rimDeep:S.rimTop;
   ctx.globalAlpha=alpha*(deep ? .32 : .74)*(e.type === 'eel' ? (.5+.5*pulse) : 1);
   ctx.beginPath();
   ctx.moveTo(-rx,cy); ctx.quadraticCurveTo(-rx*.65,cy+r*.2,-rx*.15,cy+r*.13);
@@ -2564,6 +2566,8 @@ function drawBayBody(ctx: CanvasRenderingContext2D, e: Enemy, sh: Sheet, t: numb
 
 /* ---------- Animación por especie (anim.ts): golpes, avisos, apariciones y muertes ---------- */
 const POSE = newPose(), FPOSE = newPose();
+/** Mar con profundidad de este cuadro (lo fija draw()). */
+let SEA: Sea = SEAS.bahia;
 /** Último golpe de cada criatura: `hitT` salta a 0.12 en cada impacto; aquí se anota cuándo y de qué fuente. */
 const hitMemo = new WeakMap<Enemy, { h: number; hit: Hit | null }>();
 function hitOf(e: Enemy, now: number): Hit | null {

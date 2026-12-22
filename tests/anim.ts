@@ -41,5 +41,25 @@ pose(e, 1, 0.5, { t0: 1, src: 'turret' }, 1 + HIT_T.turret + 0.01, 2, P);
 const calm = { ...P };
 pose(e, 1, 0.5, null, 1 + HIT_T.turret + 0.01, 2, P);
 check(calm.dx === P.dx && calm.rot === P.rot, 'La reacción al golpe no se apaga');
+
+// Fase 3: el agua con profundidad llega a los siete mares (no a la Costa ni a la Travesía)
+import { seaOf, SEAS, contacts, tide, inBay } from '../src/bay';
+import { Game } from '../src/game';
+import { ZONES } from '../src/data';
+import { fresh } from '../src/save';
+for (const z of ZONES) {
+  const g = new Game(fresh(), z, undefined, undefined, { seed: 3 });
+  check(seaOf(g)?.id === z.id, `${z.id}: sin agua con profundidad`);
+  check(inBay(g) === (z.id === 'bahia'), `${z.id}: inBay debe seguir siendo solo la Bahía`);
+  for (const mode of ['costa', 'travesia'] as const) check(seaOf(Object.assign(new Game(fresh(), z, undefined, undefined, { seed: 3 }), { mode })) === null, `${z.id}/${mode}: tiene su propio mar`);
+  const S = SEAS[z.id];
+  for (let i = 0; i < 300; i++) check(Math.abs(tide(i * 3, -i, i / 5, S)) <= 1, `${z.id}: oleaje fuera de rango`);
+  check([S.amp, S.spd, S.depth, S.clear].every(v => v > 0.3 && v < 2) && [...S.shelf, ...S.glint].every(v => v >= 0 && v <= 1), `${z.id}: valores del mar fuera de rango`);
+}
+check(seaOf(null) === null, 'Sin partida no hay mar con profundidad');
+const B = SEAS.bahia;
+check(B.amp === 1 && B.spd === 1 && B.depth === 1 && B.clear === 1 && B.shelf.join() === '0.004,0.083,0.086', 'La Bahía cambió sus valores');
+for (const ty of SHEETED) check(!!contacts[ty], `${ty}: sin perfil de profundidad`);
+
 if (fails) { console.log(`FALLARON ${fails} comprobaciones de animación`); process.exit(1); }
-console.log('OK: animación de las 24 especies (aparición, andar, ataque, golpes y muerte)');
+console.log('OK: animación de las 24 especies (aparición, andar, ataque, golpes y muerte) y agua de los siete mares');

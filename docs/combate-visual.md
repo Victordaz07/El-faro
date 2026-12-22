@@ -102,8 +102,27 @@ de 0.6 radios de la caja de colisión (el salto al aparecer, 1 radio, dura 0.75 
 las apariciones terminan en la postura normal y las muertes terminan invisibles. El arte no cambió: no hay MB nuevos.
 Los barcos no se tocan (ya tenían su propia estela, daño y naufragio).
 
-## Fase 3 — Profundidad y agua en los siete mares
-_(pendiente)_
+## Fase 3 — Profundidad y agua en los siete mares (22 dic)
+
+El sistema de la Bahía (repisas en el shader, oleaje, criaturas a su profundidad con su línea de flotación, estelas que
+siguen la velocidad y sombra sin óvalo) ahora se ve en los siete mares, con la identidad de cada uno. Todo está en
+`SEAS` de `src/bay.ts`; `seaOf(g)` dice qué mar toca. **La Bahía no cambió** (sus valores son los de antes, lo comprueba
+`tests/anim.ts`) y `inBay()` sigue siendo solo la Bahía (la luz ambiente más clara es solo de ella).
+
+| Mar | Cómo se ve el agua | Criaturas |
+|---|---|---|
+| Bahía Tranquila | Turquesa, igual que antes | Igual que antes |
+| Arrecife Rojo | Repisas de coral rosado, agua tibia y algo más clara, destellos salmón | Langosta y pez león a media agua |
+| Mar Helado | Agua quieta y transparente, oleaje lento (0.6×), destellos blancos; los témpanos siguen | Narval y foca asoman el lomo |
+| Volcán Submarino | Agua turbia con brillo naranja desde el fondo; las grietas de lava siguen | Pez ígneo y tortuga volcánica |
+| El Abismo | El fondo casi no se ve y los nadadores van más hondos; la oscuridad la sigue haciendo la luz del faro | El rape asoma el lomo y el señuelo para que se lea; la medusa fantasma va bajo el agua |
+| Bosque de los Naufragios | Verde turbio | Dragón de algas y marinero ahogado (con el agua a la cintura) |
+| Ojo de la Tormenta | Oleaje picado (1.6×) y rápido (1.8×), destellos violetas | Raya con las alas rozando la superficie, aleta de tiburón |
+
+**Se respetan las mecánicas:** el camuflaje del dragón de algas, el kelp, la fase de la medusa fantasma y la foca bajo
+el agua siguen igual (su transparencia se multiplica con la del agua); la Costa y la Travesía conservan su mar propio.
+**En el shader** el bloque de la Bahía usa ahora uniformes (`uShelf`, `uBase`, `uWaveC`, `uGlint`, `uCurl`, `uSea`) en
+lugar de números fijos: mismo costo en la GPU.
 
 ## Fase 4 — Calidad adaptativa
 _(pendiente)_
