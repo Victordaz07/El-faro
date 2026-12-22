@@ -7,7 +7,7 @@ import { contacts, flow, inBay, tide, seaOf, SEAS, type Sea } from './bay';
 import { pose, newPose, fallPose, species, FALL_T, fallBits, type Hit, type Pose , CL_SWIM, CL_ACT } from './anim';
 import { Water } from './water';
 import { tvArt } from './art';
-import { ready, sheetFor, Sheet, islaArt, faroArt, faroOwn, redArt, arponArt, turretArt, bossSheet, boatSheet, decoSheet, costaPiece, costaPaint, weaponArt, hasEvoArt, hasMaxArt, Still, krakenSheet, type PoseSheet, jefeSheet, type LayerSheet, actFor, CLIP_SWIM } from './art';
+import { ready, sheetFor, Sheet, islaArt, faroArt, faroOwn, redArt, arponArt, turretArt, bossSheet, boatSheet, decoSheet, costaPiece, costaPaint, weaponArt, hasEvoArt, hasMaxArt, Still, krakenSheet, type PoseSheet, jefeSheet, type LayerSheet, actFor, resetActionSheets, CLIP_SWIM } from './art';
 
 let water: Water | null | undefined;
 
@@ -105,6 +105,7 @@ const hash = (n: number) => { const s = Math.sin(n * 127.1) * 43758.5453; return
 /* ---------- Agua ---------- */
 /* ---------- Escena ---------- */
 export function draw(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, vw: number, vh: number, dpr: number, now: number) {
+  if (deathG !== g) { resetActionSheets(); deaths = []; deathG = g; }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.globalCompositeOperation = 'source-over';
   const sc = Math.min(vw, vh) / 400;
@@ -2635,7 +2636,6 @@ let deaths: Death[] = [];
 let deathG: Game | null = null;
 const seenSink = new WeakSet<object>();
 function trackDeaths(g: Game) {
-  if (deathG !== g) { deaths = []; deathG = g; }
   for (const f of g.fx) if (f.kind === 'sink' && f.et && !seenSink.has(f)) {
     seenSink.add(f);
     if (species(f.et as EType) && sheetFor(BORROW[f.et as EType]?.[0] || f.et)) deaths.push({ x: f.x, y: f.y, r: f.r || 10, et: f.et as EType, h: f.h || 0, t0: g.t, seed: Math.round(f.x * 7 + f.y * 13) });
@@ -2649,8 +2649,8 @@ function drawDeath(ctx: CanvasRenderingContext2D, d: Death, g: Game, zone: Zone,
   const age = g.t - d.t0, k = Math.min(1, age / FALL_T[species(d.et)!.fall]);
   const skey = borrow ? borrow[0] : d.et, act = CLIP_SWIM.has(skey) ? actFor(skey) : null;
   const P = fallPose(d.et, k, d.r, d.seed, FPOSE, act ? CL_ACT : 0);
-  const fsh = P.act >= 0 && act ? { ...sh, img: act.img } : sh, fx = P.act >= 0 && act ? P.act * sh.px : 0;
-  const dir = Math.round(((((d.h % TAU) + TAU) % TAU) / (TAU / sh.dirs))) % sh.dirs;
+  const fsh = P.act >= 0 && act ? { ...sh, img: act.img, dirs: act.dirs } : sh, fx = P.act >= 0 && act ? P.act * sh.px : 0;
+  const dir = Math.round(((((d.h % TAU) + TAU) % TAU) / (TAU / fsh.dirs))) % fsh.dirs;
   const s = (d.r * sh.len * 1.18) / sh.ppu, w = sh.px * s;
   const img = OWN_PALETTE.has(d.et) ? fsh.img : borrow ? tintedWith(fsh, borrow[1], borrow[2]) : tinted(fsh, zone);
   const wl = d.r * 0.3, a0 = ctx.globalAlpha;
@@ -2685,13 +2685,13 @@ function drawDeath(ctx: CanvasRenderingContext2D, d: Death, g: Game, zone: Zone,
 }
 
 function drawFromSheet(ctx: CanvasRenderingContext2D, e: Enemy, sh: Sheet, t: number, dist: number, heading: number, zone: Zone, borrow?: [string, string, number, number], detail = -1, P: Pose | null = null, act: Sheet | null = null) {
-  const dir = Math.round((((heading % TAU) + TAU) % TAU) / (TAU / sh.dirs)) % sh.dirs;
   const moving = e.stun <= 0;
   let frame = moving ? Math.floor(t * sh.fps * (e.slowT > 0 ? 0.5 : 1)) % sh.frames : 0;
   // Bestiario 01: ataque o golpe con el cuadro del clip (misma medida y pivote que la hoja de nado)
-  if (P && P.act >= 0 && act) { sh = { ...sh, img: act.img, frames: act.frames }; frame = P.act; }
+  if (P && P.act >= 0 && act) { sh = { ...sh, img: act.img, dirs: act.dirs, frames: act.frames }; frame = P.act; }
+  const dir = Math.round((((heading % TAU) + TAU) % TAU) / (TAU / sh.dirs)) % sh.dirs;
   let k = (e.r * sh.len * 1.18) / sh.ppu; // unidades del mundo por píxel de la hoja
-  if (e.type === 'puffer' && dist < 95) k *= 1 + ((95 - dist) / 95) * 0.45 + 0.04 * Math.sin(t * 20);
+  if (e.type === 'puffer' && dist < 95 && !(P && P.act >= 0 && act)) k *= 1 + ((95 - dist) / 95) * 0.45 + 0.04 * Math.sin(t * 20);
   // Al aparecer: crece y se vuelve opaca en 0.35 s
   const rising = e.type === 'boss' && e.kr?.st === 'enter';
   // con postura (anim.ts) la aparición la hace la especie; sin ella, crece y aparece en 0.35 s como antes

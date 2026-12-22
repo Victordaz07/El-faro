@@ -65,10 +65,11 @@ for (const ty of SHEETED) check(!!contacts[ty], `${ty}: sin perfil de profundida
 
 // Bestiario 01: clips del modelo (cangrejo, medusa, tiburón, dragón de algas)
 const META = JSON.parse(readFileSync('assets/art/enemigos/meta.json', 'utf8')), ACC = JSON.parse(readFileSync('assets/art/enemigos/acciones/meta.json', 'utf8'));
-for (const n of ['cangrejo', 'medusa', 'tiburon', 'dragon-algas']) {
+check(Object.keys(ACC).length === 21, 'Faltan hojas de acciones');
+for (const n of Object.keys(META)) {
   const a = META[n], b = ACC[n];
   check(a.frames === 8 && b.frames === 10, `${n}: hoja de nado de 8 cuadros y de acciones de 10`);
-  check(a.px === b.px && a.ox === b.ox && a.oy === b.oy && a.ppu === b.ppu && a.dirs === 16 && b.dirs === 16, `${n}: nado y acciones con distinto tamaño o pivote`);
+  check(a.px === b.px && a.ox === b.ox && a.oy === b.oy && a.ppu === b.ppu && a.dirs === 16 && b.dirs === (b.px === 128 ? 8 : 16), `${n}: nado y acciones con distinto tamaño o pivote`);
 }
 for (const ty of ['crab', 'jelly', 'shark', 'kelpdragon'] as EType[]) {
   const sp = SPECIES[ty]!;
@@ -92,9 +93,17 @@ for (const ty of ['crab', 'jelly', 'shark', 'kelpdragon'] as EType[]) {
   for (let i = 0; i < 60; i++) { const e = mk(ty, { atk: 5 }); a0 += Math.abs(pose(e, i / 20, 1, null, i / 20, 2, P, 0).rot); a1 += Math.abs(pose(e, i / 20, 1, null, i / 20, 2, P, CL_SWIM).rot); }
   check(a1 <= a0 * 0.3 + 1e-9, `${ty}: el nado del código no se calmó con el clip Swim`);
 }
+// Bestiario completo: los que atacan a su manera usan el clip con sus propios tiempos del juego
+{
+  const S2 = (t: EType) => SPECIES[t]!;
+  check(attackClipT(mk('seahorse', { atkRate: 3, atk: 0.25 }), S2('seahorse'), 1) === 0.25 && attackClipT(mk('seahorse', { atkRate: 3, atk: 3 }), S2('seahorse'), 1) === 0.5 && attackClipT(mk('seahorse', { atkRate: 3, atk: 1.5 }), S2('seahorse'), 1) === -1, 'caballito: la curación no sigue su contador');
+  check(attackClipT(mk('eel', { chargeT: 0.25 }), S2('eel'), 0) === 0.25 && attackClipT(mk('eel', { chargeT: 0, atkRate: 2, atk: 1.5 }), S2('eel'), 0) === 0.5, 'anguila: la carga no sigue su chargeT');
+  check(attackClipT(mk('narwhal', { mode: 1, chargeT: 0.5 }), S2('narwhal'), 0) === 0.25 && attackClipT(mk('narwhal', { mode: 2 }), S2('narwhal'), 1) === 0.45, 'narval: la carga no sigue su embestida');
+  check(attackClipT(mk('puffer', { x: 200, y: 0 }), S2('puffer'), 1) === -1 && attackClipT(mk('puffer', { x: 36, y: 0, stop: 36 }), S2('puffer'), 1) > 0.57, 'pez globo: no se infla al acercarse');
+}
 check(attackFrame(-1) === -1 && attackFrame(0.05) === 0 && attackFrame(0.58) === 3 && attackFrame(0.8) === 0, 'Cuadros del ataque mal elegidos');
 check(hitFrame(-0.1) === -1 && hitFrame(0.25) === 4 && hitFrame(0.7) === 5 && hitFrame(1) === -1, 'Cuadros del golpe mal elegidos');
 check(deathFrame(0) === 0 && deathFrame(0.5) === 7 && deathFrame(3) === 9, 'Cuadros de la muerte mal elegidos');
 
 if (fails) { console.log(`FALLARON ${fails} comprobaciones de animación`); process.exit(1); }
-console.log('OK: animación de las 24 especies (aparición, andar, ataque, golpes y muerte), clips de Bestiario 01 y agua de los siete mares');
+console.log('OK: animación de las 24 especies (aparición, andar, ataque, golpes y muerte), clips de los 21 modelos y agua de los siete mares');

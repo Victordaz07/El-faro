@@ -92,6 +92,24 @@ function nearestF(ts: number[], fs: number[], tau: number) {
 /** Segundos del clip Attack (0-0.8): la carga cubre 0-0.5 y el golpe empieza en 0.5, justo cuando el juego aplica el
     daño (`lungeT` arranca en 0.24 s), así el pico del mordisco (0.58 s) cae en el impacto. -1 si no está atacando. */
 export function attackClipT(e: Enemy, sp: Species, speed: number): number {
+  // Bestiario completo: los que no atacan con `lungeT` siguen sus propios tiempos del juego (sin cambiarlos)
+  const since = e.atkRate - e.atk; // segundos desde que se reinició su contador
+  const after = (t0: number) => since >= t0 && since < t0 + .24 ? .5 + .3 * (since - t0) / .24 : -1; // recuperación tras el golpe
+  switch (e.type) {
+    case 'seahorse': // la curación: carga en el último medio segundo y suelta al curar (atk vuelve a atkRate)
+      return e.atk >= 0 && e.atk < .5 ? .5 * (1 - e.atk / .5) : after(0);
+    case 'eel': // se carga 0.5 s brillando (chargeT) y suelta la descarga al terminar
+      return e.chargeT > 0 ? .5 * (1 - e.chargeT / .5) : after(.5);
+    case 'narwhal': case 'ray': // apunta (modo 1), embiste (2) y golpea al llegar (3)
+      if (e.mode === 1) return .5 * clamp01(1 - e.chargeT / (e.type === 'narwhal' ? 1 : .7));
+      if (e.mode === 2) return .45;
+      if (e.mode === 3 && e.lungeT <= 0) { const a = after(0); if (a >= 0) return a; }
+      break;
+    case 'puffer': { // se infla al acercarse al faro y revienta al tocarlo
+      const d = Math.hypot(e.x, e.y), k = clamp01((95 - d) / Math.max(1, 95 - e.stop));
+      return d < 95 ? .58 * k : -1;
+    }
+  }
   if (e.lungeT > 0) return .5 + .3 * clamp01(1 - e.lungeT / .24);
   if (sp.wind > 0 && speed < .2 && e.age > .8 && e.atk < sp.wind && e.atk >= 0) return .5 * (1 - e.atk / sp.wind);
   return -1;
@@ -276,7 +294,7 @@ export function pose(e: Enemy, t: number, speed: number, hit: Hit | null, now: n
     // el golpe del ataque manda sobre el golpe recibido; el golpe recibido, sobre la carga
     const tau = attackClipT(e, sp, speed);
     const hf = hit ? hitFrame((now - hit.t0) / HIT_T[hit.src]) : -1;
-    out.act = e.lungeT > 0 ? attackFrame(tau) : hf >= 0 ? hf : attackFrame(tau);
+    out.act = e.lungeT > 0 || tau >= .45 ? attackFrame(tau) : hf >= 0 ? hf : attackFrame(tau);
   }
   out.rot = Math.max(-.6, Math.min(.6, out.rot));
   return out;

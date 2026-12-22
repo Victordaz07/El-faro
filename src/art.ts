@@ -135,7 +135,42 @@ import accCangrejoUrl from '../assets/art/enemigos/acciones/cangrejo.webp';
 import accMedusaUrl from '../assets/art/enemigos/acciones/medusa.webp';
 import accTiburonUrl from '../assets/art/enemigos/acciones/tiburon.webp';
 import accDragonUrl from '../assets/art/enemigos/acciones/dragon-algas.webp';
+import accB0 from '../assets/art/enemigos/acciones/sardina.webp';
+import accB1 from '../assets/art/enemigos/acciones/anguila.webp';
+import accB2 from '../assets/art/enemigos/acciones/pez-globo.webp';
+import accB3 from '../assets/art/enemigos/acciones/tortuga.webp';
+import accB4 from '../assets/art/enemigos/acciones/ermitano.webp';
+import accB5 from '../assets/art/enemigos/acciones/caballito.webp';
+import accB6 from '../assets/art/enemigos/acciones/estrella.webp';
+import accB7 from '../assets/art/enemigos/acciones/langosta.webp';
+import accB8 from '../assets/art/enemigos/acciones/pez-leon.webp';
+import accB9 from '../assets/art/enemigos/acciones/narval.webp';
+import accB10 from '../assets/art/enemigos/acciones/foca.webp';
+import accB11 from '../assets/art/enemigos/acciones/pez-igneo.webp';
+import accB12 from '../assets/art/enemigos/acciones/tortuga-volcanica.webp';
+import accB13 from '../assets/art/enemigos/acciones/rape.webp';
+import accB14 from '../assets/art/enemigos/acciones/medusa-fantasma.webp';
+import accB15 from '../assets/art/enemigos/acciones/marinero.webp';
+import accB16 from '../assets/art/enemigos/acciones/raya.webp';
 const ACT_SRC: Record<string, [string, keyof typeof accMeta]> = {
+  sardine: [accB0, 'sardina'],
+  eel: [accB1, 'anguila'],
+  puffer: [accB2, 'pez-globo'],
+  turtle: [accB3, 'tortuga'],
+  hermit: [accB4, 'ermitano'],
+  seahorse: [accB5, 'caballito'],
+  star: [accB6, 'estrella'],
+  starlet: [accB6, 'estrella'],
+  lobster: [accB7, 'langosta'],
+  lionfish: [accB8, 'pez-leon'],
+  narwhal: [accB9, 'narval'],
+  seal: [accB10, 'foca'],
+  firefish: [accB11, 'pez-igneo'],
+  volturtle: [accB12, 'tortuga-volcanica'],
+  angler: [accB13, 'rape'],
+  ghost: [accB14, 'medusa-fantasma'],
+  drowned: [accB15, 'marinero'],
+  ray: [accB16, 'raya'],
   crab: [accCangrejoUrl, 'cangrejo'], jelly: [accMedusaUrl, 'medusa'], mini: [accMedusaUrl, 'medusa'],
   shark: [accTiburonUrl, 'tiburon'], kelpdragon: [accDragonUrl, 'dragon-algas'],
 };
@@ -143,9 +178,11 @@ const ACT_SRC: Record<string, [string, keyof typeof accMeta]> = {
 export const CLIP_SWIM = new Set(Object.keys(ACT_SRC));
 const actSheets = new Map<string, Sheet>();
 /** Hoja de acciones de una hoja de criatura (`crab`, `jelly`…), o null si no tiene o aún no llegó (la primera llamada la pide). */
+export function resetActionSheets() { actSheets.clear(); }
 export function actFor(type: string): Sheet | null {
   const src = ACT_SRC[type];
   if (!src) return null;
+  // Caché compartida por modelo. Renovar solo al cambiar de partida.
   let s = actSheets.get(src[1]);
   if (!s) {
     const i = new Image(); i.decoding = 'async'; i.src = src[0];

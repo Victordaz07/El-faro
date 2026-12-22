@@ -1,0 +1,530 @@
+--- a/vite.config.ts
++++ b/vite.config.ts
+@@ -8,10 +8,10 @@
+ // Fase 1 (5 dic): la web ya no es un HTML único con todo el arte en base64 (19 MB). Ahora la página
+ // pesa ~0.8 MB y las imágenes van como archivos aparte en dist/assets (nombre con huella: si una no
+ // cambia, no hay que volver a subirla). art.ts las baja en fila después de pintar el menú.
+-// assetsInlineLimit 4400 (22 dic): las 4 imágenes más chicas van dentro del JS para que el artifact no pase de 512 archivos.
++// assetsInlineLimit 5400 (22 dic): las imágenes más chicas van dentro del JS para que el artifact no pase de 512 archivos.
+ // Modo `android` (npm run build:android): lo mismo en dist-android para Capacitor.
+ export default defineConfig(({ mode }) => ({
+   base: './',
+   define: { __ALBA_URL__: JSON.stringify(mode === 'android' ? process.env.ALBA_URL || '' : ''), __BUILD__: JSON.stringify(stamp) },
+-  build: { target: 'es2019', outDir: mode === 'android' ? 'dist-android' : 'dist', assetsInlineLimit: 4400, chunkSizeWarningLimit: 1500 },
++  build: { target: 'es2019', outDir: mode === 'android' ? 'dist-android' : 'dist', assetsInlineLimit: 5400, chunkSizeWarningLimit: 1500 },
+ }));
+--- a/src/art.ts
++++ b/src/art.ts
+@@ -135,7 +135,42 @@
+ import accMedusaUrl from '../assets/art/enemigos/acciones/medusa.webp';
+ import accTiburonUrl from '../assets/art/enemigos/acciones/tiburon.webp';
+ import accDragonUrl from '../assets/art/enemigos/acciones/dragon-algas.webp';
++import accB0 from '../assets/art/enemigos/acciones/sardina.webp';
++import accB1 from '../assets/art/enemigos/acciones/anguila.webp';
++import accB2 from '../assets/art/enemigos/acciones/pez-globo.webp';
++import accB3 from '../assets/art/enemigos/acciones/tortuga.webp';
++import accB4 from '../assets/art/enemigos/acciones/ermitano.webp';
++import accB5 from '../assets/art/enemigos/acciones/caballito.webp';
++import accB6 from '../assets/art/enemigos/acciones/estrella.webp';
++import accB7 from '../assets/art/enemigos/acciones/langosta.webp';
++import accB8 from '../assets/art/enemigos/acciones/pez-leon.webp';
++import accB9 from '../assets/art/enemigos/acciones/narval.webp';
++import accB10 from '../assets/art/enemigos/acciones/foca.webp';
++import accB11 from '../assets/art/enemigos/acciones/pez-igneo.webp';
++import accB12 from '../assets/art/enemigos/acciones/tortuga-volcanica.webp';
++import accB13 from '../assets/art/enemigos/acciones/rape.webp';
++import accB14 from '../assets/art/enemigos/acciones/medusa-fantasma.webp';
++import accB15 from '../assets/art/enemigos/acciones/marinero.webp';
++import accB16 from '../assets/art/enemigos/acciones/raya.webp';
+ const ACT_SRC: Record<string, [string, keyof typeof accMeta]> = {
++  sardine: [accB0, 'sardina'],
++  eel: [accB1, 'anguila'],
++  puffer: [accB2, 'pez-globo'],
++  turtle: [accB3, 'tortuga'],
++  hermit: [accB4, 'ermitano'],
++  seahorse: [accB5, 'caballito'],
++  star: [accB6, 'estrella'],
++  starlet: [accB6, 'estrella'],
++  lobster: [accB7, 'langosta'],
++  lionfish: [accB8, 'pez-leon'],
++  narwhal: [accB9, 'narval'],
++  seal: [accB10, 'foca'],
++  firefish: [accB11, 'pez-igneo'],
++  volturtle: [accB12, 'tortuga-volcanica'],
++  angler: [accB13, 'rape'],
++  ghost: [accB14, 'medusa-fantasma'],
++  drowned: [accB15, 'marinero'],
++  ray: [accB16, 'raya'],
+   crab: [accCangrejoUrl, 'cangrejo'], jelly: [accMedusaUrl, 'medusa'], mini: [accMedusaUrl, 'medusa'],
+   shark: [accTiburonUrl, 'tiburon'], kelpdragon: [accDragonUrl, 'dragon-algas'],
+ };
+@@ -143,9 +178,11 @@
+ export const CLIP_SWIM = new Set(Object.keys(ACT_SRC));
+ const actSheets = new Map<string, Sheet>();
+ /** Hoja de acciones de una hoja de criatura (`crab`, `jelly`…), o null si no tiene o aún no llegó (la primera llamada la pide). */
++export function resetActionSheets() { actSheets.clear(); }
+ export function actFor(type: string): Sheet | null {
+   const src = ACT_SRC[type];
+   if (!src) return null;
++  // Caché compartida por modelo. Renovar solo al cambiar de partida.
+   let s = actSheets.get(src[1]);
+   if (!s) {
+     const i = new Image(); i.decoding = 'async'; i.src = src[0];
+--- a/src/render.ts
++++ b/src/render.ts
+@@ -7,7 +7,7 @@
+ import { pose, newPose, fallPose, species, FALL_T, fallBits, type Hit, type Pose , CL_SWIM, CL_ACT } from './anim';
+ import { Water } from './water';
+ import { tvArt } from './art';
+-import { ready, sheetFor, Sheet, islaArt, faroArt, faroOwn, redArt, arponArt, turretArt, bossSheet, boatSheet, decoSheet, costaPiece, costaPaint, weaponArt, hasEvoArt, hasMaxArt, Still, krakenSheet, type PoseSheet, jefeSheet, type LayerSheet, actFor, CLIP_SWIM } from './art';
++import { ready, sheetFor, Sheet, islaArt, faroArt, faroOwn, redArt, arponArt, turretArt, bossSheet, boatSheet, decoSheet, costaPiece, costaPaint, weaponArt, hasEvoArt, hasMaxArt, Still, krakenSheet, type PoseSheet, jefeSheet, type LayerSheet, actFor, resetActionSheets, CLIP_SWIM } from './art';
+ 
+ let water: Water | null | undefined;
+ 
+@@ -105,6 +105,7 @@
+ /* ---------- Agua ---------- */
+ /* ---------- Escena ---------- */
+ export function draw(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, vw: number, vh: number, dpr: number, now: number) {
++  if (deathG !== g) { resetActionSheets(); deaths = []; deathG = g; }
+   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+   ctx.globalCompositeOperation = 'source-over';
+   const sc = Math.min(vw, vh) / 400;
+@@ -2635,7 +2636,6 @@
+ let deathG: Game | null = null;
+ const seenSink = new WeakSet<object>();
+ function trackDeaths(g: Game) {
+-  if (deathG !== g) { deaths = []; deathG = g; }
+   for (const f of g.fx) if (f.kind === 'sink' && f.et && !seenSink.has(f)) {
+     seenSink.add(f);
+     if (species(f.et as EType) && sheetFor(BORROW[f.et as EType]?.[0] || f.et)) deaths.push({ x: f.x, y: f.y, r: f.r || 10, et: f.et as EType, h: f.h || 0, t0: g.t, seed: Math.round(f.x * 7 + f.y * 13) });
+@@ -2649,8 +2649,8 @@
+   const age = g.t - d.t0, k = Math.min(1, age / FALL_T[species(d.et)!.fall]);
+   const skey = borrow ? borrow[0] : d.et, act = CLIP_SWIM.has(skey) ? actFor(skey) : null;
+   const P = fallPose(d.et, k, d.r, d.seed, FPOSE, act ? CL_ACT : 0);
+-  const fsh = P.act >= 0 && act ? { ...sh, img: act.img } : sh, fx = P.act >= 0 && act ? P.act * sh.px : 0;
+-  const dir = Math.round(((((d.h % TAU) + TAU) % TAU) / (TAU / sh.dirs))) % sh.dirs;
++  const fsh = P.act >= 0 && act ? { ...sh, img: act.img, dirs: act.dirs } : sh, fx = P.act >= 0 && act ? P.act * sh.px : 0;
++  const dir = Math.round(((((d.h % TAU) + TAU) % TAU) / (TAU / fsh.dirs))) % fsh.dirs;
+   const s = (d.r * sh.len * 1.18) / sh.ppu, w = sh.px * s;
+   const img = OWN_PALETTE.has(d.et) ? fsh.img : borrow ? tintedWith(fsh, borrow[1], borrow[2]) : tinted(fsh, zone);
+   const wl = d.r * 0.3, a0 = ctx.globalAlpha;
+@@ -2685,13 +2685,13 @@
+ }
+ 
+ function drawFromSheet(ctx: CanvasRenderingContext2D, e: Enemy, sh: Sheet, t: number, dist: number, heading: number, zone: Zone, borrow?: [string, string, number, number], detail = -1, P: Pose | null = null, act: Sheet | null = null) {
+-  const dir = Math.round((((heading % TAU) + TAU) % TAU) / (TAU / sh.dirs)) % sh.dirs;
+   const moving = e.stun <= 0;
+   let frame = moving ? Math.floor(t * sh.fps * (e.slowT > 0 ? 0.5 : 1)) % sh.frames : 0;
+   // Bestiario 01: ataque o golpe con el cuadro del clip (misma medida y pivote que la hoja de nado)
+-  if (P && P.act >= 0 && act) { sh = { ...sh, img: act.img, frames: act.frames }; frame = P.act; }
++  if (P && P.act >= 0 && act) { sh = { ...sh, img: act.img, dirs: act.dirs, frames: act.frames }; frame = P.act; }
++  const dir = Math.round((((heading % TAU) + TAU) % TAU) / (TAU / sh.dirs)) % sh.dirs;
+   let k = (e.r * sh.len * 1.18) / sh.ppu; // unidades del mundo por píxel de la hoja
+-  if (e.type === 'puffer' && dist < 95) k *= 1 + ((95 - dist) / 95) * 0.45 + 0.04 * Math.sin(t * 20);
++  if (e.type === 'puffer' && dist < 95 && !(P && P.act >= 0 && act)) k *= 1 + ((95 - dist) / 95) * 0.45 + 0.04 * Math.sin(t * 20);
+   // Al aparecer: crece y se vuelve opaca en 0.35 s
+   const rising = e.type === 'boss' && e.kr?.st === 'enter';
+   // con postura (anim.ts) la aparición la hace la especie; sin ella, crece y aparece en 0.35 s como antes
+--- a/tests/anim.ts
++++ b/tests/anim.ts
+@@ -65,10 +65,11 @@
+ 
+ // Bestiario 01: clips del modelo (cangrejo, medusa, tiburón, dragón de algas)
+ const META = JSON.parse(readFileSync('assets/art/enemigos/meta.json', 'utf8')), ACC = JSON.parse(readFileSync('assets/art/enemigos/acciones/meta.json', 'utf8'));
+-for (const n of ['cangrejo', 'medusa', 'tiburon', 'dragon-algas']) {
++check(Object.keys(ACC).length === 21, 'Faltan hojas de acciones');
++for (const n of Object.keys(META)) {
+   const a = META[n], b = ACC[n];
+   check(a.frames === 8 && b.frames === 10, `${n}: hoja de nado de 8 cuadros y de acciones de 10`);
+-  check(a.px === b.px && a.ox === b.ox && a.oy === b.oy && a.ppu === b.ppu && a.dirs === 16 && b.dirs === 16, `${n}: nado y acciones con distinto tamaño o pivote`);
++  check(a.px === b.px && a.ox === b.ox && a.oy === b.oy && a.ppu === b.ppu && a.dirs === 16 && b.dirs === (b.px === 128 ? 8 : 16), `${n}: nado y acciones con distinto tamaño o pivote`);
+ }
+ for (const ty of ['crab', 'jelly', 'shark', 'kelpdragon'] as EType[]) {
+   const sp = SPECIES[ty]!;
+@@ -97,4 +98,4 @@
+ check(deathFrame(0) === 0 && deathFrame(0.5) === 7 && deathFrame(3) === 9, 'Cuadros de la muerte mal elegidos');
+ 
+ if (fails) { console.log(`FALLARON ${fails} comprobaciones de animación`); process.exit(1); }
+-console.log('OK: animación de las 24 especies (aparición, andar, ataque, golpes y muerte), clips de Bestiario 01 y agua de los siete mares');
++console.log('OK: animación de las 24 especies (aparición, andar, ataque, golpes y muerte), clips de los 21 modelos y agua de los siete mares');
+--- a/assets/art/enemigos/meta.json
++++ b/assets/art/enemigos/meta.json
+@@ -8,20 +8,20 @@
+   "ppu": 133.33333333333334
+  },
+  "caballito": {
+-  "px": 192,
++  "px": 128,
+   "dirs": 16,
+-  "frames": 6,
+-  "ox": 96,
+-  "oy": 128.2327504955454,
+-  "ppu": 97.95918367346938
++  "frames": 8,
++  "ox": 64.0,
++  "oy": 84.76797862303386,
++  "ppu": 63.116370808678504
+  },
+  "narval": {
+-  "px": 192,
++  "px": 128,
+   "dirs": 16,
+-  "frames": 6,
+-  "ox": 96,
+-  "oy": 116.35315430775408,
+-  "ppu": 133.33333333333334
++  "frames": 8,
++  "ox": 64.0,
++  "oy": 77.56876953850272,
++  "ppu": 88.88888888888889
+  },
+  "medusa": {
+   "px": 224,
+@@ -32,108 +32,108 @@
+   "ppu": 116.66666666666667
+  },
+  "anguila": {
+-  "px": 192,
++  "px": 128,
+   "dirs": 16,
+   "frames": 8,
+-  "ox": 96,
+-  "oy": 116.35315430775408,
+-  "ppu": 133.33333333333334
++  "ox": 64.0,
++  "oy": 77.56876953850272,
++  "ppu": 88.88888888888889
+  },
+  "pez-globo": {
+-  "px": 192,
++  "px": 128,
+   "dirs": 16,
+-  "frames": 6,
+-  "ox": 96,
+-  "oy": 116.35315430775408,
+-  "ppu": 133.33333333333334
++  "frames": 8,
++  "ox": 64.0,
++  "oy": 77.56876953850272,
++  "ppu": 88.88888888888889
+  },
+  "tortuga": {
+-  "px": 192,
++  "px": 128,
+   "dirs": 16,
+-  "frames": 6,
+-  "ox": 96,
+-  "oy": 116.35315430775408,
+-  "ppu": 133.33333333333334
++  "frames": 8,
++  "ox": 64.0,
++  "oy": 77.56876953850272,
++  "ppu": 88.88888888888889
+  },
+  "ermitano": {
+-  "px": 192,
++  "px": 128,
+   "dirs": 16,
+-  "frames": 6,
+-  "ox": 96,
+-  "oy": 116.35315430775408,
+-  "ppu": 133.33333333333334
++  "frames": 8,
++  "ox": 64.0,
++  "oy": 76.73730647682133,
++  "ppu": 83.44198174706649
+  },
+  "sardina": {
+-  "px": 192,
++  "px": 128,
+   "dirs": 16,
+-  "frames": 6,
+-  "ox": 96,
+-  "oy": 116.35315430775408,
+-  "ppu": 133.33333333333334
++  "frames": 8,
++  "ox": 64.0,
++  "oy": 77.56876953850272,
++  "ppu": 88.88888888888889
+  },
+  "estrella": {
+-  "px": 192,
++  "px": 128,
+   "dirs": 16,
+-  "frames": 6,
+-  "ox": 96,
+-  "oy": 116.35315430775408,
+-  "ppu": 133.33333333333334
++  "frames": 8,
++  "ox": 64.0,
++  "oy": 77.56876953850272,
++  "ppu": 88.88888888888889
+  },
+  "langosta": {
+-  "px": 192,
++  "px": 128,
+   "dirs": 16,
+-  "frames": 6,
+-  "ox": 96,
+-  "oy": 116.35315430775408,
+-  "ppu": 133.33333333333334
++  "frames": 8,
++  "ox": 64.0,
++  "oy": 77.56876953850272,
++  "ppu": 88.88888888888889
+  },
+  "pez-leon": {
+-  "px": 192,
++  "px": 128,
+   "dirs": 16,
+-  "frames": 6,
+-  "ox": 96,
+-  "oy": 116.35315430775408,
+-  "ppu": 133.33333333333334
++  "frames": 8,
++  "ox": 64.0,
++  "oy": 77.56876953850272,
++  "ppu": 88.88888888888889
+  },
+  "foca": {
+-  "px": 192,
++  "px": 128,
+   "dirs": 16,
+-  "frames": 6,
+-  "ox": 96,
+-  "oy": 116.35315430775408,
+-  "ppu": 133.33333333333334
++  "frames": 8,
++  "ox": 64.0,
++  "oy": 77.56876953850272,
++  "ppu": 88.88888888888889
+  },
+  "pez-igneo": {
+-  "px": 192,
++  "px": 128,
+   "dirs": 16,
+-  "frames": 6,
+-  "ox": 96,
+-  "oy": 116.35315430775408,
+-  "ppu": 133.33333333333334
++  "frames": 8,
++  "ox": 64.0,
++  "oy": 77.56876953850272,
++  "ppu": 88.88888888888889
+  },
+  "tortuga-volcanica": {
+-  "px": 192,
++  "px": 128,
+   "dirs": 16,
+-  "frames": 6,
+-  "ox": 96,
+-  "oy": 116.35315430775408,
+-  "ppu": 133.33333333333334
++  "frames": 8,
++  "ox": 64.0,
++  "oy": 77.56876953850272,
++  "ppu": 88.88888888888889
+  },
+  "rape": {
+-  "px": 192,
++  "px": 128,
+   "dirs": 16,
+-  "frames": 6,
+-  "ox": 96,
+-  "oy": 116.35315430775408,
+-  "ppu": 133.33333333333334
++  "frames": 8,
++  "ox": 64.0,
++  "oy": 77.56876953850272,
++  "ppu": 88.88888888888889
+  },
+  "medusa-fantasma": {
+-  "px": 192,
++  "px": 128,
+   "dirs": 16,
+-  "frames": 6,
+-  "ox": 96,
+-  "oy": 126.08727158537575,
+-  "ppu": 104.34782608695652
++  "frames": 8,
++  "ox": 64.0,
++  "oy": 79.46816980080787,
++  "ppu": 53.64626990779547
+  },
+  "dragon-algas": {
+   "px": 192,
+@@ -144,20 +144,20 @@
+   "ppu": 133.33333333333334
+  },
+  "marinero": {
+-  "px": 192,
++  "px": 128,
+   "dirs": 16,
+-  "frames": 6,
+-  "ox": 96,
+-  "oy": 128.2327504955454,
+-  "ppu": 97.95918367346938
++  "frames": 8,
++  "ox": 64.0,
++  "oy": 79.02049238499025,
++  "ppu": 45.6490727532097
+  },
+  "raya": {
+-  "px": 192,
++  "px": 128,
+   "dirs": 16,
+-  "frames": 6,
+-  "ox": 96,
+-  "oy": 116.35315430775408,
+-  "ppu": 133.33333333333334
++  "frames": 8,
++  "ox": 64.0,
++  "oy": 77.56876953850272,
++  "ppu": 88.88888888888889
+  },
+  "tiburon": {
+   "px": 192,
+--- a/assets/art/enemigos/acciones/meta.json
++++ b/assets/art/enemigos/acciones/meta.json
+@@ -30,5 +30,141 @@
+   "ox": 96,
+   "oy": 116.35315430775408,
+   "ppu": 133.33333333333334
++ },
++ "sardina": {
++  "px": 128,
++  "dirs": 8,
++  "frames": 10,
++  "ox": 64.0,
++  "oy": 77.56876953850272,
++  "ppu": 88.88888888888889
++ },
++ "anguila": {
++  "px": 128,
++  "dirs": 8,
++  "frames": 10,
++  "ox": 64.0,
++  "oy": 77.56876953850272,
++  "ppu": 88.88888888888889
++ },
++ "pez-globo": {
++  "px": 128,
++  "dirs": 8,
++  "frames": 10,
++  "ox": 64.0,
++  "oy": 77.56876953850272,
++  "ppu": 88.88888888888889
++ },
++ "tortuga": {
++  "px": 128,
++  "dirs": 8,
++  "frames": 10,
++  "ox": 64.0,
++  "oy": 77.56876953850272,
++  "ppu": 88.88888888888889
++ },
++ "ermitano": {
++  "px": 128,
++  "dirs": 8,
++  "frames": 10,
++  "ox": 64.0,
++  "oy": 76.73730647682133,
++  "ppu": 83.44198174706649
++ },
++ "caballito": {
++  "px": 128,
++  "dirs": 8,
++  "frames": 10,
++  "ox": 64.0,
++  "oy": 84.76797862303386,
++  "ppu": 63.116370808678504
++ },
++ "estrella": {
++  "px": 128,
++  "dirs": 8,
++  "frames": 10,
++  "ox": 64.0,
++  "oy": 77.56876953850272,
++  "ppu": 88.88888888888889
++ },
++ "langosta": {
++  "px": 128,
++  "dirs": 8,
++  "frames": 10,
++  "ox": 64.0,
++  "oy": 77.56876953850272,
++  "ppu": 88.88888888888889
++ },
++ "pez-leon": {
++  "px": 128,
++  "dirs": 8,
++  "frames": 10,
++  "ox": 64.0,
++  "oy": 77.56876953850272,
++  "ppu": 88.88888888888889
++ },
++ "narval": {
++  "px": 128,
++  "dirs": 8,
++  "frames": 10,
++  "ox": 64.0,
++  "oy": 77.56876953850272,
++  "ppu": 88.88888888888889
++ },
++ "foca": {
++  "px": 128,
++  "dirs": 8,
++  "frames": 10,
++  "ox": 64.0,
++  "oy": 77.56876953850272,
++  "ppu": 88.88888888888889
++ },
++ "pez-igneo": {
++  "px": 128,
++  "dirs": 8,
++  "frames": 10,
++  "ox": 64.0,
++  "oy": 77.56876953850272,
++  "ppu": 88.88888888888889
++ },
++ "tortuga-volcanica": {
++  "px": 128,
++  "dirs": 8,
++  "frames": 10,
++  "ox": 64.0,
++  "oy": 77.56876953850272,
++  "ppu": 88.88888888888889
++ },
++ "rape": {
++  "px": 128,
++  "dirs": 8,
++  "frames": 10,
++  "ox": 64.0,
++  "oy": 77.56876953850272,
++  "ppu": 88.88888888888889
++ },
++ "medusa-fantasma": {
++  "px": 128,
++  "dirs": 8,
++  "frames": 10,
++  "ox": 64.0,
++  "oy": 79.46816980080787,
++  "ppu": 53.64626990779547
++ },
++ "marinero": {
++  "px": 128,
++  "dirs": 8,
++  "frames": 10,
++  "ox": 64.0,
++  "oy": 79.02049238499025,
++  "ppu": 45.6490727532097
++ },
++ "raya": {
++  "px": 128,
++  "dirs": 8,
++  "frames": 10,
++  "ox": 64.0,
++  "oy": 77.56876953850272,
++  "ppu": 88.88888888888889
+  }
+ }

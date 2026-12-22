@@ -53,6 +53,7 @@ _Última actualización: 22 dic 2026 (en `main` y publicado: animaciones por esp
 - **Arte pedido y pendiente de recibir:**
   - `cofre-faro.png` (cofre del menú; hoy usa el cofre del día) y `menu-coleccion.png` (ícono de Colección; hoy usa la bombilla de aceite). Prompts al final de `docs/interfaz-arte.md`.
   - (hecho) `boton-ajustes.webp` ya integrado.
+- **Rama `bestiario-completo` esperando la revisión de Victor:** las otras 17 criaturas con clips (entrada de abajo). Se ve en la vista previa del combate.
 - **Combate visual y Bestiario 01 ya están en `main` y en el juego publicado** (Victor lo aprobó el 22 dic: «Pásalo a main»; entradas del 22 dic abajo). Las ramas `combate-visual` y `bestiario-piloto` quedan como historial. Vista previa de combate (para lo que venga): https://claude.ai/artifact/GosA1QZ3sBwAgXXC3KUXUK (slug `800433de-bcac-4981-9512-b4b6469430c0`; el artefacto estable del juego no se tocó).
 - Arte opcional pedido: clips `Swim`/`Attack`/`Hit`/`Death` para los modelos del bestiario (`docs/combate-visual-arte.md`).
 - Nada de código a medias en `main`: publicado y con pruebas pasando. (La tienda Casa de Mareas va en su propia rama, aparte.)
@@ -210,4 +211,7 @@ Pedido de Victor: auditar criaturas y animaciones, animar cada especie, llevar e
 
 ### 22 dic — Bestiario 01: clips de verdad para 4 criaturas (integrado en `main` el 22 dic)
 Victor mandó cangrejo, tiburón, medusa y dragón de algas con clips Swim, Attack, Hit y Death (mismas mallas y huesos; fuentes en `assets/art/originales/bestiario-01/`). Hojas nuevas de nado (8 cuadros) y de acciones (10 cuadros, se bajan solo cuando esa criatura sale); el ataque, el golpe y la muerte usan el cuadro del clip sincronizado con el juego, y el código deja de sumar el mismo movimiento. Detalle, memoria y medidas en `docs/combate-visual.md`. `npm test` en verde (`tests/anim.ts` comprueba tiempos, cuadros y que nado y acciones tengan el mismo tamaño y pivote). Victor lo revisó en la vista previa («se ve muy bien»). Para que el artifact del juego no pase de 512 archivos, `assetsInlineLimit` subió a 4400 en vite.config.ts (las 4 imágenes más chicas van dentro del JS); privacidad.html y thumb.png siguen en el juego.
+
+### 22 dic — Bestiario completo: las 21 criaturas con clips (rama `bestiario-completo`, sin integrar)
+Paquete de Victor aplicado según su LEEME (parche + 34 hojas de 128 px; acciones en 8 direcciones), conservando la anguila en S y añadiendo los tiempos propios de caballito, anguila, narval, raya y pez globo. Pruebas, build web (506 archivos) y build Android en verde. Detalle y medidas en `docs/combate-visual.md`. Falta probar en un teléfono FPS y memoria en Infinito con lava y tormenta.
 

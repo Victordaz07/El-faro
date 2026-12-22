@@ -212,3 +212,35 @@ por criatura que antes, porque una acción solo cambia la imagen de la que se co
 trazos por cuadro; alto: 36, 24 y 57.
 
 **Vista previa:** el artefacto admite 512 archivos y con las 4 hojas de acciones quedaba en 514, así que la vista previa va sin `privacidad.html` ni `thumb.png` (no hacen falta para probar; `tools/publicar/vista-previa.json` los sigue anotando para no volver a subirlos). Al integrar en `main` (22 dic) se hizo sitio de otra forma: `assetsInlineLimit` 4400 mete en el JS las 4 imágenes más chicas, así el juego queda en 510 archivos con privacidad.html y thumb.png.
+
+## Bestiario completo — las otras 17 criaturas (rama `bestiario-completo`, 22 dic)
+
+Victor mandó el paquete `Faro-Bestiario-Completo` en tres partes (LEEME con el parche y las 34 hojas, y los 21 GLB
+en dos zips). Los 71 archivos cuadran con su `SHA256SUMS`. Copia del LEEME, parche, catálogo y fuentes en
+`assets/art/originales/bestiario-completo/`; los 17 GLB nuevos en `assets/models/v3/` (los 4 del piloto llegaron
+idénticos). Mallas, huesos, materiales e Idle iguales que antes.
+
+**Aplicado tal cual del paquete:** `bestiario.patch` (art.ts con las 17 hojas de acciones, render.ts con hojas de
+acciones de 8 direcciones y la caché que se suelta al cambiar de partida, tests/anim.ts, `assetsInlineLimit` 5400, los
+dos meta.json) y las 34 hojas (128 px; nado 16 direcciones × 8, acciones 8 direcciones × 10). Las 17 hojas de nado
+nuevas ocupan menos que las de antes (8 MiB cada una frente a 13.5 MiB) y cada hoja de acciones 5 MiB.
+
+**Cambiado respecto del paquete:**
+- **Anguila:** se mantiene el nado en S de todo el cuerpo que pidió Victor (el clip Swim del paquete ondula menos).
+  Su hoja de nado y la de acciones se hornearon aquí con el mismo tamaño y pivote que el paquete (128 px, `half` 0.72)
+  y la misma luz entre sí: el nado con `SWIM=` y las acciones con los clips nuevos del GLB.
+- **Tiempos propios** (`attackClipT` en anim.ts; el paquete no los traía y el juego no cambia): el caballito muestra
+  la curación en el último medio segundo antes de curar; la anguila sigue su carga de 0.5 s y suelta al dar la
+  descarga; el narval y la raya cargan mientras apuntan, sostienen el golpe al embestir y se recuperan al chocar; el pez
+  globo se infla con el clip a medida que se acerca al faro (el inflado por código se apaga mientras tanto, como trae el
+  parche). Los demás siguen el ataque cuerpo a cuerpo o a distancia de siempre (`atk` y `lungeT`).
+
+**Nada descartado del parche.** No toca economía, balance, colisiones, guardados ni modos.
+
+**Medido** (sin navegador; Infinito con las especies de cada mar forzadas): mismas órdenes de dibujo por criatura.
+Volcán bajo 22 dibujos / 8 rellenos, alto 40 / 26; Tormenta 23 / 9 y 42 / 27; Abismo 23 / 7 y 41 / 24; Bahía 21 / 9 y
+39 / 26. Build web: 506 archivos con privacidad.html y thumb.png. `npm run build:android` también pasa.
+
+**A mirar en el teléfono:** las 17 criaturas usan otra luz de estudio que las 4 del piloto, y a 128 px el marinero y
+la medusa fantasma se estiran más (su cuadro abarca más espacio). Si se ven borrosas, se pueden rehornear aquí a 192 px.
+
