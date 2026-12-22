@@ -3,7 +3,7 @@
 **Léelo al empezar cualquier sesión.** Resume de qué se trata, cómo trabajamos, qué se hizo y qué sigue.
 El mapa técnico detallado está en [`CLAUDE.md`](../CLAUDE.md). Actualiza este archivo al terminar cada tanda de trabajo.
 
-_Última actualización: 10 dic 2026 (bitácora ilustrada y resumen al día)._
+_Última actualización: 22 dic 2026 (Bahía nueva en todos los modos y metas de Siete mares)._
 
 **Bitácora ilustrada del proyecto** (resumen visual con capturas reales, 10 dic): https://claude.ai/artifact/Ca2QArfUeTfqAWGTGjwsyA (slug `5db0eea0-248d-4d51-9b45-c5ac85af8231`; fuente en `/home/claude/resumen/site`, capturas con `PW=… LANGS=es node tools/web/resumen.mjs`).
 
@@ -183,3 +183,15 @@ Los jugadores nuevos (`save.tut === 0`) reciben en el nivel 1-1 una guía de 4 p
 - 13 dic: Marea adaptativa + tentáculo visitante a mitad de oleada (ver PENDIENTE-NATIVA). Bot infinito: ~1-3 oleadas menos en talleres altos.
 - 14 dic: topes de mejoras (ver PENDIENTE-NATIVA). Costa: antes gastar solo en Daño+Cadencia ganaba 8/8 con la muralla casi intacta; ahora equilibrado ≈ solo daño ≈ 50-60 % con investigación 3.
 - 14 dic: Aceite del faro + topes de poder (equipo/colección/logros con tope conjunto, investigación más cara arriba, mejoras con MÁX). Bot del viaje completo: tests/viaje.ts.
+
+### 21 dic — Bahía Tranquila y Siete mares (Victor con Codex)
+- `ee30ebf`: agua nueva de la Bahía (`src/bay.ts`): repisas turquesas y oleaje en el shader, criaturas a distinta profundidad según la especie, estelas que siguen la velocidad real, sombras sin óvalo negro y el Kraken que sube bajo el agua. Solo en la campaña.
+- `938b090`: colección **Siete mares** en el Perfil (pestaña MARES): 16 piezas gratuitas (foto al ganar el nivel 5 de cada mundo, marco al vencer a su jefe, y el 8.º conjunto con los siete jefes).
+
+### 22 dic — Bahía en todos los modos y metas en Siete mares
+Pedido de Victor: «Dame 4 y 5 y deja todo bien documentado» (puntos 4 y 5 de la revisión de la Bahía).
+- **Misma Bahía en todos los modos:** `inBay()` ya no exige campaña. Infinito, Aguante, Escolta, Asedio, Pruebas del faro, Cacería y desafío diario jugados en la Bahía se ven igual que la campaña (agua, profundidad, estelas, luz y entrada del Kraken). **Fuera, a propósito:** Costa y Travesía (`OWN_SEA` en bay.ts), porque tienen otro mar y otra cámara: la Costa mira una muralla desde abajo y la Travesía es mar abierto que avanza, sin isla; el agua de la Bahía está pensada alrededor de la isla. Las pruebas de `tests/equilibrio.ts` que decían «solo campaña» ahora dicen lo contrario.
+- **Metas en Siete mares:** el conjunto elegido muestra «QUÉ TE FALTA» con una fila para la foto y otra para el marco: qué hacer (ganar el nivel N–5, vencer al jefe en N–10, o los siete jefes en el 8.º), cuánto llevas (niveles ganados de ese mundo / jefes) y una barra. Cada casilla de la cuadrícula lleva una barrita con el avance del conjunto. Español e inglés.
+- No se revisó con capturas: en esta sesión no se pudo instalar el navegador de Playwright. Conviene mirar en el teléfono la pestaña MARES (que la barrita de cada casilla no tape el marco) y una partida del Infinito en la Bahía.
+- Anotado en `docs/PENDIENTE-NATIVA.md` (es mucho shader y dibujo nuevo para la nativa).
+

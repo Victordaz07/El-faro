@@ -1,4 +1,4 @@
-import type { Enemy, Game, EType } from './game';
+import type { Enemy, Game, EType, Mode } from './game';
 
 // Coordenadas relativas al radio. El pivote de las hojas queda cerca de los pies.
 interface Contact { line: number; width: number; opacity: number; pulse: number; depth: number; wake: number }
@@ -19,7 +19,13 @@ export const contacts: Partial<Record<EType,Contact>> = {
   star:     profile(0, 0, .77, 1.8, .12, 0),
   starlet:  profile(0, 0, .78, 2.4, .15, 0)
 };
-export const inBay = (g:Game|null) => !!g && g.mode === 'campaign' && g.zone.id === 'bahia' && !g.hunt && !g.trial && !g.daily;
+/**
+ * Modos con su propio mar, que no llevan el agua de la Bahía: la Costa (muralla abajo, cámara fija) y la
+ * Travesía (mar abierto que avanza, sin isla). Todo lo demás que se juega en la zona `bahia` (campaña,
+ * Infinito, Aguante, Escolta, Asedio, Pruebas, Cacería y desafío diario) se ve igual.
+ */
+export const OWN_SEA: readonly Mode[] = ['costa', 'travesia'];
+export const inBay = (g:Game|null) => !!g && g.zone.id === 'bahia' && !OWN_SEA.includes(g.mode) && !g.tv;
 export function tide(x:number,y:number,t:number) {
   return Math.sin(x*.035+y*.068-t*2.1)*.68 + Math.sin(y*.093-x*.024-t*1.3)*.32;
 }

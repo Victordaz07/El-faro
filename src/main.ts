@@ -36,7 +36,7 @@ import {
   SIDES, SIDE_IDS, SIDE_LV, CAP_DAY, CAP_WEEK, CAP_RUN, CONTRACT_PTS, CONTRACT_SHIPS, WAR_GOAL, MIN_PAY, MIN_SIDE, CHANGE_COST, PRIZE, VICTOR_DAYS, RIVAL_SHIPS,
   freshSide, rollSide, addWar, rankOf, warZone, warScore, weekPrize, warRows, warSend, warOnline, other, type SideId, type SideSave, type WarRow,
 } from './faction';
-import { SEA_SETS, AVATARS, FRAMES, ProfItem, ProfCtx, freshProf, profItem, profOpen, profHow, profNew, randomName, cleanName } from './profile';
+import { SEA_SETS, seaGoals, seaProgress, AVATARS, FRAMES, ProfItem, ProfCtx, freshProf, profItem, profOpen, profHow, profNew, randomName, cleanName } from './profile';
 import { OIL_ON, OIL_MAX, OIL_EVERY, OIL_FREE_RUNS, OIL_PACK, OIL_REWARD, OIL_REAL_SHOP, freshOil, oilTick, oilNext, oilSpend, oilGive, oilBuyPrice, oilBuy } from './oil';
 import { cloudAvailable, cloudState, cloudLink, cloudUnlink, cloudPush, cloudPull, saveInfo, type SaveInfo } from './cloud';
 import { isApp, appVersion, onAndroidBack, shareSave, onAppActive } from './platform';
@@ -781,6 +781,7 @@ function profileCtx(): ProfCtx {
     lv: levelOf(save.xp || 0).lv, stars: totalStars(save), mis: p.mis, days: p.days, runs: save.runs,
     achs: save.ach.length - (save.achClaim?.length || 0), kills: save.stats.kills,
     midSea: ZONES.map((_, zi) => zi).filter(zi => starsOf(save, zi, 5) > 0),
+    cleared: ZONES.map((_, zi) => Array.from({ length: LEVELS_PER_WORLD }, (_, n) => n + 1).filter(n => starsOf(save, zi, n) > 0).length),
     bosses: ZONES.map((_, zi) => zi).filter(zi => starsOf(save, zi, LEVELS_PER_WORLD) > 0),
     modes: Object.entries(save.modes || {}).filter(([, r]) => r.stars > 0).map(([k]) => k.replace(/-\d$/, '')),
     rank: { mercader: rankOf(side().rep.mercader).r + 1, pirata: rankOf(side().rep.pirata).r + 1 },
@@ -795,9 +796,13 @@ function drawSeas(c: ProfCtx) {
   const worn = !wearingAlba() && (full ? p.av === id && p.fr === id : photo && p.av === id);
   const done = SEA_SETS.filter(s => profOpen(s.fr,c)).length;
   const zone = ZONES[selectedSea];
-  const hint = !zone ? L('Vence a los siete jefes', 'Defeat all seven bosses') + ' · ' + c.bosses.length + '/7'
-    : !photo ? L('Foto al superar ', 'Portrait at ') + (selectedSea+1) + '–5 · ' + L('Marco al vencer al jefe', 'Frame for beating the boss')
-    : L('Marco al vencer a ', 'Frame for defeating ') + zone.boss;
+  const bossName = (zi: number) => ZONES[zi]?.boss || '';
+  // Metas del conjunto elegido: qué falta para la foto y el marco, con su barra (seaGoals en profile.ts).
+  const goals = seaGoals(selectedSea, c, bossName).map(g => {
+    const pct = Math.round(100 * g.have / g.need);
+    return `<div class="seaMeta${g.done ? ' done' : ''}"><div><b>${esc(g.label)}</b><span>${esc(g.text)}</span><em>${g.done ? '✓' : g.have + '/' + g.need}</em></div>
+      <i role="progressbar" aria-label="${esc(g.label + ': ' + g.text)}" aria-valuemin="0" aria-valuemax="${g.need}" aria-valuenow="${g.have}"><s style="width:${pct}%"></s></i></div>`;
+  }).join('');
   box.style.setProperty('--tide', col);
   box.innerHTML = `<div class="seaTitle">${L('Siete mares','Seven Seas')}<span>${done}/8 ${L('conjuntos','sets')}</span></div>
     <div class="seaHero">${avatarHtml(id,id,112)}
@@ -806,10 +811,11 @@ function drawSeas(c: ProfCtx) {
     <div class="seaGrid">${SEA_SETS.map((s,i) => {
       const complete = profOpen(s.fr,c), partial = profOpen(s.av,c);
       const status = complete ? L('Completo','Complete') : partial ? L('Foto obtenida','Portrait earned') : L('Por ganar','Locked');
-      return `<button aria-label="${esc(s.av.name + ' · ' + status)}" aria-pressed="${i === selectedSea}" data-sea="${i}">
-        ${avatarHtml(s.id,s.id,54)}<span class="${complete?'won':partial?'half':''}">${complete?'✓':partial?'½':i===7?'★':i+1}</span></button>`;
+      const pr = Math.round(100 * seaProgress(i, c, bossName));
+      return `<button aria-label="${esc(s.av.name + ' · ' + status + ' · ' + pr + '%')}" aria-pressed="${i === selectedSea}" data-sea="${i}">
+        ${avatarHtml(s.id,s.id,54)}${complete ? '' : `<i class="seaBar"><s style="width:${pr}%"></s></i>`}<span class="${complete?'won':partial?'half':''}">${complete?'✓':partial?'½':i===7?'★':i+1}</span></button>`;
     }).join('')}</div>
-    <div class="seaGoal" aria-live="polite">${full ? L('Foto y marco conseguidos','Portrait and frame earned') : esc(hint)}</div>
+    <div class="seaGoal" aria-live="polite">${full ? L('Foto y marco conseguidos','Portrait and frame earned') : `<small>${L('QUÉ TE FALTA','WHAT YOU STILL NEED')}</small>` + goals}</div>
     ${photo ? `<button id="wearSea" ${worn?'disabled':''}>${worn ? L('En uso','Equipped') : full ? L('Equipar conjunto','Equip set') : L('Equipar solo foto','Equip portrait only')}</button>` : ''}`;
   box.querySelectorAll<HTMLButtonElement>('[data-sea]').forEach(btn => btn.onclick = () => {
     selectedSea = Number(btn.dataset.sea); sfx.click(); drawSeas(profileCtx());

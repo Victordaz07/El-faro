@@ -18,6 +18,8 @@ export interface ProfCtx {
   lv: number; stars: number; mis: number; days: number; runs: number; achs: number;
   /** Jefes de mundo vencidos (índice del mundo 0-6). */
   bosses: number[]; midSea: number[];
+  /** Niveles de la campaña ganados en cada mundo (0-10, índice del mundo). Opcional: solo lo usan las metas de Siete mares. */
+  cleared?: number[];
   /** Modos ganados al menos una vez. */
   modes: string[];
   kills: number;
@@ -93,6 +95,37 @@ export const SEA_SETS = [
 });
 AVATARS.push(...SEA_SETS.map(s => s.av));
 FRAMES.push(...SEA_SETS.map(s => s.fr));
+
+/** Una meta de la colección Siete mares: qué falta, cuánto llevas y cuánto pide. */
+export interface SeaGoal { kind: 'av' | 'fr' | 'set'; done: boolean; have: number; need: number; label: string; text: string }
+export const SEA_PHOTO_LV = 5;
+/**
+ * Metas del conjunto `i` de Siete mares para la galería del perfil (barra de progreso + texto).
+ * Mares 1-7: la foto pide ganar el nivel 5 de su mundo y el marco ganar el nivel 10 (el jefe);
+ * el progreso son los niveles ganados en ese mundo. El conjunto 8 pide los siete jefes.
+ */
+export function seaGoals(i: number, c: ProfCtx, bossName: (zi: number) => string): SeaGoal[] {
+  const set = SEA_SETS[i];
+  if (!set) return [];
+  if (i === 7) {
+    const have = [0, 1, 2, 3, 4, 5, 6].filter(z => c.bosses.includes(z)).length, done = profOpen(set.fr, c);
+    return [{ kind: 'set', done, have: done ? 7 : have, need: 7, label: L('Foto y marco', 'Portrait and frame'),
+      text: done ? L('Conseguidos', 'Earned') : L('Vence a los siete jefes de mundo', 'Defeat all seven world bosses') }];
+  }
+  const won = Math.max(0, Math.min(10, c.cleared?.[i] ?? 0));
+  const photo = profOpen(set.av, c), rim = profOpen(set.fr, c);
+  return [
+    { kind: 'av', done: photo, have: photo ? SEA_PHOTO_LV : Math.min(SEA_PHOTO_LV, won), need: SEA_PHOTO_LV, label: L('Foto', 'Portrait'),
+      text: photo ? L('Conseguida', 'Earned') : L(`Gana el nivel ${i + 1}–${SEA_PHOTO_LV}`, `Win level ${i + 1}–${SEA_PHOTO_LV}`) },
+    { kind: 'fr', done: rim, have: rim ? 10 : won, need: 10, label: L('Marco', 'Frame'),
+      text: rim ? L('Conseguido', 'Earned') : L(`Vence a ${bossName(i)} en el nivel ${i + 1}–10`, `Defeat ${bossName(i)} on level ${i + 1}–10`) },
+  ];
+}
+/** Avance total de un conjunto (0-1) para la barrita de cada casilla de la galería. */
+export function seaProgress(i: number, c: ProfCtx, bossName: (zi: number) => string): number {
+  const g = seaGoals(i, c, bossName);
+  return g.length ? g.reduce((a, x) => a + x.have / x.need, 0) / g.length : 0;
+}
 
 export const profItem = (kind: 'av' | 'fr', id: string) => (kind === 'av' ? AVATARS : FRAMES).find(x => x.id === id);
 

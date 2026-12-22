@@ -65,10 +65,14 @@ console.log('OK: preparación, ajustes, investigación, coral y kelp');
 
 import { contacts, flow, inBay, tide } from '../src/bay';
 import type { Enemy } from '../src/game';
-check(inBay(game()) && !inBay(null) && !inBay(final) && !inBay(sea), 'Piloto solo en la Bahía');
-for (const patch of [{hunt:true},{daily:true},{trial:{}},{mode:'costa'},{mode:'endless'},{mode:'travesia'}]) {
-  check(!inBay(Object.assign(game(),patch)), 'Sin cambios en eventos y modos');
+check(inBay(game()) && !inBay(null) && !inBay(final) && !inBay(sea), 'Agua nueva solo en la zona de la Bahía');
+// Dic 2026: la misma Bahía en todos los modos que se juegan alrededor de la isla.
+for (const patch of [{hunt:true},{daily:true},{trial:{}},{mode:'endless'},{mode:'aguante'},{mode:'escolta'},{mode:'asedio'},{mode:'prueba'}]) {
+  check(inBay(Object.assign(game(),patch)), 'Misma Bahía en eventos y modos');
 }
+// La Costa y la Travesía tienen su propio mar y no cambian.
+for (const patch of [{mode:'costa'},{mode:'travesia'}]) check(!inBay(Object.assign(game(),patch)), 'Costa y Travesía con su mar');
+check(!inBay(Object.assign(new Game(fresh(), ZONES[1], undefined, undefined, {seed: 5}),{mode:'endless'})), 'Infinito en otro mundo sin el agua de la Bahía');
 const swimmer = Object.freeze({x:0,y:0,stun:0}) as Enemy;
 check(flow(swimmer,0)===0 && flow(swimmer,.25)===0, 'Sin estela al detenerse');
 const moving = {x:0,y:0,stun:0} as Enemy;

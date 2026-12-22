@@ -1227,6 +1227,16 @@ canvas{touch-action:none}
 .seaGrid button>span.won:last-child{background:#5ae1c0;color:#042620}
 .seaGrid button>span.half:last-child{color:#05212a;background:#ffd484}
 .seaGoal{text-align:center;color:#d5e8f4;margin-top:12px;font-size:13px;font-weight:800}
+.seaGoal>small{display:block;text-align:left;color:#9fc3d3;font:900 11px var(--ff);letter-spacing:.06em;margin-bottom:6px}
+.seaMeta{text-align:left;background:#08192a;border:1px solid #2c4a5e;border-radius:12px;padding:8px 10px;margin-top:6px}
+.seaMeta>div{display:flex;align-items:baseline;gap:8px}
+.seaMeta b{color:var(--tide);font:900 12px var(--ff);flex:none}
+.seaMeta span{flex:1;min-width:0;color:#d5e8f4;font-size:13px;font-weight:700}
+.seaMeta em{font-style:normal;color:#ffe5ab;font:900 12px var(--ff);flex:none}
+.seaMeta>i{display:block;height:7px;margin-top:6px;border-radius:4px;background:#18354c;overflow:hidden}
+.seaMeta>i>s,.seaBar>s{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,color-mix(in srgb,var(--tide) 70%,#fff),var(--tide))}
+.seaMeta.done{border-color:#3d8f7c}.seaMeta.done em{color:#5ae1c0}
+.seaBar{position:absolute;left:8px;right:22px;bottom:4px;height:4px;border-radius:2px;background:#18354c;overflow:hidden}
 #wearSea{display:block;width:100%;min-height:44px;margin-top:10px;background:#ffdb97;color:#132433;font:17px var(--fd);border-radius:12px;border:0}
 #wearSea:disabled{background:#224458;color:#bce8df}
 .pav.seaRim .fr.img{border-radius:0}
