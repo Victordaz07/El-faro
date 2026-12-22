@@ -211,4 +211,4 @@ teléfono modesto se nota, la salida es hornear las acciones en 8 direcciones (l
 por criatura que antes, porque una acción solo cambia la imagen de la que se copia. Bajo: 20 dibujos, 8 rellenos y 23
 trazos por cuadro; alto: 36, 24 y 57.
 
-**Vista previa:** el artefacto admite 512 archivos y con las 4 hojas de acciones quedaba en 514, así que la vista previa va sin `privacidad.html` ni `thumb.png` (no hacen falta para probar; `tools/publicar/vista-previa.json` los sigue anotando para no volver a subirlos). El artefacto estable del juego no se tocó; al integrar en `main` habrá que hacer sitio allí también (ver qué música vieja sobra, por ejemplo).
+**Vista previa:** el artefacto admite 512 archivos y con las 4 hojas de acciones quedaba en 514, así que la vista previa va sin `privacidad.html` ni `thumb.png` (no hacen falta para probar; `tools/publicar/vista-previa.json` los sigue anotando para no volver a subirlos). Al integrar en `main` (22 dic) se hizo sitio de otra forma: `assetsInlineLimit` 4400 mete en el JS las 4 imágenes más chicas, así el juego queda en 510 archivos con privacidad.html y thumb.png.
