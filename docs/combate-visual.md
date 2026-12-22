@@ -124,5 +124,41 @@ el agua siguen igual (su transparencia se multiplica con la del agua); la Costa 
 **En el shader** el bloque de la Bahía usa ahora uniformes (`uShelf`, `uBase`, `uWaveC`, `uGlint`, `uCurl`, `uSea`) en
 lugar de números fijos: mismo costo en la GPU.
 
-## Fase 4 — Calidad adaptativa
-_(pendiente)_
+## Fase 4 — Calidad adaptativa (22 dic)
+
+El juego ya tenía tres niveles (2 alto, 1 medio, 0 bajo) que solo bajaban: tras 3 s por debajo de ~25 FPS perdía un
+nivel y no lo recuperaba nunca, aunque el bajón fuera un instante (una explosión grande, el teléfono recibiendo un
+mensaje). Cambios, todos en `src/render.ts`:
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Volver a subir (`adaptQuality`) | nunca | tras 10 s seguidos holgado (~48 FPS) sube un nivel; si al subir vuelve a ir lento, baja y se queda (máx. 2 subidas por partida, así no salta) |
+| Gotas de lluvia en el mar | 26 en todos | 26 / 18 / 10 |
+| Luz (lightmap) | 0.5 / 0.33 / 0.33 de la pantalla | 0.5 / 0.33 / 0.25 |
+| Franjas de agua sobre cada criatura | 5 / 3 / 1 | 4 / 2 / 1 (casi no se nota) |
+| Reflejo bajo el agua al morir | niveles 1 y 2 | solo nivel 2 |
+| Aro de agua al emerger | todos | niveles 1 y 2 |
+| Caché del tinte por mundo | clave de texto armada con el `src` de la imagen en cada dibujo; guardaba un lienzo vacío si la hoja aún no había llegado | `WeakMap` por imagen, sin textos, y no guarda nada hasta que la hoja cargó (arreglo: en mundos con tinte una criatura podía quedar invisible si su hoja llegaba tarde) |
+
+`setQuality()` (la opción de Ajustes) reinicia los contadores, así que elegir a mano sigue mandando.
+
+### Medición (sin navegador, `tools/sin-navegador/capturar.mjs`)
+Partida pesada del Infinito con 17-19 criaturas a la vez, pantalla de teléfono a 2x. El tiempo por cuadro de esta
+herramienta no sirve como FPS de teléfono (dibuja con la CPU y sus costos fijos tapan las diferencias), así que se
+cuentan las órdenes de dibujo por cuadro, que es lo que más pesa en un teléfono:
+
+| Escena | Nivel | `main` (a42a4f5) dibujos / rellenos | rama dibujos / rellenos / trazos |
+|---|---|---|---|
+| Bahía | alto | 86 / 62 | 84 / 56 / 117 |
+| Bahía | medio | 78 / 63 | 77 / 54 / 109 |
+| Bahía | bajo | 52 / 34 | 58 / 11 / 39 |
+| Mar de las Tormentas | alto | 38 / 93 | 78 / 49 / 110 |
+| Mar de las Tormentas | medio | 37 / 92 | 70 / 47 / 101 |
+| Mar de las Tormentas | bajo | 37 / 91 | 53 / 10 / 36 |
+
+Lectura: en la Bahía, con todas las animaciones nuevas, la rama dibuja lo mismo que `main` en alto y bastante menos en
+bajo. En los otros seis mares la rama dibuja más imágenes que `main` (ahora tienen agua y profundidad, que antes solo
+tenía la Bahía), pero muchos menos rellenos, y en el nivel bajo el total queda muy por debajo. **Falta confirmarlo en
+un teléfono real** (en esta máquina no hay navegador): la prueba es jugar un Infinito largo en un mundo con tormenta o
+lava y ver si se siente fluido y si el juego sube de nivel solo cuando el teléfono va holgado.
+

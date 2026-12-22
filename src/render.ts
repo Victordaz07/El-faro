@@ -20,14 +20,18 @@ export const view = { offY: 0, /** Modo Costa: y (px) donde queda la muralla en 
 
 /* Calidad automática: si el dispositivo no alcanza ~25 FPS se baja la resolución
    del mar y de la luz, y el mar pierde el detalle fino. El mar 2D solo se usa sin WebGL. */
-let quality = 2, lastNow = 0, slow = 0, ema = 1 / 60;
+/* Fase 4 (22 dic): también vuelve a subir. Si tras bajar el celular va holgado (>~48 FPS) durante 10 s seguidos, sube
+   un nivel; si al subir vuelve a ir lento, baja otra vez y ya no lo intenta más (así no salta de un nivel a otro). */
+let quality = 2, lastNow = 0, slow = 0, fast = 0, ema = 1 / 60, ups = 0, locked = false;
 function adaptQuality(now: number) {
   const dt = now - lastNow;
   lastNow = now;
   if (dt <= 0 || dt > 0.5) return;
   ema = ema * 0.95 + dt * 0.05;
   slow = ema > 0.04 ? slow + dt : Math.max(0, slow - dt * 0.5);
-  if (slow > 3 && quality > 0) { quality--; slow = 0; ema = 1 / 60; }
+  fast = ema < 0.021 ? fast + dt : 0;
+  if (slow > 3 && quality > 0) { quality--; slow = fast = 0; ema = 1 / 60; if (ups > 0) locked = true; }
+  else if (fast > 10 && quality < 2 && !locked && ups < 2) { quality++; ups++; fast = slow = 0; }
 }
 export const getQuality = () => quality;
 /** Color de la luz del faro (colección) y faro recoloreado. */
@@ -68,7 +72,7 @@ export function skinnedFaro(s: SkinDef | null = skinDef): CanvasImageSource {
 }
 /** Cámara del último cuadro (para convertir un toque en pantalla a coordenadas del juego). */
 export const lastCam = { x: 0, y: 0, s: 1 };
-export function setQuality(q: number) { quality = q; }
+export function setQuality(q: number) { quality = q; slow = fast = 0; }
 
 const TAU = Math.PI * 2;
 const SS = 3; // superresolución de sprites
@@ -159,7 +163,8 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, 
   // Gotas cayendo al mar
   ctx.strokeStyle = 'rgba(200,225,255,.25)';
   ctx.lineWidth = 1;
-  for (let i = 0; i < 26; i++) {
+  const drops = quality === 2 ? 26 : quality === 1 ? 18 : 10;
+  for (let i = 0; i < drops; i++) {
     const cyc = now * 1.1 + i * 0.377, ph = cyc % 1, n = Math.floor(cyc);
     // (en la Travesía el mundo sigue al barco: se restan su posición para que las gotas queden en el mar)
     const x = (hash(i * 13 + n) - 0.5) * (vw / sc) - (tv ? tv.sx : 0), y = (hash(i * 7 + n + 3) - 0.5) * (vh / sc) - (tv ? tv.sy : 0);
@@ -2271,7 +2276,7 @@ const AMBIENT: Record<string, string> = {
 };
 
 function lighting(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, vw: number, vh: number, dpr: number, cam: { x: number; y: number; s: number }, lamp: number, now: number) {
-  LM_RES = quality === 2 ? 0.5 : 0.33;
+  LM_RES = quality === 2 ? 0.5 : quality === 1 ? 0.33 : 0.25;
   const W = Math.max(1, Math.round(vw * LM_RES)), H = Math.max(1, Math.round(vh * LM_RES));
   if (!lm) { lm = document.createElement('canvas'); lctx = lm.getContext('2d'); }
   if (!lctx) return;
@@ -2515,7 +2520,7 @@ function drawBayBody(ctx: CanvasRenderingContext2D, e: Enemy, sh: Sheet, t: numb
   // Las franjas refractadas se toman del mismo cuadro, sin leer los píxeles de la GPU.
   ctx.globalAlpha = alpha*Math.min(1,(p.opacity + .055*swell)*(deep ? S.clear : 1));
   const start = deep ? 0 : Math.max(0,Math.min(1,(line-y-r*.15)/w));
-  const bands = detail === 2 ? 5 : detail === 1 ? 3 : 1;
+  const bands = detail === 2 ? 4 : detail === 1 ? 2 : 1; // fase 4: una franja menos por nivel (casi no se nota y ahorra dibujos)
   for (let i=0; i<bands && start<1; i++) {
     const u = start+(1-start)*i/bands, h = (1-start)/bands;
     const dx = bands===1 ? 0 : Math.sin(t*3.6+i*1.7)*Math.min(r*.09,1.35);
@@ -2613,7 +2618,7 @@ function poseExtras(ctx: CanvasRenderingContext2D, e: Enemy, P: Pose, sp: { tell
     }
     ctx.restore();
   }
-  if (P.ring > 0.02) {
+  if (P.ring > 0.02 && quality > 0) {
     // aro de agua al salir a la superficie
     ctx.save(); ctx.globalAlpha *= P.ring * 0.75; ctx.strokeStyle = 'rgba(225,245,255,1)'; ctx.lineWidth = Math.max(1, r * 0.12);
     const g = 1 - P.ring;
@@ -2659,7 +2664,7 @@ function drawDeath(ctx: CanvasRenderingContext2D, d: Death, g: Game, zone: Zone,
   };
   const floats = P.sink < 0; // se deshace hacia arriba (medusas, marinero): sin agua que lo tape
   if (floats) draw1(P.alpha, true);
-  else { draw1(P.alpha, true); if (lvl > 0) draw1(P.alpha * 0.22, false); }
+  else { draw1(P.alpha, true); if (lvl > 1) draw1(P.alpha * 0.22, false); }
   // burbujas, chispas de luz o bruma
   const bits = fallBits(d.et), n = lvl === 0 ? 3 : lvl === 1 ? 5 : 8;
   ctx.fillStyle = bits === 'l' ? 'rgba(230,200,255,1)' : bits === 'm' ? 'rgba(200,235,225,1)' : 'rgba(215,240,255,1)';
@@ -2755,15 +2760,19 @@ function foamFront(ctx: CanvasRenderingContext2D, rx: number, cy: number, ry: nu
 const TINT: Record<string, [string, number] | undefined> = {
   ice: ['200,235,255', 0.28], lava: ['255,120,50', 0.2], dark: ['130,100,220', 0.18], kelp: ['110,190,110', 0.16], storm: ['170,180,255', 0.16],
 };
-const tintCache = new Map<string, HTMLCanvasElement>();
 function tinted(sh: Sheet, zone: Zone): CanvasImageSource {
   const t = TINT[zone.mech];
   return t ? tintedWith(sh, t[0], t[1]) : sh.img;
 }
+// Fase 4: la caché va por imagen (antes armaba un texto con el src de la imagen por criatura y cuadro)
+const tintByImg = new WeakMap<HTMLImageElement, Map<string, HTMLCanvasElement>>();
 function tintedWith(sh: Sheet, rgb: string, alpha: number): CanvasImageSource {
   const t = [rgb, alpha] as const;
-  const key = sh.img.src.length + ':' + sh.img.src.slice(-40) + rgb + alpha;
-  let c = tintCache.get(key);
+  if (!sh.img.naturalWidth) return sh.img; // aún no llegó: no guardar un lienzo vacío
+  let per = tintByImg.get(sh.img);
+  if (!per) { per = new Map(); tintByImg.set(sh.img, per); }
+  const key = rgb + alpha;
+  let c = per.get(key);
   if (!c) {
     c = document.createElement('canvas');
     c.width = sh.img.naturalWidth; c.height = sh.img.naturalHeight;
@@ -2772,7 +2781,7 @@ function tintedWith(sh: Sheet, rgb: string, alpha: number): CanvasImageSource {
     x.globalCompositeOperation = 'source-atop';
     x.fillStyle = `rgba(${t[0]},${t[1]})`;
     x.fillRect(0, 0, c.width, c.height);
-    tintCache.set(key, c);
+    per.set(key, c);
   }
   return c;
 }

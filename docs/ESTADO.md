@@ -3,7 +3,7 @@
 **Léelo al empezar cualquier sesión.** Resume de qué se trata, cómo trabajamos, qué se hizo y qué sigue.
 El mapa técnico detallado está en [`CLAUDE.md`](../CLAUDE.md). Actualiza este archivo al terminar cada tanda de trabajo.
 
-_Última actualización: 22 dic 2026 (Bahía nueva en todos los modos y metas de Siete mares)._
+_Última actualización: 22 dic 2026 (rama `combate-visual`: animaciones por especie, agua en los siete mares y calidad adaptativa; **sin integrar en main**)._
 
 **Bitácora ilustrada del proyecto** (resumen visual con capturas reales, 10 dic): https://claude.ai/artifact/Ca2QArfUeTfqAWGTGjwsyA (slug `5db0eea0-248d-4d51-9b45-c5ac85af8231`; fuente en `/home/claude/resumen/site`, capturas con `PW=… LANGS=es node tools/web/resumen.mjs`).
 
@@ -53,7 +53,9 @@ _Última actualización: 22 dic 2026 (Bahía nueva en todos los modos y metas de
 - **Arte pedido y pendiente de recibir:**
   - `cofre-faro.png` (cofre del menú; hoy usa el cofre del día) y `menu-coleccion.png` (ícono de Colección; hoy usa la bombilla de aceite). Prompts al final de `docs/interfaz-arte.md`.
   - (hecho) `boton-ajustes.webp` ya integrado.
-- Nada de código a medias: todo lo de arriba está en `main`, publicado y con pruebas pasando.
+- **Rama `combate-visual` esperando la revisión de Victor** (no está en `main`): ver la entrada del 22 dic abajo. Vista previa aparte: https://claude.ai/artifact/GosA1QZ3sBwAgXXC3KUXUK (slug `800433de-bcac-4981-9512-b4b6469430c0`; el artefacto estable del juego no se tocó).
+- Arte opcional pedido: clips `Swim`/`Attack`/`Hit`/`Death` para los modelos del bestiario (`docs/combate-visual-arte.md`).
+- Fuera de esa rama, nada de código a medias: lo demás está en `main`, publicado y con pruebas pasando.
 
 ## Pendientes conocidos (29 nov, en orden aproximado)
 - **(5 dic) Perfil y APK con Capacitor:** pantalla de Perfil (16 fotos y 10 marcos que se ganan jugando; se ven en el menú y el ranking) y ajustes del APK de Capacitor (atrás, compartir progreso, comentarios, versión, pantalla completa y encendida). **Arte del perfil recibido** (5 dic, 48 imágenes: fotos y marcos ya en el juego; emblemas de gremio y stickers guardados en `assets/art/comunidad/` para lo que viene). **Ranking mejorado hecho** (5 dic): pestañas Semana / Récord / Estrellas / Hoy, tu puesto arriba con cuánto te falta para subir, y tu fila al final aunque no estés en el top. **Reglas de Firestore:** volver a pegar las de `scores` (ahora con `av`, `fr`, `wk`, `wkBest`, `stars`, `lv`). **Gremios hechos** (5 dic): fundar (30 coral) o unirse con código, beneficios por nivel del gremio (coral, XP, cofre), cofre semanal en 3 partes, 1 regalo al día y chat con frases y stickers (ya incluye el chat que estaba planeado aparte). **Victor debe pegar las reglas nuevas de gremios** (`docs/firestore-reglas.md`, sección Gremios), si no, no funcionan. El líder ya puede cambiar emblema y lema y expulsar (las reglas incluyen `kicked`). **Códigos** (5 dic): Código del Farero (reglas de la comunidad, se jura antes de entrar a un gremio), código de cada gremio con su beneficio (Farero/Pirata/Corsario/Cazador) y el logro-título «Guardián del Código». Reglas de Firestore actualizadas (`code`, `oath`). **Bandos hechos** (5 dic, versión 1 de `docs/bandos-diseno.md`): Liga de Mercaderes y Hermandad Pirata, rangos, contrato semanal y la Guerra de las Mareas semanal. **Arte recibido e integrado** (18 imágenes). **Esperando de Victor:** pegar las reglas nuevas de `war` (+ `sd` en `scores` y `members`). Medir 4 semanas: si ≥ 40 % de los que eligieron sigue aportando en la 3.ª, seguir (mapa de zonas, tiendas, Abordaje/Convoy).
@@ -194,4 +196,15 @@ Pedido de Victor: «Dame 4 y 5 y deja todo bien documentado» (puntos 4 y 5 de l
 - **Metas en Siete mares:** el conjunto elegido muestra «QUÉ TE FALTA» con una fila para la foto y otra para el marco: qué hacer (ganar el nivel N–5, vencer al jefe en N–10, o los siete jefes en el 8.º), cuánto llevas (niveles ganados de ese mundo / jefes) y una barra. Cada casilla de la cuadrícula lleva una barrita con el avance del conjunto. Español e inglés.
 - No se revisó con capturas: en esta sesión no se pudo instalar el navegador de Playwright. Conviene mirar en el teléfono la pestaña MARES (que la barrita de cada casilla no tape el marco) y una partida del Infinito en la Bahía.
 - Anotado en `docs/PENDIENTE-NATIVA.md` (es mucho shader y dibujo nuevo para la nativa).
+
+### 22 dic — Evolución visual del combate (rama `combate-visual`, sin integrar)
+Pedido de Victor: auditar criaturas y animaciones, animar cada especie, llevar el agua a los siete mares y optimizar los tres niveles de calidad, sin tocar balance, colisiones, guardados ni modos. Detalle completo en `docs/combate-visual.md`.
+- **Fase 1, auditoría:** 21 modelos del bestiario v3 con solo `Idle` (9 con un `Attack` que no se nota a tamaño de juego). Se reutilizan todas las hojas; los clips que faltan se piden en `docs/combate-visual-arte.md`.
+- **Fase 2, animación por especie** (`src/anim.ts`, `pose()`/`fallPose()`): cada una de las 24 especies tiene su forma de salir (salto, subida, deriva), de andar (patas, aleteo, ondulación, latido de medusa…), de avisar que va a atacar, de reaccionar al golpe según el arma (haz, torreta, toque, área) y de morir (se voltea y se hunde, se deshace hacia arriba, se apaga…). Todo es postura sobre la hoja existente, sin tocar `game.ts`. Las muertes las sigue render.ts por su cuenta (`trackDeaths`/`drawDeath`).
+- **Anguila** (Victor: «es una C a la derecha pero no cambia a la izquierda»): hoja rehorneada con una onda en S por los huesos de la columna (`SWIM=` en `tools/sin-navegador/hornear.mjs`), 8 cuadros.
+- **Fase 3, siete mares** (`SEAS`/`seaOf` en bay.ts, uniforms `uShelf`/`uBase`/`uWaveC`/`uGlint`/`uCurl`/`uSea` en water.ts): cada mar tiene su agua, su transparencia y su color de orilla, y las criaturas van a su profundidad en todos los mares. Costa y Travesía siguen con su mar propio. La Bahía quedó exactamente con los valores de antes (lo comprueba `tests/anim.ts`).
+- **Fase 4, calidad** (render.ts): la calidad ya vuelve a subir, y el nivel bajo gasta bastante menos (números en `docs/combate-visual.md`).
+- **Herramienta nueva sin navegador** (`tools/sin-navegador/`, ver su LEEME): captura escenas reales del juego y hornea hojas desde GLB con node-canvas + headless-gl, para cuando Playwright no se puede instalar.
+- Pruebas: `npm test` en verde, con `tests/anim.ts` nuevo (cobertura de especies, posturas acotadas, mares, Bahía sin cambios, contactos de cada especie).
+- **Para integrar:** cuando Victor apruebe, rebase sobre `main`, `npm test`, merge y republicar el artefacto estable del juego.
 
