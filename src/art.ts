@@ -103,7 +103,7 @@ const SHEETS: Record<string, Sheet> = {
   crab: mk(cangrejoUrl, 'cangrejo', 2.8, 9),
   jelly: mk(medusaUrl, 'medusa', 2.7, 5),
   mini: mk(medusaUrl, 'medusa', 2.9, 7),
-  eel: mk(anguilaUrl, 'anguila', 5.2, 8),
+  eel: mk(anguilaUrl, 'anguila', 5.2, 6), // nado en S horneado por código (22 dic): 8 cuadros, ciclo de 0.67 s
   puffer: mk(pezGloboUrl, 'pez-globo', 2.5, 6),
   turtle: mk(tortugaUrl, 'tortuga', 2.8, 4),
   hermit: mk(ermitanoUrl, 'ermitano', 2.9, 6),

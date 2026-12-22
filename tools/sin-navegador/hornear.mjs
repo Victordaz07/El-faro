@@ -8,7 +8,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const req = createRequire(path.join(here, 'node_modules', 'x.js'));
 const createGL = req('gl'), sharp = req('sharp');
-const THREE = await import(pathToFileURL(req.resolve('three')).href);
+// el mismo módulo que importa GLTFLoader (si no, el parche de imágenes no le llega)
+const THREE = await import(pathToFileURL(path.join(path.dirname(req.resolve('three')), 'three.module.js')).href);
 const { GLTFLoader } = await import(pathToFileURL(path.join(path.dirname(req.resolve('three')), '..', 'examples/jsm/loaders/GLTFLoader.js')).href);
 
 const [glbPath, outPath, PXs, DIRSs, FRs, CLIP, HALFs, LYs, T0s, T1s, SSs] = process.argv.slice(2);
@@ -28,10 +29,10 @@ THREE.ImageLoader.prototype.load = function (url, onLoad, _p, onError) {
   (async () => {
     const buf = Buffer.from(await b.arrayBuffer());
     const meta = await sharp(buf).metadata();
-    const w = Math.min(2048, pot(meta.width)), h = Math.min(2048, pot(meta.height));
+    const w = Math.min(1024, pot(meta.width)), h = Math.min(1024, pot(meta.height)); // 1024: las texturas en flotante más grandes no caben en headless-gl
     const { data } = await sharp(buf).resize(w, h, { fit: 'fill' }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     onLoad({ width: w, height: h, data: new Uint8Array(data.buffer, data.byteOffset, data.length) });
-  })().catch(e => onError?.(e));
+  })().catch(e => { console.error("textura:", e.message); onError?.(e); });
   return {};
 };
 
@@ -80,8 +81,26 @@ const sz = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vecto
 const s = 1 / Math.max(sz.x, sz.z);
 norm.scale.setScalar(s); norm.position.set(-ctr.x * s, -box.min.y * s, -ctr.z * s);
 mixer.stopAllAction();
-const act = clip ? mixer.clipAction(clip) : null;
+// SWIM="regex,ampCabeza,ampCola,desfase": nado por código en vez del clip. Gira en Y (de lado) los huesos de la
+// columna con una onda que recorre el cuerpo de la cabeza a la cola, así se dobla a un lado y al otro como una S.
+const SWIM = process.env.SWIM ? process.env.SWIM.split(',') : null;
+const swimBones = [];
+if (SWIM) {
+  const re = new RegExp(SWIM[0]);
+  model.traverse(o => { if (o.isBone && re.test(o.name)) swimBones.push({ o, q0: o.quaternion.clone() }); });
+  swimBones.sort((a, b) => a.o.name.localeCompare(b.o.name, 'en', { numeric: true }));
+}
+const act = clip && !SWIM ? mixer.clipAction(clip) : null;
 if (act) act.play();
+const Y = new THREE.Vector3(0, 1, 0), qa = new THREE.Quaternion();
+function swimPose(u) {
+  const a0 = +SWIM[1], a1 = +SWIM[2], ph = +SWIM[3], n = swimBones.length;
+  swimBones.forEach((b, i) => {
+    const k = n > 1 ? i / (n - 1) : 0;
+    qa.setFromAxisAngle(Y, (a0 + (a1 - a0) * k) * Math.sin(u * Math.PI * 2 - i * ph));
+    b.o.quaternion.copy(b.q0).multiply(qa);
+  });
+}
 const cam = new THREE.OrthographicCamera(-HALF, HALF, HALF, -HALF, 0.01, 50);
 const e = 32 * Math.PI / 180;
 cam.position.set(0, Math.sin(e) * 10 + LY, Math.cos(e) * 10);
@@ -93,6 +112,7 @@ for (let d = 0; d < DIRS; d++) {
   pivot.rotation.y = Math.PI / 2 - (d / DIRS) * TAU;
   for (let f = 0; f < FR; f++) {
     if (act) mixer.setTime(clip.duration * (T0 + (T1 - T0) * (f / FR)));
+    if (SWIM) swimPose(f / FR);
     r.render(scene, cam);
     gl.readPixels(0, 0, W, W, gl.RGBA, gl.UNSIGNED_BYTE, px);
     // reducción SSxSS con alfa ponderado; la fila 0 de readPixels es la de abajo

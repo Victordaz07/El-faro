@@ -109,10 +109,10 @@ export function pose(e: Enemy, t: number, speed: number, hit: Hit | null, now: n
       out.sy += Math.sin(ph * 2) * .02;
       break;
     }
-    case 'undulate': { // la cabeza traza una S: giro y vaivén lateral desfasados
+    case 'undulate': { // la onda en S del cuerpo ya viene en la hoja (anguila); aquí solo un vaivén lateral suave
       const s = Math.sin(ph);
-      out.dx += -uy * s * A * go; out.dy += ux * s * A * go;
-      out.rot += Math.cos(ph) * .11 * go;
+      out.dx += -uy * s * A * .6 * go; out.dy += ux * s * A * .6 * go;
+      out.rot += Math.cos(ph) * .04 * go;
       break;
     }
     case 'pulse': { // latido: se encoge, empuja (chorro) y se estira mientras planea

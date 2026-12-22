@@ -70,6 +70,11 @@ for (const k of ['fill', 'stroke', 'clip', 'isPointInPath']) {
   };
 }
 globalThis.Path2D = Path2D;
+// Contador de llamadas de dibujo por cuadro (para comparar los niveles de calidad)
+const CALLS = { drawImage: 0, fill: 0, stroke: 0, save: 0, gradient: 0 };
+for (const k of ['drawImage', 'fill', 'stroke', 'save']) { const f = proto[k]; proto[k] = function (...a) { CALLS[k]++; return f.apply(this, a); }; }
+for (const k of ['createRadialGradient', 'createLinearGradient']) { const f = proto[k]; proto[k] = function (...a) { CALLS.gradient++; return f.apply(this, a); }; }
+const resetCalls = () => { for (const k in CALLS) CALLS[k] = 0; };
 globalThis.window = globalThis;
 globalThis.Image = Img;
 globalThis.HTMLCanvasElement = createCanvas(1, 1).constructor;
@@ -98,9 +103,9 @@ for (const sc of scenes) {
   const step = 1 / 60;
   let now = 100;
   const frames = sc.frames || [sc.at || 4];
-  let tAcc = 0, nDraw = 0, last = 0;
+  let tAcc = 0, nDraw = 0, last = 0, enAcc = 0; const callAcc = {};
   for (const at of frames) {
-    for (let guard = 0; g.t < at && !g.over && guard < 60 * 600; guard++) { const t0g = g.t; g.update(step); if (g.t === t0g) { if (g.preparing) g.skipPrep(); else if (g.state === 'cards') g.pickCard(g.cardOpts[0].id); else break; } sc.tick?.(g, M); now += step; if (sc.drawEvery && Math.round(g.t * 60) % sc.drawEvery === 0) { const t0 = performance.now(); M.draw(ctx, g, zone, VW, VH, DPR, now); tAcc += performance.now() - t0; nDraw++; } }
+    for (let guard = 0; g.t < at && !g.over && guard < 60 * 600; guard++) { const t0g = g.t; g.update(step); if (g.t === t0g) { if (g.preparing) g.skipPrep(); else if (g.state === 'cards') g.pickCard(g.cardOpts[0].id); else break; } sc.tick?.(g, M); now += step; if (sc.drawEvery && Math.round(g.t * 60) % sc.drawEvery === 0) { resetCalls(); M.setQuality(sc.quality ?? 2); const t0 = performance.now(); M.draw(ctx, g, zone, VW, VH, DPR, now); tAcc += performance.now() - t0; nDraw++; for (const k in CALLS) callAcc[k] = (callAcc[k] || 0) + CALLS[k]; enAcc += g.enemies.length; } }
     M.setQuality(sc.quality ?? 2);
     const t0 = performance.now();
     M.draw(ctx, g, zone, VW, VH, DPR, now);
@@ -113,6 +118,6 @@ for (const sc of scenes) {
       fs.writeFileSync(path.join(outDir, name), c2.toBuffer('image/png'));
     } else fs.writeFileSync(path.join(outDir, name), cv.toBuffer('image/png'));
   }
-  console.log(JSON.stringify({ scene: sc.name, enemies: g.enemies.length, fx: g.fx.length, lastMs: +last.toFixed(1), avgMs: nDraw ? +(tAcc / nDraw).toFixed(2) : null, nDraw, over: g.over }));
+  console.log(JSON.stringify({ scene: sc.name, enemies: g.enemies.length, fx: g.fx.length, lastMs: +last.toFixed(1), avgMs: nDraw ? +(tAcc / nDraw).toFixed(2) : null, nDraw, avgEnemies: nDraw ? +(enAcc / nDraw).toFixed(1) : null, calls: nDraw ? Object.fromEntries(Object.entries(callAcc).map(([k, v]) => [k, Math.round(v / nDraw)])) : null, quality: M.getQuality(), over: g.over }));
 }
 process.exit(0);
