@@ -94,12 +94,13 @@ for (const sc of scenes) {
   sc.setup?.(g, M);
   const cv = createCanvas(VW * DPR, VH * DPR), ctx = cv.getContext('2d');
   M.setQuality(sc.quality ?? 2);
+  Object.assign(M.camFocus, { x: 0, y: 0, z: 1 }, sc.cam || {});
   const step = 1 / 60;
   let now = 100;
   const frames = sc.frames || [sc.at || 4];
   let tAcc = 0, nDraw = 0, last = 0;
   for (const at of frames) {
-    while (g.t < at && !g.over) { g.update(step); sc.tick?.(g, M); now += step; if (sc.drawEvery && Math.round(g.t * 60) % sc.drawEvery === 0) { const t0 = performance.now(); M.draw(ctx, g, zone, VW, VH, DPR, now); tAcc += performance.now() - t0; nDraw++; } }
+    for (let guard = 0; g.t < at && !g.over && guard < 60 * 600; guard++) { const t0g = g.t; g.update(step); if (g.t === t0g) { if (g.preparing) g.skipPrep(); else if (g.state === 'cards') g.pickCard(g.cardOpts[0].id); else break; } sc.tick?.(g, M); now += step; if (sc.drawEvery && Math.round(g.t * 60) % sc.drawEvery === 0) { const t0 = performance.now(); M.draw(ctx, g, zone, VW, VH, DPR, now); tAcc += performance.now() - t0; nDraw++; } }
     M.setQuality(sc.quality ?? 2);
     const t0 = performance.now();
     M.draw(ctx, g, zone, VW, VH, DPR, now);

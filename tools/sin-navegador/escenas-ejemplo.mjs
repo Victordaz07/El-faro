@@ -1,6 +1,6 @@
 // Escenas de ejemplo para capturar.mjs: fuerza especies concretas en cada mar.
 const force = (types) => (g) => {
-  if (g.state === 'prep') g.skipPrep();
+  if (g.preparing) g.skipPrep();
   if (g.state === 'spawn' && g.queue.length < 3) g.queue.push(...types);
 };
 export default [

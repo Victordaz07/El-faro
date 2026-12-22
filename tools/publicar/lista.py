@@ -10,7 +10,8 @@ Después de publicar bien: `python3 tools/publicar/lista.py --hecho` guarda el e
 La música (public/music) y thumb.png se suben solo si cambian (se comparan por sha256)."""
 import hashlib, json, os, sys
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-DIST = os.path.join(R, 'dist'); EST = os.path.join(R, 'tools', 'publicar', 'publicado.json'); OUT = '/tmp/faro-publicar'
+# EST=… guarda el estado de otro artifact (p. ej. la vista previa de una rama: tools/publicar/vista-previa.json)
+DIST = os.path.join(R, 'dist'); EST = os.environ.get('EST') or os.path.join(R, 'tools', 'publicar', 'publicado.json'); OUT = os.environ.get('OUT') or '/tmp/faro-publicar'
 def sha(p): return hashlib.sha256(open(p, 'rb').read()).hexdigest()
 actual = {}
 for d, _, fs in os.walk(DIST):

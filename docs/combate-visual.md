@@ -83,8 +83,24 @@ criatura; la lista de capas crea funciones nuevas en cada cuadro.
 
 ---
 
-## Fase 2 — Animaciones por especie
-_(en curso)_
+## Fase 2 — Animaciones por especie (22 dic)
+
+Todo en **`src/anim.ts`** (lógica pura, probada en `tests/anim.ts`) y aplicado en `drawEnemy`/`drawFromSheet` de
+render.ts. Cada especie tiene un perfil en `SPECIES` con su forma de andar, de aparecer y de morir, el ritmo, la amplitud,
+cuánto anticipa el golpe y el color de su aviso.
+
+| Parte | Cómo se ve | De dónde sale |
+|---|---|---|
+| **Aparición** | 5 estilos (`RISE_T`, 0.55-0.9 s): sube del fondo bajo la línea de flotación (`surface`), trepa salpicando (`crawl`: cangrejos, langosta, estrellas), florece con brillo (`bloom`: medusas), salta fuera del agua en arco (`leap`: sardina, foca, raya, tiburón, narval) o se forma de la bruma (`mist`: marinero). Aro de agua al asomar. | `e.age` |
+| **Andar** | 10 modos (`Gait`): de lado a saltitos, remada a empujones, ondulación en S, latido con chorro, coletazo que acelera con la velocidad, aleteo, giro de estrella, vaivén, flotar erguido y saltos de foca. Al detenerse se calma sin congelarse. | rumbo + velocidad aparente (`flow` de bay.ts) |
+| **Anticipación** | Antes de golpear retrocede un poco, se encoge y le brilla la boca, las pinzas o el señuelo (rape) con el color de su especie. Pez ígneo: la boca se enciende antes de escupir. Anguila: brilla más mientras se carga. Narval: tiembla y se agacha al apuntar, se estira al embestir. Pez globo: tiembla antes de reventar. | `e.atk` frente a `wind`, `chargeT`, `mode`, `lungeT` |
+| **Daño según el arma** | Haz: chispazo y respingo. Torreta (arpón, red, cañón): empujón hacia afuera y se ladea. Toque: lo aplasta y rebota. Área (destello, explosión, rayo, mina, erupción): tiembla y queda tiznado. Quemándose: brasa y hollín; frenado: velo de escarcha. Jefes épicos: sacudón corto (sus poses de ataque y muerte ya estaban). | `hitT` sube → se anota `e.src` y la hora |
+| **Muerte** | 8 estilos (`FALL_T`, 0.9-1.2 s, antes 0.55 s para todas): panza arriba (cangrejos), rueda de lado (peces, foca, raya), se desinfla (pez globo), se disuelve en luz (medusas), de cabeza (tortugas), gira como moneda (estrellas), se hace bruma (marinero) y se enrosca (anguila, dragón). Se hunde de verdad bajo la línea de flotación, con espuma, burbujas, chispas o bruma. | fx `sink` de la partida, con reloj propio en render.ts |
+
+**Reglas que se cumplen** (las comprueba `tests/anim.ts` en 24 especies × 400 estados): todo desplazamiento queda dentro
+de 0.6 radios de la caja de colisión (el salto al aparecer, 1 radio, dura 0.75 s), los estiramientos entre 0.6 y 1.45,
+las apariciones terminan en la postura normal y las muertes terminan invisibles. El arte no cambió: no hay MB nuevos.
+Los barcos no se tocan (ya tenían su propia estela, daño y naufragio).
 
 ## Fase 3 — Profundidad y agua en los siete mares
 _(pendiente)_

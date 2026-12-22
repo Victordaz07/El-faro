@@ -4,6 +4,7 @@ import type { Zone, SkinDef } from './data';
 import { MODE_RULES, COSTA, WEAPONS, WBRANCHES, WBRANCH_COL } from './data';
 import { L } from './i18n';
 import { contacts, flow, inBay, tide } from './bay';
+import { pose, newPose, fallPose, species, FALL_T, fallBits, type Hit, type Pose } from './anim';
 import { Water } from './water';
 import { tvArt } from './art';
 import { ready, sheetFor, Sheet, islaArt, faroArt, faroOwn, redArt, arponArt, turretArt, bossSheet, boatSheet, decoSheet, costaPiece, costaPaint, weaponArt, hasEvoArt, hasMaxArt, Still, krakenSheet, type PoseSheet, jefeSheet, type LayerSheet } from './art';
@@ -246,6 +247,7 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, 
     }
     if (f.kind === 'wreck') { drawWreck(ctx, f, now); continue; }
     if (f.kind !== 'sink' || !f.et) continue;
+    if (species(f.et as EType) && sheetFor(BORROW[f.et as EType]?.[0] || f.et)) continue; // las dibuja drawDeath con su especie
     if (f.et === 'coil' || f.et === 'lure') { const ps = jefeSheet(f.et === 'coil' ? 'anillo' : 'senuelo'); if (ps) { const H = f.et === 'coil' ? 50 : 62; ctx.save(); ctx.translate(f.x, f.y); ctx.globalAlpha = Math.min(1, f.t / f.max * 1.5); drawPose(ctx, ps, 0, f.et === 'coil' ? 118 : 62, (1 - f.t / f.max) * H, 0, ps.rows.body[0]); ctx.restore(); } continue; }
     if (f.et === 'tentacle') { const ts = krakenSheet('tent'); if (ts) { ctx.save(); ctx.translate(f.x, f.y); ctx.globalAlpha = Math.min(1, f.t / f.max * 1.5); drawPose(ctx, ts, 0, 108, (1 - f.t / f.max) * 108, 0); ctx.restore(); } continue; }
     const sh = sheetFor(f.et);
@@ -261,6 +263,8 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, 
     ctx.fillStyle = `rgba(210,240,255,${k * 0.6})`;
     for (let i = 0; i < 4; i++) { const a = i * 1.7 + f.x; ctx.beginPath(); ctx.arc(f.x + Math.cos(a) * (f.r || 8) * (1.4 - k), f.y + Math.sin(a) * (f.r || 8) * 0.6 * (1.4 - k), 1.2 + (1 - k) * 1.5, 0, TAU); ctx.fill(); }
   }
+
+  if (g) { trackDeaths(g); const lv = detail >= 0 ? detail : quality; for (const d of deaths) drawDeath(ctx, d, g, zone, lv); }
 
   if (g) for (const h of g.hazards) {
     const k = 1 - h.t / 1.3, pulse = 0.5 + 0.5 * Math.sin(now * 20);
@@ -1527,8 +1531,10 @@ function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, time: number, zone: 
   if (e.type === 'tentacle') { drawTentacle(ctx, e, time); return; }
   if (e.type === 'bpart') { drawPart(ctx, e, time); return; }
   if (e.type === 'boss' && e.kr) {
-    if (e.kr.kind === 'kraken') { const ks = krakenSheet('body'); if (ks) { drawKraken(ctx, e, time, ks, detail); return; } }
-    else { const js = jefeSheet(EPIC_SHEET[e.kr.kind]); if (js) { drawEpic(ctx, e, time, g, js); return; } }
+    // jefes épicos: un sacudón corto según el arma (sus poses de ataque y muerte ya vienen en su hoja)
+    const j = bossJolt(e, time);
+    if (e.kr.kind === 'kraken') { const ks = krakenSheet('body'); if (ks) { ctx.save(); ctx.translate(j.x, j.y); drawKraken(ctx, e, time, ks, detail); ctx.restore(); return; } }
+    else { const js = jefeSheet(EPIC_SHEET[e.kr.kind]); if (js) { ctx.save(); ctx.translate(j.x, j.y); drawEpic(ctx, e, time, g, js); ctx.restore(); return; } }
   }
   if (e.type === 'mega') { drawMega(ctx, e, time, g); return; }
   const a = e.hd, t = time + e.wob, k = e.r / BASE_R[e.type];
@@ -1586,7 +1592,12 @@ function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, time: number, zone: 
   }
   const borrow = BORROW[e.type];
   const sheet = e.type === 'boss' ? bossSheet(zone.id) : borrow ? sheetFor(borrow[0]) : sheetFor(e.type);
-  if (sheet) drawFromSheet(ctx, e, borrow ? { ...sheet, len: borrow[3] } : sheet, t, dist, a, zone, borrow, detail);
+  // Animación por especie (anim.ts): andar, anticipación, reacción al golpe según el arma y aparición
+  const sp = sheet && e.type !== 'boss' ? species(e.type) : undefined;
+  const P = sp ? pose(e, t, flow(e, time), hitOf(e, time), time, detail >= 0 ? detail : quality, POSE) : null;
+  if (P) ctx.translate(P.dx, P.dy);
+  if (sheet) drawFromSheet(ctx, e, borrow ? { ...sheet, len: borrow[3] } : sheet, t, dist, a, zone, borrow, detail, P);
+  if (P) poseExtras(ctx, e, P, sp!, a, t);
   else {
   ctx.rotate(a);
   ctx.scale(k, k);
@@ -2480,14 +2491,14 @@ function drawGulls(ctx: CanvasRenderingContext2D, now: number) {
 /** Dibuja una criatura desde su hoja de sprites: fila = dirección (16), columna = cuadro de animación. */
 /** Contacto de las criaturas con la superficie. Conserva la pose y sus 16 orientaciones. */
 function drawBayBody(ctx: CanvasRenderingContext2D, e: Enemy, sh: Sheet, t: number, time: number,
-                     sx:number, sy:number, k:number, born:number, detail:number) {
+                     sx:number, sy:number, k:number, born:number, detail:number, sink = 0, flash = 0) {
   const p = contacts[e.type]!, r = e.r, pulse = Math.sin(t*p.pulse);
   const swell = tide(e.x,e.y,time);
   const line = r*(p.line + p.depth*pulse + .11*swell);
   const deep = !p.width;
   const alpha = ctx.globalAlpha;
   const shift = deep ? r*(.22 + p.depth*pulse + .12*swell) : r*.055*swell;
-  const x = -sh.ox*k, y = -sh.oy*k + shift, w = sh.px*k;
+  const x = -sh.ox*k, y = -sh.oy*k + shift + sink, w = sh.px*k;
   const jelly = e.type === 'jelly' || e.type === 'mini';
   ctx.save();
   if (jelly) {
@@ -2520,8 +2531,9 @@ function drawBayBody(ctx: CanvasRenderingContext2D, e: Enemy, sh: Sheet, t: numb
     ctx.drawImage(sh.img,sx,sy,sh.px,sh.px,x,y,w,w);
     ctx.restore();
   }
-  if (e.hitT>0) {
-    ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=alpha*Math.min(1,e.hitT*6);
+  const fl = Math.max(e.hitT>0 ? Math.min(1,e.hitT*6) : 0, flash);
+  if (fl>0) {
+    ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=alpha*fl;
     ctx.drawImage(sh.img,sx,sy,sh.px,sh.px,x,y,w,w);
     ctx.globalCompositeOperation='source-over';
   }
@@ -2550,7 +2562,115 @@ function drawBayBody(ctx: CanvasRenderingContext2D, e: Enemy, sh: Sheet, t: numb
   ctx.restore();
 }
 
-function drawFromSheet(ctx: CanvasRenderingContext2D, e: Enemy, sh: Sheet, t: number, dist: number, heading: number, zone: Zone, borrow?: [string, string, number, number], detail = -1) {
+/* ---------- Animación por especie (anim.ts): golpes, avisos, apariciones y muertes ---------- */
+const POSE = newPose(), FPOSE = newPose();
+/** Último golpe de cada criatura: `hitT` salta a 0.12 en cada impacto; aquí se anota cuándo y de qué fuente. */
+const hitMemo = new WeakMap<Enemy, { h: number; hit: Hit | null }>();
+function hitOf(e: Enemy, now: number): Hit | null {
+  let m = hitMemo.get(e);
+  if (!m) { m = { h: 0, hit: null }; hitMemo.set(e, m); }
+  if (e.hitT > m.h + 1e-4) m.hit = { t0: now, src: e.src || 'beam' };
+  m.h = e.hitT;
+  return m.hit;
+}
+const JOLT = { x: 0, y: 0 };
+function bossJolt(e: Enemy, now: number) {
+  JOLT.x = JOLT.y = 0;
+  const h = hitOf(e, now);
+  if (!h) return JOLT;
+  const k = 1 - (now - h.t0) / 0.22;
+  if (k <= 0 || k > 1) return JOLT;
+  const d = Math.hypot(e.x, e.y) || 1, m = h.src === 'turret' ? 3 : h.src === 'area' ? 2.2 : h.src === 'tap' ? 1.6 : 0.8;
+  JOLT.x = (e.x / d) * m * k + (h.src === 'area' ? Math.sin(now * 80) * 1.5 * k : 0);
+  JOLT.y = (e.y / d) * m * k + (h.src === 'tap' ? 1.2 * k : 0);
+  return JOLT;
+}
+/** Brillos que acompañan la postura: aviso de ataque, aro de aparición y tinte de quemado o escarcha. */
+function poseExtras(ctx: CanvasRenderingContext2D, e: Enemy, P: Pose, sp: { tell: string }, a: number, t: number) {
+  const r = e.r;
+  if (P.tell > 0.02) {
+    // el aviso nace en la boca, el señuelo o las pinzas (delante del cuerpo)
+    const hx = Math.cos(a) * r * (e.type === 'angler' ? 0.5 : 0.85), hy = Math.sin(a) * r * 0.55 - r * (e.type === 'angler' ? 1.05 : 0.45);
+    ctx.save(); ctx.translate(hx, hy);
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha *= P.tell * (0.65 + 0.35 * Math.sin(t * 22));
+    blit(ctx, sprite('tell:' + sp.tell, 16, c => { c.fillStyle = radial(c, 0, 0, 16, [[0, `rgba(255,255,255,.95)`], [0.25, `rgba(${sp.tell},.8)`], [1, `rgba(${sp.tell},0)`]]); c.fillRect(-16, -16, 32, 32); }), r * (0.7 + 0.5 * P.tell));
+    ctx.restore();
+  }
+  if (P.tint && P.tintK > 0.02) {
+    ctx.save(); ctx.translate(0, -r * 0.35);
+    if (P.tint === 1) { // quemado: brasa que titila y hollín
+      ctx.globalAlpha *= P.tintK * 0.8;
+      blit(ctx, sprite('soot', 16, c => { c.fillStyle = radial(c, 0, 0, 16, [[0, 'rgba(20,12,8,.7)'], [1, 'rgba(20,12,8,0)']]); c.fillRect(-16, -16, 32, 32); }), r * 1.6);
+      ctx.globalCompositeOperation = 'lighter';
+      blit(ctx, sprite('ember', 16, c => { c.fillStyle = radial(c, 0, 0, 16, [[0, 'rgba(255,170,70,.75)'], [1, 'rgba(255,80,20,0)']]); c.fillRect(-16, -16, 32, 32); }), r * (1.3 + 0.2 * Math.sin(t * 17)));
+    } else { // escarcha: velo frío
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha *= P.tintK;
+      blit(ctx, sprite('frost', 16, c => { c.fillStyle = radial(c, 0, 0, 16, [[0, 'rgba(200,235,255,.6)'], [1, 'rgba(160,210,255,0)']]); c.fillRect(-16, -16, 32, 32); }), r * 1.7);
+    }
+    ctx.restore();
+  }
+  if (P.ring > 0.02) {
+    // aro de agua al salir a la superficie
+    ctx.save(); ctx.globalAlpha *= P.ring * 0.75; ctx.strokeStyle = 'rgba(225,245,255,1)'; ctx.lineWidth = Math.max(1, r * 0.12);
+    const g = 1 - P.ring;
+    ctx.beginPath(); ctx.ellipse(-P.dx, r * 0.3 - P.dy, r * (0.8 + g * 1.4), r * (0.3 + g * 0.5), 0, 0, TAU); ctx.stroke();
+    ctx.restore();
+  }
+}
+/** Muertes en curso: se anotan al ver el fx `sink` y se dibujan con su propio reloj (más largas que el fx). */
+interface Death { x: number; y: number; r: number; et: EType; h: number; t0: number; seed: number }
+let deaths: Death[] = [];
+let deathG: Game | null = null;
+const seenSink = new WeakSet<object>();
+function trackDeaths(g: Game) {
+  if (deathG !== g) { deaths = []; deathG = g; }
+  for (const f of g.fx) if (f.kind === 'sink' && f.et && !seenSink.has(f)) {
+    seenSink.add(f);
+    if (species(f.et as EType) && sheetFor(BORROW[f.et as EType]?.[0] || f.et)) deaths.push({ x: f.x, y: f.y, r: f.r || 10, et: f.et as EType, h: f.h || 0, t0: g.t, seed: Math.round(f.x * 7 + f.y * 13) });
+  }
+  deaths = deaths.filter(d => g.t - d.t0 < FALL_T[species(d.et)!.fall] && g.t >= d.t0);
+}
+function drawDeath(ctx: CanvasRenderingContext2D, d: Death, g: Game, zone: Zone, lvl: number) {
+  const borrow = BORROW[d.et], base = sheetFor(borrow ? borrow[0] : d.et);
+  if (!base) return;
+  const sh = borrow ? { ...base, len: borrow[3] } : base;
+  const age = g.t - d.t0, k = Math.min(1, age / FALL_T[species(d.et)!.fall]);
+  const P = fallPose(d.et, k, d.r, d.seed, FPOSE);
+  const dir = Math.round(((((d.h % TAU) + TAU) % TAU) / (TAU / sh.dirs))) % sh.dirs;
+  const s = (d.r * sh.len * 1.18) / sh.ppu, w = sh.px * s;
+  const img = OWN_PALETTE.has(d.et) ? sh.img : borrow ? tintedWith(sh, borrow[1], borrow[2]) : tinted(sh, zone);
+  const wl = d.r * 0.3, a0 = ctx.globalAlpha;
+  ctx.save(); ctx.translate(d.x + P.dx, d.y);
+  // espuma donde cayó
+  if (k < 0.7) { ctx.globalAlpha = a0 * (1 - k / 0.7) * 0.7; foamFront(ctx, d.r * (1 + k), wl, d.r * (0.35 + k * 0.3), Math.max(2, d.r * 0.15), age, d.seed); ctx.globalAlpha = a0; }
+  ctx.translate(0, P.dy);
+  const draw1 = (alpha: number, clipTop: boolean) => {
+    ctx.save();
+    ctx.beginPath(); if (clipTop) ctx.rect(-d.r * 4, -d.r * 8, d.r * 8, d.r * 8 + wl); else ctx.rect(-d.r * 4, wl, d.r * 8, d.r * 4); ctx.clip();
+    ctx.translate(0, P.sink); ctx.rotate(P.rot); ctx.scale(P.sx, P.sy);
+    ctx.globalAlpha = a0 * alpha;
+    ctx.drawImage(img, 0, dir * sh.px, sh.px, sh.px, -sh.ox * s, -sh.oy * s, w, w);
+    if (P.flash > 0.02) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a0 * alpha * P.flash; ctx.drawImage(sh.img, 0, dir * sh.px, sh.px, sh.px, -sh.ox * s, -sh.oy * s, w, w); }
+    ctx.restore();
+  };
+  const floats = P.sink < 0; // se deshace hacia arriba (medusas, marinero): sin agua que lo tape
+  if (floats) draw1(P.alpha, true);
+  else { draw1(P.alpha, true); if (lvl > 0) draw1(P.alpha * 0.22, false); }
+  // burbujas, chispas de luz o bruma
+  const bits = fallBits(d.et), n = lvl === 0 ? 3 : lvl === 1 ? 5 : 8;
+  ctx.fillStyle = bits === 'l' ? 'rgba(230,200,255,1)' : bits === 'm' ? 'rgba(200,235,225,1)' : 'rgba(215,240,255,1)';
+  if (bits === 'l') ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < n; i++) {
+    const q = (k * 1.4 + i / n) % 1, an = i * 2.39 + d.seed;
+    ctx.globalAlpha = a0 * (1 - q) * (1 - k * 0.6) * (bits === 'm' ? 0.35 : 0.75);
+    const rr = bits === 'm' ? d.r * (0.25 + q * 0.6) : 0.8 + q * 1.6;
+    ctx.beginPath(); ctx.arc(Math.cos(an) * d.r * (0.3 + q * 0.6), wl - q * d.r * (bits === 'b' ? 2.2 : 1.6) + Math.sin(an) * d.r * 0.2, rr, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+  ctx.globalAlpha = a0; ctx.globalCompositeOperation = 'source-over';
+}
+
+function drawFromSheet(ctx: CanvasRenderingContext2D, e: Enemy, sh: Sheet, t: number, dist: number, heading: number, zone: Zone, borrow?: [string, string, number, number], detail = -1, P: Pose | null = null) {
   const dir = Math.round((((heading % TAU) + TAU) % TAU) / (TAU / sh.dirs)) % sh.dirs;
   const moving = e.stun <= 0;
   const frame = moving ? Math.floor(t * sh.fps * (e.slowT > 0 ? 0.5 : 1)) % sh.frames : 0;
@@ -2558,7 +2678,10 @@ function drawFromSheet(ctx: CanvasRenderingContext2D, e: Enemy, sh: Sheet, t: nu
   if (e.type === 'puffer' && dist < 95) k *= 1 + ((95 - dist) / 95) * 0.45 + 0.04 * Math.sin(t * 20);
   // Al aparecer: crece y se vuelve opaca en 0.35 s
   const rising = e.type === 'boss' && e.kr?.st === 'enter';
-  const born = rising ? Math.min(1, e.kr!.t / KRAKEN.emerge) : Math.min(1, e.age / 0.35);
+  // con postura (anim.ts) la aparición la hace la especie; sin ella, crece y aparece en 0.35 s como antes
+  const born = rising ? Math.min(1, e.kr!.t / KRAKEN.emerge) : P ? 1 : Math.min(1, e.age / 0.35);
+  if (P) { ctx.globalAlpha *= P.alpha; if (P.rot) ctx.rotate(P.rot); if (P.sx !== 1 || P.sy !== 1) ctx.scale(P.sx, P.sy); }
+  const sink = P ? P.sink : 0;
   const a0 = ctx.globalAlpha;
   if (rising) {
     // Kraken de la Costa: remolino oscuro y sube desde el fondo (más grande y nítido a medida que asoma)
@@ -2571,7 +2694,7 @@ function drawFromSheet(ctx: CanvasRenderingContext2D, e: Enemy, sh: Sheet, t: nu
   } else if (born < 1) { k *= 0.5 + 0.5 * born; ctx.globalAlpha = born * a0; }
   const sx = frame * sh.px, sy = dir * sh.px, w = sh.px * k;
   if (detail >= 0 && contacts[e.type]) {
-    drawBayBody(ctx,e,sh,t,t-e.wob,sx,sy,k,born,detail);
+    drawBayBody(ctx,e,sh,t,t-e.wob,sx,sy,k,P ? Math.min(1, e.age / 0.35) : born,detail,sink,P ? P.flash : 0);
     ctx.globalAlpha = a0;
     return;
   }
@@ -2579,28 +2702,29 @@ function drawFromSheet(ctx: CanvasRenderingContext2D, e: Enemy, sh: Sheet, t: nu
   const wl = e.r * 0.3;
   if (wet) {
     // La parte de abajo queda bajo el agua: se ve apenas, azulada, a través de la superficie
-    ctx.save(); ctx.globalAlpha = a0 * 0.2 * (rising ? born : Math.min(1, e.age / 0.35));
-    ctx.beginPath(); ctx.rect(-e.r * 3, wl, e.r * 6, e.r * 0.9); ctx.clip();
-    ctx.drawImage(sh.img, sx, sy, sh.px, sh.px, -sh.ox * k, -sh.oy * k + e.r * 0.1, w, w);
+    ctx.save(); ctx.globalAlpha = a0 * 0.2 * (rising ? born : P ? 1 : Math.min(1, e.age / 0.35));
+    ctx.beginPath(); ctx.rect(-e.r * 3, wl, e.r * 6, e.r * 0.9 + sink); ctx.clip();
+    ctx.drawImage(sh.img, sx, sy, sh.px, sh.px, -sh.ox * k, -sh.oy * k + e.r * 0.1 + sink, w, w);
     ctx.restore();
     ctx.save();
     ctx.beginPath(); ctx.moveTo(-e.r * 4, -e.r * 6); ctx.lineTo(e.r * 4, -e.r * 6); ctx.lineTo(e.r * 4, wl);
     for (let i = 12; i >= 0; i--) { const x = -e.r * 4 + (i / 12) * e.r * 8; ctx.lineTo(x, wl + Math.sin(x * 0.28 + t * 3 + e.id) * Math.max(0.8, e.r * 0.05)); }
     ctx.closePath(); ctx.clip();
   }
-  ctx.drawImage(e.type === 'boss' || e.type === 'pirate' || e.type === 'captain' || e.type === 'raider' || OWN_PALETTE.has(e.type) ? sh.img : borrow ? tintedWith(sh, borrow[1], borrow[2]) : tinted(sh, zone), sx, sy, sh.px, sh.px, -sh.ox * k, -sh.oy * k, w, w);
+  ctx.drawImage(e.type === 'boss' || e.type === 'pirate' || e.type === 'captain' || e.type === 'raider' || OWN_PALETTE.has(e.type) ? sh.img : borrow ? tintedWith(sh, borrow[1], borrow[2]) : tinted(sh, zone), sx, sy, sh.px, sh.px, -sh.ox * k, -sh.oy * k + sink, w, w);
   ctx.globalAlpha = a0;
-  if (e.hitT > 0) {
+  const fl = Math.max(e.hitT > 0 ? Math.min(1, e.hitT * 6) : 0, P ? P.flash : 0);
+  if (fl > 0) {
     ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = Math.min(1, e.hitT * 6);
-    ctx.drawImage(sh.img, sx, sy, sh.px, sh.px, -sh.ox * k, -sh.oy * k, w, w);
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = a0 * fl;
+    ctx.drawImage(sh.img, sx, sy, sh.px, sh.px, -sh.ox * k, -sh.oy * k + sink, w, w);
+    ctx.globalAlpha = a0;
     ctx.globalCompositeOperation = 'source-over';
   }
   if (wet) {
     ctx.restore();
     // Espuma pegada al cuerpo en la línea de flotación (solo el frente, no tapa al animal)
-    const fa = a0 * Math.min(1, e.age / 0.35) * (rising ? born : 1);
+    const fa = a0 * (P ? 1 : Math.min(1, e.age / 0.35)) * (rising ? born : 1);
     ctx.save(); ctx.globalAlpha = fa;
     foamFront(ctx, e.r * 0.95, wl, e.r * 0.34, Math.max(2, e.r * 0.17), t, e.id);
     ctx.restore();
