@@ -323,6 +323,14 @@ html[lang=en] .up.new::after{content:'NEW'}
 .stars i{font-style:normal;color:rgba(255,255,255,.18)}
 #ready{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:none;padding:11px 26px;border-radius:14px;border:0;background:var(--acc);color:#04221e;font-family:var(--fd);font-size:17px;letter-spacing:.04em;box-shadow:0 6px 20px rgba(63,215,196,.35);animation:breath 1.4s ease-in-out infinite}
 #ready.on{display:block}
+#prepPanel{margin:10px auto 0;max-width:390px;padding:10px 12px;background:linear-gradient(#13354a,#0a2034);border:1px solid #997948;border-radius:14px;box-shadow:0 4px 12px #0005;color:#f7eed9;font-size:13px;text-align:left}
+#prepPanel [hidden],#prepPanel[hidden]{display:none}
+#prepPanel b{font:17px var(--fd);color:#ffdc99}
+#prepPanel button{float:right;margin-left:5px;border-radius:10px;background:#ffdc99;color:#112538;font:15px var(--fd);padding:11px 13px;border:0}
+#prepList{clear:both;padding-top:4px;color:#b5f4ea}
+#prepSummary{cursor:pointer}
+#prepItems{max-height:13vh;overflow:auto;line-height:1.45}
+#dock.planning #flash,#dock.planning #tool0,#dock.planning #tool1{visibility:hidden}
 #endbtn.lock{opacity:.5}
 .card.mode{align-items:center;gap:10px}
 /* Costa: un mundo por jefe */
@@ -1466,6 +1474,11 @@ i.sdb b{position:absolute;right:-4px;bottom:-4px;font:900 9px/1 var(--ff);color:
 .whylost,#tip{border-radius:16px;box-shadow:0 5px 0 var(--lip2),0 12px 22px rgba(0,0,0,.5)}
 #taps{bottom:66px;left:12px}
 #wave{white-space:nowrap;font-size:18.5px}
+@media(max-width:385px){#wave{font-size:14px}}
+@media(max-width:345px){#wave{font-size:12px}.hrow{gap:4px}}
+#app:has(#dock.planning) #banner{visibility:hidden}
+#app:has(#dock.planning) #toasts{top:44%}
+#app:has(#dock.planning) #taps{display:none}
 .chip{font-size:16.5px;padding:0 10px 0 4px;gap:5px}.chip i{width:23px;height:23px}
 .ibtn{width:34px}
 
@@ -1548,6 +1561,11 @@ i.sdb b{position:absolute;right:-4px;bottom:-4px;font:900 9px/1 var(--ff);color:
     <div id="hpwrap">
       <div id="hpbar"><div id="hpfill" class="ok"></div><div id="shfill"></div></div>
       <div id="hptxt"><span id="hpt">Faro 100 / 100</span><span id="sht"></span></div>
+    </div>
+    <div id="prepPanel" hidden>
+      <button id="prepRepeat" hidden></button><button id="prepUndo" hidden></button>
+      <b id="prepHeading"></b><div id="prepDetail"></div>
+      <details id="prepList" hidden><summary id="prepSummary"></summary><div id="prepItems"></div></details>
     </div>
   </div>
   <div id="trialhud"></div>
@@ -1721,6 +1739,9 @@ i.sdb b{position:absolute;right:-4px;bottom:-4px;font:900 9px/1 var(--ff);color:
       <div class="setrow notchrow"><b>CÁMARA</b><div class="seg" id="notchseg"><button data-n="0">AUTO</button><button data-n="20">+1</button><button data-n="34">+2</button><button data-n="48">+3</button></div></div>
       <p class="moodtip notchtip">Si la cámara del teléfono tapa algo arriba, baja la pantalla con +1, +2 o +3.</p>
       <div class="setrow"><b>SONIDO</b><button class="sw" id="mute" aria-label="Sonido"><i></i></button></div>
+      <div class="setrow"><b id="planWaitLabel"></b><button class="sw" id="planWait"><i></i></button></div>
+      <div class="setrow"><b id="planFlashLabel"></b><button class="sw" id="planFlash"><i></i></button></div>
+      <p class="moodtip" id="planTip"></p>
       <div class="setrow cloudrow"><b>CUENTA</b><div id="cloudbox"></div></div>
       <div class="setrow saverow"><b>PROGRESO</b><div class="seg"><button id="exportbtn">EXPORTAR</button><button id="importbtn">IMPORTAR</button></div></div>
       <p class="moodtip">Guarda tu progreso en un archivo para no perderlo o pasarlo a otro teléfono.</p>

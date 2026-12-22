@@ -529,6 +529,20 @@ export interface GameOpts { seed?: number; daily?: boolean; level?: { zi: number
   /** Cacería semanal: el nivel 10 del mundo empieza directo en la oleada del jefe y se puntúa (hunt.ts). */ hunt?: boolean; }
 /** La investigación pesa un 28% menos desde que existe el Arsenal: el equipo llena ese hueco. */
 export const RESEARCH_W = 0.72;
+const startingBonus = (lv: number) => Math.round(25 * lv * RESEARCH_W);
+const flashFactor = (lv: number) => Math.pow(0.92, lv * RESEARCH_W);
+
+/** Suma de investigación antes de equipo, topes y bonos de la partida. */
+export function researchDescription(p: { id: string; desc: string; max: number }, lv: number) {
+  if (p.max === 1) return p.desc;
+  const increments: Record<string, number> = {
+    dmg: 10, spd: 5, pcrit: 2, twin: 5, hull: 10, prep: 0.3, pbar: 15, pearl: 10, coral: 10, interest: 1,
+  };
+  const value = p.id === 'start' ? startingBonus(lv) : p.id === 'flash' ? 100 * (1 - flashFactor(lv))
+    : p.id === 'reroll' ? lv : increments[p.id] * lv * RESEARCH_W;
+  if (!Number.isFinite(value)) return p.desc;
+  return p.desc.replace(/\d+(?:\.\d+)?/, String(Math.round(value * 1000) / 1000));
+}
 export interface LevelInfo { zi: number; n: number; start: number; waves: number; boss: boolean; g: number; }
 
 export class Game {
@@ -654,7 +668,7 @@ export class Game {
   }
   /** Usa una herramienta del Arsenal (x, y = punto tocado para las que apuntan). */
   useTool(id: ToolId, x = 0, y = -120) {
-    if (this.over || !this.toolList.includes(id)) return false;
+    if (this.preparing || this.over || !this.toolList.includes(id)) return false;
     if (id === 'buque') return this.callFleet();
     if ((this.toolCds[id] || 0) > 0) return false;
     const P = toolPow(this.gear.tools[id] || 1);
@@ -742,7 +756,7 @@ export class Game {
     this.rerolls = this.perm.reroll || 0;
     this.st = this.stats();
     this.hp = this.st.hp;
-    this.pearls = 20 + Math.round(25 * (this.perm.start || 0) * RESEARCH_W);
+    this.pearls = 20 + startingBonus(this.perm.start || 0);
     this.mode = opts.trial ? 'prueba' : opts.level ? 'campaign' : opts.mode || 'endless';
     const R0 = MODE_RULES[this.mode as keyof typeof MODE_RULES];
     if (this.mode === 'aguante') {
@@ -821,7 +835,7 @@ export class Game {
       int: Math.min(0.25, 0.02 * lv.int + 0.01 * Q('interest')),
       ck: (1 + 0.15 * lv.ck) * (1 + 0.1 * Q('coral')) * (1 + C.ck),
       cw: 0.2 * lv.cw * (1 + 0.1 * Q('coral')),
-      fcd: 25 * Math.pow(0.92, Q('flash')) * Math.max(0.5, 1 - 0.06 * lv.fcd) * Math.max(0.5, 1 - G.fcd) * Math.max(0.5, 1 - C.fcd),
+      fcd: 25 * flashFactor(this.perm.flash || 0) * Math.max(0.5, 1 - 0.06 * lv.fcd) * Math.max(0.5, 1 - G.fcd) * Math.max(0.5, 1 - C.fcd),
       tA: turret(lv.tA, 1.1), tR: turret(lv.tR, 0.35), tN: turret(lv.tN, 0.7),
       tap: dmg * (0.8 + 0.25 * (lv.tap || 0)) * (1 + G.tap) * (1 + C.tap),
       tapCd: Math.max(0.35, 0.75 - 0.04 * (lv.tap || 0)),
@@ -848,9 +862,7 @@ export class Game {
   }
   atMax(id: string) { return this.lv[id] >= this.maxLv(id); }
   cost(id: string) {
-    const d = DEFS.find(x => x.id === id)!;
-    if (this.atMax(id)) return Infinity;
-    return Math.ceil(d.base * Math.pow(d.tab === 3 ? 1.6 : 1.3, this.lv[id]));
+    return this.atMax(id) ? Infinity : this.costAt(id, this.lv[id]);
   }
 
   preview(id: string) { return this.stats({ ...this.lv, [id]: this.lv[id] + 1 }); }
@@ -871,17 +883,83 @@ export class Game {
   /** Total de oleadas mostrado en la barra (0 = sin final). */
   get totalWaves() { return this.level ? this.level.waves : this.mode === 'asedio' ? MODE_RULES.asedio.waves : this.mode === 'costa' ? MODE_RULES.costa.waves : 0; }
   /** Empieza ya la primera oleada (botón LISTO en la preparación). */
-  skipPrep() { if (this.state === 'pause' && this.pauseT > 0.3) this.pauseT = 0.3; }
+  skipPrep() {
+    this.preparing = false;
+    this.prepHistory = [];
+    if (this.state === 'pause' && this.pauseT > 0.3) this.pauseT = 0.3;
+  }
 
-  buy(id: string) {
+  // Solo la interfaz de campaña solicita preparación. Las simulaciones y retos
+  // mantienen su reloj habitual salvo que se active explícitamente.
+  preparing = false;
+  private autoFlash = false;
+  private kelpWait = 0;
+  private prepHistory: { id: string; cost: number; hp: number; cooldown: number }[] = [];
+
+  configureCampaign(wait: boolean, flash: boolean) {
+    if (this.mode !== 'campaign' || !this.level || this.hunt || this.daily || this.trial ||
+        this.t !== 0 || this.over || this.buys || this.wave >= this.level.start) return;
+    this.preparing = wait && this.pearls > 60 && this.level.g > 1;
+    this.autoFlash = flash && this.level.g > 1;
+  }
+
+  get prepPlan() { return this.prepHistory.map(step => step.id); }
+  get canUndoPrep() { return this.preparing && this.prepHistory.length > 0; }
+
+  undoPrep() {
+    if (!this.canUndoPrep || this.over) return false;
+    const step = this.prepHistory.pop()!;
+    this.lv[step.id]--;
+    this.pearls += step.cost;
+    this.pearlsSpent -= step.cost;
+    this.buys--;
+    this.st = this.stats();
+    this.hp = step.hp;
+    this.flashCd = step.cooldown;
+    return true;
+  }
+
+  // Valida el reparto con los precios y topes actuales. Nunca importa saldos.
+  previewPrep(ids: string[]): number | null {
+    if (!this.preparing || this.over || this.canUndoPrep || !ids.length ||
+        ids.length > DEFS.reduce((sum, d) => sum + d.max, 0)) return null;
+    const lv = { ...this.lv };
+    let total = 0;
+    for (const id of ids) {
+      if (typeof id !== 'string' || !this.isOpen(id) || lv[id] >= this.maxLv(id)) return null;
+      total += this.costAt(id, lv[id]++);
+      if (total > this.pearls) return null;
+    }
+    return total;
+  }
+
+  repeatPrep(ids: string[]) {
+    if (this.previewPrep(ids) === null) return false;
+    for (const id of ids) {
+      if (!this.buy(id, true)) {
+        while (this.undoPrep()) { /* restaurar la preparación vacía */ }
+        return false;
+      }
+    }
+    this.emit('buy');
+    return true;
+  }
+
+  private costAt(id: string, lv: number) {
+    const d = DEFS.find(x => x.id === id)!;
+    return Math.ceil(d.base * Math.pow(d.tab === 3 ? 1.6 : 1.3, lv));
+  }
+
+  buy(id: string, silent = false) {
     if (this.over || this.state === 'cards' || !this.isOpen(id) || this.atMax(id)) return false;
     const c = this.cost(id);
     if (!this.pay(c)) return false;
+    if (this.preparing) this.prepHistory.push({ id, cost: c, hp: this.hp, cooldown: this.flashCd });
     this.lv[id]++;
     this.refresh();
     this.flashCd = Math.min(this.flashCd, this.st.fcd);
     this.buys++;
-    this.emit('buy');
+    if (!silent) this.emit('buy');
     return true;
   }
 
@@ -1083,7 +1161,7 @@ export class Game {
   }
 
   useFlash() {
-    if (this.over || this.flashCd > 0 || this.state === 'cards') return false;
+    if (this.preparing || this.over || this.flashCd > 0 || this.state === 'cards') return false;
     this.flashCd = this.st.fcd;
     this.flashes++;
     this.frozen = 0;
@@ -1114,6 +1192,7 @@ export class Game {
 
   /** El jugador toca el mar en (x, y): apaga bolas de fuego o golpea a la criatura más cercana. */
   tapAt(x: number, y: number): 'hit' | 'ball' | 'miss' | 'empty' | 'pickup' {
+    if (this.preparing) return 'empty';
     if (this.over || this.state === 'cards') return 'miss';
     for (const p of this.pickups) {
       if ((p.x - x) ** 2 + (p.y - y) ** 2 < 26 * 26) { this.collect(p); return 'pickup'; }
@@ -2420,6 +2499,11 @@ export class Game {
     this.nets = this.nets.filter(n => n.t > 0);
   }
 
+  // Solo telemetría. No modifica el saldo ni la recompensa de derrota.
+  get visibleWaveCoral() {
+    return Math.floor(this.coral + this.shownWave * CORAL_WAVE * this.zone.reward);
+  }
+
   private gameOver() {
     this.over = true;
     this.hp = Math.max(0, this.hp);
@@ -3452,9 +3536,29 @@ export class Game {
   }
 
   /* ---------- Bucle ---------- */
+  // Al final de una oleada del Bosque los caballitos pueden quedarse
+  // inmóviles, ocultos y sin daño. Retirar solo sus algas, sin quemarlas.
+  private clearStrandedKelp(dt: number) {
+    if (this.state !== 'clear' || !this.kelp.length) { this.kelpWait = 0; return; }
+    let stranded = false;
+    for (const e of this.enemies) {
+      if (e.dead) continue;
+      if (e.type !== 'seahorse' || !e.inK) { this.kelpWait = 0; return; }
+      stranded = true;
+    }
+    if (!stranded) { this.kelpWait = 0; return; }
+    this.kelpWait += dt;
+    if (this.kelpWait < 8 - 1e-8) return;
+    this.kelpWait = 0;
+    this.kelp = this.kelp.filter(k => !this.enemies.some(e =>
+      !e.dead && Math.hypot(k.x - e.x, k.y - e.y) < k.r));
+  }
+
   update(dt: number) {
-    if (this.over || this.state === 'cards' || this.tvOffer || this.tvAsk) return;
+    if (this.preparing || this.over || this.state === 'cards' || this.tvOffer || this.tvAsk) return;
     const st = this.st;
+    if (this.mode === 'campaign' && !this.hunt && this.zone.id === 'naufragios') this.clearStrandedKelp(dt);
+    if (this.autoFlash && this.flashCd <= 0 && this.enemies.some(e => !e.dead && e.x * e.x + e.y * e.y <= 240 * 240)) this.useFlash();
     this.t += dt;
     // Cacería: el reloj corre desde la oleada del jefe; al acabarse, termina con lo que lograste
     if (this.hunt && this.level && this.wave >= this.level.start && !this.won) {

@@ -9,7 +9,8 @@ import {
   loadStatus, exportSave, importSave, type Save,
 } from './save';
 import { showBossCard, hideBossCard, tickBossCard } from './bosscard';
-import { Game, GEvent, AIMS, TAP_MAX, Mode, P, EPIC_KINDS, ROUTE, BOAT, TV_FORK, forkName } from './game';
+import { beginSetup, launch, showSetup, campaignSettings } from './campaign';
+import { researchDescription, Game, GEvent, AIMS, TAP_MAX, Mode, P, EPIC_KINDS, ROUTE, BOAT, TV_FORK, forkName } from './game';
 /** Qué trae cada tramo de las bifurcaciones de la Travesía. */
 const FORK_INFO = {
   calma: () => L('Sin obstáculos ni grupos de criaturas · más barriles', 'No obstacles or packs · more barrels'),
@@ -291,7 +292,10 @@ function onEvent(e: GEvent, d?: number) {
       }, 1500);
       break;
     }
-    case 'tapmiss': sfx.tapmiss(); guideNext(1); break;
+    case 'tapmiss':
+      sfx.tapmiss();
+      if (guideStep === 1) $('coachtext').textContent = L('Casi. Toca directamente una criatura cuando se acerque.', 'Almost! Tap directly on a creature as it approaches.');
+      break;
     case 'heal': sfx.heal(); break;
     case 'crack': sfx.crack(); vibrate(30); break;
     case 'fire': sfx.fire(); break;
@@ -417,11 +421,13 @@ function start(daily = false, level: { zi: number; n: number } | null = null, mo
     if (hunting) { setTimeout(() => banner('🎯 ' + t('CACERÍA') + ' · ' + huntName(level.zi).toUpperCase() + '\n' + L('Compra mejoras: tienes 4 minutos desde que aparece', 'Buy upgrades: you get 4 minutes once it appears'), 2.6), 300); }
     else {
     // Mejoras nuevas que trae este nivel
+    const run = g;
     const ups = DEFS.filter(x => x.at === g!.level!.g && g!.level!.g > 1);
     ups.forEach(x => freshUps.add(x.id));
     setTimeout(() => {
+      if (g !== run || g.over) return;
       banner(t('NIVEL') + ' ' + lvName(level.zi, level.n) + '\n' + (level.n === LEVELS_PER_WORLD ? t('¡JEFE!') : L(`${g?.level?.waves} oleadas`, `${g?.level?.waves} waves`)));
-      if (ups.length) { toast('🆕 ' + (ups.length > 1 ? t('NUEVAS MEJORAS') : t('NUEVA MEJORA')), ups.map(x => x.name).join(' · ')); sfx.card(); setTimeout(() => showFreshUp(ups), 700); }
+      if (ups.length) { toast('🆕 ' + (ups.length > 1 ? t('NUEVAS MEJORAS') : t('NUEVA MEJORA')), ups.map(x => x.name).join(' · ')); sfx.card(); setTimeout(() => { if (g === run && !g.over && !g.buys) showFreshUp(ups); }, 700); }
     }, 300);
     }
   } else if (mode === 'prueba' && runTrial) {
@@ -443,6 +449,7 @@ function start(daily = false, level: { zi: number; n: number } | null = null, mo
     runZone = zone();
     g = new Game(save, runZone, onEvent, spawnR, { gear: runGear() });
   }
+  beginSetup(g);
   // Arsenal: la provisión puesta se gasta al empezar
   if (g.gear.prov && save.gear && !g.daily) {
     const pv = g.gear.prov;
@@ -561,6 +568,9 @@ function endRun() {
       if (stars > prevStars) { lvBonus += 5 * (stars - prevStars); save.camp![key] = stars; }
       save.coral += lvBonus;
     }
+  }
+  if (g.mode === 'campaign' && !g.hunt && !g.won && g.level) {
+    ev('coral_compare', { level: lvName(g.level.zi, g.level.n), paid: g.earned, visible: g.visibleWaveCoral, quit: !!g.quit });
   }
   ev('run_end', { mode: g.mode, level: g.level ? lvName(g.level.zi, g.level.n) : '', won: g.won, wave: g.wave, stars, dur: Math.round((Date.now() - runT0) / 1000), quit: !!g.quit, runs: save.runs + 1 });
   if (firstClear && g.level) ev('level_clear', { level: lvName(g.level.zi, g.level.n), runs: save.runs + 1 });
@@ -1714,6 +1724,7 @@ function updateHud() {
     setIco($('best'), (g.daily ? L('⭐ Desafío · ', '⭐ Challenge · ') : '') + runZone.name + (g.daily ? ' · ' + num(g.score) + ' pts' : L(' · Récord ', ' · Best ') + best()));
   }
   // Preparación antes de la primera oleada de un nivel: comprar con calma y tocar LISTO
+  showSetup(g, () => { updatePanel(); updateHud(); });
   $('ready').classList.toggle('on', !!g.level && g.state === 'pause' && g.wave < g.level.start && g.pauseT > 0.4);
   if (g.tv) {
     const vb = $('volley');
@@ -2015,9 +2026,6 @@ const LOCK_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" st
 const permIc = (id: string) => RES_ART['perm-' + id] ? `<img src="${RES_ART['perm-' + id]}" alt="">` : PERM_ICONS[id] || '';
 const coralIc = () => RES_ART.coral ? `<img src="${RES_ART.coral}" alt="">` : '◆';
 /** Texto del efecto acumulado: multiplica el primer número de la descripción por el nivel. */
-function permTotal(desc: string, lv: number) {
-  return desc.replace(/([+−-]?)(\d+(?:\.\d+)?)/, (_, s, n) => s + (Math.round(parseFloat(n) * lv * 10) / 10));
-}
 function buildShop() {
   $('shopcoral').innerHTML = `<span class="cchip"><i class="${RES_ART.coral ? 'img' : ''}">${coralIc()}</i>${Math.floor(save.coral)}</span><small>${L('coral para investigar', 'coral to research')}</small>`;
   const all = PERM.filter(x => x.branch === rtab);
@@ -2066,11 +2074,11 @@ function buildShop() {
   // Detalle del nodo elegido
   const p = all.find(x => x.id === rsel)!, s = state(p), req = p.req ? PERM.find(x => x.id === p.req)! : null;
   const pips = p.max > 1 ? `<div class="pips">${Array.from({ length: p.max }, (_, i) => `<i class="${i < s.lv ? 'f' : ''}"></i>`).join('')}</div>` : '';
-  const per = p.max > 1 ? L(' por nivel', ' per level') : '';
+  const per = p.id === 'flash' ? '' : L(' por nivel', ' per level');
   let now = '';
   if (s.locked) now = `<span class="lk">${L('Requiere', 'Requires')} <b>${esc(req!.name)}</b></span>`;
   else if (p.max === 1) now = `<span>${esc(p.desc)}</span>`;
-  else now = `<span>${L('Ahora', 'Now')}: <b>${s.lv ? esc(permTotal(p.desc, s.lv)) : '—'}</b>${s.maxed ? '' : ` <i>→</i> <b class="nx">${esc(permTotal(p.desc, s.lv + 1))}</b>`}</span><small>${esc(p.desc)}${per}</small>`;
+  else now = `<span>${L('Ahora', 'Now')}: <b>${s.lv ? esc(researchDescription(p, s.lv)) : '—'}</b>${s.maxed ? '' : ` <i>→</i> <b class="nx">${esc(researchDescription(p, s.lv + 1))}</b>`}</span><small>${p.id === 'flash' ? L('Reducción acumulada', 'Total reduction') : esc(researchDescription(p, 1)) + per}</small>`;
   const det = $('rdet');
   det.className = (p.big ? 'key' : '') + (s.maxed ? ' max' : '');
   det.innerHTML = `<div class="dh"><span class="dic${RES_ART['perm-' + p.id] ? ' img' : ''}">${permIc(p.id)}</span><div><b>${esc(p.name)}</b>${p.big ? `<small class="tag">${L('MEJORA CLAVE', 'KEY UPGRADE')}</small>` : `<small>${L('Nivel', 'Level')} ${s.lv} / ${p.max}</small>`}</div></div>${pips}<div class="fx">${now}</div>`;
@@ -2805,6 +2813,7 @@ async function cloudSave(loud = false) {
 function cloudSoon() { if (!cloudState()) return; window.clearTimeout(cloudTimer); cloudTimer = window.setTimeout(() => cloudSave(), 30000); }
 
 function syncSettings() {
+  campaignSettings();
   buildCloud();
   $('vertag').textContent = L('Versión ', 'Version ') + versionTag();
   document.body.classList.toggle('beta', !!save.beta);
@@ -3192,7 +3201,7 @@ $('overars').addEventListener('click', () => { arsOpenNew(); buildArsenal(); ope
 function open2(id: string) { hideAll(); $(id).classList.add('on'); }
 $('tomenu').addEventListener('click', () => { sfx.click(); showMenu(); });
 $('mapbtn').addEventListener('click', () => { mapWorld = -1; buildMap(); open('map'); });
-$('ready').addEventListener('click', () => { if (g) { g.skipPrep(); sfx.click(); } });
+$('ready').addEventListener('click', () => { if (g && !paused && !g.over) { stopHold(); launch(g); updateHud(); sfx.click(); } });
 $('shopbtn').addEventListener('click', () => { buildShop(); open('shop'); });
 $('misbtn').addEventListener('click', () => { buildMissions(); open('missions'); });
 $('achbtn').addEventListener('click', () => { buildAchs(); open('achs'); });
