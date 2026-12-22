@@ -100,9 +100,9 @@ export interface Sheet {
 // fps pensado para 4 cuadros: las hojas del bestiario v3 traen 6 (clip Idle), así que se escala para que el ciclo dure lo mismo
 const mk = (url: string, key: keyof typeof sheetMeta, len: number, fps: number): Sheet => ({ img: img(url), ...sheetMeta[key], len, fps: fps * sheetMeta[key].frames / 4 });
 const SHEETS: Record<string, Sheet> = {
-  crab: mk(cangrejoUrl, 'cangrejo', 2.8, 9),
-  jelly: mk(medusaUrl, 'medusa', 2.7, 5),
-  mini: mk(medusaUrl, 'medusa', 2.9, 7),
+  crab: mk(cangrejoUrl, 'cangrejo', 2.8, 6), // Bestiario 01: clip Swim de 1 s en 8 cuadros (6 = 1.5 ciclos/s)
+  jelly: mk(medusaUrl, 'medusa', 2.7, 4), // Bestiario 01: fps 4 = el clip Swim a su ritmo (1 ciclo/s)
+  mini: mk(medusaUrl, 'medusa', 2.9, 5),
   eel: mk(anguilaUrl, 'anguila', 5.2, 6), // nado en S horneado por código (22 dic): 8 cuadros, ciclo de 0.67 s
   puffer: mk(pezGloboUrl, 'pez-globo', 2.5, 6),
   turtle: mk(tortugaUrl, 'tortuga', 2.8, 4),
@@ -121,12 +121,40 @@ const SHEETS: Record<string, Sheet> = {
   angler: mk(rapeUrl, 'rape', 2.8, 6),
   ghost: mk(ghostUrl, 'medusa-fantasma', 2.7, 5),
   // Mares 6 y 7
-  kelpdragon: mk(dragonAlgasUrl, 'dragon-algas', 3.1, 6),
+  kelpdragon: mk(dragonAlgasUrl, 'dragon-algas', 3.1, 4),
   drowned: mk(marineroUrl, 'marinero', 2.7, 5),
   ray: mk(rayaUrl, 'raya', 3.1, 6),
-  shark: mk(tiburonUrl, 'tiburon', 3.5, 7),
+  shark: mk(tiburonUrl, 'tiburon', 3.5, 5),
 };
 /** Hoja de sprites lista para un tipo de criatura, o null para usar el dibujo por código. */
+/* Bestiario 01 (piloto, 22 dic): hojas de acciones (ataque, golpe y muerte, 10 cuadros; orden en anim.ts) de los
+   modelos con clips nuevos. No entran en la fila de carga: cada una se pide la primera vez que su especie sale en una
+   partida (`actFor`), así no ocupa memoria si esa criatura no está. Mientras no llega, la postura por código de siempre. */
+import accMeta from '../assets/art/enemigos/acciones/meta.json';
+import accCangrejoUrl from '../assets/art/enemigos/acciones/cangrejo.webp';
+import accMedusaUrl from '../assets/art/enemigos/acciones/medusa.webp';
+import accTiburonUrl from '../assets/art/enemigos/acciones/tiburon.webp';
+import accDragonUrl from '../assets/art/enemigos/acciones/dragon-algas.webp';
+const ACT_SRC: Record<string, [string, keyof typeof accMeta]> = {
+  crab: [accCangrejoUrl, 'cangrejo'], jelly: [accMedusaUrl, 'medusa'], mini: [accMedusaUrl, 'medusa'],
+  shark: [accTiburonUrl, 'tiburon'], kelpdragon: [accDragonUrl, 'dragon-algas'],
+};
+/** Hojas cuyo nado es el clip Swim de Bestiario 01 (anim.ts calma su andar por código). Por tipo de hoja, no de criatura. */
+export const CLIP_SWIM = new Set(Object.keys(ACT_SRC));
+const actSheets = new Map<string, Sheet>();
+/** Hoja de acciones de una hoja de criatura (`crab`, `jelly`…), o null si no tiene o aún no llegó (la primera llamada la pide). */
+export function actFor(type: string): Sheet | null {
+  const src = ACT_SRC[type];
+  if (!src) return null;
+  let s = actSheets.get(src[1]);
+  if (!s) {
+    const i = new Image(); i.decoding = 'async'; i.src = src[0];
+    s = { img: i, ...accMeta[src[1]], len: SHEETS[type].len, fps: 0 };
+    actSheets.set(src[1], s);
+  }
+  return s.img.complete && s.img.naturalWidth > 0 ? s : null;
+}
+
 export function sheetFor(type: string): Sheet | null {
   const s = SHEETS[type] || (type === 'pirate' || type === 'captain' || type === 'raider' || type === 'mega' ? BARCOS[type] : undefined);
   return s && ready(s.img) ? s : null;

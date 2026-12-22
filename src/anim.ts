@@ -64,9 +64,42 @@ export interface Pose {
   tell: number; ring: number; flash: number;
   /** Tinte de la reacción: 0 nada, 1 quemado, 2 escarcha. Y su fuerza. */
   tint: number; tintK: number;
+  /** Bestiario 01: cuadro de la hoja de acciones (ataque, golpe o muerte) o -1 para seguir con la hoja de nado. */
+  act: number;
 }
-export const newPose = (): Pose => ({ dx: 0, dy: 0, rot: 0, sx: 1, sy: 1, alpha: 1, sink: 0, tell: 0, ring: 0, flash: 0, tint: 0, tintK: 0 });
-function reset(p: Pose) { p.dx = p.dy = p.rot = p.sink = p.tell = p.ring = p.flash = p.tint = p.tintK = 0; p.sx = p.sy = p.alpha = 1; return p; }
+export const newPose = (): Pose => ({ dx: 0, dy: 0, rot: 0, sx: 1, sy: 1, alpha: 1, sink: 0, tell: 0, ring: 0, flash: 0, tint: 0, tintK: 0, act: -1 });
+function reset(p: Pose) { p.dx = p.dy = p.rot = p.sink = p.tell = p.ring = p.flash = p.tint = p.tintK = 0; p.sx = p.sy = p.alpha = 1; p.act = -1; return p; }
+
+/* ---------- Bestiario 01 (piloto, 22 dic): clips de verdad del modelo ----------
+   Cangrejo, medusa, tiburón y dragón de algas traen Swim, Attack, Hit y Death. El nado reemplaza su hoja de siempre;
+   ataque, golpe y muerte van en una hoja de acciones de 10 cuadros por dirección, en este orden:
+     0 reposo (Attack 0 s = Hit 0 y 0.3 s = Death 0 s = Attack 0.8 s) · 1-3 Attack 0.25 / 0.45 / 0.58 s
+     4-5 Hit 0.075 / 0.22 s · 6-9 Death 0.22 / 0.48 / 0.72 / 1 s
+   Cuando una especie usa clips (`cl` en pose y fallPose), el código deja de hacer lo que el clip ya hace (el vuelco al
+   morir, el estirón del ataque, el ladeo del golpe y el balanceo del nado) para no sumarlo dos veces. Lo propio del
+   arma (destello, tizne, escarcha, empujón lejos del faro) y del agua (hundirse, aro, espuma) sigue igual. */
+/** Bits de `cl`: la hoja principal es el clip Swim; la hoja de acciones ya llegó. */
+export const CL_SWIM = 1, CL_ACT = 2;
+const ATK_T = [0, .25, .45, .58, .8], ATK_F = [0, 1, 2, 3, 0];
+const HIT_CT = [0, .075, .22, .3], HIT_F = [-1, 4, 5, -1];
+const DEATH_T = [0, .22, .48, .72, 1], DEATH_F = [0, 6, 7, 8, 9];
+/** Cuadro más cercano a `tau` segundos del clip. */
+function nearestF(ts: number[], fs: number[], tau: number) {
+  let b = 0;
+  for (let i = 1; i < ts.length; i++) if (Math.abs(ts[i] - tau) < Math.abs(ts[b] - tau)) b = i;
+  return fs[b];
+}
+/** Segundos del clip Attack (0-0.8): la carga cubre 0-0.5 y el golpe empieza en 0.5, justo cuando el juego aplica el
+    daño (`lungeT` arranca en 0.24 s), así el pico del mordisco (0.58 s) cae en el impacto. -1 si no está atacando. */
+export function attackClipT(e: Enemy, sp: Species, speed: number): number {
+  if (e.lungeT > 0) return .5 + .3 * clamp01(1 - e.lungeT / .24);
+  if (sp.wind > 0 && speed < .2 && e.age > .8 && e.atk < sp.wind && e.atk >= 0) return .5 * (1 - e.atk / sp.wind);
+  return -1;
+}
+/** Cuadro de la hoja de acciones para el ataque, el golpe o la muerte (-1 = nado). */
+export const attackFrame = (tau: number) => tau < 0 ? -1 : nearestF(ATK_T, ATK_F, tau);
+export const hitFrame = (h: number) => h < 0 || h >= 1 ? -1 : nearestF(HIT_CT, HIT_F, h * .3);
+export const deathFrame = (sec: number) => nearestF(DEATH_T, DEATH_F, Math.min(1, Math.max(0, sec)));
 
 const ease = (k: number) => k * k * (3 - 2 * k);
 const back = (k: number) => { const c = 1.7; return 1 + (c + 1) * (k - 1) ** 3 + c * (k - 1) ** 2; };
@@ -85,8 +118,9 @@ export const HIT_T = { beam: .16, turret: .26, tap: .22, area: .3 } as const;
  * @param hit   último golpe recibido, o null
  * @param now   tiempo de la partida sin desfase (para medir el golpe)
  * @param lvl   detalle: 0 (calidad baja) recorta lo caro, 2 todo
+ * @param cl    clips de Bestiario 01 (`CL_SWIM` | `CL_ACT`), 0 si la especie no los tiene
  */
-export function pose(e: Enemy, t: number, speed: number, hit: Hit | null, now: number, lvl: number, out: Pose): Pose {
+export function pose(e: Enemy, t: number, speed: number, hit: Hit | null, now: number, lvl: number, out: Pose, cl = 0): Pose {
   reset(out);
   const sp = SPECIES[e.type];
   if (!sp) return out;
@@ -157,14 +191,16 @@ export function pose(e: Enemy, t: number, speed: number, hit: Hit | null, now: n
       break;
     }
   }
+  if (cl & CL_SWIM) { // el clip Swim ya mueve cola, patas o campana: del código queda el avance, más suave
+    out.dx *= .6; out.dy *= .6; out.rot *= .25; out.sx = 1 + (out.sx - 1) * .2; out.sy = 1 + (out.sy - 1) * .2;
+  }
   // 2) Anticipación del ataque: retrocede, se encoge y brilla justo antes de golpear (solo detenida junto a su objetivo)
   const atkSpecial = e.type === 'eel' || e.type === 'narwhal' || e.type === 'firefish' || e.type === 'puffer';
   if (sp.wind > 0 && !atkSpecial && e.lungeT <= 0 && speed < .2 && e.age > .8 && e.atk < sp.wind && e.atk >= 0) {
     const k = ease(1 - e.atk / sp.wind);
-    out.dx -= ux * r * .24 * k; out.dy -= uy * r * .24 * k;
-    out.sx += .1 * k; out.sy -= .09 * k;
+    if (!(cl & CL_ACT)) { out.dx -= ux * r * .24 * k; out.dy -= uy * r * .24 * k; out.sx += .1 * k; out.sy -= .09 * k; }
     out.tell = k;
-  } else if (e.lungeT > 0) {
+  } else if (e.lungeT > 0 && !(cl & CL_ACT)) {
     // golpe: se estira hacia delante (la embestida ya la mueve el dibujo)
     const k = Math.sin(clamp01(1 - e.lungeT / .24) * Math.PI);
     out.sx -= .06 * k; out.sy += .08 * k;
@@ -182,7 +218,8 @@ export function pose(e: Enemy, t: number, speed: number, hit: Hit | null, now: n
   if (hit) {
     const dur = HIT_T[hit.src], h = (now - hit.t0) / dur;
     if (h >= 0 && h < 1) {
-      const k = 1 - h, kick = Math.sin(clamp01(h * 2.2) * Math.PI) * k; // sale rápido y vuelve con suavidad
+      // con el clip Hit el cuerpo ya se dobla: del código quedan el empujón (a la mitad), el destello y el tizne
+      const k = 1 - h, kick = Math.sin(clamp01(h * 2.2) * Math.PI) * k * (cl & CL_ACT ? .5 : 1), bend = cl & CL_ACT ? 0 : 1;
       const d = Math.hypot(e.x, e.y) || 1, ox = e.x / d, oy = e.y / d; // empuja alejándose del faro
       switch (hit.src) {
         case 'beam': // la luz: chispazo breve y un respingo
@@ -191,16 +228,16 @@ export function pose(e: Enemy, t: number, speed: number, hit: Hit | null, now: n
           break;
         case 'turret': // arpón, red o cañón: empujón fuerte y se ladea
           out.dx += ox * r * .2 * kick; out.dy += oy * r * .2 * kick;
-          out.rot += (e.id & 1 ? 1 : -1) * .16 * kick;
-          out.sx += .06 * kick; out.sy -= .06 * kick;
+          out.rot += (e.id & 1 ? 1 : -1) * .16 * kick * bend;
+          out.sx += .06 * kick * bend; out.sy -= .06 * kick * bend;
           break;
         case 'tap': // el dedo: lo aplasta hacia abajo y rebota
-          out.sx += .16 * kick; out.sy -= .2 * kick; out.dy += r * .08 * kick;
+          out.sx += .16 * kick * bend; out.sy -= .2 * kick * bend; out.dy += r * .08 * kick;
           out.flash = Math.max(out.flash, k * .35);
           break;
         case 'area': // explosión, destello, rayo, mina: tiembla y queda tiznado
           if (lvl > 0) { out.dx += Math.sin(now * 83 + e.id) * r * .08 * k; out.dy += Math.cos(now * 71 + e.id) * r * .06 * k; }
-          out.sy += .05 * kick; out.dy -= r * .1 * kick;
+          out.sy += .05 * kick * bend; out.dy -= r * .1 * kick;
           out.tint = 1; out.tintK = Math.max(out.tintK, .55 * k);
           break;
       }
@@ -235,12 +272,18 @@ export function pose(e: Enemy, t: number, speed: number, hit: Hit | null, now: n
         break;
     }
   }
+  if (cl & CL_ACT && e.age >= RISE_T[sp.rise]) {
+    // el golpe del ataque manda sobre el golpe recibido; el golpe recibido, sobre la carga
+    const tau = attackClipT(e, sp, speed);
+    const hf = hit ? hitFrame((now - hit.t0) / HIT_T[hit.src]) : -1;
+    out.act = e.lungeT > 0 ? attackFrame(tau) : hf >= 0 ? hf : attackFrame(tau);
+  }
   out.rot = Math.max(-.6, Math.min(.6, out.rot));
   return out;
 }
 
 /** Postura de una criatura que muere. k va de 0 (acaba de morir) a 1 (ya no se ve). seed varía el lado del giro. */
-export function fallPose(type: EType, k: number, r: number, seed: number, out: Pose): Pose {
+export function fallPose(type: EType, k: number, r: number, seed: number, out: Pose, cl = 0): Pose {
   reset(out);
   const sp = SPECIES[type], f: Fall = sp ? sp.fall : 'roll', sg = seed & 1 ? 1 : -1;
   const sinkK = clamp01((k - .25) / .75);
@@ -290,6 +333,10 @@ export function fallPose(type: EType, k: number, r: number, seed: number, out: P
       out.rot = sg * ease(clamp01(k / .6)) * 2.4;
       out.sx = out.sy = 1 - .3 * ease(k);
       break;
+  }
+  if (cl & CL_ACT) { // el clip Death ya voltea, enrosca o deshace el cuerpo: del código quedan hundirse, apagarse y el destello
+    out.rot = 0; out.sx = out.sy = 1; out.dx = out.dy = 0;
+    out.act = deathFrame(k * FALL_T[f]);
   }
   return out;
 }

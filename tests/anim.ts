@@ -1,6 +1,7 @@
 // Animación por especie (src/anim.ts): posturas finitas, acotadas al radio y que terminan donde deben.
 // Es solo dibujo: no toca la partida. Uso: npm test
-import { pose, fallPose, newPose, SPECIES, RISE_T, FALL_T, HIT_T, type Hit } from '../src/anim';
+import { pose, fallPose, newPose, SPECIES, RISE_T, FALL_T, HIT_T, type Hit, CL_SWIM, CL_ACT, attackClipT, attackFrame, hitFrame, deathFrame } from '../src/anim';
+import { readFileSync } from 'node:fs';
 import type { Enemy, EType } from '../src/game';
 
 let fails = 0;
@@ -61,5 +62,39 @@ const B = SEAS.bahia;
 check(B.amp === 1 && B.spd === 1 && B.depth === 1 && B.clear === 1 && B.shelf.join() === '0.004,0.083,0.086', 'La Bahía cambió sus valores');
 for (const ty of SHEETED) check(!!contacts[ty], `${ty}: sin perfil de profundidad`);
 
+
+// Bestiario 01: clips del modelo (cangrejo, medusa, tiburón, dragón de algas)
+const META = JSON.parse(readFileSync('assets/art/enemigos/meta.json', 'utf8')), ACC = JSON.parse(readFileSync('assets/art/enemigos/acciones/meta.json', 'utf8'));
+for (const n of ['cangrejo', 'medusa', 'tiburon', 'dragon-algas']) {
+  const a = META[n], b = ACC[n];
+  check(a.frames === 8 && b.frames === 10, `${n}: hoja de nado de 8 cuadros y de acciones de 10`);
+  check(a.px === b.px && a.ox === b.ox && a.oy === b.oy && a.ppu === b.ppu && a.dirs === 16 && b.dirs === 16, `${n}: nado y acciones con distinto tamaño o pivote`);
+}
+for (const ty of ['crab', 'jelly', 'shark', 'kelpdragon'] as EType[]) {
+  const sp = SPECIES[ty]!;
+  // la carga va de 0 a 0.5 s del clip y el golpe empieza en 0.5, cuando el juego aplica el daño (lungeT = 0.24)
+  check(attackClipT(mk(ty, { lungeT: 0.24 }), sp, 0) === 0.5 && attackClipT(mk(ty, { lungeT: 0.001 }), sp, 0) > 0.79, `${ty}: el golpe no cae en el impacto`);
+  check(attackClipT(mk(ty, { atk: sp.wind * 0.999 }), sp, 0) < 0.01 && attackClipT(mk(ty, { atk: 0 }), sp, 0) === 0.5, `${ty}: la carga no cubre su tiempo`);
+  check(attackClipT(mk(ty, { atk: 5 }), sp, 0) === -1 && attackClipT(mk(ty, { atk: 0.01 }), sp, 1) === -1, `${ty}: ataca lejos de su objetivo o corriendo`);
+  // con clips, el código no voltea ni estira lo que el clip ya hace
+  const d = fallPose(ty, 0.5, 10, 1, P, CL_ACT);
+  check(d.rot === 0 && d.sx === 1 && d.sy === 1 && d.act >= 6 && d.act <= 9, `${ty}: muerte con clip suma el vuelco del código`);
+  check(fallPose(ty, 1, 10, 1, P, CL_ACT).act === 9 && fallPose(ty, 0, 10, 1, P, CL_ACT).act === 0, `${ty}: la muerte no termina en su última pose`);
+  check(fallPose(ty, 0.5, 10, 1, P, 0).act === -1, `${ty}: sin hoja de acciones usa el clip`);
+  const lunge = pose(mk(ty, { lungeT: 0.12 }), 3, 0, null, 3, 2, P, CL_SWIM | CL_ACT);
+  check(lunge.act >= 1 && lunge.act <= 3 && Math.abs(lunge.sx - 1) < .03 && Math.abs(lunge.sy - 1) < .03, `${ty}: el golpe con clip suma el estirón del código`);
+  const hit = pose(mk(ty, { atk: 5 }), 3, 0, { t0: 3 - HIT_T.turret * 0.3, src: 'turret' }, 3, 2, P, CL_SWIM | CL_ACT);
+  check(hit.act === 4 || hit.act === 5, `${ty}: el golpe recibido no usa el clip Hit`);
+  check(pose(mk(ty, { atk: 5 }), 3, 0, null, 3, 2, P, CL_SWIM | CL_ACT).act === -1, `${ty}: sin acción no vuelve al nado`);
+  check(pose(mk(ty, { atk: 5, age: 0.1 }), 3, 0, null, 3, 2, P, CL_SWIM | CL_ACT).act === -1, `${ty}: usa acciones mientras aparece`);
+  // el nado por código queda más suave que sin clip
+  let a0 = 0, a1 = 0;
+  for (let i = 0; i < 60; i++) { const e = mk(ty, { atk: 5 }); a0 += Math.abs(pose(e, i / 20, 1, null, i / 20, 2, P, 0).rot); a1 += Math.abs(pose(e, i / 20, 1, null, i / 20, 2, P, CL_SWIM).rot); }
+  check(a1 <= a0 * 0.3 + 1e-9, `${ty}: el nado del código no se calmó con el clip Swim`);
+}
+check(attackFrame(-1) === -1 && attackFrame(0.05) === 0 && attackFrame(0.58) === 3 && attackFrame(0.8) === 0, 'Cuadros del ataque mal elegidos');
+check(hitFrame(-0.1) === -1 && hitFrame(0.25) === 4 && hitFrame(0.7) === 5 && hitFrame(1) === -1, 'Cuadros del golpe mal elegidos');
+check(deathFrame(0) === 0 && deathFrame(0.5) === 7 && deathFrame(3) === 9, 'Cuadros de la muerte mal elegidos');
+
 if (fails) { console.log(`FALLARON ${fails} comprobaciones de animación`); process.exit(1); }
-console.log('OK: animación de las 24 especies (aparición, andar, ataque, golpes y muerte) y agua de los siete mares');
+console.log('OK: animación de las 24 especies (aparición, andar, ataque, golpes y muerte), clips de Bestiario 01 y agua de los siete mares');

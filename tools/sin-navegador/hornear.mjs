@@ -13,7 +13,9 @@ const THREE = await import(pathToFileURL(path.join(path.dirname(req.resolve('thr
 const { GLTFLoader } = await import(pathToFileURL(path.join(path.dirname(req.resolve('three')), '..', 'examples/jsm/loaders/GLTFLoader.js')).href);
 
 const [glbPath, outPath, PXs, DIRSs, FRs, CLIP, HALFs, LYs, T0s, T1s, SSs] = process.argv.slice(2);
-const PX = +PXs, DIRS = +DIRSs, FR = +FRs, HALF = +HALFs, LY = +LYs, T0 = +(T0s ?? 0), T1 = +(T1s ?? 1), SS = +(SSs ?? 2);
+// TIMES="0,.25,.45,.58,.8": cuadros en esos segundos exactos del clip (en vez de repartirlos de T0 a T1); manda sobre <frames>
+const TIMES = process.env.TIMES ? process.env.TIMES.split(',').map(Number) : null;
+const PX = +PXs, DIRS = +DIRSs, FR = TIMES ? TIMES.length : +FRs, HALF = +HALFs, LY = +LYs, T0 = +(T0s ?? 0), T1 = +(T1s ?? 1), SS = +(SSs ?? 2);
 const TAU = Math.PI * 2;
 const W = PX * SS;
 
@@ -108,10 +110,11 @@ cam.lookAt(0, LY, 0); cam.updateMatrixWorld();
 
 const sheet = Buffer.alloc(PX * FR * PX * DIRS * 4);
 const px = new Uint8Array(W * W * 4);
+let edge = 0; // píxeles con color en el borde de un cuadro: si hay muchos, la pose se sale del encuadre
 for (let d = 0; d < DIRS; d++) {
   pivot.rotation.y = Math.PI / 2 - (d / DIRS) * TAU;
   for (let f = 0; f < FR; f++) {
-    if (act) mixer.setTime(clip.duration * (T0 + (T1 - T0) * (f / FR)));
+    if (act) mixer.setTime(TIMES ? Math.min(TIMES[f], clip.duration - 1e-4) : clip.duration * (T0 + (T1 - T0) * (f / FR)));
     if (SWIM) swimPose(f / FR);
     r.render(scene, cam);
     gl.readPixels(0, 0, W, W, gl.RGBA, gl.UNSIGNED_BYTE, px);
@@ -123,11 +126,12 @@ for (let d = 0; d < DIRS; d++) {
         R += px[o] * a; G += px[o + 1] * a; B += px[o + 2] * a; A += a;
       }
       const o = ((d * PX + y) * PX * FR + f * PX + x) * 4;
+      if (A && (x === 0 || y === 0 || x === PX - 1 || y === PX - 1)) edge++;
       if (A) { sheet[o] = R / A; sheet[o + 1] = G / A; sheet[o + 2] = B / A; sheet[o + 3] = A / (SS * SS); }
     }
   }
 }
 await sharp(sheet, { raw: { width: PX * FR, height: PX * DIRS, channels: 4 } }).png().toFile(outPath);
 const o = new THREE.Vector3(0, 0, 0).project(cam);
-console.log(JSON.stringify({ px: PX, dirs: DIRS, frames: FR, ox: (o.x + 1) / 2 * PX, oy: (1 - o.y) / 2 * PX, ppu: PX / (2 * HALF), clip: clip?.name, dur: +(clip?.duration ?? 0).toFixed(2), clips: gltf.animations.map(a => a.name + ':' + a.duration.toFixed(2)) }));
+console.log(JSON.stringify({ px: PX, dirs: DIRS, frames: FR, ox: (o.x + 1) / 2 * PX, oy: (1 - o.y) / 2 * PX, ppu: PX / (2 * HALF), edge, clip: clip?.name, dur: +(clip?.duration ?? 0).toFixed(2), clips: gltf.animations.map(a => a.name + ':' + a.duration.toFixed(2)) }));
 process.exit(0);

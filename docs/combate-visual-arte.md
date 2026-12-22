@@ -4,6 +4,12 @@
 sobre las hojas que ya existen. Estos clips harían que el ataque, el golpe y la muerte se vean todavía mejor, porque el
 cuerpo de la criatura se movería de verdad (como ya pasa con la anguila desde el 22 dic).
 
+## Ya llegó el piloto (22 dic)
+Cangrejo, tiburón, medusa y dragón de algas ya tienen sus cuatro clips (Bestiario 01, rama `bestiario-piloto`; ver
+`docs/combate-visual.md`). Si Victor aprueba cómo se ven, lo que sigue es pedir las demás criaturas de la tabla con el mismo
+método. **Ojo con el encuadre:** el cuadro de la hoja se mide en la pose de reposo; si un clip estira mucho el cuerpo (la
+medusa al atacar, el cangrejo al saltar) hay que hornear esa especie con más margen (`half`).
+
 ## Qué pedir
 
 Hoy los 21 modelos del bestiario v3 traen solo `Idle`, y 9 traen además un `Attack` muy suave (a tamaño de juego no se

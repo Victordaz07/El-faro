@@ -162,3 +162,52 @@ tenía la Bahía), pero muchos menos rellenos, y en el nivel bajo el total queda
 un teléfono real** (en esta máquina no hay navegador): la prueba es jugar un Infinito largo en un mundo con tormenta o
 lava y ver si se siente fluido y si el juego sube de nivel solo cuando el teléfono va holgado.
 
+## Bestiario 01 — clips de verdad para 4 criaturas (rama `bestiario-piloto`, 22 dic)
+
+Victor mandó (paquete `Faro-Bestiario-Piloto`, hecho con ChatGPT) cangrejo, tiburón, medusa y dragón de algas con cuatro
+clips nuevos sobre los huesos de siempre: **Swim** (1 s, bucle), **Attack** (0.8 s), **Hit** (0.3 s) y **Death** (1 s).
+Se comprobó que mallas, huesos, materiales y texturas son idénticos a los de antes: solo se agregaron animaciones (el
+`Attack` viejo quedó como `Attack_Original`). Sus fuentes y su LEEME están en `assets/art/originales/bestiario-01/`.
+Rama aparte, `bestiario-piloto`, que sale de `combate-visual`.
+
+**Hojas** (`tools/sin-navegador/hornear.mjs`, nuevo `TIMES=` para tomar cuadros en segundos exactos del clip; avisa en
+`edge` si una pose toca el borde del cuadro):
+| Especie | Cuadro | Encuadre (`half`) | Nado `assets/art/enemigos/` | Acciones `assets/art/enemigos/acciones/` |
+|---|---|---|---|---|
+| Cangrejo | 208 px | 0.78 (el salto al morir se salía con 0.72) | 8 cuadros, 355 KB | 10 cuadros, 407 KB |
+| Medusa | 224 px | 0.96 (la campana se estira al atacar) | 8 cuadros, 272 KB | 10 cuadros, 274 KB |
+| Tiburón | 192 px | 0.72 | 8 cuadros, 137 KB | 10 cuadros, 168 KB |
+| Dragón de algas | 192 px | 0.72 | 8 cuadros, 226 KB | 10 cuadros, 266 KB |
+
+Un solo tamaño y pivote por especie (lo comprueba `tests/anim.ts`), 16 direcciones, ninguna pose recortada. El tamaño en
+pantalla no cambia: `ppu` del meta compensa el encuadre más grande.
+
+**Orden de la hoja de acciones:** 0 reposo · 1-3 Attack a 0.25 / 0.45 / 0.58 s · 4-5 Hit a 0.075 / 0.22 s · 6-9 Death a
+0.22 / 0.48 / 0.72 / 1 s (los cuadros 0 s y 0.8 s de Attack, 0 s y 0.3 s de Hit y 0 s de Death son la misma pose de
+reposo, así que se guarda una vez).
+
+**En el juego** (`anim.ts`: `CL_SWIM`, `CL_ACT`, `attackClipT`, `attackFrame`, `hitFrame`, `deathFrame`; `art.ts`:
+`actFor`, `CLIP_SWIM`; `render.ts`: `drawFromSheet`/`drawDeath` con la hoja de acciones):
+- **Nado:** la hoja de siempre ahora es el clip Swim, a su ritmo (1 ciclo/s; el cangrejo 1.5). El balanceo por código de
+  esas especies baja (giro al 25 %, estirón al 20 %, vaivén al 60 %) para no sumar dos veces el mismo movimiento.
+- **Ataque:** la carga (`atk` bajando en los últimos `wind` s) recorre 0-0.5 s del clip y el golpe empieza en 0.5 justo
+  cuando el juego aplica el daño (`lungeT` = 0.24), así el mordisco (0.58 s) cae en el impacto. Con el clip ya no se
+  suman el retroceso, el estirón ni la embestida del dibujo. El brillo de aviso sigue.
+- **Golpe recibido:** el clip Hit al ritmo de cada arma (`HIT_T`); del código quedan el empujón a la mitad, el destello,
+  el tizne y la escarcha. El golpe del ataque manda sobre el golpe recibido.
+- **Muerte:** el clip Death (el vuelco ya viene en el modelo) y se queda en la última pose; del código quedan hundirse
+  bajo la línea del agua, apagarse, el destello y las burbujas.
+- **Carga por especie:** la hoja de acciones no entra en la fila de carga del menú; se pide la primera vez que esa
+  criatura sale en una partida. Mientras no llega se usa la postura por código de siempre (y si una hoja no carga, el
+  dibujo por código). El cangrejito de lava usa las del cangrejo con su tinte.
+- Nada de esto cambia la partida: velocidad, trayectoria, colisiones, daño y tiempos son los mismos (`game.ts` no se tocó).
+
+**Memoria** (imagen ya decodificada, que es lo que pesa en el teléfono): las 4 hojas de nado pasan de 57 MB a 86 MB, y
+cada hoja de acciones suma 24-32 MB solo si esa especie está en la partida (las cuatro juntas, 107 MB). En los mares con
+tinte (helado, volcán, abismo…) el juego guarda además una copia teñida de cada hoja que usa, como ya hacía. Si en un
+teléfono modesto se nota, la salida es hornear las acciones en 8 direcciones (la mitad de memoria).
+
+**Medido** (Infinito en el Mar de las Tormentas con las cuatro especies forzadas, sin navegador): mismas órdenes de dibujo
+por criatura que antes, porque una acción solo cambia la imagen de la que se copia. Bajo: 20 dibujos, 8 rellenos y 23
+trazos por cuadro; alto: 36, 24 y 57.
+

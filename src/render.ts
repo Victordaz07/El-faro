@@ -4,10 +4,10 @@ import type { Zone, SkinDef } from './data';
 import { MODE_RULES, COSTA, WEAPONS, WBRANCHES, WBRANCH_COL } from './data';
 import { L } from './i18n';
 import { contacts, flow, inBay, tide, seaOf, SEAS, type Sea } from './bay';
-import { pose, newPose, fallPose, species, FALL_T, fallBits, type Hit, type Pose } from './anim';
+import { pose, newPose, fallPose, species, FALL_T, fallBits, type Hit, type Pose , CL_SWIM, CL_ACT } from './anim';
 import { Water } from './water';
 import { tvArt } from './art';
-import { ready, sheetFor, Sheet, islaArt, faroArt, faroOwn, redArt, arponArt, turretArt, bossSheet, boatSheet, decoSheet, costaPiece, costaPaint, weaponArt, hasEvoArt, hasMaxArt, Still, krakenSheet, type PoseSheet, jefeSheet, type LayerSheet } from './art';
+import { ready, sheetFor, Sheet, islaArt, faroArt, faroOwn, redArt, arponArt, turretArt, bossSheet, boatSheet, decoSheet, costaPiece, costaPaint, weaponArt, hasEvoArt, hasMaxArt, Still, krakenSheet, type PoseSheet, jefeSheet, type LayerSheet, actFor, CLIP_SWIM } from './art';
 
 let water: Water | null | undefined;
 
@@ -1547,7 +1547,9 @@ function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, time: number, zone: 
   const a = e.hd, t = time + e.wob, k = e.r / BASE_R[e.type];
   const dist = Math.hypot(e.x, e.y);
   ctx.save();
-  const lunge = e.lungeT > 0 ? Math.sin((1 - e.lungeT / 0.24) * Math.PI) * e.r * 0.75 : 0;
+  // Bestiario 01: con su hoja de acciones la embestida ya viene en el clip Attack, no se suma la del dibujo
+  const skey = BORROW[e.type]?.[0] || e.type, act = CLIP_SWIM.has(skey) ? actFor(skey) : null;
+  const lunge = e.lungeT > 0 && !act ? Math.sin((1 - e.lungeT / 0.24) * Math.PI) * e.r * 0.75 : 0;
   ctx.translate(e.x + Math.cos(a) * lunge, e.y + Math.sin(a) * lunge);
   // sombra de contacto sin el óvalo negro bajo los nadadores de la bahía
   if (detail >= 0 && contacts[e.type]) {
@@ -1601,9 +1603,10 @@ function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, time: number, zone: 
   const sheet = e.type === 'boss' ? bossSheet(zone.id) : borrow ? sheetFor(borrow[0]) : sheetFor(e.type);
   // Animación por especie (anim.ts): andar, anticipación, reacción al golpe según el arma y aparición
   const sp = sheet && e.type !== 'boss' ? species(e.type) : undefined;
-  const P = sp ? pose(e, t, flow(e, time), hitOf(e, time), time, detail >= 0 ? detail : quality, POSE) : null;
+  const cl = (CLIP_SWIM.has(skey) ? CL_SWIM : 0) | (act ? CL_ACT : 0);
+  const P = sp ? pose(e, t, flow(e, time), hitOf(e, time), time, detail >= 0 ? detail : quality, POSE, cl) : null;
   if (P) ctx.translate(P.dx, P.dy);
-  if (sheet) drawFromSheet(ctx, e, borrow ? { ...sheet, len: borrow[3] } : sheet, t, dist, a, zone, borrow, detail, P);
+  if (sheet) drawFromSheet(ctx, e, borrow ? { ...sheet, len: borrow[3] } : sheet, t, dist, a, zone, borrow, detail, P, act);
   if (P) poseExtras(ctx, e, P, sp!, a, t);
   else {
   ctx.rotate(a);
@@ -2644,10 +2647,12 @@ function drawDeath(ctx: CanvasRenderingContext2D, d: Death, g: Game, zone: Zone,
   if (!base) return;
   const sh = borrow ? { ...base, len: borrow[3] } : base;
   const age = g.t - d.t0, k = Math.min(1, age / FALL_T[species(d.et)!.fall]);
-  const P = fallPose(d.et, k, d.r, d.seed, FPOSE);
+  const skey = borrow ? borrow[0] : d.et, act = CLIP_SWIM.has(skey) ? actFor(skey) : null;
+  const P = fallPose(d.et, k, d.r, d.seed, FPOSE, act ? CL_ACT : 0);
+  const fsh = P.act >= 0 && act ? { ...sh, img: act.img } : sh, fx = P.act >= 0 && act ? P.act * sh.px : 0;
   const dir = Math.round(((((d.h % TAU) + TAU) % TAU) / (TAU / sh.dirs))) % sh.dirs;
   const s = (d.r * sh.len * 1.18) / sh.ppu, w = sh.px * s;
-  const img = OWN_PALETTE.has(d.et) ? sh.img : borrow ? tintedWith(sh, borrow[1], borrow[2]) : tinted(sh, zone);
+  const img = OWN_PALETTE.has(d.et) ? fsh.img : borrow ? tintedWith(fsh, borrow[1], borrow[2]) : tinted(fsh, zone);
   const wl = d.r * 0.3, a0 = ctx.globalAlpha;
   ctx.save(); ctx.translate(d.x + P.dx, d.y);
   // espuma donde cayó
@@ -2658,8 +2663,8 @@ function drawDeath(ctx: CanvasRenderingContext2D, d: Death, g: Game, zone: Zone,
     ctx.beginPath(); if (clipTop) ctx.rect(-d.r * 4, -d.r * 8, d.r * 8, d.r * 8 + wl); else ctx.rect(-d.r * 4, wl, d.r * 8, d.r * 4); ctx.clip();
     ctx.translate(0, P.sink); ctx.rotate(P.rot); ctx.scale(P.sx, P.sy);
     ctx.globalAlpha = a0 * alpha;
-    ctx.drawImage(img, 0, dir * sh.px, sh.px, sh.px, -sh.ox * s, -sh.oy * s, w, w);
-    if (P.flash > 0.02) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a0 * alpha * P.flash; ctx.drawImage(sh.img, 0, dir * sh.px, sh.px, sh.px, -sh.ox * s, -sh.oy * s, w, w); }
+    ctx.drawImage(img, fx, dir * sh.px, sh.px, sh.px, -sh.ox * s, -sh.oy * s, w, w);
+    if (P.flash > 0.02) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a0 * alpha * P.flash; ctx.drawImage(fsh.img, fx, dir * sh.px, sh.px, sh.px, -sh.ox * s, -sh.oy * s, w, w); }
     ctx.restore();
   };
   const floats = P.sink < 0; // se deshace hacia arriba (medusas, marinero): sin agua que lo tape
@@ -2679,10 +2684,12 @@ function drawDeath(ctx: CanvasRenderingContext2D, d: Death, g: Game, zone: Zone,
   ctx.globalAlpha = a0; ctx.globalCompositeOperation = 'source-over';
 }
 
-function drawFromSheet(ctx: CanvasRenderingContext2D, e: Enemy, sh: Sheet, t: number, dist: number, heading: number, zone: Zone, borrow?: [string, string, number, number], detail = -1, P: Pose | null = null) {
+function drawFromSheet(ctx: CanvasRenderingContext2D, e: Enemy, sh: Sheet, t: number, dist: number, heading: number, zone: Zone, borrow?: [string, string, number, number], detail = -1, P: Pose | null = null, act: Sheet | null = null) {
   const dir = Math.round((((heading % TAU) + TAU) % TAU) / (TAU / sh.dirs)) % sh.dirs;
   const moving = e.stun <= 0;
-  const frame = moving ? Math.floor(t * sh.fps * (e.slowT > 0 ? 0.5 : 1)) % sh.frames : 0;
+  let frame = moving ? Math.floor(t * sh.fps * (e.slowT > 0 ? 0.5 : 1)) % sh.frames : 0;
+  // Bestiario 01: ataque o golpe con el cuadro del clip (misma medida y pivote que la hoja de nado)
+  if (P && P.act >= 0 && act) { sh = { ...sh, img: act.img, frames: act.frames }; frame = P.act; }
   let k = (e.r * sh.len * 1.18) / sh.ppu; // unidades del mundo por píxel de la hoja
   if (e.type === 'puffer' && dist < 95) k *= 1 + ((95 - dist) / 95) * 0.45 + 0.04 * Math.sin(t * 20);
   // Al aparecer: crece y se vuelve opaca en 0.35 s

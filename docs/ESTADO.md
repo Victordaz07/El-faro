@@ -53,6 +53,7 @@ _Última actualización: 22 dic 2026 (rama `combate-visual`: animaciones por esp
 - **Arte pedido y pendiente de recibir:**
   - `cofre-faro.png` (cofre del menú; hoy usa el cofre del día) y `menu-coleccion.png` (ícono de Colección; hoy usa la bombilla de aceite). Prompts al final de `docs/interfaz-arte.md`.
   - (hecho) `boton-ajustes.webp` ya integrado.
+- **Rama `bestiario-piloto` (sale de `combate-visual`) esperando la revisión de Victor:** clips nuevos de cangrejo, tiburón, medusa y dragón de algas (entrada de abajo). Se ve en la misma vista previa.
 - **Rama `combate-visual` esperando la revisión de Victor** (no está en `main`): ver la entrada del 22 dic abajo. Vista previa aparte: https://claude.ai/artifact/GosA1QZ3sBwAgXXC3KUXUK (slug `800433de-bcac-4981-9512-b4b6469430c0`; el artefacto estable del juego no se tocó).
 - Arte opcional pedido: clips `Swim`/`Attack`/`Hit`/`Death` para los modelos del bestiario (`docs/combate-visual-arte.md`).
 - Fuera de esa rama, nada de código a medias: lo demás está en `main`, publicado y con pruebas pasando.
@@ -207,4 +208,7 @@ Pedido de Victor: auditar criaturas y animaciones, animar cada especie, llevar e
 - **Herramienta nueva sin navegador** (`tools/sin-navegador/`, ver su LEEME): captura escenas reales del juego y hornea hojas desde GLB con node-canvas + headless-gl, para cuando Playwright no se puede instalar.
 - Pruebas: `npm test` en verde, con `tests/anim.ts` nuevo (cobertura de especies, posturas acotadas, mares, Bahía sin cambios, contactos de cada especie).
 - **Para integrar:** cuando Victor apruebe, rebase sobre `main`, `npm test`, merge y republicar el artefacto estable del juego.
+
+### 22 dic — Bestiario 01: clips de verdad para 4 criaturas (rama `bestiario-piloto`, sin integrar)
+Victor mandó cangrejo, tiburón, medusa y dragón de algas con clips Swim, Attack, Hit y Death (mismas mallas y huesos; fuentes en `assets/art/originales/bestiario-01/`). Hojas nuevas de nado (8 cuadros) y de acciones (10 cuadros, se bajan solo cuando esa criatura sale); el ataque, el golpe y la muerte usan el cuadro del clip sincronizado con el juego, y el código deja de sumar el mismo movimiento. Detalle, memoria y medidas en `docs/combate-visual.md`. `npm test` en verde (`tests/anim.ts` comprueba tiempos, cuadros y que nado y acciones tengan el mismo tamaño y pivote). Falta mirarlo en el teléfono.
 
