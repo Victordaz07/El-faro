@@ -24,7 +24,7 @@ import '@fontsource/lilita-one/latin-400.css';
 import '@fontsource/nunito/latin-700.css';
 import '@fontsource/nunito/latin-800.css';
 import '@fontsource/nunito/latin-900.css';
-import { draw, getQuality, camFocus, view, lastCam, setBeam, setSkin, skinnedFaro, drawPlayerShipSprite, foamRing } from './render';
+import { draw, getQuality, camFocus, view, lastCam, setBeam, setSkin, setLook, skinnedFaro, drawPlayerShipSprite, foamRing } from './render';
 import { ICONS, TAB_ICONS, PERM_ICONS, BRANCH_ICONS } from './icons';
 import {
   EMBLEMS, STICKERS, PHRASES, MOTTOS, GUILD_MAX, GUILD_COST, WEEK_TIERS, guildLevel, guildPerks, runPoints, freshGuild, cleanGuildName,
@@ -36,6 +36,8 @@ import {
   SIDES, SIDE_IDS, SIDE_LV, CAP_DAY, CAP_WEEK, CAP_RUN, CONTRACT_PTS, CONTRACT_SHIPS, WAR_GOAL, MIN_PAY, MIN_SIDE, CHANGE_COST, PRIZE, VICTOR_DAYS, RIVAL_SHIPS,
   freshSide, rollSide, addWar, rankOf, warZone, warScore, weekPrize, warRows, warSend, warOnline, other, type SideId, type SideSave, type WarRow,
 } from './faction';
+import { casaOn, cleanLook, worn as casaWorn } from './casa';
+import { drawCasa, leaveCasa, celebrate } from './casaui';
 import { SEA_SETS, seaGoals, seaProgress, AVATARS, FRAMES, ProfItem, ProfCtx, freshProf, profItem, profOpen, profHow, profNew, randomName, cleanName } from './profile';
 import { OIL_ON, OIL_MAX, OIL_EVERY, OIL_FREE_RUNS, OIL_PACK, OIL_REWARD, OIL_REAL_SHOP, freshOil, oilTick, oilNext, oilSpend, oilGive, oilBuyPrice, oilBuy } from './oil';
 import { cloudAvailable, cloudState, cloudLink, cloudUnlink, cloudPush, cloudPull, saveInfo, type SaveInfo } from './cloud';
@@ -79,6 +81,7 @@ document.documentElement.lang = lang;
 translateDom();
 decorateUi();
 applyCosmetics();
+applyCasa();
 setMuted(save.muted);
 setMusicEnabled(save.music);
 /* Por ahora solo hay un estilo (la banda sonora 8 bits); el selector de Ajustes está quitado hasta tener los demás. */
@@ -759,6 +762,9 @@ function endRun() {
   achievements();
   submitScore();
   setTimeout(() => $('over').classList.add('on'), view.death > 0 ? 150 : 600);
+  // Casa de Mareas: la celebración de victoria sale solo al terminar, en la pantalla final
+  const fiesta = g.won ? casaWorn(save.prof?.look, casaFlag()).fiesta : undefined;
+  if (fiesta) setTimeout(() => celebrate($('over'), fiesta, reduceMotion()), 700);
 }
 
 /* ---------- Progresión: nivel de farero, colección, premio diario y cofre ---------- */
@@ -766,6 +772,16 @@ function applyCosmetics() {
   const c = save.coll;
   setSkin(SKINS.find(k => k.id === save.skin && c?.faros[k.id]) || SKINS[0]);
   setBeam((BEAMS.find(b => b.id === save.beam && c?.bulbs[b.id]) || BEAMS[0]).rgb);
+}
+/* ---------- Casa de Mareas (prueba, casa.ts): solo con la bandera (#casa o el build de vista previa) ---------- */
+/** Función y no constante: applyCasa() se llama al arrancar, antes de llegar a esta línea. */
+function casaFlag() { return casaOn(import.meta.env.VITE_CASA, location.hash); }
+/** Perfil visual de la Casa de Mareas, limpio aunque venga de un perfil anterior o importado. */
+function casaLook() { const p = prof(); p.look = cleanLook(p.look); return p.look; }
+/** Lo que se dibuja ahora: sin bandera, nada (el juego se ve como siempre). No toca la partida. */
+function applyCasa() {
+  const w = casaWorn(save.prof?.look, casaFlag());
+  setLook(w.faro?.id || null, { casco: w.casco?.casco || null, velas: w.velas?.velas || null });
 }
 /* ---------- Perfil: foto, marco y estadísticas (src/profile.ts) ---------- */
 const prof = () => (save.prof = save.prof || freshProf());
@@ -833,7 +849,7 @@ function drawSeas(c: ProfCtx) {
   };
 }
 
-let ptab: 'av' | 'fr' | 'seas' | 'shop' = 'av', psel = '';
+let ptab: 'av' | 'fr' | 'seas' | 'shop' | 'casa' = 'av', psel = '';
 // El probador solo recibe identificadores visuales. Nunca equipa ni escribe en el perfil.
 function dawnPreview(av: string, fr: string) {
   const panel = $('dawn');
@@ -888,10 +904,19 @@ function buildProfile() {
   document.querySelectorAll<HTMLButtonElement>('#ptabs button').forEach(b => b.classList.toggle('on', b.dataset.p === ptab));
   $('seasTab').textContent = L('MARES','SEAS');
   $('dawnTab').textContent = L('TIENDA', 'SHOP');
+  $('casaTab').hidden = !casaFlag();
+  $('casaTab').textContent = L('MAREAS', 'TIDES');
+  if (ptab === 'casa' && !casaFlag()) ptab = 'av';
+  if (ptab !== 'casa') leaveCasa();
   const preview = ptab === 'shop';
-  $('pgrid').hidden = $('pdet').hidden = preview || ptab === 'seas';
+  $('pgrid').hidden = $('pdet').hidden = preview || ptab === 'seas' || ptab === 'casa';
   $('seaBook').hidden = ptab !== 'seas';
   $('dawn').hidden = !preview;
+  $('casa').hidden = ptab !== 'casa';
+  if (ptab === 'casa') {
+    drawCasa($('casa'), { look: casaLook, saved: () => { persist(save); applyCasa(); }, click: () => sfx.click(), buy: () => sfx.buy(), toast, esc, reduce: reduceMotion });
+    iconize($('profile')); return;
+  }
   if (ptab === 'seas') { drawSeas(c); iconize($('profile')); return; }
   if (preview) { dawnPreview(p.av, p.fr); iconize($('profile')); return; }
   const list = ptab === 'av' ? AVATARS : FRAMES, grid = $('pgrid');
@@ -924,7 +949,7 @@ function buildProfile() {
 /** Manda la foto y el marco nuevos al ranking (si hay ranking en línea). */
 async function pushRank() { try { const b = await getBoard(); if (save.stats.bestWave > 0 || save.challenge) await b.submit(entry()); } catch { /* sin conexión */ } }
 document.querySelectorAll<HTMLButtonElement>('#ptabs button').forEach(b => b.addEventListener('click', () => { ptab = b.dataset.p as typeof ptab; psel = ''; sfx.click(); buildProfile(); }));
-$('lvl').addEventListener('click', () => { if (ptab === 'shop') ptab = 'av'; psel = ''; buildProfile(); open('profile'); });
+$('lvl').addEventListener('click', () => { if (ptab === 'shop' || ptab === 'casa') ptab = 'av'; psel = ''; leaveCasa(); buildProfile(); open('profile'); });
 /** Al volver al menú: avisa de fotos o marcos recién ganados. */
 function profNotice() {
   const p = prof(), told = (p.told = p.told || []), n = profNew(p, profileCtx()).filter(it => !told.includes(it.kind + '-' + it.id));

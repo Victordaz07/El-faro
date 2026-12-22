@@ -165,6 +165,24 @@ for (const [k, url] of Object.entries(FARO_URL)) {
   if (m) FARO_OWN[id] = still(url, m, 1 / f2.ppu);
 }
 export const faroOwn = (id?: string): Still | null => (id && FARO_OWN[id]) || null;
+/* Casa de Mareas (prueba): aspecto del faro por mar. Van dentro del JS (?inline) para no sumar archivos al artifact.
+ * Medidas en la imagen: centro del pie (cx), centro de la lámpara (lamp) y pie (foot); render.ts escala por la distancia
+ * lámpara-pie para que la luz quede en LAMP_Y y el pie donde pisa el faro de siempre. */
+import casaFaroBahia from '../assets/art/tienda/faro-bahia.webp?inline';
+import casaCofreBahia from '../assets/art/tienda/cofre-bahia.webp?inline';
+const CASA_FARO: Record<string, { url: string; w: number; h: number; cx: number; lamp: number; foot: number }> = {
+  bahia: { url: casaFaroBahia, w: 146, h: 320, cx: 72, lamp: 71.7, foot: 318 },
+};
+export const CASA_COFRE: Record<string, string> = { bahia: casaCofreBahia };
+export const casaFaroUrl = (id: string) => CASA_FARO[id]?.url || '';
+const casaImgs: Record<string, HTMLImageElement> = {};
+/** Imagen del faro de un mar (se crea al pedirla por primera vez) y sus medidas; null si ese mar no tiene arte. */
+export function casaFaroArt(id: string) {
+  const m = CASA_FARO[id];
+  if (!m) return null;
+  if (!casaImgs[id]) { const i = new Image(); i.decoding = 'async'; i.src = m.url; casaImgs[id] = i; }
+  return { ...m, img: casaImgs[id] };
+}
 /** Red: k para un diámetro de 1 px del juego (se multiplica por el diámetro deseado). */
 export const redArt = still(redUrl, f2.red, 1 / f2.red.ppu);
 /** Arpón: k para un largo de 1 px del juego. */

@@ -3,7 +3,7 @@
 **Léelo al empezar cualquier sesión.** Resume de qué se trata, cómo trabajamos, qué se hizo y qué sigue.
 El mapa técnico detallado está en [`CLAUDE.md`](../CLAUDE.md). Actualiza este archivo al terminar cada tanda de trabajo.
 
-_Última actualización: 22 dic 2026 (Bahía nueva en todos los modos y metas de Siete mares)._
+_Última actualización: 22 dic 2026 (Bahía nueva en todos los modos y metas de Siete mares; Casa de Mareas en prueba en la rama `casa-de-mareas`)._
 
 **Bitácora ilustrada del proyecto** (resumen visual con capturas reales, 10 dic): https://claude.ai/artifact/Ca2QArfUeTfqAWGTGjwsyA (slug `5db0eea0-248d-4d51-9b45-c5ac85af8231`; fuente en `/home/claude/resumen/site`, capturas con `PW=… LANGS=es node tools/web/resumen.mjs`).
 
@@ -194,4 +194,14 @@ Pedido de Victor: «Dame 4 y 5 y deja todo bien documentado» (puntos 4 y 5 de l
 - **Metas en Siete mares:** el conjunto elegido muestra «QUÉ TE FALTA» con una fila para la foto y otra para el marco: qué hacer (ganar el nivel N–5, vencer al jefe en N–10, o los siete jefes en el 8.º), cuánto llevas (niveles ganados de ese mundo / jefes) y una barra. Cada casilla de la cuadrícula lleva una barrita con el avance del conjunto. Español e inglés.
 - No se revisó con capturas: en esta sesión no se pudo instalar el navegador de Playwright. Conviene mirar en el teléfono la pestaña MARES (que la barrita de cada casilla no tape el marco) y una partida del Infinito en la Bahía.
 - Anotado en `docs/PENDIENTE-NATIVA.md` (es mucho shader y dibujo nuevo para la nativa).
+
+### 22 dic — Casa de Mareas en prueba (rama `casa-de-mareas`, sin integrar en `main`)
+Pedido de Victor: integrar su paquete «Casa de Mareas» (aspectos por mar del faro y el barco) en una rama aparte, bajo bandera de prueba, empezando por la Bahía y sin cobros. Detalle completo en [`docs/casa-de-mareas.md`](casa-de-mareas.md).
+- `src/casa.ts` (lógica pura) + `src/casaui.ts` (pestaña MAREAS del Perfil y celebración). Guardado en `save.prof.look`, aparte del combate: no toca `save.skin`, la colección, `collBonus`, el Arsenal, el botín ni los desbloqueos.
+- Bahía: faro «Brisa de jade» en la isla (luz en `LAMP_Y`, haz intacto), tintes de casco y velas del barco (Travesía y Astillero, con caché limitado) y burbujas de jade al ganar. Los otros seis mares están en el catálogo pero cerrados; Almirante fuera.
+- Bandera: solo con el build de vista previa (`VITE_CASA=1 npm run build`) o `#casa`. El build normal la deja apagada y el juego se ve igual que antes.
+- Sin compras: botón DESBLOQUEAR PARA PROBAR (gratis, solo en la prueba) y Quitar piezas de prueba. El precio US$2.99 es una hipótesis.
+- `tests/casa.ts` en `npm test`: misma semilla con y sin aspectos → partidas idénticas; probar un color ajeno nunca lo equipa; perfiles viejos o dañados no fallan.
+- Build: siguen 510 archivos (arte de la Bahía dentro del JS). Vista previa en un artifact aparte; el juego estable no cambió.
+- Pendiente de Victor: precio, nombres, Almirante y cuándo abrir los demás mares. No se revisó con capturas (sin navegador en la sesión).
 

@@ -10,6 +10,8 @@ export interface ProfSave {
   seen: string[];
   /** Piezas de las que ya se avisó al volver al menú. */
   told?: string[];
+  /** Casa de Mareas (prueba): aspectos de adorno del faro y del barco, aparte del combate (ver casa.ts). */
+  look?: import('./casa').LookSave;
 }
 export const freshProf = (): ProfSave => ({ av: 'farero', fr: 'madera', mis: 0, days: 0, seen: ['av-farero', 'av-farera', 'fr-madera'] });
 

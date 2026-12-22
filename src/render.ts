@@ -6,7 +6,7 @@ import { L } from './i18n';
 import { contacts, flow, inBay, tide } from './bay';
 import { Water } from './water';
 import { tvArt } from './art';
-import { ready, sheetFor, Sheet, islaArt, faroArt, faroOwn, redArt, arponArt, turretArt, bossSheet, boatSheet, decoSheet, costaPiece, costaPaint, weaponArt, hasEvoArt, hasMaxArt, Still, krakenSheet, type PoseSheet, jefeSheet, type LayerSheet } from './art';
+import { ready, sheetFor, Sheet, islaArt, faroArt, faroOwn, casaFaroArt, redArt, arponArt, turretArt, bossSheet, boatSheet, decoSheet, costaPiece, costaPaint, weaponArt, hasEvoArt, hasMaxArt, Still, krakenSheet, type PoseSheet, jefeSheet, type LayerSheet } from './art';
 
 let water: Water | null | undefined;
 
@@ -35,6 +35,40 @@ export function setBeam(rgb: string) { BEAM = rgb; }
 let skinDef: SkinDef | null = null;
 const skinCache = new Map<string, HTMLCanvasElement>();
 export function setSkin(s: SkinDef) { skinDef = s; }
+/* ---------- Casa de Mareas (prueba): aspectos de puro adorno ----------
+   Solo cambian el dibujo: el faro de un mar (la luz sigue en LAMP_Y y el haz no se toca) y el tinte del casco y de las
+   velas del barco. Nada de esto llega a la partida. main.ts lo pone con setLook() desde el perfil visual (casa.ts). */
+export interface ShipTint { casco: string | null; velas: string | null }
+let lookFaro: string | null = null;
+let lookTint: ShipTint = { casco: null, velas: null };
+export function setLook(faro: string | null, tint: ShipTint) {
+  lookFaro = faro;
+  if (tint.casco !== lookTint.casco || tint.velas !== lookTint.velas) lookTint = { ...tint };
+}
+/** Faro de la Casa de Mareas como Still: escala por la distancia lámpara-pie (lámpara en LAMP_Y, pie 2 px arriba del
+ *  origen, donde pisa el faro de siempre) y centra por el pie. */
+const CASA_FOOT = -2;
+function casaStill(id: string): Still | null {
+  const a = casaFaroArt(id);
+  if (!a || !ready(a.img)) return null;
+  const k = (CASA_FOOT - LAMP_Y) / (a.foot - a.lamp);
+  return { img: a.img, w: a.w, h: a.h, ox: a.cx, oy: a.lamp - LAMP_Y / k, k };
+}
+/** Tintes del barco cacheados por capa, vista, cuadro y color, con límite (no se copia la hoja entera por color). */
+const TINT_MAX = 24;
+const shipTint = new Map<string, HTMLCanvasElement>();
+function tintedCell(sp: Sheet, layer: string, dir: number, frame: number, tint: string, alpha: number): HTMLCanvasElement {
+  const key = layer + '|' + dir + '|' + frame + '|' + tint;
+  const hit = shipTint.get(key);
+  if (hit) { shipTint.delete(key); shipTint.set(key, hit); return hit; }
+  const cv = document.createElement('canvas'); cv.width = cv.height = sp.px;
+  const c = cv.getContext('2d')!;
+  c.drawImage(sp.img, frame * sp.px, dir * sp.px, sp.px, sp.px, 0, 0, sp.px, sp.px);
+  c.globalCompositeOperation = 'source-atop'; c.globalAlpha = alpha; c.fillStyle = tint; c.fillRect(0, 0, sp.px, sp.px);
+  shipTint.set(key, cv);
+  while (shipTint.size > TINT_MAX) shipTint.delete(shipTint.keys().next().value!);
+  return cv;
+}
 /** Copia del sprite del faro con las franjas rojas en otro color (se calcula una vez por faro). */
 export function skinnedFaro(s: SkinDef | null = skinDef): CanvasImageSource {
   const own = faroOwn(s?.id);
@@ -920,8 +954,9 @@ function drawTower(ctx: CanvasRenderingContext2D, t: number, g: Game | null) {
     // Faro renderizado desde faro-solo.glb, parado en el claro de la isla (linterna en LAMP_Y)
     ctx.fillStyle = 'rgba(0,0,0,.25)';
     ctx.beginPath(); ctx.ellipse(9, -3, 17, 6, -0.3, 0, TAU); ctx.fill();
-    const own = faroOwn(skinDef?.id);
-    if (own && ready(own.img)) ctx.drawImage(own.img, -own.ox * own.k, -own.oy * own.k, own.w * own.k, own.h * own.k); // faro con modelo propio
+    const own = faroOwn(skinDef?.id), casa = lookFaro ? casaStill(lookFaro) : null;
+    if (casa) ctx.drawImage(casa.img, -casa.ox * casa.k, -casa.oy * casa.k, casa.w * casa.k, casa.h * casa.k); // aspecto de la Casa de Mareas
+    else if (own && ready(own.img)) ctx.drawImage(own.img, -own.ox * own.k, -own.oy * own.k, own.w * own.k, own.h * own.k); // faro con modelo propio
     else { const k = faroArt.k; ctx.drawImage(skinnedFaro(), -faroArt.ox * k, -faroArt.oy * k, faroArt.w * k, faroArt.h * k); }
   } else blit(ctx, tw, 72, 1);
   // resplandor de la linterna (el barco de la Travesía no tiene)
@@ -2011,21 +2046,23 @@ function drawPlayerShip(ctx: CanvasRenderingContext2D, t: number, hd = -Math.PI 
   ctx.restore();
 }
 
-/** Dibuja una imagen de la hoja: dirección (rumbo en radianes del juego) y cuadro de animación. */
-function blitSheet(ctx: CanvasRenderingContext2D, sp: Sheet, heading: number, frame: number, k: number, dy = 0) {
+/** Dibuja una imagen de la hoja: dirección (rumbo en radianes del juego) y cuadro de animación.
+ *  Con `tint` (Casa de Mareas) usa la celda teñida del caché; layer distingue las capas del barco. */
+function blitSheet(ctx: CanvasRenderingContext2D, sp: Sheet, heading: number, frame: number, k: number, dy = 0, tint?: { layer: string; col: string | null; a: number }) {
   const dir = Math.round((((heading % TAU) + TAU) % TAU) / (TAU / sp.dirs)) % sp.dirs;
   const w = sp.px * k;
+  if (tint?.col) { ctx.drawImage(tintedCell(sp, tint.layer, dir, frame % sp.frames, tint.col, tint.a), -sp.ox * k, -sp.oy * k + dy, w, w); return; }
   ctx.drawImage(sp.img, (frame % sp.frames) * sp.px, dir * sp.px, sp.px, sp.px, -sp.ox * k, -sp.oy * k + dy, w, w);
 }
 
 /** Travesía: el barco visto desde atrás; el faro de la proa queda en LAMP_Y, de donde sale la luz. */
-export function drawPlayerShipSprite(ctx: CanvasRenderingContext2D, sp: Sheet, t: number, hd = -Math.PI / 2, aim = hd) {
+export function drawPlayerShipSprite(ctx: CanvasRenderingContext2D, sp: Sheet, t: number, hd = -Math.PI / 2, aim = hd, tint: ShipTint = lookTint) {
   // La estela la dibuja drawShipWake (queda en el agua); aquí la sombra y el barco en 3 capas (16 vistas del modelo 3D):
   // casco, y el cañón giratorio (con la vista de hacia dónde apunta, puesto en su base) delante o detrás del aparejo
   ctx.save();
   ctx.fillStyle = 'rgba(0,10,25,.35)'; ctx.beginPath(); ctx.ellipse(3, 6, 26, 19, 0, 0, TAU); ctx.fill();
   const k = sp.len / sp.ppu, fr = Math.floor(t * sp.fps);
-  blitSheet(ctx, sp, hd, fr, k, BOAT.dy);
+  blitSheet(ctx, sp, hd, fr, k, BOAT.dy, { layer: 'casco', col: tint.casco, a: 0.4 });
   const up = boatSheet('jugadorVelas'), gun = boatSheet('jugadorCanon');
   const drawGun = () => {
     if (!gun) return;
@@ -2034,7 +2071,7 @@ export function drawPlayerShipSprite(ctx: CanvasRenderingContext2D, sp: Sheet, t
   };
   const front = boatPt(BOAT.pivot, hd).z > 0; // con la proa hacia la cámara, el cañón queda delante del mástil
   if (!front) drawGun();
-  if (up) blitSheet(ctx, up, hd, fr, up.len / up.ppu, BOAT.dy);
+  if (up) blitSheet(ctx, up, hd, fr, up.len / up.ppu, BOAT.dy, { layer: 'velas', col: tint.velas, a: 0.55 });
   if (front) drawGun();
   ctx.restore();
 }

@@ -1201,6 +1201,33 @@ canvas{touch-action:none}
 #profile [hidden]{display:none!important}
 #dawn{width:100%;max-width:var(--col);border:1px solid #b18e54;border-radius:19px;padding:13px 10px;text-align:center;background:radial-gradient(ellipse 64% 53% at 50% 34%,#694c39,transparent),linear-gradient(#19394d,#0a2133 75%);color:#ffebbc}
 #dawn h3{font:22px var(--fd);margin:2px 0 6px}
+/* Casa de Mareas (prueba, casaui.ts): solo se ve con la bandera #casa o el build de vista previa */
+#casa{width:100%;max-width:var(--col);flex:none;border:1px solid #4f8f93;border-radius:19px;padding:13px 10px;text-align:center;color:#ffebbc;background:radial-gradient(ellipse 70% 45% at 50% 30%,color-mix(in srgb,var(--sea) 26%,transparent),transparent),linear-gradient(#123a4c,#08202f 80%)}
+#casa h3{font:22px var(--fd);margin:2px 0 6px}
+#casa small{display:block;font-size:12px;line-height:1.35;color:#c4dce7;margin-top:6px}
+#casa .casaHead small{color:var(--sea);font-weight:900;margin:0}
+.casaSeas{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:4px 0 8px}
+.casaSeas button{width:40px;height:52px;padding:2px;border-radius:12px;border:1px solid #3d6474;background:#0b2433;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;color:#c4dce7;font-size:9px}
+.casaSeas button img{height:34px}.casaSeas button i{width:18px;height:18px;border-radius:50%;background:var(--c);opacity:.35;margin-bottom:4px}
+.casaSeas button span{white-space:nowrap;overflow:hidden;max-width:100%}
+.casaSeas button[aria-pressed=true]{border-color:var(--sea);box-shadow:0 0 0 2px color-mix(in srgb,var(--sea) 45%,transparent)}
+.casaSeas button:disabled{opacity:.55}
+.casaStage{position:relative;height:200px;border-radius:16px;overflow:hidden;background:radial-gradient(ellipse 60% 20% at 62% 86%,color-mix(in srgb,var(--sail) 22%,transparent),transparent),linear-gradient(#173f56,#0c2c3e 58%,#0a3346 58%,#082636)}
+.casaTower{position:absolute;left:6%;bottom:8px;height:178px;filter:drop-shadow(0 6px 6px #0008)}
+.casaShip,.casaFx{position:absolute;right:0;bottom:0;width:250px;height:200px}.casaFx{left:0;width:100%;pointer-events:none}
+.casaInfo{margin:8px 0 4px}.casaInfo b{display:block;font:19px var(--fd)}.casaInfo span{font-size:12.5px;color:#c4dce7}
+.casaRow{display:flex;align-items:center;gap:6px;margin:6px 0;flex-wrap:wrap}
+.casaRow>span{width:62px;text-align:left;font:900 12px var(--ff);color:#9fc6d4}
+.casaRow button,.casaTools button{flex:1;min-height:36px;border-radius:12px;border:1px solid #3d6474;background:#0d2a3a;color:#ffebbc;font:800 12.5px var(--ff);display:flex;align-items:center;justify-content:center;gap:6px;padding:4px 8px}
+.casaRow button[aria-pressed=true]{border-color:var(--sea);background:color-mix(in srgb,var(--sea) 22%,#0d2a3a)}
+.casaRow button i{width:15px;height:15px;border-radius:50%;background:var(--sw);border:1px solid #fff6}
+.casaRow button em{font-style:normal;font-size:10px;color:#9fc6d4}
+.casaTools{display:flex;gap:6px;margin:10px 0 4px}
+.casaNote{font-size:12.5px;color:#d7ecf2;margin:6px 0 8px}
+.casaPrice{color:#ffe2a8!important}
+.casaBox{border:1px solid #4f8f93;border-radius:18px;background:linear-gradient(#123a4c,#08202f);color:#ffebbc;max-width:300px;text-align:center}
+.casaBox::backdrop{background:#000a}.casaBox img{width:170px;display:block;margin:0 auto 8px}.casaBox b{display:block;font:18px var(--fd)}.casaBox span{display:block;font-size:13px;margin:6px 0 10px;color:#c4dce7}
+.casaWinFx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
 #dawn small{display:block;font-size:12px;line-height:1.35;color:#c4dce7}
 #dawn .dchoices{display:flex;gap:5px;margin:8px 0 10px}
 #dawn button{flex:1;min-height:44px;padding:4px 2px;border:1px solid #568297;border-radius:11px;background:#102c40;color:#d5e9f4;font:14px var(--fd)}
@@ -1809,9 +1836,10 @@ i.sdb b{position:absolute;right:-4px;bottom:-4px;font:900 9px/1 var(--ff);color:
   <div class="ov" id="profile">
     <h2 data-rc="teal">PERFIL</h2>
     <div class="profhead" id="profhead"></div>
-    <div class="seg ptabs" id="ptabs"><button data-p="av">FOTOS</button><button data-p="fr">MARCOS</button><button data-p="seas" id="seasTab"></button><button data-p="shop" id="dawnTab"></button></div>
+    <div class="seg ptabs" id="ptabs"><button data-p="av">FOTOS</button><button data-p="fr">MARCOS</button><button data-p="seas" id="seasTab"></button><button data-p="shop" id="dawnTab"></button><button data-p="casa" id="casaTab" hidden></button></div>
     <section id="seaBook" hidden></section>
     <section id="dawn" hidden></section>
+    <section id="casa" hidden></section>
     <div class="pgrid" id="pgrid"></div>
     <div class="pdet" id="pdet"></div>
     <button class="big sec back">VOLVER</button>
