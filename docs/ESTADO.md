@@ -202,6 +202,6 @@ Pedido de Victor: integrar su paquete «Casa de Mareas» (aspectos por mar del f
 - Bandera: solo con el build de vista previa (`VITE_CASA=1 npm run build`) o `#casa`. El build normal la deja apagada y el juego se ve igual que antes.
 - Sin compras: botón DESBLOQUEAR PARA PROBAR (gratis, solo en la prueba) y Quitar piezas de prueba. El precio US$2.99 es una hipótesis.
 - `tests/casa.ts` en `npm test`: misma semilla con y sin aspectos → partidas idénticas; probar un color ajeno nunca lo equipa; perfiles viejos o dañados no fallan.
-- Build: siguen 510 archivos (arte de la Bahía dentro del JS). Vista previa en un artifact aparte; el juego estable no cambió.
+- Build: siguen 510 archivos (arte de la Bahía dentro del JS). Vista previa (build con `VITE_CASA=1`) en un artifact aparte: https://claude.ai/artifact/1NKBLimojDptbC1ga8zN3a (slug `02f9d26a-0ad4-47f9-80c7-ab7901a9e341`); el juego estable no cambió.
 - Pendiente de Victor: precio, nombres, Almirante y cuándo abrir los demás mares. No se revisó con capturas (sin navegador en la sesión).
 

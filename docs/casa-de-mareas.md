@@ -43,6 +43,9 @@ completar los siete mares; no hay ningún desbloqueo programado).
 - **Archivos:** el arte de la Bahía va dentro del JS (`?inline`), así que el build sigue con 510 archivos (el artifact
   admite 512). Originales de los 7 mares + Almirante en `assets/art/originales/tienda/`.
 
+## Vista previa
+Artifact aparte, build con `VITE_CASA=1`: https://claude.ai/artifact/1NKBLimojDptbC1ga8zN3a (slug `02f9d26a-0ad4-47f9-80c7-ab7901a9e341`). Para republicarlo: `VITE_CASA=1 npm run build`, copiar `dist/` a la carpeta de trabajo y subir en modo patch (no usar `tools/publicar/publicado.json`, que es del juego estable).
+
 ## Pruebas
 `tests/casa.ts` (en `npm test`): catálogo (28 piezas, sin Almirante, solo la Bahía), bandera, perfiles anteriores o
 dañados (`cleanLook` nunca falla ni inventa piezas), probar un color ajeno nunca lo equipa, y **la misma semilla con y
