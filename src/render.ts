@@ -3,6 +3,7 @@ import { Game, Enemy, EType, LAMP_Y, TURRET_POS, Ship, Pickup, MEGA, megaPt, meg
 import type { Zone, SkinDef } from './data';
 import { MODE_RULES, COSTA, WEAPONS, WBRANCHES, WBRANCH_COL } from './data';
 import { L } from './i18n';
+import { contacts, flow, inBay, tide } from './bay';
 import { Water } from './water';
 import { tvArt } from './art';
 import { ready, sheetFor, Sheet, islaArt, faroArt, faroOwn, redArt, arponArt, turretArt, bossSheet, boatSheet, decoSheet, costaPiece, costaPaint, weaponArt, hasEvoArt, hasMaxArt, Still, krakenSheet, type PoseSheet, jefeSheet, type LayerSheet } from './art';
@@ -120,10 +121,12 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, 
   lastCam.x = cam.x; lastCam.y = cam.y; lastCam.s = cam.s;
   const lampA = g ? g.lamp : now * 0.6;
 
+  const bay = inBay(g);
+  const detail = bay && g ? Math.min(quality, g.enemies.length > 36 ? 0 : g.enemies.length > 18 ? 1 : 2) : -1;
   // Fondo y agua: shader en la GPU, o patrón 2D si no hay WebGL
   if (water === undefined) water = Water.create();
   if (water) {
-    const c = water.render(vw, vh, quality === 2 ? Math.min(1, dpr * 0.6) : quality === 1 ? 0.45 : 0.3, zone, now, cam.x, cam.y, cam.s, lampA, (costa || tv ? 0 : 1) * (1 - view.dim), g ? g.lightning : 0, quality, BEAM, g?.mode === 'travesia' ? g.tvScroll : 0, costa ? 2 : g?.mode === 'travesia', tv ? [tv.sx, tv.sy] : [0, 0]);
+    const c = water.render(vw, vh, quality === 2 ? Math.min(1, dpr * 0.6) : quality === 1 ? 0.45 : 0.3, zone, bay ? t : now, cam.x, cam.y, cam.s, lampA, (costa || tv ? 0 : 1) * (1 - view.dim), g ? g.lightning : 0, quality, BEAM, g?.mode === 'travesia' ? g.tvScroll : 0, costa ? 2 : g?.mode === 'travesia', tv ? [tv.sx, tv.sy] : [0, 0], detail);
     ctx.drawImage(c, 0, 0, vw, vh);
   } else {
     ctx.fillStyle = radial(ctx, vw / 2, vh / 2, Math.max(vw, vh) * 0.8, [[0, zone.sky0], [1, zone.sky1]]);
@@ -173,6 +176,15 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, 
   if (g) for (const f of g.fx) {
     const k = f.t / f.max;
     if (f.kind === 'wake') {
+      if (bay) {
+        // Corrientes cortas y discontinuas en lugar de aros completos a cada paso.
+        if (!detail) continue;
+        const span = (f.r || 8)*(1.3-.55*k);
+        ctx.strokeStyle = 'rgba(147,225,244,' + k*.17 + ')';
+        ctx.lineWidth=1;
+        ctx.beginPath(); ctx.ellipse(f.x,f.y,span,span*.32,0,.55,2.6); ctx.stroke();
+        continue;
+      }
       ctx.strokeStyle = `rgba(210,235,255,${k * 0.22})`; ctx.lineWidth = 1.2;
       const r = (f.r || 8) * (1.1 + (1 - k) * 1.3);
       ctx.beginPath(); ctx.ellipse(f.x, f.y, r, r * 0.55, 0, 0, TAU); ctx.stroke();
@@ -288,8 +300,11 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, 
     for (const e of g.enemies) layers.push({ y: e.cg ? e.cg.hull.y + 0.01 : e.y, draw: () => {
       const ship = SHIP_SET.has(e.type);
       if (ship && e.type !== 'mega' && e.stun <= 0) shipWake(ctx, e, t);
-      else if (!ship && SWIMS(e)) swimWake(ctx, e, t);
-      drawEnemy(ctx, e, t, zone, g);
+      else if (bay && contacts[e.type]) {
+        const trail = contacts[e.type]!.wake * flow(e,t);
+        if (trail > .06 && detail > 0) swimWake(ctx,e,t,trail);
+      } else if (!ship && SWIMS(e)) swimWake(ctx, e, t);
+      drawEnemy(ctx, e, t, zone, g, detail);
       if (ship) shipDamage(ctx, e, t);
     } });
     for (const k of ['tA', 'tR', 'tN'] as const) if (g.lv[k] > 0) layers.push({ y: TURRET_POS[k].y + 0.5, draw: () => drawTurret(ctx, g, k, t) });
@@ -689,9 +704,9 @@ function foamTrail(ctx: CanvasRenderingContext2D, x0: number, y0: number, x1: nu
   ctx.closePath(); ctx.fillStyle = `rgba(236,248,255,${a})`; ctx.fill();
 }
 /** Estela de una criatura que nada: dos cintas en V detrás, y un arco de espuma en la proa. */
-function swimWake(ctx: CanvasRenderingContext2D, e: Enemy, t: number) {
-  const ux = Math.cos(e.hd), uy = Math.sin(e.hd), r = e.r, L = r * 2.6, fade = Math.min(1, e.age / 0.5);
-  const sx = e.x - ux * r * 0.35, sy = e.y - uy * r * 0.35 + r * 0.3;
+function swimWake(ctx: CanvasRenderingContext2D, e: Enemy, t: number, strength = 1) {
+  const ux = Math.cos(e.hd), uy = Math.sin(e.hd), r = e.r, L = r * 2.6 * Math.sqrt(strength), fade = strength * Math.min(1, e.age / 0.5);
+  const sx = e.x - ux * r * 0.35, sy = e.y - uy * r * 0.35 + r * (strength === 1 ? .3 : -.32);
   ctx.save(); ctx.globalAlpha *= fade;
   // estela central suave y dos cintas que se abren
   foamTrail(ctx, sx, sy, sx - ux * L * 0.8, sy - uy * L * 0.8, r * 0.7, 0.16, t * 1.5 + e.id);
@@ -1220,7 +1235,7 @@ function surfaceFoam(ctx: CanvasRenderingContext2D, rx: number, ry: number, t: n
   for (let i = 0; i < 2; i++) { ctx.beginPath(); ctx.ellipse(0, 2, rx * (0.9 + i * 0.25 + 0.05 * Math.sin(t * 3 + i)), ry * (0.9 + i * 0.25), 0, 0.15 + i, Math.PI - 0.15 + i); ctx.stroke(); }
 }
 /** Mega Kraken de la Costa con su modelo: reposo, rugido al preparar la embestida; asoma desde el fondo al aparecer. */
-function drawKraken(ctx: CanvasRenderingContext2D, e: Enemy, time: number, sh: PoseSheet) {
+function drawKraken(ctx: CanvasRenderingContext2D, e: Enemy, time: number, sh: PoseSheet, detail = -1) {
   const k = e.kr!, t = time + e.wob, W = e.r * 3.5;
   const rising = k.st === 'enter', born = rising ? Math.min(1, k.t / KRAKEN.emerge) : 1;
   let f = Math.floor(t * 6) % 8;
@@ -1229,13 +1244,51 @@ function drawKraken(ctx: CanvasRenderingContext2D, e: Enemy, time: number, sh: P
   else if (rising && born > 0.75) f = 8 + Math.floor((born - 0.75) * 16);
   ctx.save();
   ctx.translate(e.x, e.y + Math.sin(t * 1.3) * 1.5);
+  if (detail >= 0 && rising) {
+    // Sombra sumergida del propio modelo. El frente de onda sigue a la emergencia.
+    ctx.save(); ctx.globalAlpha = .24*(1-born);
+    ctx.fillStyle=radial(ctx,0,0,W*.56,[[.15,'#020d21'],[1,'rgba(4,20,36,0)']]);
+    ctx.scale(1,.48); ctx.fillRect(-W,-W,2*W,2*W); ctx.restore();
+    const surge = Math.min(1,born*1.4);
+    ctx.strokeStyle = 'rgba(91,230,240,.55)';
+    ctx.lineWidth = 1.8; ctx.globalAlpha=1-surge;
+    ctx.beginPath(); ctx.ellipse(0,1,W*(.24+surge*.56),W*(.08+surge*.2),0,0,TAU); ctx.stroke();
+    ctx.globalAlpha=1;
+  }
   // Remolino mientras sube; espuma alrededor siempre
   if (rising) {
     ctx.strokeStyle = `rgba(200,235,255,${0.55 * (1 - born) + 0.15})`; ctx.lineWidth = 2;
     for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.ellipse(0, 0, W * (0.25 + i * 0.13), W * (0.08 + i * 0.045), 0, t * (1.2 + i * 0.3), t * (1.2 + i * 0.3) + 4.4); ctx.stroke(); }
   }
   surfaceFoam(ctx, W * 0.5, W * 0.16, t, born);
-  drawPose(ctx, sh, f, W, (1 - born) * W * 0.42, e.hitT > 0 ? e.hitT * 5 : 0);
+  const sink = (1-born)*W*.42;
+  if (detail < 0) drawPose(ctx, sh, f, W, sink, e.hitT > 0 ? e.hitT * 5 : 0);
+  else {
+    // Una misma pose a ambos lados del agua evita que aparezcan dos pares de ojos.
+    const wl = W*(.065*born+.008*Math.sin(time*2.1));
+    ctx.save(); ctx.translate(0,sink);
+    ctx.globalAlpha=.36*born+.12;
+    drawPose(ctx,sh,f,W,0,0);
+    ctx.globalAlpha=1;
+    ctx.beginPath(); ctx.moveTo(-W,-W*2); ctx.lineTo(W,-W*2);
+    for(let i=24;i>=0;i--) {
+      const u=i/12-1;
+      ctx.lineTo(u*W,wl-sink+Math.cos(u*7)*W*.035+Math.sin(u*31+time*4)*1.7);
+    }
+    ctx.closePath(); ctx.clip();
+    drawPose(ctx,sh,f,W,0,e.hitT>0 ? e.hitT*5 : 0); ctx.restore();
+    foamFront(ctx,W*.4,wl-W*.027,W*.062,3.6,t,e.id);
+    if (rising && detail > 0) {
+      ctx.fillStyle='#c9fcff';
+      for (let i=0;i<detail*12;i++) {
+        const u=(born-.13-hash(i+6)*.42)*2.6;
+        if (u<0 || u>1) continue;
+        ctx.globalAlpha=(1-u)*.9;
+        const x=(i%2?1:-1)*W*(.2+hash(i)*.15+.18*u);
+        ctx.beginPath(); ctx.arc(x,-W*u*(1-u)*(.18+.38*hash(i+17)),1+hash(i+19)*2,0,TAU); ctx.fill();
+      }
+    }
+  }
   ctx.restore();
 }
 /** Cuadro del cuerpo de un jefe épico según lo que está haciendo. */
@@ -1468,13 +1521,13 @@ function drawCapGun(ctx: CanvasRenderingContext2D, e: Enemy, time: number, g: Ga
   ctx.restore();
 }
 
-function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, time: number, zone: Zone, g: Game) {
+function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, time: number, zone: Zone, g: Game, detail = -1) {
   if (e.type === 'capgun') { drawCapGun(ctx, e, time, g); return; }
   if (e.type === 'megagun') return; // se dibujan junto al casco
   if (e.type === 'tentacle') { drawTentacle(ctx, e, time); return; }
   if (e.type === 'bpart') { drawPart(ctx, e, time); return; }
   if (e.type === 'boss' && e.kr) {
-    if (e.kr.kind === 'kraken') { const ks = krakenSheet('body'); if (ks) { drawKraken(ctx, e, time, ks); return; } }
+    if (e.kr.kind === 'kraken') { const ks = krakenSheet('body'); if (ks) { drawKraken(ctx, e, time, ks, detail); return; } }
     else { const js = jefeSheet(EPIC_SHEET[e.kr.kind]); if (js) { drawEpic(ctx, e, time, g, js); return; } }
   }
   if (e.type === 'mega') { drawMega(ctx, e, time, g); return; }
@@ -1483,9 +1536,18 @@ function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, time: number, zone: 
   ctx.save();
   const lunge = e.lungeT > 0 ? Math.sin((1 - e.lungeT / 0.24) * Math.PI) * e.r * 0.75 : 0;
   ctx.translate(e.x + Math.cos(a) * lunge, e.y + Math.sin(a) * lunge);
-  // sombra en el agua
-  ctx.fillStyle = 'rgba(0,10,25,.35)';
-  ctx.beginPath(); ctx.ellipse(2, 4, e.r * 1.05, e.r * 0.7, 0, 0, TAU); ctx.fill();
+  // sombra de contacto sin el óvalo negro bajo los nadadores de la bahía
+  if (detail >= 0 && contacts[e.type]) {
+    ctx.save(); ctx.translate(2, e.r*.18); ctx.scale(1,.54);
+    ctx.globalAlpha *= Math.min(1,e.age/.35);
+    blit(ctx,sprite('bay-shadow',24,c=>{
+      c.fillStyle=radial(c,0,0,24,[[0,'rgba(0,10,24,.65)'],[1,'rgba(0,13,30,0)']]);
+      c.fillRect(-24,-24,48,48);
+    }),e.r*1.65); ctx.restore();
+  } else {
+    ctx.fillStyle = 'rgba(0,10,25,.35)';
+    ctx.beginPath(); ctx.ellipse(2, 4, e.r * 1.05, e.r * 0.7, 0, 0, TAU); ctx.fill();
+  }
   if (e.elite) {
     ctx.globalCompositeOperation = 'lighter';
     ctx.fillStyle = radial(ctx, 0, 0, e.r * 2, [[0.4, 'rgba(255,210,122,.45)'], [1, 'rgba(255,210,122,0)']]);
@@ -1524,7 +1586,7 @@ function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, time: number, zone: 
   }
   const borrow = BORROW[e.type];
   const sheet = e.type === 'boss' ? bossSheet(zone.id) : borrow ? sheetFor(borrow[0]) : sheetFor(e.type);
-  if (sheet) drawFromSheet(ctx, e, borrow ? { ...sheet, len: borrow[3] } : sheet, t, dist, a, zone, borrow);
+  if (sheet) drawFromSheet(ctx, e, borrow ? { ...sheet, len: borrow[3] } : sheet, t, dist, a, zone, borrow, detail);
   else {
   ctx.rotate(a);
   ctx.scale(k, k);
@@ -2204,7 +2266,7 @@ function lighting(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, vw:
   const c = lctx;
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.globalCompositeOperation = 'source-over';
-  c.fillStyle = g || zone.mech === 'dark' ? AMBIENT[zone.mech] : AMBIENT.none;
+  c.fillStyle = inBay(g) ? 'rgb(153,177,201)' : g || zone.mech === 'dark' ? AMBIENT[zone.mech] : AMBIENT.none;
   c.fillRect(0, 0, W, H);
   c.globalCompositeOperation = 'lighter';
   c.setTransform(LM_RES * cam.s, 0, 0, LM_RES * cam.s, LM_RES * cam.x, LM_RES * cam.y);
@@ -2416,7 +2478,79 @@ function drawGulls(ctx: CanvasRenderingContext2D, now: number) {
 }
 
 /** Dibuja una criatura desde su hoja de sprites: fila = dirección (16), columna = cuadro de animación. */
-function drawFromSheet(ctx: CanvasRenderingContext2D, e: Enemy, sh: Sheet, t: number, dist: number, heading: number, zone: Zone, borrow?: [string, string, number, number]) {
+/** Contacto de las criaturas con la superficie. Conserva la pose y sus 16 orientaciones. */
+function drawBayBody(ctx: CanvasRenderingContext2D, e: Enemy, sh: Sheet, t: number, time: number,
+                     sx:number, sy:number, k:number, born:number, detail:number) {
+  const p = contacts[e.type]!, r = e.r, pulse = Math.sin(t*p.pulse);
+  const swell = tide(e.x,e.y,time);
+  const line = r*(p.line + p.depth*pulse + .11*swell);
+  const deep = !p.width;
+  const alpha = ctx.globalAlpha;
+  const shift = deep ? r*(.22 + p.depth*pulse + .12*swell) : r*.055*swell;
+  const x = -sh.ox*k, y = -sh.oy*k + shift, w = sh.px*k;
+  const jelly = e.type === 'jelly' || e.type === 'mini';
+  ctx.save();
+  if (jelly) {
+    ctx.globalAlpha = alpha*(.42 + .14*pulse);
+    ctx.globalCompositeOperation = 'lighter';
+    blit(ctx, sprite('bay-medusa',32,c=>{
+      c.fillStyle=radial(c,0,-6,26,[[0,'#c780eb'],[.55,'#653ab7'],[1,'rgba(45,100,203,0)']]);
+      c.fillRect(-32,-32,64,64);
+    }),r*2.3);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  // Las franjas refractadas se toman del mismo cuadro, sin leer los píxeles de la GPU.
+  ctx.globalAlpha = alpha*(p.opacity + .055*swell);
+  const start = deep ? 0 : Math.max(0,Math.min(1,(line-y-r*.15)/w));
+  const bands = detail === 2 ? 5 : detail === 1 ? 3 : 1;
+  for (let i=0; i<bands && start<1; i++) {
+    const u = start+(1-start)*i/bands, h = (1-start)/bands;
+    const dx = bands===1 ? 0 : Math.sin(t*3.6+i*1.7)*Math.min(r*.09,1.35);
+    ctx.drawImage(sh.img,sx,sy+u*sh.px,sh.px,h*sh.px,x+dx,y+u*w,w,h*w+.18);
+  }
+  ctx.globalAlpha = alpha;
+  if (!deep) {
+    ctx.save();
+    ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+w,y);
+    for(let i=8;i>=0;i--) {
+      const xx = x+w*i/8;
+      ctx.lineTo(xx,line + Math.sin(xx*.27+time*3+e.id)*r*.085);
+    }
+    ctx.closePath(); ctx.clip();
+    ctx.drawImage(sh.img,sx,sy,sh.px,sh.px,x,y,w,w);
+    ctx.restore();
+  }
+  if (e.hitT>0) {
+    ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=alpha*Math.min(1,e.hitT*6);
+    ctx.drawImage(sh.img,sx,sy,sh.px,sh.px,x,y,w,w);
+    ctx.globalCompositeOperation='source-over';
+  }
+  // Los reflejos se deslizan por encima de la silueta. Sin anillos bajo los pies.
+  ctx.lineCap='round';
+  const rx = r*(deep ? .82 : p.width);
+  const cy = deep ? r*(-.55+.26*swell) : line;
+  ctx.lineWidth=Math.max(.8,r*.1);
+  ctx.strokeStyle=deep?'#87ecff':'#d9fffa';
+  ctx.globalAlpha=alpha*(deep ? .32 : .74)*(e.type === 'eel' ? (.5+.5*pulse) : 1);
+  ctx.beginPath();
+  ctx.moveTo(-rx,cy); ctx.quadraticCurveTo(-rx*.65,cy+r*.2,-rx*.15,cy+r*.13);
+  ctx.moveTo(rx*.24,cy+r*.12); ctx.quadraticCurveTo(rx*.72,cy+r*.14,rx,cy-r*.07);
+  ctx.stroke();
+  if (detail && deep) {
+    for(let i=0;i<=detail;i++) {
+      const a=(t*.78+i*.37)%1;
+      ctx.globalAlpha=alpha*.72*(1-a);
+      ctx.beginPath(); ctx.arc(r*(.85+.21*Math.sin(a*5+i)),r*(-.24-1.65*a),.52+a*.86,0,TAU); ctx.stroke();
+    }
+  } else if (detail && born===1 && e.type !== 'eel') {
+    const a=(time*.82+e.id*.39)%1;
+    ctx.globalAlpha=alpha*.38*(1-a);
+    ctx.beginPath(); ctx.ellipse(0,cy,rx*(1.1+a*.78),r*(.28+.43*a),0,.28,2.75); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawFromSheet(ctx: CanvasRenderingContext2D, e: Enemy, sh: Sheet, t: number, dist: number, heading: number, zone: Zone, borrow?: [string, string, number, number], detail = -1) {
   const dir = Math.round((((heading % TAU) + TAU) % TAU) / (TAU / sh.dirs)) % sh.dirs;
   const moving = e.stun <= 0;
   const frame = moving ? Math.floor(t * sh.fps * (e.slowT > 0 ? 0.5 : 1)) % sh.frames : 0;
@@ -2436,6 +2570,11 @@ function drawFromSheet(ctx: CanvasRenderingContext2D, e: Enemy, sh: Sheet, t: nu
     ctx.translate(0, (1 - born) * e.r * 0.5);
   } else if (born < 1) { k *= 0.5 + 0.5 * born; ctx.globalAlpha = born * a0; }
   const sx = frame * sh.px, sy = dir * sh.px, w = sh.px * k;
+  if (detail >= 0 && contacts[e.type]) {
+    drawBayBody(ctx,e,sh,t,t-e.wob,sx,sy,k,born,detail);
+    ctx.globalAlpha = a0;
+    return;
+  }
   const wet = SWIMS(e) && e.type !== 'pirate' && e.type !== 'raider' && e.type !== 'captain';
   const wl = e.r * 0.3;
   if (wet) {

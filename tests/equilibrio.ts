@@ -62,3 +62,20 @@ check(sea.kelp.length === 2, 'Respetar el camuflaje inicial');
 for (let j = 0; j < 2 * 60; j++) sea.update(1 / 60);
 check(sea.kelp.length === 1 && sea.kelp[0].x === -180, 'Retirar solo el kelp que bloquea el cierre');
 console.log('OK: preparación, ajustes, investigación, coral y kelp');
+
+import { contacts, flow, inBay, tide } from '../src/bay';
+import type { Enemy } from '../src/game';
+check(inBay(game()) && !inBay(null) && !inBay(final) && !inBay(sea), 'Piloto solo en la Bahía');
+for (const patch of [{hunt:true},{daily:true},{trial:{}},{mode:'costa'},{mode:'endless'},{mode:'travesia'}]) {
+  check(!inBay(Object.assign(game(),patch)), 'Sin cambios en eventos y modos');
+}
+const swimmer = Object.freeze({x:0,y:0,stun:0}) as Enemy;
+check(flow(swimmer,0)===0 && flow(swimmer,.25)===0, 'Sin estela al detenerse');
+const moving = {x:0,y:0,stun:0} as Enemy;
+flow(moving,0); moving.x=10;
+check(flow(moving,.2)>0 && flow(moving,.2)===1, 'Velocidad acotada y estable en pausa');
+moving.stun=1;moving.x=20;
+check(flow(moving,.4)===0,'Se apaga al aturdirse');
+for(let i=0;i<500;i++) check(Math.abs(tide(i,-i,i/4))<=1,'Altura acotada');
+check(contacts.jelly!.wake===0 && contacts.crab!.line<0 && contacts.turtle!.width>0,'Perfiles de profundidad');
+console.log('OK: agua de la bahía, separación de modos y estelas');
