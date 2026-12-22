@@ -1,3 +1,4 @@
+import { albaControls, checkAlba, removeAlba, startAlba, wearingAlba } from './alba';
 // Controlador de interfaz: pantallas, panel de mejoras, HUD, tutorial y bucle principal.
 import { BEASTS, BeastInfo } from './bestiary';
 import { SEALS, activeSeal, sealDone, sealBlocking, sealById, type Seal } from './story';
@@ -769,9 +770,9 @@ function applyCosmetics() {
 /* ---------- Perfil: foto, marco y estadísticas (src/profile.ts) ---------- */
 const prof = () => (save.prof = save.prof || freshProf());
 /** Foto de perfil dentro de su marco: la pintura si existe (perfil/av-<id>.webp, fr-<id>.webp), si no círculo de color + emoji. */
-function avatarHtml(av: string, fr: string, size = 56) {
+function avatarHtml(av: string, fr: string, size = 56, alba = false) {
   const a = profItem('av', av) || AVATARS[0], f = profItem('fr', fr) || FRAMES[0];
-  const ai = PROF_ART['av-' + a.id], fi = PROF_ART['fr-' + f.id];
+  const ai = PROF_ART[alba ? 'av-alba' : 'av-' + a.id], fi = PROF_ART[alba ? 'fr-alba' : 'fr-' + f.id];
   return `<span class="pav${ai ? ' pimg' : ''}" style="--s:${size}px;--ac:${a.col};--fc:${f.col}"><span class="ph">${ai ? `<img src="${ai}" alt="">` : emo(a.icon)}</span><i class="fr${fi ? ' img' : ''}"${fi ? ` style="background-image:url(${fi})"` : ''}></i></span>`;
 }
 function profileCtx(): ProfCtx {
@@ -800,18 +801,19 @@ function dawnPreview(av: string, fr: string) {
   function pick(i: number) {
     const photo = i === 0 || i === 1, frame = i === 0 || i === 2;
     const art = $('dawnArt');
-    art.innerHTML = avatarHtml(av, fr, 130);
+    art.innerHTML = avatarHtml(av, fr, 130, i === 3 && wearingAlba());
     if (photo) art.querySelector('img')!.src = PROF_ART['av-alba'];
     if (frame) art.querySelector<HTMLElement>('.fr')!.style.backgroundImage = 'url(' + PROF_ART['fr-alba'] + ')';
     buttons.forEach((btn, j) => btn.setAttribute('aria-pressed', String(i === j)));
   }
   buttons.forEach((btn, i) => btn.onclick = () => { sfx.click(); pick(i); });
   pick(0);
+  albaControls(panel);
 }
 function buildProfile() {
   const p = prof(), c = profileCtx(), S = save.stats;
   const ti = save.coll?.title ? ACHIEVEMENTS.find(a => a.id === save.coll!.title)?.title : '';
-  $('profhead').innerHTML = avatarHtml(p.av, p.fr, 84) + `<div class="pinfo"><div class="pname"><span id="pnm">${esc(save.name || L('Farero', 'Keeper'))}</span><button id="pren">✎</button></div>` +
+  $('profhead').innerHTML = avatarHtml(p.av, p.fr, 84, wearingAlba()) + `<div class="pinfo"><div class="pname"><span id="pnm">${esc(save.name || L('Farero', 'Keeper'))}</span><button id="pren">✎</button></div>` +
     `<small>${ti ? '🎖 ' + esc(ti) + ' · ' : ''}${L('Farero nivel', 'Keeper level')} ${c.lv}</small>` +
     `<div class="pst"><span><b>${c.stars}</b>${L('estrellas', 'stars')}</span><span><b>${num(S.kills)}</b>${L('criaturas', 'creatures')}</span><span><b>${S.bestWave}</b>${L('mejor oleada', 'best wave')}</span>` +
     `<span><b>${save.runs}</b>${L('partidas', 'runs')}</span><span><b>${c.bosses.length}/5</b>${L('jefes', 'bosses')}</span><span><b>${c.achs}</b>${L('logros', 'achievements')}</span></div>` +
@@ -845,7 +847,7 @@ function buildProfile() {
   grid.innerHTML = '';
   let hid = 0;
   for (const it of list) {
-    const open = profOpen(it, c), key = it.kind + '-' + it.id, cur = (it.kind === 'av' ? p.av : p.fr) === it.id;
+    const open = profOpen(it, c), key = it.kind + '-' + it.id, cur = !wearingAlba() && (it.kind === 'av' ? p.av : p.fr) === it.id;
     if (!open && !UNLOCK_ALL) { hid++; continue; } // lo que no tienes no se ve
     const el = document.createElement('button');
     el.className = 'pit' + (cur ? ' on' : '') + (open ? '' : ' lock') + (psel === key ? ' sel' : '');
@@ -853,6 +855,7 @@ function buildProfile() {
     el.addEventListener('click', () => {
       psel = key; sfx.click();
       if (open) {
+        removeAlba();
         if (!p.seen.includes(key)) p.seen.push(key);
         if (it.kind === 'av') p.av = it.id; else p.fr = it.id;
         persist(save); levelUI(); void pushRank();
@@ -884,7 +887,7 @@ function levelUI() {
   $('lvlnum').textContent = String(L0.lv);
   const box = document.querySelector('#lvl .lvav')!;
   box.querySelector('.pav')?.remove();
-  box.insertAdjacentHTML('afterbegin', avatarHtml(prof().av, prof().fr, 66));
+  box.insertAdjacentHTML('afterbegin', avatarHtml(prof().av, prof().fr, 66, wearingAlba()));
   $('lvl').classList.toggle('pnew', profNew(prof(), profileCtx()).length > 0);
   const ti = save.coll?.title ? ACHIEVEMENTS.find(a => a.id === save.coll!.title)?.title : '';
   // Arriba el nombre del jugador; abajo el título (o FARERO) y la barra de experiencia con lo que falta
@@ -2810,12 +2813,12 @@ function buildCloud() {
     if (!c) { toast('☁ ' + t('No hay partida en la nube'), ''); return; }
     cloudOffer = c; buildCloud();
   });
-  $('clout').addEventListener('click', async () => { await cloudUnlink(); toast('☁ ' + t('Cuenta desconectada'), t('Tu partida sigue en este teléfono')); buildCloud(); });
+  $('clout').addEventListener('click', async () => { await cloudUnlink(); checkAlba(); toast('☁ ' + t('Cuenta desconectada'), t('Tu partida sigue en este teléfono')); buildCloud(); });
 }
 async function cloudConnect() {
   if (cloudBusy) return; cloudBusy = true; buildCloud();
   try {
-    await cloudLink();
+    await cloudLink(); checkAlba();
     const c = await cloudPull().catch(() => null);
     cloudBusy = false;
     ev('cloud_link', { had: !!c });
@@ -4264,3 +4267,9 @@ function placeFloat() {
   for (const b of vis) { b.style.transformOrigin = 'top right'; b.style.transform = `scale(${k.toFixed(3)})`; b.style.top = y + 'px'; y += 84 * k; }
 }
 window.addEventListener('resize', () => requestAnimationFrame(placeFloat));
+
+// Solo representación local. Las clasificaciones y gremios mantienen la identidad ganada.
+startAlba(() => {
+  levelUI();
+  if ($('profile').classList.contains('on') && !$('pnin')) buildProfile();
+});

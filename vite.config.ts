@@ -11,6 +11,6 @@ const stamp = (() => { try { return execSync('git rev-parse --short HEAD').toStr
 // Modo `android` (npm run build:android): lo mismo en dist-android para Capacitor.
 export default defineConfig(({ mode }) => ({
   base: './',
-  define: { __BUILD__: JSON.stringify(stamp) },
+  define: { __ALBA_URL__: JSON.stringify(mode === 'android' ? process.env.ALBA_URL || '' : ''), __BUILD__: JSON.stringify(stamp) },
   build: { target: 'es2019', outDir: mode === 'android' ? 'dist-android' : 'dist', assetsInlineLimit: 4096, chunkSizeWarningLimit: 1500 },
 }));

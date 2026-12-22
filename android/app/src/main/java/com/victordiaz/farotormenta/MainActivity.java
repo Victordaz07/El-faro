@@ -28,6 +28,7 @@ public class MainActivity extends BridgeActivity {
                     .build());
             }
         } catch (Exception ignored) { }
+        registerPlugin(AlbaPlugin.class);
         super.onCreate(savedInstanceState);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         immersive();
