@@ -244,3 +244,24 @@ Volcán bajo 22 dibujos / 8 rellenos, alto 40 / 26; Tormenta 23 / 9 y 42 / 27; A
 **A mirar en el teléfono:** las 17 criaturas usan otra luz de estudio que las 4 del piloto, y a 128 px el marinero y
 la medusa fantasma se estiran más (su cuadro abarca más espacio). Si se ven borrosas, se pueden rehornear aquí a 192 px.
 
+## Pulido (rama `combate-pulido`, 23 dic)
+
+Pedido de Victor tras aprobar el Bestiario completo: brillo de los sumergidos bajo el haz, aviso del Kraken y memoria.
+
+- **Brillo bajo el haz** (`beamLight` en bay.ts, `drawBayBody` en render.ts): lo que nada sumergido (medusas,
+  caballitos, estrellas, sardinas…) se enciende cuando lo cruza el haz del faro: una copia luminosa de su cuerpo y un
+  halo cálido bajo el agua (el halo solo en calidad media y alta). Usa el mismo cono que pinta la luz (330 de largo, de
+  6 a 78 de medio ancho), más fuerte cerca del faro y en el centro. No en Costa ni Travesía. Solo dibujo.
+- **Aviso del Kraken** (`drawKraken` y `krakenRising` en render.ts): mientras sube (los 3.2 s de siempre, sin cambiar
+  tiempos), el agua marca dónde va a salir con una sombra que crece desde el fondo y tres anillos ámbar y rojos que
+  laten hacia afuera, y el borde de la pantalla late en rojo oscuro. Se suma al texto «¡Algo sube de las
+  profundidades!» que ya había. En todas las calidades.
+- **Memoria:**
+  - Las hojas de acciones de cangrejo, medusa, tiburón y dragón de algas pasan a 8 direcciones como las otras 17
+    (son exactamente las filas pares de las de 16). Acciones de las 21 especies juntas: de 187 a 136 MiB.
+  - Copias teñidas por mar (`tintedWith`): como mucho dos por hoja (el tinte del mar y el del cangrejito de lava). Antes
+    se guardaba una copia del tamaño de la hoja por cada mar con tinte visitado y no se soltaba nunca.
+  - La caché de acciones ya se suelta al cambiar de partida (parche del Bestiario completo).
+  - Se pensó cargar las hojas de nado solo de las especies del mundo actual, pero el bestiario del menú usa esas hojas
+    como retrato de respaldo y podía quedar en blanco: queda para más adelante.
+

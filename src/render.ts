@@ -3,7 +3,7 @@ import { Game, Enemy, EType, LAMP_Y, TURRET_POS, Ship, Pickup, MEGA, megaPt, meg
 import type { Zone, SkinDef } from './data';
 import { MODE_RULES, COSTA, WEAPONS, WBRANCHES, WBRANCH_COL } from './data';
 import { L } from './i18n';
-import { contacts, flow, inBay, tide, seaOf, SEAS, type Sea } from './bay';
+import { contacts, flow, inBay, tide, seaOf, SEAS, type Sea , beamLight } from './bay';
 import { pose, newPose, fallPose, species, FALL_T, fallBits, type Hit, type Pose , CL_SWIM, CL_ACT } from './anim';
 import { Water } from './water';
 import { tvArt } from './art';
@@ -36,6 +36,8 @@ function adaptQuality(now: number) {
 export const getQuality = () => quality;
 /** Color de la luz del faro (colección) y faro recoloreado. */
 let BEAM = '255,236,160';
+/** Haz del faro en este cuadro (rumbo y fuerza 0-1) para el brillo de las criaturas sumergidas; 0 en Costa, Travesía y menú. */
+let BEAM_A = 0, BEAM_ON = 0;
 export function setBeam(rgb: string) { BEAM = rgb; }
 let skinDef: SkinDef | null = null;
 const skinCache = new Map<string, HTMLCanvasElement>();
@@ -126,6 +128,7 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, 
     : { x: vw / 2, y: vh * 0.3, s: sc * 1.45 };
   lastCam.x = cam.x; lastCam.y = cam.y; lastCam.s = cam.s;
   const lampA = g ? g.lamp : now * 0.6;
+  BEAM_A = lampA; BEAM_ON = g && !costa && !tv ? 1 - view.dim : 0;
 
   // Agua con profundidad: la Bahía y, desde la fase 3, los otros seis mares (bay.ts SEAS); no en Costa ni Travesía
   const sea = seaOf(g), bay = !!sea;
@@ -640,6 +643,13 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, 
     ctx.fillStyle = radial(ctx, vw / 2, vh / 2, Math.max(vw, vh) * 0.7, [[0.45, 'rgba(255,0,0,0)'], [1, `rgba(255,30,40,${g.hurtT * 1.2})`]]);
     ctx.fillRect(0, 0, vw, vh);
   }
+  // Aviso del Kraken (23 dic): mientras sube, el borde de la pantalla late en rojo oscuro al ritmo del aviso del agua
+  const kr = g ? krakenRising(g) : -1;
+  if (kr >= 0 && kr < 0.85) {
+    const beat = 0.5 + 0.5 * Math.sin(now * 7), a = (1 - kr / 0.85) * (0.22 + 0.24 * beat);
+    ctx.fillStyle = radial(ctx, vw / 2, vh / 2, Math.max(vw, vh) * 0.72, [[0.5, 'rgba(120,0,20,0)'], [1, `rgba(150,10,40,${a})`]]);
+    ctx.fillRect(0, 0, vw, vh);
+  }
   if (g && (view.dim > 0 || view.death > 0)) endOverlay(ctx, g, vw, vh, cam);
   if (g && view.win > 0) {
     // Victoria: un destello cálido que llena la pantalla y se va
@@ -647,6 +657,12 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game | null, zone: Zone, 
     ctx.fillStyle = radial(ctx, vw / 2, vh / 2, Math.max(vw, vh) * 0.8, [[0, `rgba(255,236,180,${0.28 * k})`], [1, `rgba(255,200,120,${0.1 * k})`]]);
     ctx.fillRect(0, 0, vw, vh);
   }
+}
+
+/** Avance (0-1) del Kraken que está subiendo, o -1 si no hay ninguno. */
+function krakenRising(g: Game): number {
+  for (const e of g.enemies) if (!e.dead && e.type === 'boss' && e.kr?.kind === 'kraken' && e.kr.st === 'enter') return Math.min(1, e.kr.t / KRAKEN.emerge);
+  return -1;
 }
 
 /** Derrota: todo se oscurece y la noche se cierra en círculo hacia el faro (o la muralla, o el barco). */
@@ -1266,6 +1282,25 @@ function drawKraken(ctx: CanvasRenderingContext2D, e: Enemy, time: number, sh: P
     ctx.lineWidth = 1.8; ctx.globalAlpha=1-surge;
     ctx.beginPath(); ctx.ellipse(0,1,W*(.24+surge*.56),W*(.08+surge*.2),0,0,TAU); ctx.stroke();
     ctx.globalAlpha=1;
+  }
+  // Aviso de aparición (23 dic): antes de que se vea, el agua marca dónde va a salir. Una sombra que crece desde el
+  // fondo y dos anillos de alerta que laten hacia afuera, en todas las calidades (son pocos dibujos)
+  if (rising && born < 0.85) {
+    const w = 1 - born / 0.85, beat = 0.5 + 0.5 * Math.sin(time * 7);
+    ctx.save();
+    ctx.globalAlpha = 0.5 * w;
+    ctx.fillStyle = radial(ctx, 0, 0, W * 0.6, [[0, 'rgba(2,8,20,1)'], [0.6, 'rgba(3,14,30,.6)'], [1, 'rgba(4,20,36,0)']]);
+    ctx.scale(0.45 + 0.55 * born / 0.85, (0.45 + 0.55 * born / 0.85) * 0.46); ctx.fillRect(-W, -W, 2 * W, 2 * W);
+    ctx.restore();
+    ctx.save();
+    for (let i = 0; i < 3; i++) {
+      const ph = (time * 0.9 + i / 3) % 1;
+      ctx.lineWidth = 3.4 - ph * 1.8;
+      ctx.globalAlpha = w * (1 - ph) * (0.75 + 0.25 * beat);
+      ctx.strokeStyle = i === 1 ? 'rgba(255,110,80,1)' : 'rgba(255,196,110,1)';
+      ctx.beginPath(); ctx.ellipse(0, 2, W * (0.2 + ph * 0.62), W * (0.065 + ph * 0.21), 0, 0, TAU); ctx.stroke();
+    }
+    ctx.restore();
   }
   // Remolino mientras sube; espuma alrededor siempre
   if (rising) {
@@ -2531,6 +2566,22 @@ function drawBayBody(ctx: CanvasRenderingContext2D, e: Enemy, sh: Sheet, t: numb
     ctx.drawImage(sh.img,sx,sy+u*sh.px,sh.px,h*sh.px,x+dx,y+u*w,w,h*w+.18);
   }
   ctx.globalAlpha = alpha;
+  // Bajo el haz del faro, lo que nada sumergido se enciende: la luz entra al agua y lo saca de la penumbra
+  const bl = deep && BEAM_ON > 0 ? BEAM_ON * beamLight(e.x, e.y, BEAM_A, LAMP_Y) * born : 0;
+  if (bl > 0.03) {
+    ctx.globalCompositeOperation = 'lighter';
+    if (detail > 0) {
+      ctx.globalAlpha = alpha * bl * 0.4;
+      blit(ctx, sprite('bay-haz', 32, c => {
+        c.fillStyle = radial(c, 0, 0, 30, [[0, 'rgba(255,240,200,1)'], [0.45, 'rgba(255,225,160,.45)'], [1, 'rgba(255,220,150,0)']]);
+        c.fillRect(-32, -32, 64, 64);
+      }), r * 2.4);
+    }
+    ctx.globalAlpha = alpha * bl * 0.55 * (deep ? S.clear : 1);
+    ctx.drawImage(sh.img, sx, sy, sh.px, sh.px, x, y, w, w);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = alpha;
+  }
   if (!deep) {
     ctx.save();
     ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+w,y);
@@ -2780,6 +2831,10 @@ function tintedWith(sh: Sheet, rgb: string, alpha: number): CanvasImageSource {
   if (!per) { per = new Map(); tintByImg.set(sh.img, per); }
   const key = rgb + alpha;
   let c = per.get(key);
+  // Memoria (23 dic): como mucho dos copias teñidas por hoja (el tinte del mar y el del cangrejito de lava, que usa la
+  // hoja del cangrejo a la vez). Al pasar a un mar con otro tinte se sueltan, en vez de juntar una copia del tamaño de la
+  // hoja por cada mar visitado.
+  if (!c && per.size >= 2) per.clear();
   if (!c) {
     c = document.createElement('canvas');
     c.width = sh.img.naturalWidth; c.height = sh.img.naturalHeight;

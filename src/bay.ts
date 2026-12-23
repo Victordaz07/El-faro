@@ -75,6 +75,17 @@ export const SEAS: Record<string, Sea> = {
 /** El mar con profundidad de esta partida, o null en la Costa, la Travesía y fuera de partida. */
 export const seaOf = (g: Game | null): Sea | null => g && !OWN_SEA.includes(g.mode) && !g.tv ? SEAS[g.zone.id] || null : null;
 /** Altura del oleaje (-1 a 1) en un punto; cada mar tiene su ritmo. */
+/** Cuánto ilumina el haz del faro un punto del mar (0-1). Es el mismo cono que pinta la luz (render.ts `lighting`):
+    sale de la linterna (0, ly) hacia `lamp`, mide 330 de largo y se abre de 6 a 78 de medio ancho. Más fuerte cerca del
+    faro y en el centro del haz, con el borde suave. Solo dibujo: el daño del haz no cambia. */
+export function beamLight(x: number, y: number, lamp: number, ly: number): number {
+  const dy = y - ly, d = Math.hypot(x, dy);
+  if (d > 330 || d < 1) return 0;
+  const a = Math.atan2(dy, x) - lamp, da = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
+  const half = Math.atan2(6 + 72 * d / 330, d);
+  if (da >= half) return 0;
+  return (1 - d / 330) * Math.min(1, (1 - da / half) * 1.6);
+}
 export function tide(x:number,y:number,t:number, s: Sea = SEAS.bahia) {
   return Math.sin(x*.035+y*.068-t*2.1*s.spd)*.68 + Math.sin(y*.093-x*.024-t*1.3*s.spd)*.32;
 }

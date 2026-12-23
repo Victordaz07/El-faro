@@ -44,7 +44,7 @@ pose(e, 1, 0.5, null, 1 + HIT_T.turret + 0.01, 2, P);
 check(calm.dx === P.dx && calm.rot === P.rot, 'La reacción al golpe no se apaga');
 
 // Fase 3: el agua con profundidad llega a los siete mares (no a la Costa ni a la Travesía)
-import { seaOf, SEAS, contacts, tide, inBay } from '../src/bay';
+import { seaOf, SEAS, contacts, tide, inBay , beamLight } from '../src/bay';
 import { Game } from '../src/game';
 import { ZONES } from '../src/data';
 import { fresh } from '../src/save';
@@ -58,6 +58,10 @@ for (const z of ZONES) {
   check([S.amp, S.spd, S.depth, S.clear].every(v => v > 0.3 && v < 2) && [...S.shelf, ...S.glint].every(v => v >= 0 && v <= 1), `${z.id}: valores del mar fuera de rango`);
 }
 check(seaOf(null) === null, 'Sin partida no hay mar con profundidad');
+// Brillo bajo el haz (23 dic): el mismo cono que pinta la luz
+check(beamLight(100, -48, 0, -48) > 0.6 && beamLight(100, 30, 0, -48) === 0 && beamLight(400, -48, 0, -48) === 0 && beamLight(-100, -48, 0, -48) === 0, 'El brillo no sigue al haz del faro');
+check(beamLight(0, 52, Math.PI / 2, -48) > beamLight(0, 200, Math.PI / 2, -48) && beamLight(0, 200, Math.PI / 2, -48) > 0, 'El brillo no baja con la distancia');
+for (let i = 0; i < 500; i++) { const v = beamLight(Math.sin(i) * 300, Math.cos(i * 1.3) * 300, i * 0.07, -48); check(v >= 0 && v <= 1, 'Brillo fuera de rango'); }
 const B = SEAS.bahia;
 check(B.amp === 1 && B.spd === 1 && B.depth === 1 && B.clear === 1 && B.shelf.join() === '0.004,0.083,0.086', 'La Bahía cambió sus valores');
 for (const ty of SHEETED) check(!!contacts[ty], `${ty}: sin perfil de profundidad`);
@@ -69,7 +73,7 @@ check(Object.keys(ACC).length === 21, 'Faltan hojas de acciones');
 for (const n of Object.keys(META)) {
   const a = META[n], b = ACC[n];
   check(a.frames === 8 && b.frames === 10, `${n}: hoja de nado de 8 cuadros y de acciones de 10`);
-  check(a.px === b.px && a.ox === b.ox && a.oy === b.oy && a.ppu === b.ppu && a.dirs === 16 && b.dirs === (b.px === 128 ? 8 : 16), `${n}: nado y acciones con distinto tamaño o pivote`);
+  check(a.px === b.px && a.ox === b.ox && a.oy === b.oy && a.ppu === b.ppu && a.dirs === 16 && b.dirs === 8, `${n}: nado y acciones con distinto tamaño o pivote`);
 }
 for (const ty of ['crab', 'jelly', 'shark', 'kelpdragon'] as EType[]) {
   const sp = SPECIES[ty]!;
