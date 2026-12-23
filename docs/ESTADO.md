@@ -3,7 +3,7 @@
 **Léelo al empezar cualquier sesión.** Resume de qué se trata, cómo trabajamos, qué se hizo y qué sigue.
 El mapa técnico detallado está en [`CLAUDE.md`](../CLAUDE.md). Actualiza este archivo al terminar cada tanda de trabajo.
 
-_Última actualización: 23 dic 2026 (en `main` y publicado: Bestiario completo, las 21 criaturas con clips)._
+_Última actualización: 23 dic 2026 (en `main` y publicado: Bestiario completo, brillo bajo el haz, aviso del Kraken y memoria)._
 
 **Bitácora ilustrada del proyecto** (resumen visual con capturas reales, 10 dic): https://claude.ai/artifact/Ca2QArfUeTfqAWGTGjwsyA (slug `5db0eea0-248d-4d51-9b45-c5ac85af8231`; fuente en `/home/claude/resumen/site`, capturas con `PW=… LANGS=es node tools/web/resumen.mjs`).
 
@@ -54,7 +54,7 @@ _Última actualización: 23 dic 2026 (en `main` y publicado: Bestiario completo,
   - `cofre-faro.png` (cofre del menú; hoy usa el cofre del día) y `menu-coleccion.png` (ícono de Colección; hoy usa la bombilla de aceite). Prompts al final de `docs/interfaz-arte.md`.
   - (hecho) `boton-ajustes.webp` ya integrado.
 - **Bestiario completo en `main` y en el juego publicado** (Victor lo aprobó el 23 dic).
-- **Rama `combate-pulido` esperando la revisión de Victor:** brillo de los sumergidos bajo el haz, aviso del Kraken y memoria (entrada de abajo; vista previa del combate).
+- **Brillo bajo el haz, aviso del Kraken y memoria en `main` y en el juego** (Victor lo aprobó el 23 dic: «Pásalo a main»).
 - **Combate visual y Bestiario 01 ya están en `main` y en el juego publicado** (Victor lo aprobó el 22 dic: «Pásalo a main»; entradas del 22 dic abajo). Las ramas `combate-visual` y `bestiario-piloto` quedan como historial. Vista previa de combate (para lo que venga): https://claude.ai/artifact/GosA1QZ3sBwAgXXC3KUXUK (slug `800433de-bcac-4981-9512-b4b6469430c0`; el artefacto estable del juego no se tocó).
 - Arte opcional pedido: clips `Swim`/`Attack`/`Hit`/`Death` para los modelos del bestiario (`docs/combate-visual-arte.md`).
 - Nada de código a medias en `main`: publicado y con pruebas pasando. (La tienda Casa de Mareas va en su propia rama, aparte.)
@@ -216,6 +216,6 @@ Victor mandó cangrejo, tiburón, medusa y dragón de algas con clips Swim, Atta
 ### 22 dic — Bestiario completo: las 21 criaturas con clips (integrado en `main` el 23 dic)
 Paquete de Victor aplicado según su LEEME (parche + 34 hojas de 128 px; acciones en 8 direcciones), conservando la anguila en S y añadiendo los tiempos propios de caballito, anguila, narval, raya y pez globo. Pruebas, build web (506 archivos) y build Android en verde. Detalle y medidas en `docs/combate-visual.md`. Victor lo aprobó el 23 dic y está en `main` y en el juego. Sigue pendiente medir FPS y memoria en un teléfono de verdad.
 
-### 23 dic — Pulido: brillo bajo el haz, aviso del Kraken y memoria (rama `combate-pulido`, sin integrar)
+### 23 dic — Pulido: brillo bajo el haz, aviso del Kraken y memoria (integrado en `main` el 23 dic)
 Lo sumergido se enciende al cruzar el haz; mientras el Kraken sube, el agua marca el sitio con sombra y anillos que laten y el borde de la pantalla late en rojo; las acciones del piloto pasan a 8 direcciones (acciones de 187 a 136 MiB) y las copias teñidas quedan en dos por hoja. Sin cambiar tiempos ni balance. Detalle en `docs/combate-visual.md`. `npm test` en verde (`tests/anim.ts` prueba el cono del haz).
 
