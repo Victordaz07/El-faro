@@ -1,3 +1,4 @@
+import { eligible, runEncounter } from './jefesQA';
 import { albaControls, checkAlba, removeAlba, startAlba, wearingAlba } from './alba';
 // Controlador de interfaz: pantallas, panel de mejoras, HUD, tutorial y bucle principal.
 import { BEASTS, BeastInfo } from './bestiary';
@@ -3437,6 +3438,11 @@ function loop(nowMs: number) {
   tickBossCard(dt);
   if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('banner').classList.remove('on'); }
   if (endT >= 0) tickEnding(dt);
+  if (import.meta.env.VITE_JEFES_QA === '1' &&
+      runEncounter(g, dt, paused, introT > 0 || !!(g?.boss && introWave !== g.wave), () => setPaused(true))) {
+    requestAnimationFrame(loop);
+    return;
+  }
   if (g && !paused && !g.over) {
     // Cinemática de entrada del jefe: cámara lenta, acercamiento y franjas
     const boss = g.boss;
@@ -3459,7 +3465,7 @@ function loop(nowMs: number) {
       if (introT <= 0.5) hideBossCard();
       if (introT <= 0) { stage.classList.remove('cine', 'art'); camFocus.x = camFocus.y = 0; camFocus.z = 1; }
     }
-    let acc = dt * speed * slow;
+    let acc = import.meta.env.VITE_JEFES_QA === '1' && boss && introT > 0 && eligible(g,boss) ? 0 : dt * speed * slow;
     while (acc > 0) { const h = Math.min(acc, 1 / 60); g.update(h); acc -= h; if (g.over || g.state === 'cards') break; }
     hudT -= dt;
     if (hudT <= 0) { hudT = 0.1; updateHud(); updatePanel(); }

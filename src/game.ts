@@ -1950,6 +1950,21 @@ export class Game {
     }
   }
   /** Se planta frente a la muralla o al faro: piezas que atacan; con todas rotas, el cuerpo expuesto embiste (se puede detener). */
+  // API de la prueba de campaña. El faro, escudo, armadura y reanimación siguen en Game.
+  encounterDamage(e: Enemy, fraction: number) {
+    if (!this.over && !e.dead && this.boss === e && Number.isFinite(fraction) && fraction > 0)
+      this.hurt(fraction * this.st.hp);
+    return this.over ? 0 : this.hp / this.st.hp;
+  }
+  encounterSound(e: Enemy, cue: number) {
+    if (e.kr && !e.dead && !this.over) this.epicSnd(e.kr.kind, cue);
+  }
+  encounterVictory(e: Enemy) {
+    if (this.over || e.dead || this.boss !== e || !e.kr) return;
+    e.hp = 0;
+    this.kill(e);
+  }
+
   private epicUpdate(e: Enemy, dt: number) {
     const k = e.kr!, K = KRAKEN, kind = k.kind, costa = this.mode === 'costa';
     e.hd = Math.PI / 2;
