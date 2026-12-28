@@ -39,7 +39,7 @@ import {
 } from './faction';
 import { SEA_SETS, seaGoals, seaProgress, AVATARS, FRAMES, ProfItem, ProfCtx, freshProf, profItem, profOpen, profHow, profNew, randomName, cleanName } from './profile';
 import { OIL_ON, OIL_MAX, OIL_EVERY, OIL_FREE_RUNS, OIL_PACK, OIL_REWARD, OIL_REAL_SHOP, freshOil, oilTick, oilNext, oilSpend, oilGive, oilBuyPrice, oilBuy } from './oil';
-import { cloudAvailable, cloudState, cloudLink, cloudUnlink, cloudPush, cloudPull, saveInfo, type SaveInfo } from './cloud';
+import { cloudAvailable, cloudState, cloudLink, cloudUnlink, cloudPush, cloudPull, cloudHold, cloudResolve, accountDelete, saveInfo, type SaveInfo } from './cloud';
 import { isApp, appVersion, onAndroidBack, shareSave, onAppActive } from './platform';
 import { ev, setAnalyticsContext, sendFeedback, sendReport, versionTag } from './analytics';
 import { TV_RARITY_COL, tvLvText, tvNeed, TvCard } from './tvcards';
@@ -2844,11 +2844,17 @@ function buildCloud() {
       <div class="cmp"><div><b>${t('EN LA NUBE')}</b>${infoTxt(cloudOffer.info)}</div><div><b>${t('EN ESTE TELÉFONO')}</b>${infoTxt(saveInfo(save))}</div></div>
       <div class="seg"><button id="cluse">${t('USAR LA DE LA NUBE')}</button><button id="clkeep">${t('QUEDARME CON ESTA')}</button></div>`;
     $('cluse').addEventListener('click', () => {
-      if (!cloudOffer) return;
-      importSave(JSON.stringify(cloudOffer.save)); cloudOffer = null;
+      if (!cloudOffer || cloudBusy) return;
+      if (!importSave(JSON.stringify(cloudOffer.save))) { toast('☁ ' + t('No se pudo guardar'), ''); return; }
+      cloudResolve(cloudOffer.info.at); cloudOffer = null;
+      // Nada más se sube hasta recargar: en memoria sigue la partida anterior
+      cloudBusy = true; window.clearTimeout(cloudTimer);
       toast('☁ ' + t('Partida cargada'), t('Cargando…')); setTimeout(() => location.reload(), 900);
     });
-    $('clkeep').addEventListener('click', async () => { cloudOffer = null; await cloudSave(true); });
+    $('clkeep').addEventListener('click', async () => {
+      if (!cloudOffer || cloudBusy) return;
+      cloudResolve(cloudOffer.info.at); cloudOffer = null; buildCloud(); await cloudSave(true);
+    });
     return;
   }
   if (!st) {
@@ -2856,25 +2862,23 @@ function buildCloud() {
     $('cllink').addEventListener('click', cloudConnect);
     return;
   }
-  box.innerHTML = `<small>☁ <b>${esc(st.email || t('Cuenta de Google'))}</b> · ${agoTxt(st.at)}</small>
+  box.innerHTML = `<small>☁ <b>${esc(st.email || t('Cuenta de Google'))}</b> · ${st.hold ? t('Hay una partida en tu cuenta. ¿Cuál quieres usar?') : agoTxt(st.at)}</small>
     <div class="seg"><button id="clsave">${t('GUARDAR')}</button><button id="clload">${t('CARGAR')}</button><button id="clout">${t('SALIR')}</button></div>`;
   $('clsave').addEventListener('click', () => cloudSave(true));
-  $('clload').addEventListener('click', async () => {
-    if (cloudBusy) return; cloudBusy = true;
-    const c = await cloudPull().catch(() => null); cloudBusy = false;
-    if (!c) { toast('☁ ' + t('No hay partida en la nube'), ''); return; }
-    cloudOffer = c; buildCloud();
-  });
+  $('clload').addEventListener('click', cloudAsk);
   $('clout').addEventListener('click', async () => { await cloudUnlink(); checkAlba(); toast('☁ ' + t('Cuenta desconectada'), t('Tu partida sigue en este teléfono')); buildCloud(); });
 }
 async function cloudConnect() {
   if (cloudBusy) return; cloudBusy = true; buildCloud();
   try {
     await cloudLink(); checkAlba();
-    const c = await cloudPull().catch(() => null);
+    // undefined = no se pudo leer: no se sube nada (el siguiente guardado vuelve a comprobarlo)
+    const c = await cloudPull().catch(() => undefined);
     cloudBusy = false;
+    if (c === undefined) { toast('☁ ' + t('No se pudo guardar'), t('Revisa tu conexión e inténtalo otra vez')); buildCloud(); return; }
     ev('cloud_link', { had: !!c });
-    if (c && (c.info.xp > (save.xp || 0) || c.info.stars > saveInfo(save).stars)) { cloudOffer = c; buildCloud(); return; }
+    if (c && (c.info.xp > (save.xp || 0) || c.info.stars > saveInfo(save).stars)) { cloudHold(); cloudOffer = c; buildCloud(); return; }
+    if (c) cloudResolve(c.info.at);
     await cloudSave(true);
   } catch (e) {
     cloudBusy = false;
@@ -2885,12 +2889,26 @@ async function cloudConnect() {
 }
 /** Sube la partida (al terminar una partida, al minimizar la app o con el botón). */
 async function cloudSave(loud = false) {
-  if (!cloudState() || cloudBusy) return;
+  const st = cloudState();
+  if (!st || cloudBusy) return;
   cloudBusy = true;
-  const ok = await cloudPush(save).catch(() => false);
+  const r = await cloudPush(save).catch(() => 'error' as const);
   cloudBusy = false;
-  if (loud) toast('☁ ' + (ok ? t('Partida guardada en la nube') : t('No se pudo guardar')), ok ? '' : t('Revisa tu conexión e inténtalo otra vez'));
+  if (r === 'conflict') {
+    if (loud) { await cloudAsk(); return; }
+    if (!st.hold) toast('☁ ' + t('Hay una partida en tu cuenta. ¿Cuál quieres usar?'), L('Elígela en Ajustes.', 'Choose it in Settings.'));
+  } else if (loud) toast('☁ ' + (r === 'ok' ? t('Partida guardada en la nube') : t('No se pudo guardar')), r === 'ok' ? '' : t('Revisa tu conexión e inténtalo otra vez'));
   if ($('settings').classList.contains('on')) buildCloud();
+}
+/** Lee la partida de la nube y pregunta cuál usar. */
+async function cloudAsk() {
+  if (cloudBusy) return; cloudBusy = true;
+  const c = await cloudPull().catch(() => undefined);
+  cloudBusy = false;
+  if (c === undefined) toast('☁ ' + t('No se pudo conectar'), t('Revisa tu conexión e inténtalo otra vez'));
+  else if (!c) { cloudResolve(0); toast('☁ ' + t('No hay partida en la nube'), ''); }
+  else { cloudHold(); cloudOffer = c; }
+  buildCloud();
 }
 /** Guardado automático en la nube, como mucho una vez cada 30 s. */
 function cloudSoon() { if (!cloudState()) return; window.clearTimeout(cloudTimer); cloudTimer = window.setTimeout(() => cloudSave(), 30000); }
@@ -3309,7 +3327,7 @@ $('privview').addEventListener('click', () => {
 $('privclose').addEventListener('click', () => { $('privov').classList.remove('on'); sfx.click(); });
 let privArm = 0, privBusy = false;
 $('privdel').addEventListener('click', async () => {
-  if (privBusy) return;
+  if (privBusy || cloudBusy) return;
   if (!privacyOnline()) { toast(t('BORRAR MIS DATOS'), L('Este juego no tiene datos en línea guardados.', 'This game has no online data stored.')); return; }
   if (Date.now() - privArm > 4000) {
     privArm = Date.now(); $('privdel').classList.add('arm'); $('privdel').textContent = t('¿SEGURO? TOCA OTRA VEZ');
@@ -3317,17 +3335,25 @@ $('privdel').addEventListener('click', async () => {
     return;
   }
   privBusy = true; privArm = 0; $('privdel').textContent = t('Borrando…');
+  // Que ningún guardado automático vuelva a crear la partida mientras se borra
+  cloudBusy = true; window.clearTimeout(cloudTimer); cloudOffer = null;
   try {
     if (save.guild) { try { await leaveGuild(save.guild, gMe()); } catch { /* si falla, igual se borra la ficha */ } save.guild = null; }
     const n = await deleteOnline();
-    forgetIdentity();
+    // Firebase puede pedir un inicio de sesión reciente para borrar la cuenta. Con Google se puede repetir;
+    // una cuenta anónima no, así que en ese caso se olvida (sus datos ya están borrados).
+    try { await accountDelete(); } catch (e) { if (cloudState() || !/CREDENTIAL_TOO_OLD/.test(String(e))) throw e; }
+    if (cloudState()) await cloudUnlink();
+    forgetIdentity(); checkAlba(); buildCloud();
     if (save.hunt) save.hunt.sent = save.hunt.best;
     persist(save); guildBtnUI();
     toast('🗑️ ' + t('Datos en línea borrados'), L(`${n} registros borrados. Si vuelves a usar el ranking o los gremios, se crea una cuenta anónima nueva.`, `${n} records deleted. If you use the leaderboard or guilds again, a new anonymous account is created.`));
-  } catch {
-    toast('⚠️ ' + t('BORRAR MIS DATOS'), L('No se pudo borrar todo. Revisa tu conexión e inténtalo otra vez.', 'Could not delete everything. Check your connection and try again.'));
+  } catch (e) {
+    toast('⚠️ ' + t('BORRAR MIS DATOS'), /CREDENTIAL_TOO_OLD/.test(String(e))
+      ? L('Toca SALIR, vuelve a conectar con Google y bórralos otra vez.', 'Tap SIGN OUT, connect with Google again and delete once more.')
+      : L('No se pudo borrar todo. Revisa tu conexión e inténtalo otra vez.', 'Could not delete everything. Check your connection and try again.'));
   }
-  privBusy = false; $('privdel').classList.remove('arm'); $('privdel').textContent = t('BORRAR MIS DATOS');
+  cloudBusy = false; privBusy = false; $('privdel').classList.remove('arm'); $('privdel').textContent = t('BORRAR MIS DATOS');
 });
 $('fbopen').addEventListener('click', () => { sfx.click(); $('fbbox').classList.toggle('on'); if ($('fbbox').classList.contains('on')) $<HTMLTextAreaElement>('fbtext').focus(); });
 $('fbsend').addEventListener('click', () => {

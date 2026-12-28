@@ -192,14 +192,15 @@ export function persist(s: Save) {
 /* ---------- Exportar / importar el progreso (Ajustes) ---------- */
 /** El guardado completo como texto, para bajarlo o copiarlo. */
 export const exportSave = (s: Save) => JSON.stringify({ juego: 'faro-en-la-tormenta', v: 2, fecha: new Date().toISOString(), save: s });
-/** Lee un guardado exportado; devuelve null si no es válido. Al aceptarlo, el actual queda como respaldo. */
+/** Lee un guardado exportado; devuelve null si no es válido. Al aceptarlo, el actual queda apartado
+ *  (no en BAK, que se reescribe al recargar). */
 export function importSave(text: string): Save | null {
   try {
     const j = JSON.parse(text);
     const s = (j && j.save) || j;
     if (!s || typeof s !== 'object' || typeof s.coral !== 'number' || typeof s.stats !== 'object') return null;
     const cur = localStorage.getItem(KEY);
-    if (cur) localStorage.setItem(BAK, cur);
+    if (cur) localStorage.setItem(KEY + '_antes_importar', cur);
     localStorage.setItem(KEY, JSON.stringify(s));
     return s as Save;
   } catch { return null; }

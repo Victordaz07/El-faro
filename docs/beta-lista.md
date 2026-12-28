@@ -25,7 +25,7 @@ Para el enlace público, cualquiera de estas:
 ## 3. Generar el APK firmado (20 min, en la computadora con Android Studio)
 
 1. `git pull` · `npm install` · `npm run build:android` · `npx cap sync android` · `npm run android:open`.
-2. Versión ya subida a **0.15-beta (code 3)** en `android/app/build.gradle`.
+2. Versión actual: **0.16-beta (code 4)** en `android/app/build.gradle`.
 3. Android Studio → **Build → Generate Signed App Bundle / APK** → *Android App Bundle* (para Play) o *APK* (para pasarlo directo a testers).
 4. La primera vez: **Create new keystore**. Guarda el archivo `.jks` y sus contraseñas en **dos lugares seguros fuera del repo** (si se pierde, no se puede actualizar la app en Play). No lo subas a GitHub.
 5. Instala el APK en tu teléfono y prueba: abrir, jugar 1-1, botón atrás, exportar progreso, comentarios, privacidad.
@@ -45,11 +45,11 @@ Pasos: crear la app (nombre «Faro en la Tormenta», juego, gratis) → **Prueba
 | ¿Recopila o comparte datos? | Recopila: **sí**. Comparte con terceros: **no** (Firebase es proveedor de servicio, no cuenta como compartir). |
 | ¿Cifrado en tránsito? | Sí |
 | ¿El usuario puede pedir que se borren? | Sí (Ajustes → Privacidad, y por correo) |
-| Información personal | **Nombre de usuario** (apodo elegido): recopilado, para funciones de la app; opcional (hay uno al azar). |
+| Información personal | **Nombre de usuario** (apodo elegido): recopilado, para funciones de la app; opcional (hay uno al azar). **Correo y nombre**: solo si conecta Google; opcional, para gestión de la cuenta. |
 | Mensajes / contenido del usuario | **Otro contenido**: comentarios de Ajustes (opcional). El chat de gremios son frases fijas. |
 | Actividad en la app | **Interacciones en la app** (eventos de partidas y pantallas): analítica. **Otras acciones**: puntajes para rankings. |
 | Información y rendimiento de la app | **Registros de fallos** y **diagnóstico** (versión, tipo de dispositivo): analítica. |
-| Identificadores del dispositivo | **ID de usuario**: la cuenta anónima de Firebase. No se usa el ID de publicidad. |
+| Identificadores del dispositivo | **ID de usuario**: la cuenta de Firebase (anónima o enlazada a Google). No se usa el ID de publicidad. |
 | Ubicación, contactos, fotos, salud, finanzas | No |
 
 ### Otros formularios
