@@ -1,0 +1,4 @@
+dist-android/assets/serpiente-X-gbmlgS.js                          12.44 kB │ gzip:   6.51 kB
+dist-android/assets/cangrejo-Dyj5b6mY.js                           17.99 kB │ gzip:   8.96 kB
+dist-android/assets/titan-B9Xjjb6r.js                             164.08 kB │ gzip:  27.22 kB
+✓ built in 1.36s

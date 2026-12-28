@@ -1,0 +1,6 @@
+cangrejo OK: aislamiento, pausa, derrota, escudo, cierre único
+serpiente OK: aislamiento, pausa, derrota, escudo, cierre único
+titan OK: aislamiento, pausa, derrota, escudo, cierre único
+cangrejo OK: victoria simulada
+serpiente OK: victoria simulada
+titan OK: victoria simulada

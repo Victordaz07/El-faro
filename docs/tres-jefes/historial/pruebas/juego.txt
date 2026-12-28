@@ -1,0 +1,7 @@
+OK: las perlas cuadran en todas las partidas
+OK: todos los textos tienen traducción al inglés
+OK: todos los modos y niveles corren sin errores
+OK: preparación, ajustes, investigación, coral y kelp
+OK: agua de la bahía, separación de modos y estelas
+OK: 68 piezas del juego y dos de vista previa separadas
+OK: 128 combinaciones de jefes y siete premios intermedios
