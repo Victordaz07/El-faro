@@ -3439,7 +3439,7 @@ function loop(nowMs: number) {
   if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('banner').classList.remove('on'); }
   if (endT >= 0) tickEnding(dt);
   if (import.meta.env.VITE_JEFES_QA === '1' &&
-      runEncounter(g, dt, paused, introT > 0 || !!(g?.boss && introWave !== g.wave), () => setPaused(true))) {
+      runEncounter(g, dt, speed, paused, introT > 0 || !!(g?.boss && introWave !== g.wave), () => setPaused(true))) {
     requestAnimationFrame(loop);
     return;
   }

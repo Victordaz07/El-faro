@@ -53,7 +53,7 @@ function start(game: Game, enemy: Enemy, pause: () => void) {
   modules[kind]().then(m=>current===s?m.create(canvas,bridge):undefined)
     .then(b=>{if(current===s)s.battle=b}).catch(error=>fallback(s,error));
 }
-export function runEncounter(game:Game|null,dt:number,paused:boolean,intro:boolean,pause:()=>void){
+export function runEncounter(game:Game|null,dt:number,speed:number,paused:boolean,intro:boolean,pause:()=>void){
   if(current && (game!==current.game || game.over || current.enemy.dead || !game.enemies.includes(current.enemy))) remove();
   if(!game || game.over)return false;
   if(!current && !paused && !intro && game.mode==='campaign' && game.level?.boss && !game.hunt){
@@ -70,8 +70,9 @@ export function runEncounter(game:Game|null,dt:number,paused:boolean,intro:boole
     return true;
   }
   try{
-    game.t+=dt;
-    if(s.battle.advance(dt)){
+    const step=dt*speed;
+    game.t+=step;
+    if(s.battle.advance(step)){
       remove();
       game.encounterVictory(s.enemy);
     }else if(game.over)remove();
