@@ -38,3 +38,6 @@ Doblones: continuar (30), aceite (20), vida extra (30), 150 coral (50), aspectos
 El precio que se muestra es el de la consola; sin producto creado dice «Pronto».
 Las compras se verifican solo en el cliente (no hay servidor).
 Anuncios con recompensa: preparados y escondidos (`ADS_ON` en `jestShop.ts`).
+
+## Probar en la PC (pagos simulados)
+`npm run probar:jest` y abre la dirección que aparece (la de "Network" sirve en el celular con el mismo wifi). `#reiniciar` borra la partida de prueba.

@@ -13,3 +13,4 @@ tools/glb-sprite/tmp
 tools/glb-sprite/*.bundle.js
 dist-android
 site/
+dist-jest-sim
