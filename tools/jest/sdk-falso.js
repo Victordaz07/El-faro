@@ -21,7 +21,20 @@
     login: async () => { st.registered = await ask('¿Registrarte como jugador de prueba?'); save(); },
     notifications: { scheduleNotification: n => console.log('Aviso día ' + n.scheduledInDays + ': ' + n.body) },
     lifecycle: { onHide: () => {} },
-    markGameLoaded: () => {},
+    markGameLoaded: () => {
+      // Solo en la prueba: botón en Ajustes para volver a ver todo como un jugador nuevo
+      const back = document.querySelector('#settings .back');
+      if (!back) return;
+      const b = document.createElement('button');
+      b.className = 'big sec';
+      b.textContent = 'PRUEBA: EMPEZAR DE CERO';
+      b.onclick = async () => {
+        if (!(await ask('¿Borrar la partida de prueba?'))) return;
+        // El juego guarda al salir: se bloquea el guardado para que no reaparezca la partida borrada
+        localStorage.clear(); Storage.prototype.setItem = () => {}; location.reload();
+      };
+      back.before(b);
+    },
     payments: {
       getProducts: async () => Object.entries(price).map(([sku, p]) => ({ sku, name: sku, price: p, currency: 'USD' })),
       beginPurchase: async ({ productSku }) => {
