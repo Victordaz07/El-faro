@@ -1252,6 +1252,39 @@ function tipNext() {
   showTip(t('NUEVA CRIATURA') + ': ' + c.name, c.desc, '');
 }
 
+/* ---------- El dedito: enseña a tocar criaturas ----------
+   Desde la segunda oleada, hasta que el jugador acierta un toque: la partida se congela un momento y un dedo señala
+   una criatura. Si no la toca en HAND_MAX segundos, sigue sola y vuelve a probar en la próxima partida. */
+const HAND_MAX = 12;
+let handFoe: Game['enemies'][number] | null = null, handT = 0, handRun: Game | null = null, handGaveUp = false;
+const handLearned = () => !!save.seen?.includes('_hand');
+function handOff() { handFoe = null; document.getElementById('taphand')?.classList.remove('on'); }
+/** Un toque acertado: ya sabe, no se vuelve a mostrar. */
+function handDone() {
+  if (!handLearned()) { (save.seen = save.seen || []).push('_hand'); persist(save); if (handFoe) ev('hand_tap'); }
+  handOff();
+}
+/** Mueve el dedo y dice si la partida debe quedarse quieta. */
+function handStep(dt: number): boolean {
+  if (handRun !== g) { handRun = g; handT = 0; handGaveUp = false; handOff(); }
+  if (!g || handLearned() || handGaveUp || g.tv || g.mode === 'costa' || g.preparing || g.shownWave < 2 || g.taps < 1 || guideStep >= 0 || introT > 0 || $('tip').classList.contains('on')) { handOff(); return false; }
+  const r = cv.getBoundingClientRect(), app = $('app').getBoundingClientRect();
+  const top = $('hud').getBoundingClientRect().bottom + 30, bottom = $('dock').getBoundingClientRect().top - 110;
+  const at = (e: { x: number; y: number }) => ({ x: r.left + lastCam.x + e.x * lastCam.s, y: r.top + lastCam.y + e.y * lastCam.s });
+  const fits = (e: Game['enemies'][number]) => { const p = at(e); return !e.dead && !e.under && !e.camo && !e.kr && e.type !== 'boss' && e.type !== 'bpart' && e.type !== 'tentacle' && p.x > r.left + 40 && p.x < r.right - 40 && p.y > top && p.y < bottom; };
+  if (!handFoe || !g.enemies.includes(handFoe) || !fits(handFoe)) handFoe = g.enemies.filter(fits).sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y))[0] || null;
+  if (!handFoe) { handOff(); return false; }
+  handT += dt;
+  if (handT > HAND_MAX) { handGaveUp = true; handOff(); return false; }
+  let el = document.getElementById('taphand');
+  if (!el) { el = document.createElement('div'); el.id = 'taphand'; el.innerHTML = '<i></i><span>👆</span><b></b>'; $('app').appendChild(el); }
+  el.querySelector('b')!.textContent = L('¡TÓCALO!', 'TAP IT!');
+  const p = at(handFoe);
+  el.style.left = p.x - app.left + 'px'; el.style.top = p.y - app.top + 'px';
+  el.classList.add('on');
+  return true;
+}
+
 /* ---------- Tocar criaturas ---------- */
 cv.addEventListener('pointerdown', ev => {
   if (!g || paused || g.over || introT > 0) return;
@@ -1268,7 +1301,7 @@ cv.addEventListener('pointerdown', ev => {
     volleyArm = false; $('volley').classList.remove('arm');
     if (y < -6 && g.volley(x, y)) return;
   }
-  g.tapAt(x, y);
+  if (g.tapAt(x, y) === 'hit') handDone();
 });
 function hideToolArm() { toolArm = null; for (const j of [0, 1]) $('tool' + j).classList.remove('arm'); }
 /* ---------- Travesía: joystick flotante ---------- */
@@ -3476,11 +3509,12 @@ function loop(nowMs: number) {
       if (introT <= 0.5) hideBossCard();
       if (introT <= 0) { stage.classList.remove('cine', 'art'); camFocus.x = camFocus.y = 0; camFocus.z = 1; }
     }
-    let acc = dt * speed * slow;
+    let acc = handStep(dt) ? 0 : dt * speed * slow;
     while (acc > 0) { const h = Math.min(acc, 1 / 60); g.update(h); acc -= h; if (g.over || g.state === 'cards') break; }
     hudT -= dt;
     if (hudT <= 0) { hudT = 0.1; updateHud(); updatePanel(); }
   }
+  if (!g || g.over || paused) handOff();
   if (g && g.mode === 'costa') {
     const dockH = $('dock').getBoundingClientRect().height;
     // Muralla pintada: casi pegada al panel (el pueblo asoma apenas) para dejar todo el espacio al mar (las armas llegan a 300 unidades)
