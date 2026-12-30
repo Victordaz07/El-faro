@@ -2464,11 +2464,7 @@ export class Game {
     if (this.hp <= 0 && !this.over) {
       if ((this.perm.revive || this.spareLife) && !this.revived) {
         this.revived = true;
-        this.hp = this.st.hp * 0.4;
-        for (const e of this.enemies) { e.stun = 2; const dd = Math.hypot(e.x, e.y) || 1; if (e.type !== 'boss') { if (this.mode === 'costa') e.y -= 40; else { e.x += (e.x / dd) * 40; e.y += (e.y / dd) * 40; } } }
-        this.fx.push({ kind: 'nova', x: 0, y: 0, vx: 0, vy: 0, t: 0.9, max: 0.9, c: '#ffb35c' });
-        this.text(0, -100, t('¡SEGUNDA LLAMA!'), '#ffb35c', true, 1.6);
-        this.emit('revive');
+        this.relight();
       } else this.gameOver();
     }
   }
@@ -2497,6 +2493,25 @@ export class Game {
       }
     }
     this.nets = this.nets.filter(n => n.t > 0);
+  }
+
+  /** Vuelve a encender el faro con 40 % de vida y aleja a las criaturas. */
+  private relight() {
+    this.hp = this.st.hp * 0.4;
+    for (const e of this.enemies) { e.stun = 2; const dd = Math.hypot(e.x, e.y) || 1; if (e.type !== 'boss') { if (this.mode === 'costa') e.y -= 40; else { e.x += (e.x / dd) * 40; e.y += (e.y / dd) * 40; } } }
+    this.fx.push({ kind: 'nova', x: 0, y: 0, vx: 0, vy: 0, t: 0.9, max: 0.9, c: '#ffb35c' });
+    this.text(0, -100, t('¡SEGUNDA LLAMA!'), '#ffb35c', true, 1.6);
+    this.emit('revive');
+  }
+
+  /** Tienda (jest.com): seguir la partida después de caer, una vez. No aplica al desafío diario ni a la Cacería. */
+  continued = false;
+  get canContinue() { return this.over && !this.won && !this.continued && !this.daily && !this.hunt && !this.quit && this.hp <= 0; }
+  secondChance() {
+    if (!this.canContinue) return false;
+    this.continued = true; this.over = false; this.earned = 0;
+    this.relight();
+    return true;
   }
 
   // Solo telemetría. No modifica el saldo ni la recompensa de derrota.

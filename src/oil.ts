@@ -1,10 +1,11 @@
+import { JEST } from './jestFlag';
 // Aceite del faro (14 dic, Victor: «aceite en todo»): cada partida gasta 1 aceite. Se recarga solo con el
 // tiempo (1 cada OIL_EVERY minutos hasta OIL_MAX), con premios diarios (misiones, cofre del día, premio diario)
 // y comprando con coral (cada compra del día cuesta más). Lógica pura, sin DOM.
 // Quedan libres el desafío diario y la Cacería (ya tienen su propio límite por día) y las primeras partidas.
 
 /** Encendido o apagado. Victor (14 dic): apagado mientras prueba; se enciende para el juego final. */
-export const OIL_ON = false;
+export const OIL_ON = JEST; // en jest.com el aceite está encendido
 export const OIL_MAX = 10;
 /** Minutos para recargar 1 aceite. */
 export const OIL_EVERY = 20;

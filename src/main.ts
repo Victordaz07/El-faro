@@ -1,5 +1,7 @@
 import { JEST } from './jestFlag';
 import { jestMenu } from './jest';
+import { initShop, openShop, offerContinue, isClub } from './jestShop';
+import { CLUB, shopOf } from './store';
 import { albaControls, checkAlba, removeAlba, startAlba, wearingAlba } from './alba';
 // Controlador de interfaz: pantallas, panel de mejoras, HUD, tutorial y bucle principal.
 import { BEASTS, BeastInfo } from './bestiary';
@@ -317,7 +319,11 @@ function onEvent(e: GEvent, d?: number) {
     case 'cratelost': sfx.crack(); vibrate(40); break;
     case 'crate': sfx.heal(); break;
     case 'shieldblock': sfx.frost(); vibrate(30); break;
-    case 'over': startEnding(false); break;
+    case 'over': {
+      const run = g;
+      if (!(JEST && run?.canContinue && offerContinue(go => { if (g !== run) return; if (go) run.secondChance(); else startEnding(false); }))) startEnding(false);
+      break;
+    }
   }
 }
 
@@ -352,7 +358,7 @@ const DEV = !JEST && location.hash.includes('dev');
 let oilPaid = false;
 const oilS = () => oilTick(save.oil ||= freshOil(Date.now()), Date.now());
 /** Sin gasto: las primeras partidas (tutorial) y el modo #dev. */
-const oilFree = () => !OIL_ON || DEV || (save.runs || 0) < OIL_FREE_RUNS;
+const oilFree = () => !OIL_ON || DEV || isClub() || (save.runs || 0) < OIL_FREE_RUNS;
 const mmss = (ms: number) => { const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 function oilChip() {
   const el = document.getElementById('oilchip'); if (!el) return;
@@ -371,9 +377,12 @@ function buildOil(empty = false) {
   const b = $('oilbuy') as HTMLButtonElement;
   b.innerHTML = L(`+${OIL_PACK} ACEITE`, `+${OIL_PACK} OIL`) + `<small>${price} ${t('coral')}</small>`;
   b.disabled = save.coral < price;
-  ($('oilreal') as HTMLButtonElement).hidden = !OIL_REAL_SHOP;
+  const real = $('oilreal') as HTMLButtonElement;
+  real.hidden = !OIL_REAL_SHOP && !JEST;
+  if (JEST) real.textContent = L('TIENDA · ACEITE A TOPE', 'STORE · REFILL OIL');
 }
 function openOil(empty = false) { open('oil'); buildOil(empty); }
+$('oilreal').addEventListener('click', () => { if (JEST) openShop(); });
 $('oilbuy').addEventListener('click', () => {
   const o = oilS(), price = oilBuyPrice(o, today());
   if (save.coral < price) return;
@@ -539,6 +548,8 @@ function endRun() {
   const prevBest = endless ? save.zoneBest[z.id] || 0 : 0;
   const S = save.stats;
   save.coral += g.earned;
+  const clubCoral = isClub() ? Math.round(g.earned * CLUB.coralK) : 0;
+  save.coral += clubCoral;
   // Gremio: coral extra según su nivel y puntos para el cofre semanal (las oleadas que aguantaste)
   const gRun = guildRun(g.level ? g.shownWave : g.wave, g.won, g.earned);
   // Astillero: la madera del viaje (y el extra del Comerciante) queda para mejorar el barco
@@ -701,6 +712,7 @@ function endRun() {
     `<br>Coral ganado: <b style="color:#ffb35c">+<span id="overcoral">0</span> ◆</b>`,
     `<br>${g.kills} creatures · ${g.bosses} bosses · ${g.elites} elites · best combo ×${g.bestCombo}` +
     `<br>Coral earned: <b style="color:#ffb35c">+<span id="overcoral">0</span> ◆</b>`);
+  if (clubCoral) html += `<br>⭐ ${L('Club del Farero', "Keeper's Club")}: +${clubCoral} ◆`;
   // Experiencia del farero y desbloqueos
   // Cacería: la experiencia crece con el puntaje (una caza floja no vale como un nivel 10 completo)
   const xpWave = g.hunt ? Math.ceil(g.wave * Math.max(0.15, Math.min(1, huntPts / 1000))) : g.wave;
@@ -1885,7 +1897,7 @@ function setIco(el: HTMLElement, text: string) {
 }
 
 /* ---------- Pantallas ---------- */
-const OVS = ['oil', 'hunt', 'war', 'guild', 'profile', 'settings', 'stars', 'market', 'trials', 'arsenal', 'menu', 'over', 'shop', 'map', 'missions', 'pauseov', 'cards', 'achs', 'rank', 'coll', 'dailyrw', 'endless', 'modes', 'bestiary', 'yard'];
+const OVS = ['jshop', 'oil', 'hunt', 'war', 'guild', 'profile', 'settings', 'stars', 'market', 'trials', 'arsenal', 'menu', 'over', 'shop', 'map', 'missions', 'pauseov', 'cards', 'achs', 'rank', 'coll', 'dailyrw', 'endless', 'modes', 'bestiary', 'yard'];
 let backTo = 'menu';
 function hideAll() { OVS.forEach(i => $(i).classList.remove('on')); }
 function open(id: string, from = 'menu') {
@@ -2064,7 +2076,8 @@ function showMenu() {
   const z = zone();
   void z;
   const nl = nextLevel(save);
-  $('menuinfo').innerHTML = `<button class="chip" id="starchip">${starIco(18)}<b>${totalStars(save)}</b></button><button class="chip" id="coralchip">${coralIco(18)}<b>${Math.floor(save.coral)}</b><i class="plus">+</i></button>` + (!OIL_ON || (oilFree() && !DEV) ? '' : `<button class="chip" id="oilchip">🪔<b></b><small></small></button>`);
+  $('menuinfo').innerHTML = `<button class="chip" id="starchip">${starIco(18)}<b>${totalStars(save)}</b></button><button class="chip" id="coralchip">${coralIco(18)}<b>${Math.floor(save.coral)}</b><i class="plus">+</i></button>` + (!OIL_ON || (oilFree() && !DEV) ? '' : `<button class="chip" id="oilchip">🪔<b></b><small></small></button>`) + (JEST ? `<button class="chip" id="goldchip">🪙<b>${shopOf(save).gold}</b><i class="plus">+</i></button>` : '');
+  document.getElementById('goldchip')?.addEventListener('click', () => openShop());
   document.getElementById('oilchip')?.addEventListener('click', () => openOil()); oilChip();
   $('starchip').addEventListener('click', () => { buildStars(); open('stars'); });
   $('coralchip').addEventListener('click', () => { mtab = 0; buildMarket(); open('market'); });
@@ -4327,4 +4340,10 @@ window.addEventListener('resize', () => requestAnimationFrame(placeFloat));
 startAlba(() => {
   levelUI();
   if ($('profile').classList.contains('on') && !$('pnin')) buildProfile();
+});
+
+if (JEST) initShop({
+  save, persist: () => persist(save), toast,
+  open: () => open('jshop'),
+  changed: () => { if ($('menu').classList.contains('on')) showMenu(); else if ($('oil').classList.contains('on')) buildOil(); },
 });

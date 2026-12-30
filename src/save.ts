@@ -84,6 +84,8 @@ export interface Save {
   market?: MarketSave;
   /** Astillero de la Travesía: madera y nivel/camino de cada pieza del barco. */
   yard?: YardSave;
+  /** Tienda de jest.com: doblones y compras. */
+  shop?: import('./store').ShopSave;
 }
 
 const KEY = 'faro_tormenta_v2';

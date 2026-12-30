@@ -2,6 +2,9 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 import { cloudState } from './cloud';
 import { fbAuth } from './leaderboard';
 import { L } from './i18n';
+import { JEST } from './jestFlag';
+// En jest.com la compra es de su tienda: '1' puesto, '0' comprado y guardado, nada = no comprado.
+const jestAlba = () => localStorage.getItem('faro_alba_jest');
 
 declare const __ALBA_URL__: string;
 const url = typeof __ALBA_URL__ === 'string' ? __ALBA_URL__ : '';
@@ -20,9 +23,11 @@ const uid = () => cloudState()?.uid || '';
 const owned = () => !!owner && owner === uid();
 const pref = () => 'faro.alba.' + owner;
 export function wearingAlba() {
+  if (JEST) return typeof localStorage !== 'undefined' && jestAlba() === '1';
   try { return owned() && localStorage.getItem(pref()) === '1'; } catch { return false; }
 }
 export function removeAlba() {
+  if (JEST) { if (jestAlba()) localStorage.setItem('faro_alba_jest', '0'); return; }
   if (owned()) localStorage.removeItem(pref());
 }
 async function request(id:string, token?:string) {
@@ -82,6 +87,16 @@ export function startAlba(update:()=>void) {
   checkAlba();
 }
 export function albaControls(panel: HTMLElement) {
+  if (JEST) {
+    panel.querySelector('strong')!.remove();
+    panel.querySelector('small:last-child')!.remove();
+    const b = document.createElement('button');
+    b.className = 'big';
+    const label = () => b.textContent = !jestAlba() ? L('Disponible en la Tienda', 'Available in the Store') : wearingAlba() ? L('Quitar conjunto', 'Remove set') : L('Equipar conjunto', 'Equip set');
+    b.onclick = () => { if (jestAlba()) { localStorage.setItem('faro_alba_jest', wearingAlba() ? '0' : '1'); label(); } };
+    label(); panel.append(b);
+    return;
+  }
   if (!enabled) return;
   const labels: Record<Status,string> = {
     link:L('Conecta Google en Ajustes para comprar o restaurar.', 'Link Google in Settings to buy or restore.'),
