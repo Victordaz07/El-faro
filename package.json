@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host",
     "sim": "esbuild tests/sim.ts --bundle --platform=node --outfile=tests/.sim.cjs --log-level=warning && node tests/.sim.cjs",
+    "build:jest": "tsc --noEmit && vite build --mode jest",
     "build:android": "tsc --noEmit && vite build --mode android",
     "android:sync": "npm run build:android && npx cap sync android",
     "android:open": "npx cap open android",
@@ -25,6 +26,7 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^8.6.3",
+    "@jest-com/types": "^1.261208.2",
     "esbuild": "^0.28.2",
     "three": "^0.170.0",
     "typescript": "^7.0.2",

@@ -185,8 +185,13 @@ export function load(): Save {
   return s;
 }
 
+let persisted: (() => void) | null = null;
+/** Avisa después de cada guardado (la versión de jest.com sube ahí la partida a la cuenta del jugador). */
+export function onPersist(cb: () => void) { persisted = cb; }
+
 export function persist(s: Save) {
   try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* ignorar */ }
+  persisted?.();
 }
 
 /* ---------- Exportar / importar el progreso (Ajustes) ---------- */

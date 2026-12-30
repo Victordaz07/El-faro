@@ -1,3 +1,5 @@
+import { JEST } from './jestFlag';
+import { jestMenu } from './jest';
 import { albaControls, checkAlba, removeAlba, startAlba, wearingAlba } from './alba';
 // Controlador de interfaz: pantallas, panel de mejoras, HUD, tutorial y bucle principal.
 import { BEASTS, BeastInfo } from './bestiary';
@@ -61,7 +63,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt
 
 const save = load();
 // Modo beta (testers): #beta en la dirección lo enciende y queda guardado; #beta=off lo apaga.
-if (/beta=off/.test(location.hash)) save.beta = false;
+if (JEST || /beta=off/.test(location.hash)) save.beta = false; // jest.com prohíbe funciones ocultas
 else if (/beta/.test(location.hash)) save.beta = true;
 setUnlockAll(!!save.beta);
 // Analítica (Fase 3): día desde la primera vez que abrió el juego, para medir si vuelve al día siguiente
@@ -346,7 +348,7 @@ let runT0 = 0;
 /** Cacería semanal: la partida que empieza es una caza (ver «Cacería semanal» al final). */
 let runHunt = false, huntCache: { wk: string; rows: HuntRow[]; at: number } | null = null, huntTab = 0;
 /* ---------- Aceite del faro ---------- */
-const DEV = location.hash.includes('dev');
+const DEV = !JEST && location.hash.includes('dev');
 let oilPaid = false;
 const oilS = () => oilTick(save.oil ||= freshOil(Date.now()), Date.now());
 /** Sin gasto: las primeras partidas (tutorial) y el modo #dev. */
@@ -2000,7 +2002,7 @@ const MENU_OPEN: [string, () => boolean, string, string][] = [
   ['trialbtn', () => cleared(9), 'Pruebas del faro', 'Lighthouse trials'],
   ['arsbtn', () => cleared(5) && !!sealById('aguante') && sealDone(save, sealById('aguante')!) || !!save.gear && (Object.keys(save.gear.own).length > 0 || Object.values(save.gear.prov).some(n => n > 0)), 'Arsenal', 'Arsenal'],
   ['collbtn', () => cleared(9), 'Colección', 'Collection'],
-  ['guildbtn', () => levelUnlocked(save, 1, 1) || !!save.guild, 'Gremios', 'Guilds'],
+  ['guildbtn', () => !JEST && (levelUnlocked(save, 1, 1) || !!save.guild), 'Gremios', 'Guilds'],
 ];
 function menuReveal() {
   const seen = save.menuSeen = save.menuSeen || [];
@@ -2055,9 +2057,10 @@ function showMenu() {
   hideTools(); $('volley').classList.remove('on');
   $('tvroute').classList.remove('on'); $('tvcards').classList.remove('on');
   guildBtnUI(); warBtnUI(); warCheck(); warSync();
+  if (JEST) jestMenu(save.runs);
   runHunt = false; huntBtnUI(); huntSync();
   // Al llegar a farero nivel 8 se ofrece elegir bando (una vez)
-  if (!side().id && !side().asked && levelOf(save.xp || 0).lv >= SIDE_LV && save.runs > 0) setTimeout(() => { if ($('menu').classList.contains('on') && !side().asked) openWar(); }, 900);
+  if (!JEST && !side().id && !side().asked && levelOf(save.xp || 0).lv >= SIDE_LV && save.runs > 0) setTimeout(() => { if ($('menu').classList.contains('on') && !side().asked) openWar(); }, 900);
   const z = zone();
   void z;
   const nl = nextLevel(save);
@@ -2947,6 +2950,7 @@ $('importfile').addEventListener('change', async e => {
 });
 let betaTaps = 0, betaT = 0;
 document.querySelector('#settings h2')!.addEventListener('click', () => {
+  if (JEST) return;
   const now = Date.now();
   betaTaps = now - betaT < 900 ? betaTaps + 1 : 1; betaT = now;
   if (betaTaps < 7) return;
@@ -3482,7 +3486,7 @@ function loop(nowMs: number) {
 }
 
 // acceso para pruebas automáticas
-(window as unknown as { __faro: () => Game | null }).__faro = () => g;
+if (!JEST) (window as unknown as { __faro: () => Game | null }).__faro = () => g;
 (window as unknown as { __cam: typeof camFocus }).__cam = camFocus;
 (window as unknown as { __zone: (id: string) => void }).__zone = (id: string) => { runZone = ZONES.find(z => z.id === id)!; if (g) g.zone = runZone; };
 
@@ -4192,7 +4196,7 @@ resize();
 requestAnimationFrame(loop);
 achievements();
 // Solo para pruebas (capturas): con #dev en la dirección, expone la partida y start()
-if (/dev/.test(location.hash)) (window as unknown as { __faro: unknown }).__faro = { get g() { return g; }, get endT() { return endT; }, start, card: showBossCard, costa(zi: number) { costaZi = zi; }, yard: openYard, save };
+if (!JEST && /dev/.test(location.hash)) (window as unknown as { __faro: unknown }).__faro = { get g() { return g; }, get endT() { return endT; }, start, card: showBossCard, costa(zi: number) { costaZi = zi; }, yard: openYard, save };
 
 /* ---------- Cacería semanal (5 dic, Fase 5; lógica y Firestore en src/hunt.ts) ---------- */
 function huntS() { const h = save.hunt = save.hunt || freshHunt(); rollHunt(h); return h; }
