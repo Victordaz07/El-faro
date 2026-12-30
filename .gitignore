@@ -14,3 +14,4 @@ tools/glb-sprite/*.bundle.js
 dist-android
 site/
 dist-jest-sim
+dist-jest-tel
