@@ -1255,25 +1255,53 @@ function tipNext() {
 /* ---------- El dedito: enseña a tocar criaturas ----------
    Desde la segunda oleada, hasta que el jugador acierta un toque: la partida se congela un momento y un dedo señala
    una criatura. Si no la toca en HAND_MAX segundos, sigue sola y vuelve a probar en la próxima partida. */
-const HAND_MAX = 12;
+const HAND_MAX = 12, HAND_INFO = 6;
+/** Segundos que queda el letrero de los puntitos después del primer toque. */
+let handInfo = 0;
 let handFoe: Game['enemies'][number] | null = null, handT = 0, handRun: Game | null = null, handGaveUp = false;
 const handLearned = () => !!save.seen?.includes('_hand');
-function handOff() { handFoe = null; document.getElementById('taphand')?.classList.remove('on'); }
+function handOff() {
+  handFoe = null;
+  for (const id of ['taphand', 'tapcard']) document.getElementById(id)?.classList.remove('on');
+  $('taps').classList.remove('glow');
+}
+/** El letrero: qué se puede hacer y los 5 puntitos (siguen a las cargas de verdad). */
+function handCard(used: boolean) {
+  let el = document.getElementById('tapcard');
+  if (!el) { el = document.createElement('div'); el.id = 'tapcard'; el.innerHTML = '<b></b><span></span><p>' + '<i></i>'.repeat(TAP_MAX) + '</p>'; $('app').appendChild(el); }
+  el.querySelector('b')!.textContent = used ? L('¡Bien hecho!', 'Nice one!') : L('¡Tú también puedes ayudar al faro!', 'You can help the lighthouse too!');
+  el.querySelector('span')!.textContent = used
+    ? L('Cada toque gasta un puntito. Se recargan solos: espera y vuelve a tocar.', 'Each tap uses one dot. They refill on their own: wait and tap again.')
+    : L('Toca a los enemigos para eliminarlos.', 'Tap the enemies to take them down.');
+  // Explicando, los puntitos hacen la demostración despacio (se vacían uno a uno y vuelven); antes, las cargas de verdad
+  const k = Math.floor((HAND_INFO - handInfo) / 0.3) % (TAP_MAX * 2);
+  const shown = used ? (k <= TAP_MAX ? TAP_MAX - k : k - TAP_MAX) : g!.taps;
+  el.querySelectorAll('i').forEach((d, i) => d.classList.toggle('full', i < shown));
+  el.style.top = $('hud').getBoundingClientRect().bottom - $('app').getBoundingClientRect().top + 10 + 'px';
+  el.classList.add('on');
+  $('taps').classList.add('glow');
+  return el;
+}
 /** Un toque acertado: ya sabe, no se vuelve a mostrar. */
 function handDone() {
-  if (!handLearned()) { (save.seen = save.seen || []).push('_hand'); persist(save); if (handFoe) ev('hand_tap'); }
+  if (handLearned()) return;
+  (save.seen = save.seen || []).push('_hand'); persist(save); ev('hand_tap', { hand: !!handFoe });
   handOff();
+  handInfo = HAND_INFO;
 }
 /** Mueve el dedo y dice si la partida debe quedarse quieta. */
 function handStep(dt: number): boolean {
-  if (handRun !== g) { handRun = g; handT = 0; handGaveUp = false; handOff(); }
+  if (handRun !== g) { handRun = g; handT = handInfo = 0; handGaveUp = false; handOff(); }
+  // Después del toque: el letrero enseña cómo se gastan y vuelven los puntitos, con la partida en marcha
+  if (g && handInfo > 0) { handInfo -= dt; if (handInfo > 0) handCard(true); else handOff(); return false; }
   if (!g || handLearned() || handGaveUp || g.tv || g.mode === 'costa' || g.preparing || g.shownWave < 2 || g.taps < 1 || guideStep >= 0 || introT > 0 || $('tip').classList.contains('on')) { handOff(); return false; }
   const r = cv.getBoundingClientRect(), app = $('app').getBoundingClientRect();
-  const top = $('hud').getBoundingClientRect().bottom + 30, bottom = $('dock').getBoundingClientRect().top - 110;
+  const top = handCard(false).getBoundingClientRect().bottom + 40, bottom = $('dock').getBoundingClientRect().top - 110;
   const at = (e: { x: number; y: number }) => ({ x: r.left + lastCam.x + e.x * lastCam.s, y: r.top + lastCam.y + e.y * lastCam.s });
-  const fits = (e: Game['enemies'][number]) => { const p = at(e); return !e.dead && !e.under && !e.camo && !e.kr && e.type !== 'boss' && e.type !== 'bpart' && e.type !== 'tentacle' && p.x > r.left + 40 && p.x < r.right - 40 && p.y > top && p.y < bottom; };
+  const fits = (e: Game['enemies'][number]) => { const p = at(e); return !e.dead && !e.under && !e.camo && !e.kr && e.type !== 'boss' && e.type !== 'bpart' && e.type !== 'tentacle' && p.x > r.left + 80 && p.x < r.right - 80 && p.y > top && p.y < bottom; };
   if (!handFoe || !g.enemies.includes(handFoe) || !fits(handFoe)) handFoe = g.enemies.filter(fits).sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y))[0] || null;
   if (!handFoe) { handOff(); return false; }
+  handCard(false);
   handT += dt;
   if (handT > HAND_MAX) { handGaveUp = true; handOff(); return false; }
   let el = document.getElementById('taphand');
