@@ -235,7 +235,7 @@ function onEvent(e: GEvent, d?: number) {
     case 'win': startEnding(true); break;
     case 'boss': sfx.boss(); vibrate(150); if (g?.epicHere && runMode !== 'costa') banner('⚠ ' + runZone.boss, 2.2); if (g?.boss?.type === 'captain') markSeen('captain'); break;
     case 'bossdown': if (lastCardZone) showBossCard(lastCardZone, 'derrota', cardFb(lastCardZone), 2.8, cardBg()); banner(t('¡JEFE DERROTADO!')); sfx.bossdown(); vibrate(80); break;
-    case 'flash': sfx.flash(); vibrate(40); { if (guideStep === 1) guideGo(3); else guideNext(2); } break;
+    case 'flash': sfx.flash(); vibrate(40); flashLearned(); { if (guideStep === 1) guideGo(3); else guideNext(2); } break;
     case 'buy': sfx.buy(); break;
     case 'early': sfx.coin(); sfx.wave(); vibrate(40); break;
     case 'fleet': sfx.wave(); banner(t('¡Llega el buque de guerra!'), 1.6); break;
@@ -1267,8 +1267,8 @@ function handOff() {
 }
 /** El letrero: qué se puede hacer y los 5 puntitos (siguen a las cargas de verdad). */
 function handCard(used: boolean) {
-  let el = document.getElementById('tapcard');
-  if (!el) { el = document.createElement('div'); el.id = 'tapcard'; el.innerHTML = '<b></b><span></span><p>' + '<i></i>'.repeat(TAP_MAX) + '</p>'; $('app').appendChild(el); }
+  const el = cardEl();
+  el.querySelector('p')!.style.display = '';
   el.querySelector('b')!.textContent = used ? L('¡Bien hecho!', 'Nice one!') : L('¡Tú también puedes ayudar al faro!', 'You can help the lighthouse too!');
   el.querySelector('span')!.textContent = used
     ? L('Cada toque gasta un puntito. Se recargan solos: espera y vuelve a tocar.', 'Each tap uses one dot. They refill on their own: wait and tap again.')
@@ -1304,13 +1304,72 @@ function handStep(dt: number): boolean {
   handCard(false);
   handT += dt;
   if (handT > HAND_MAX) { handGaveUp = true; handOff(); return false; }
-  let el = document.getElementById('taphand');
-  if (!el) { el = document.createElement('div'); el.id = 'taphand'; el.innerHTML = '<i></i><span>👆</span><b></b>'; $('app').appendChild(el); }
+  const el = handEl();
+  el.classList.remove('atbtn');
   el.querySelector('b')!.textContent = L('¡TÓCALO!', 'TAP IT!');
   const p = at(handFoe);
   el.style.left = p.x - app.left + 'px'; el.style.top = p.y - app.top + 'px';
   el.classList.add('on');
   return true;
+}
+
+/* ---------- Lección del Destello: nivel 1-2, segunda oleada ----------
+   Una manada rodea el faro, la partida se congela y el dedo señala el Destello. Se hace hasta que lo use una vez. */
+let flRun: Game | null = null, flStage: 'wait' | 'swarm' | 'ask' | 'done' | 'off' = 'wait', flT = 0;
+/** 'freeze' = partida quieta esperando el Destello; 'show' = letrero con la partida en marcha; null = nada que hacer. */
+function flashStep(dt: number): 'freeze' | 'show' | null {
+  if (!g) return null;
+  if (flRun !== g) { flRun = g; flStage = 'wait'; flT = 0; }
+  if (flStage === 'off' || g.mode !== 'campaign' || !runLevel || runLevel.zi !== 0 || runLevel.n !== 2 || g.autoFlash) return null;
+  if (flStage !== 'done' && save.seen?.includes('_flash')) return null;
+  if (g.shownWave < 2 || g.preparing || $('tip').classList.contains('on') || introT > 0) return null;
+  flT += dt;
+  if (flStage === 'wait') {
+    if (flT < 1.5) return null;
+    g.lessonSwarm(); flStage = 'swarm'; flT = 0; handOff();
+    return 'show';
+  }
+  if (flStage === 'swarm') {
+    if (flT < 2.2) return 'show';
+    g.flashCd = 0; flStage = 'ask'; flT = 0;
+  }
+  if (flStage === 'ask') {
+    if (flT > HAND_MAX) { flStage = 'off'; handOff(); return null; }
+    lessonCard(L('¡Te están rodeando!', "You're surrounded!"), L('Toca el Destello ⚡: aturde y daña a todos los que estén cerca.', 'Tap the Flash ⚡: it stuns and damages everything nearby.'));
+    const b = $('flash').getBoundingClientRect(), app = $('app').getBoundingClientRect();
+    const el = handEl();
+    el.querySelector('b')!.textContent = L('¡DESTELLO!', 'FLASH!');
+    el.style.left = b.left + b.width / 2 - app.left + 'px'; el.style.top = b.top + b.height / 2 - app.top + 'px';
+    el.classList.add('on', 'atbtn');
+    return 'freeze';
+  }
+  if (flT > HAND_INFO) { flStage = 'off'; handOff(); return null; }
+  lessonCard(L('¡Excelente!', 'Excellent!'), L('El Destello se recarga solo: cuando vuelva a brillar, úsalo otra vez.', 'The Flash recharges on its own: when it glows again, use it again.'));
+  return 'show';
+}
+/** El Destello se usó durante la lección. */
+function flashLearned() {
+  if (flStage !== 'ask' && flStage !== 'swarm') return;
+  flStage = 'done'; flT = 0; handOff();
+  (save.seen = save.seen || []).push('_flash'); persist(save); ev('flash_lesson');
+}
+function lessonCard(title: string, text: string) {
+  const el = cardEl();
+  el.querySelector('b')!.textContent = title;
+  el.querySelector('span')!.textContent = text;
+  el.querySelector('p')!.style.display = 'none';
+  el.style.top = $('hud').getBoundingClientRect().bottom - $('app').getBoundingClientRect().top + 10 + 'px';
+  el.classList.add('on');
+}
+function cardEl() {
+  let el = document.getElementById('tapcard');
+  if (!el) { el = document.createElement('div'); el.id = 'tapcard'; el.innerHTML = '<b></b><span></span><p>' + '<i></i>'.repeat(TAP_MAX) + '</p>'; $('app').appendChild(el); }
+  return el;
+}
+function handEl() {
+  let el = document.getElementById('taphand');
+  if (!el) { el = document.createElement('div'); el.id = 'taphand'; el.innerHTML = '<i></i><span>👆</span><b></b>'; $('app').appendChild(el); }
+  return el;
 }
 
 /* ---------- Tocar criaturas ---------- */
@@ -3537,7 +3596,8 @@ function loop(nowMs: number) {
       if (introT <= 0.5) hideBossCard();
       if (introT <= 0) { stage.classList.remove('cine', 'art'); camFocus.x = camFocus.y = 0; camFocus.z = 1; }
     }
-    let acc = handStep(dt) ? 0 : dt * speed * slow;
+    const lesson = flashStep(dt);
+    let acc = lesson === 'freeze' || (!lesson && handStep(dt)) ? 0 : dt * speed * slow;
     while (acc > 0) { const h = Math.min(acc, 1 / 60); g.update(h); acc -= h; if (g.over || g.state === 'cards') break; }
     hudT -= dt;
     if (hudT <= 0) { hudT = 0.1; updateHud(); updatePanel(); }

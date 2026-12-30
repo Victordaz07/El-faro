@@ -892,7 +892,7 @@ export class Game {
   // Solo la interfaz de campaña solicita preparación. Las simulaciones y retos
   // mantienen su reloj habitual salvo que se active explícitamente.
   preparing = false;
-  private autoFlash = false;
+  autoFlash = false;
   private kelpWait = 0;
   private prepHistory: { id: string; cost: number; hp: number; cooldown: number }[] = [];
 
@@ -1158,6 +1158,18 @@ export class Game {
     this.cardOpts = [];
     this.state = 'pause';
     this.pauseT = 0.8;
+  }
+
+  /** Lección del Destello (nivel 1-2): una manada de cangrejos flojos rodea el faro. */
+  lessonSwarm(n = 14) {
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + 0.2, R = 175 + (i % 2) * 22;
+      const e = this.make('crab', Math.cos(a) * R, Math.sin(a) * R);
+      e.hp = e.max = Math.min(e.max, this.st.dmg * 3.5); e.dmg *= 0.5; // un Destello se los lleva
+      this.waveTotal++;
+    }
+    this.text(0, -130, t('¡UNA MANADA!'), '#ffb35c', true, 1.8);
+    this.emit('enrage');
   }
 
   useFlash() {

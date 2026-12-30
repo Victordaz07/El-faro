@@ -1598,6 +1598,9 @@ body.club #lvl .lvav{filter:drop-shadow(0 0 7px #ffd54a) drop-shadow(0 0 2px #ff
 #taphand i{position:absolute;left:-30px;top:-30px;width:60px;height:60px;border-radius:50%;border:3px solid var(--acc);box-shadow:0 0 14px var(--acc);animation:handring 1s ease-out infinite}
 #taphand span{position:absolute;left:-10px;top:8px;font-size:46px;line-height:1;animation:hand 1.1s ease-in-out infinite;filter:drop-shadow(0 3px 4px rgba(0,0,0,.7))}
 #taphand b{position:absolute;left:-70px;width:140px;top:62px;text-align:center;font-family:var(--fd);font-weight:400;font-size:19px;color:#fff;text-shadow:0 2px 6px #000,0 0 3px #000}
+/* sobre un botón: el dedo sube desde abajo a la izquierda, sin tapar el ícono */
+#taphand.atbtn span{left:-44px;top:14px}
+#taphand.atbtn b{left:-190px;top:4px}
 @keyframes handring{from{transform:scale(.6);opacity:1}to{transform:scale(1.35);opacity:0}}
 #tapcard{position:absolute;z-index:6;left:50%;transform:translateX(-50%);width:min(86%,330px);display:none;padding:11px 14px;border-radius:16px;text-align:center;pointer-events:none;background:rgba(9,30,44,.94);border:2px solid var(--acc);box-shadow:0 8px 24px rgba(0,0,0,.5)}
 #tapcard.on{display:block;animation:tapcardin .3s ease-out}

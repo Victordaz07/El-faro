@@ -133,3 +133,4 @@ se pone al día **en tandas**, leyendo este archivo. Así no se pierde ningún c
 - 23 dic · arte/solo web (rama combate-pulido): brillo de lo sumergido bajo el haz (`beamLight` en bay.ts), aviso del Kraken al subir (anillos, sombra y borde rojo en render.ts), acciones del piloto en 8 direcciones y como mucho dos copias teñidas por hoja.
 - solo web: versión para jest.com en la rama `jest` (docs/jest.md); no aplica a la nativa.
 - pantalla: dedito que enseña a tocar criaturas en la oleada 2 (rama jest).
+- lógica y pantalla: lección del Destello en 1-2 (rama jest).
