@@ -188,7 +188,7 @@ export function offerContinue(done: (go: boolean) => void): boolean {
       : sh.gold >= S.PRICE_GOLD.continue ? [`${L('CONTINUAR', 'CONTINUE')} · ${gold(S.PRICE_GOLD.continue)}`, 'gold']
       : prices[pack.sku] ? [`${NAMES[pack.sku]()[0]} · ${prices[pack.sku]}`, 'pack'] : null;
     if (!pay) return false;
-    el.innerHTML = emo(`<h2 class="rib" data-rc="red">${L('¡EL FARO CAE!', 'THE LIGHTHOUSE IS FALLING!')}</h2>
+    el.innerHTML = emo(`<h2 class="rib" data-rc="red">${L('¡EL FARO CAE!', 'THE LIGHT IS FADING!')}</h2>
       <p>${L('Sigue esta misma partida con el 40% de vida.', 'Keep this same run going with 40% health.')}${JEST ? '' : `<br><small>${L('Para el ranking cuenta lo que llevas hasta aquí.', 'Rankings count what you have reached so far.')}</small>`}</p>
       <button class="big" data-c="${pay[1]}">${pay[0]}</button>
       <button class="big sec" data-c="no">${L('NO, TERMINAR', 'NO, END RUN')}</button>`);
