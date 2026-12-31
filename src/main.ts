@@ -464,6 +464,7 @@ function start(daily = false, level: { zi: number; n: number } | null = null, mo
   $('bar').style.display = g.mode === 'aguante' || g.mode === 'travesia' ? 'none' : '';
   for (const id of ['flash', 'aim', 'taps']) $(id).style.display = '';
   $('volley').classList.toggle('on', g.mode === 'costa' || g.mode === 'travesia');
+  $('floaters').classList.toggle('tv', g.mode === 'travesia'); // las herramientas suben a una segunda fila: la Andanada del barco ocupa su sitio
   joyId = -1; $('joy').classList.remove('on');
   if (g.tv) { g.tvHalf = () => { const k = Math.min(vw, vh) / 400; return [vw / 2 / k, vh / 2 / k]; }; }
   setupTools(); volleyArm = false; $('volley').classList.remove('arm');
@@ -947,6 +948,7 @@ function levelUI() {
   $('lvlbar').style.width = Math.round((L0.rest / L0.need) * 100) + '%';
   $('lvlxp').textContent = `${num(L0.rest)} / ${num(L0.need)} XP`;
   $('lvl').title = L('Nivel ', 'Level ') + L0.lv;
+  fitText($('lvltxt'), 10); fitText($('lvlsub'), 7.5);
   arsBadge();
   const b = $('collbadge'), n = craftable();
   b.textContent = n > 0 ? String(n) : ''; b.classList.toggle('on', n > 0);
@@ -1241,8 +1243,8 @@ function tipNext() {
 /* ---------- Tocar criaturas ---------- */
 cv.addEventListener('pointerdown', ev => {
   if (!g || paused || g.over || introT > 0) return;
-  // Travesía: la mitad de abajo es el joystick (aparece donde pones el dedo); arriba se toca como siempre
-  if (g.tv && ev.clientY > cv.getBoundingClientRect().top + vh * 0.42 && joyId < 0) { joyStart(ev); return; }
+  // Travesía: la mitad de abajo es el joystick (aparece donde pones el dedo); arriba, o con una herramienta lista, se toca como siempre
+  if (g.tv && ev.clientY > cv.getBoundingClientRect().top + vh * 0.42 && joyId < 0 && !toolArm) { joyStart(ev); return; }
   const r = cv.getBoundingClientRect();
   const x = (ev.clientX - r.left - lastCam.x) / lastCam.s, y = (ev.clientY - r.top - lastCam.y) / lastCam.s;
   audio();
@@ -1770,12 +1772,11 @@ function updateHud() {
     $('wave').firstChild!.nodeValue = t('OLEADA') + ' ' + Math.max(1, g.wave) + (tw ? '/' + tw : '');
     const info = MODES.find(m => m.id === g!.mode)!;
     const rec = save.modes?.[g.mode]?.best || 0;
-    setIco($('best'), info.icon + ' ' + info.name + ' · ' + (
-      g.mode === 'escolta' ? L(`Entregas ${g.deliveries}/${MODE_RULES.escolta.total}`, `Deliveries ${g.deliveries}/${MODE_RULES.escolta.total}`) + (g.ship && g.ship.phase !== 'gap' ? L(' · Barco ', ' · Ship ') + Math.ceil(g.ship.hp) : '')
-      : g.mode === 'travesia' ? L(`${Math.floor(g.missionProgress * 100)}% del viaje`, `${Math.floor(g.missionProgress * 100)}% sailed`)
-      : g.mode === 'aguante' ? L(' Récord ', ' Best ') + rec
-      : g.mode === 'costa' ? L('Defiende la muralla', 'Defend the wall')
-      : L('Defiende la bahía', 'Defend the bay')));
+    setIco($('best'), info.icon + ' ' + info.name + (
+      g.mode === 'escolta' ? L(`\u00a0· Entregas ${g.deliveries}/${MODE_RULES.escolta.total}`, `\u00a0· Deliveries ${g.deliveries}/${MODE_RULES.escolta.total}`) + (g.ship && g.ship.phase !== 'gap' ? L(' · Barco ', ' · Ship ') + Math.ceil(g.ship.hp) : '')
+      : g.mode === 'travesia' ? L(`\u00a0· ${Math.floor(g.missionProgress * 100)}% del viaje`, `\u00a0· ${Math.floor(g.missionProgress * 100)}% sailed`)
+      : g.mode === 'aguante' ? L('\u00a0· Récord ', '\u00a0· Best ') + rec
+      : ''));
     if (g.mode === 'travesia' || g.mode === 'escolta') $('wprog').style.width = g.missionProgress * 100 + '%';
     if (g.mode === 'travesia') {
       // Nivel del viaje (espuma dorada) y cajas en la cubierta
@@ -1800,7 +1801,7 @@ function updateHud() {
     setIco(th, txt);
   } else if (g.level) {
     $('wave').firstChild!.nodeValue = t('OLEADA') + ' ' + g.shownWave + '/' + g.level.waves;
-    setIco($('best'), runZone.name + ' · ' + t('NIVEL') + ' ' + lvName(g.level.zi, g.level.n));
+    setIco($('best'), runZone.name + '\u00a0· ' + t('NIVEL') + '\u00a0' + lvName(g.level.zi, g.level.n));
   } else {
     $('wave').firstChild!.nodeValue = t('OLEADA') + ' ' + Math.max(1, g.wave);
     setIco($('best'), (g.daily ? L('⭐ Desafío · ', '⭐ Challenge · ') : '') + runZone.name + (g.daily ? ' · ' + num(g.score) + ' pts' : L(' · Récord ', ' · Best ') + best()));
@@ -1875,11 +1876,26 @@ function updateHud() {
   fb.querySelector('em')!.textContent = g.flashCd > 0 ? String(Math.ceil(g.flashCd)) : '';
 }
 
+/** Achica la letra de un texto hasta que quepa en su caja (mínimo `min` px). Sin tamaño en pantalla no hace nada. */
+function fitText(el: HTMLElement, min: number) {
+  el.style.fontSize = '';
+  if (!el.clientWidth) return;
+  let px = parseFloat(getComputedStyle(el).fontSize);
+  while (px > min && (el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight + 1)) { px = Math.max(min, px - 0.5); el.style.fontSize = px + 'px'; }
+}
+const fitAll = () => { fitText($('best'), 7.5); fitText($('lvltxt'), 10); fitText($('lvlsub'), 7.5); };
+window.addEventListener('resize', () => requestAnimationFrame(fitAll));
+// Al volver a verse (menú escondido → visible) o al cambiar de ancho se mide otra vez
+try { const ro = new ResizeObserver(fitAll); ro.observe($('wave')); ro.observe(document.querySelector('#lvl .lvinfo')!); } catch { /* sin ResizeObserver */ }
+document.fonts?.ready.then(fitAll).catch(() => { /* sin API de fuentes */ });
+
 /** Texto del HUD que puede llevar íconos: solo se rehace cuando cambia. */
 function setIco(el: HTMLElement, text: string) {
   if (el.dataset.t === text) return;
   el.dataset.t = text;
   el.innerHTML = emo(esc(text));
+  // La línea bajo OLEADA se ajusta al espacio; con el mismo largo no se vuelve a medir (el puntaje cambia seguido)
+  if (el.id === 'best' && el.dataset.len !== String(text.length)) { el.dataset.len = String(text.length); fitText(el, 7.5); }
 }
 
 /* ---------- Pantallas ---------- */
@@ -2078,7 +2094,7 @@ function showMenu() {
   dbtn.disabled = done || !endlessUnlocked(save);
   $('dailyinfo').textContent = !endlessUnlocked(save) ? L('Se desbloquea al superar el nivel 1-10', 'Unlocks after beating level 1-10') : done
     ? L(`Hoy: oleada ${save.challenge!.wave} · ${num(save.challenge!.score)} pts · vuelve mañana`, `Today: wave ${save.challenge!.wave} · ${num(save.challenge!.score)} pts · come back tomorrow`)
-    : L(`${cz.name} · un solo intento · igual para todos`, `${cz.name} · one try · same for everyone`);
+    : L(`${cz.name}\u00a0· 1\u00a0intento`, `${cz.name}\u00a0· 1\u00a0try`);
   updateBadges();
   levelUI();
   chestUI();
@@ -3054,6 +3070,25 @@ function yardLoop(now: number) {
   placeYardHot();
   yardRaf = requestAnimationFrame(yardLoop);
 }
+/** Separa los puntos que se enciman (cada uno mide HOT_W × HOT_H con su etiqueta) y los deja dentro del cuadro, sin tapar las flechas. */
+const HOT_W = 38, HOT_H = 42;
+function spreadHot(pts: { x: number; y: number }[], W: number, H: number) {
+  for (let k = 0; k < 60; k++) {
+    let moved = false;
+    for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
+      const a = pts[i], b = pts[j], ox = HOT_W - Math.abs(a.x - b.x), oy = HOT_H - Math.abs(a.y - b.y);
+      if (ox <= 0.5 || oy <= 0.5) continue;
+      moved = true;
+      if (ox <= oy) { const d = (a.x <= b.x ? -1 : 1) * ox / 2; a.x += d; b.x -= d; }
+      else { const d = (a.y <= b.y ? -1 : 1) * oy / 2; a.y += d; b.y -= d; }
+    }
+    for (const q of pts) {
+      q.x = Math.max(20, Math.min(W - 20, q.x)); q.y = Math.max(18, Math.min(H - 34, q.y));
+      if (q.y > H - 80) q.x = Math.max(68, Math.min(W - 68, q.x)); // abajo, a los lados, están las flechas de girar
+    }
+    if (!moved) break;
+  }
+}
 /** Los puntos que brillan sobre cada pieza (los de costado, del lado que mira a la cámara). */
 function placeYardHot() {
   const { S, cx, cy } = yardGeom(), box = $('yhot');
@@ -3067,16 +3102,19 @@ function placeYardHot() {
     }
   }
   const step = (Math.PI * 2) / 16, h = Math.round(yardHd / step) * step; // mismo rumbo que la vista dibujada
-  for (const el of Array.from(box.children) as HTMLElement[]) {
+  const els = Array.from(box.children) as HTMLElement[], pts: { x: number; y: number }[] = [];
+  for (const el of els) {
     const p = partDef(el.dataset.id as PartId);
     let at = p.at;
     if (p.id === 'costados' || p.id === 'casco') { const q = yardPt(at, h, S), m = yardPt([-at[0], at[1], at[2]], h, S); if (m.z > q.z) at = [-at[0], at[1], at[2]]; }
     const q = yardPt(at, h, S), lv = partLv(save.yard, p.id);
-    el.style.left = cx + q.x + 'px'; el.style.top = cy + q.y + (BOAT.dy * S) / BOAT.L + 'px';
+    pts.push({ x: cx + q.x, y: cy + q.y + (BOAT.dy * S) / BOAT.L });
     el.className = 'yh' + (p.id === yardSel ? ' on' : '') + (lv >= YARD_MAX ? ' max' : '');
     const lab = L(`${partName(p)} ${lv}`, `${partName(p)} ${lv}`);
     if (el.dataset.lab !== lab) { el.dataset.lab = lab; el.innerHTML = `<i>${PART_ICON[p.id]} ${lv}</i>`; }
   }
+  spreadHot(pts, box.clientWidth, box.clientHeight);
+  els.forEach((el, i) => { el.style.left = pts[i].x + 'px'; el.style.top = pts[i].y + 'px'; });
 }
 function buildYard() {
   const y = save.yard!;
@@ -3393,7 +3431,7 @@ function setupTools() {
     b.dataset.tool = id;
     b.style.setProperty('--ac', TOOL_AC[id]); b.style.setProperty('--pc', TOOL_AC[id]);
     b.querySelectorAll('svg path').forEach(pth => pth.setAttribute('d', TOOL_SVG[id]));
-    b.querySelector('small')!.textContent = ({ buque: t('BUQUE'), andanada: t('ANDANADA'), barril: t('BARRIL'), red: t('RED') } as Record<string, string>)[id];
+    b.querySelector('small')!.textContent = ({ buque: t('BUQUE'), andanada: g!.tv ? t('BOMBAS') : t('ANDANADA'), barril: t('BARRIL'), red: t('RED') } as Record<string, string>)[id];
     const imgs = b.querySelectorAll('img'), sh = b.querySelector('.shine') as HTMLElement;
     b.classList.toggle('img', !!url);
     if (url) { imgs.forEach(im => { im.src = url; }); sh.style.setProperty('-webkit-mask-image', `url(${url})`); sh.style.setProperty('mask-image', `url(${url})`); }
@@ -4208,7 +4246,7 @@ function huntBtnUI() {
   const h = huntS(), zi = huntBoss(), left = triesLeft(h, today()), rdy = huntReady(h).length;
   const art = bossArt[ZONES[zi].id];
   $('hface').style.backgroundImage = art ? `url(${art})` : '';
-  $('huntinfo').textContent = huntName(zi) + ' · ' + (left ? L(`${left}/${HUNT_TRIES} intentos`, `${left}/${HUNT_TRIES} tries`) : L('vuelve mañana', 'come back tomorrow'));
+  $('huntinfo').textContent = huntName(zi) + '\u00a0· ' + (left ? L(`${left}/${HUNT_TRIES}\u00a0intentos`, `${left}/${HUNT_TRIES}\u00a0tries`) : L('vuelve mañana', 'come back tomorrow'));
   const b = $('huntbadge'); b.textContent = rdy ? String(rdy) : ''; b.classList.toggle('on', rdy > 0);
 }
 function startHunt() {
@@ -4306,18 +4344,28 @@ function placeFloat() {
   const menu = $('menu'), gb = $('guildbtn'), wb = $('warbtn');
   for (const b of [gb, wb]) { b.style.top = ''; b.style.transform = ''; }
   if (!menu.classList.contains('on')) return;
-  const mr = menu.getBoundingClientRect(), row = menu.querySelector('.mrow')?.getBoundingClientRect(), logo = menu.querySelector('h1')?.getBoundingClientRect();
-  if (!row || !logo) return;
+  const mr = menu.getBoundingClientRect(), row = menu.querySelector('.mrow')?.getBoundingClientRect(), h1 = menu.querySelector('h1');
+  if (!row || !h1) return;
+  // Sitio final del logo: getBoundingClientRect daría uno de paso mientras corre su animación de entrada
+  const logo = { bottom: mr.top + h1.offsetTop + h1.offsetHeight - menu.scrollTop };
   const vis = [gb, wb].filter(b => b.offsetParent !== null);
   if (!vis.length) return;
   const last = vis[vis.length - 1].getBoundingClientRect();
   if (last.bottom <= row.top - 6) return;
   const room = row.top - 6 - (logo.bottom + 4), need = vis.length * 84;
-  const k = Math.max(0.62, Math.min(1, room / need));
+  if (room < need * 0.62) {
+    // Ni achicados caben uno sobre otro: van uno al lado del otro, contra el borde derecho
+    const k = Math.max(0.55, Math.min(0.85, room / 84));
+    vis.forEach((b, i) => { b.style.transformOrigin = 'top right'; b.style.transform = `translateX(${-(vis.length - 1 - i) * 82 * k}px) scale(${k.toFixed(3)})`; b.style.top = row.top - 6 - mr.top - 84 * k + 'px'; });
+    return;
+  }
+  const k = Math.min(1, room / need);
   let y = logo.bottom + 4 - mr.top;
   for (const b of vis) { b.style.transformOrigin = 'top right'; b.style.transform = `scale(${k.toFixed(3)})`; b.style.top = y + 'px'; y += 84 * k; }
 }
 window.addEventListener('resize', () => requestAnimationFrame(placeFloat));
+// El logo cambia de alto cuando termina de cargar su imagen
+try { new ResizeObserver(() => placeFloat()).observe(document.querySelector('#menu h1')!); } catch { /* sin ResizeObserver */ }
 
 // Solo representación local. Las clasificaciones y gremios mantienen la identidad ganada.
 startAlba(() => {
