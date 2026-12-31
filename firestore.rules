@@ -26,7 +26,7 @@ service cloud.firestore {
         && str(request.resource.data, 'av', 16) && str(request.resource.data, 'fr', 16)
         && str(request.resource.data, 'wk', 10) && str(request.resource.data, 'sd', 2)
         && num(request.resource.data, 'wkBest', 0, 2000)
-        && num(request.resource.data, 'stars', 0, 150)
+        && num(request.resource.data, 'stars', 0, 210)
         && num(request.resource.data, 'lv', 0, 999);
     }
 
