@@ -219,3 +219,7 @@ Paquete de Victor aplicado según su LEEME (parche + 34 hojas de 128 px; accione
 ### 23 dic — Pulido: brillo bajo el haz, aviso del Kraken y memoria (integrado en `main` el 23 dic)
 Lo sumergido se enciende al cruzar el haz; mientras el Kraken sube, el agua marca el sitio con sombra y anillos que laten y el borde de la pantalla late en rojo; las acciones del piloto pasan a 8 direcciones (acciones de 187 a 136 MiB) y las copias teñidas quedan en dos por hoja. Sin cambiar tiempos ni balance. Detalle en `docs/combate-visual.md`. `npm test` en verde (`tests/anim.ts` prueba el cono del haz).
 
+### 31 dic — Pantallas en 20 tamaños de celular (rama `claude/keen-lamport-ffcfh0`, falta el visto bueno de Victor)
+- Prueba automática en 20 tamaños (320×568 a 600×960), español e inglés: textos fuera de su caja, botones encimados o fuera, errores de JavaScript.
+- Arreglado: Travesía (la herramienta del Arsenal tapaba la Andanada del barco y no se podía apuntar en la mitad de abajo), pestañas del Arsenal, textos cortados del menú y del HUD, Ajustes, Misiones, Modos, Astillero y el menú en celulares bajos.
+- Todo el CSS va al final de `index.html` («Pantallas chicas y textos largos»). No se tocó el balance ni `game.ts`.
