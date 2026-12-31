@@ -1595,12 +1595,21 @@ i.sdb b{position:absolute;right:-4px;bottom:-4px;font:900 9px/1 var(--ff);color:
 .card.mode>em{grid-area:1/1}.card.mode b{grid-area:1/2;min-width:0}.card.mode>button{grid-area:1/3}
 .card.mode span{grid-area:2/1/3/4}
 .card.dchest>div{min-width:0}
+/* Avisos grandes: siempre debajo del HUD y de la barra de nivel de la Travesía */
+#banner{top:max(22%,calc(var(--hudh,74px) + 62px));padding-inline:10px}
+@media(max-width:385px){
+  #banner{font-size:27px}
+  /* Arsenal: la descripción debajo, a todo el ancho */
+  .card.gear{display:grid;grid-template-columns:36px 1fr auto;gap:6px 10px}
+  .card.gear>div:not(.gbtns){display:contents}
+  .card.gear .gi{grid-area:1/1}.card.gear b{grid-area:1/2;min-width:0}.card.gear .gbtns{grid-area:1/3}.card.gear span{grid-area:2/1/3/4}
+}
 .setrow .seg button{flex:1 0 auto!important}
 @media(max-width:385px){.setcard .seg button{padding-inline:8px}}
 @media(max-width:345px){
   #menu .drow #daily,#menu #huntbtn{font-size:12px}
   #ready{margin-left:10px}
-  #menu .mtile>span:not(.badge):not(.long){font-size:9.6px;letter-spacing:0}
+  .mtile>span:not(.badge):not(.long){font-size:9.6px;letter-spacing:0}
   #atabs{gap:1px}#atabs button{font-size:8.8px!important;padding-inline:1px}
   #menu .mbtns{gap:5px}#menu .mbtns .gear,#menu .mbtns .qbtn{width:42px;height:42px}
   #menu #lvl{max-width:calc(100vw - 166px);padding:0 9px 0 56px}
