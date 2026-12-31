@@ -1582,6 +1582,14 @@ i.sdb b{position:absolute;right:-4px;bottom:-4px;font:900 9px/1 var(--ff);color:
 #overinfo>div{box-sizing:border-box;width:100%;max-width:none!important;margin-left:0;margin-right:0}
 /* jest.com: sin funciones en línea de Firebase ni cuentas propias */
 body.jest :is(#guildbtn,#warbtn,#rankbtn,.cloudrow,.fbrow,.fbbox,.privrow,.saverow,.saverow+.moodtip,.betatag){display:none!important}
+/* Fila del menú con los doblones: siempre en una sola línea */
+body:not(.jest) #menu #menuinfo{flex-wrap:nowrap} /* Jest lleva además el aceite: ahí puede bajar */
+@media(max-width:400px){
+  #menu .mrow,#menu #menuinfo{gap:4px}
+  #menu #menuinfo .chip{height:32px;padding:0 8px 0 5px;gap:3px;font-size:13px}
+  #menu #menuinfo .chip .plus{display:none}
+  #menu .mrow #chest{height:32px;padding:0 8px 0 3px}
+}
 /* Tienda */
 .ov .jsim{margin:0;text-align:center;font-size:13px;font-weight:800;color:#ffd166}
 .simpay{position:fixed;inset:0;z-index:99;display:grid;place-items:center;padding:calc(var(--sat,0px) + 20px) 20px calc(var(--sab,0px) + 20px);background:rgba(2,8,14,.78)}
