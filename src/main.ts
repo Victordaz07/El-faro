@@ -3499,7 +3499,7 @@ $('privdel').addEventListener('click', async () => {
     const n = await deleteOnline();
     forgetIdentity();
     if (save.hunt) save.hunt.sent = save.hunt.best;
-    persist(save); guildBtnUI();
+    persist(save); guildBtnUI(); buildCloud();
     toast('🗑️ ' + t('Datos en línea borrados'), L(`${n} registros borrados. Si vuelves a usar el ranking o los gremios, se crea una cuenta anónima nueva.`, `${n} records deleted. If you use the leaderboard or guilds again, a new anonymous account is created.`));
   } catch {
     toast('⚠️ ' + t('BORRAR MIS DATOS'), L('No se pudo borrar todo. Revisa tu conexión e inténtalo otra vez.', 'Could not delete everything. Check your connection and try again.'));

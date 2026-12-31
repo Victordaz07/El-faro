@@ -12,6 +12,9 @@
 - Firma: el `.jks` y sus contraseñas **no van a git**; guárdalos en dos sitios seguros. En Play Console activa *Firma de apps de Google Play*.
 - **Las capturas son anteriores al tutorial, a la historia por sellos y a los mares 6 y 7**: conviene rehacerlas antes de producción.
 
+## Imágenes en inglés (idioma por defecto)
+`assets/play/en/`: `icon-512.png`, `feature-1024x500.png` y `play-1..8` (1080×1920, 9:16, 31 dic 2026).
+
 ## Ficha en español
 **Nombre (30):** Faro en la Tormenta
 
@@ -55,6 +58,6 @@ An endless storm covers the sea and your lighthouse is the last light. Creatures
 - **Clasificación de contenido (IARC):** violencia de fantasía leve (criaturas marinas y barcos que se hunden; sin sangre). Los usuarios **pueden interactuar** en los gremios, pero solo con frases y stickers fijos (sin texto libre, sin imágenes, sin ubicación) y hay botón de **reportar**. Reglas de convivencia en el Código del Farero dentro del juego.
 - **Acceso a la app:** todo se puede usar sin iniciar sesión (cuenta anónima automática).
 - **Seguridad de los datos:** el formulario completo, con las respuestas sugeridas, está en [`docs/beta-lista.md`](../../docs/beta-lista.md) (paso 4). Resumen: se recopilan nombre de usuario (apodo), actividad en la app (eventos y puntajes), registros de fallos, ID de usuario anónimo, comentarios y reportes opcionales; no se comparte con terceros; cifrado en tránsito; se puede borrar desde Ajustes → Privacidad → Borrar mis datos y por correo.
-- **Política de privacidad:** la del juego es `public/privacidad.html` (español e inglés). Publícala en una dirección pública (propuesta: `https://portarts.dev/faro/privacidad`) y pega esa URL.
-- **Contacto de la ficha y de la política:** `seekergospel@gmail.com` (el de la cuenta de Firebase); cámbialo en el HTML de privacidad y aquí si prefieres otro.
+- **Política de privacidad:** https://portarts.dev/lighthouse/privacy.html
+- **Contacto de la ficha y de la política:** `lighthousestudiolabs@gmail.com`.
 - **Prueba cerrada:** Google exige un mínimo de testers durante 14 días antes de producción para cuentas personales nuevas (hoy 12; confírmalo en tu consola).

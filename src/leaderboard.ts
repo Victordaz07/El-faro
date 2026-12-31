@@ -51,7 +51,7 @@ export function msToNewWeek(t = Date.now()) {
 }
 /** Valor de una fila en cada tabla. */
 export const rowVal = (r: Row, k: RankKind) => k === 'week' ? r.wkBest : k === 'stars' ? r.stars : k === 'daily' ? r.daily : r.best;
-const MAX_STARS = 150;
+const MAX_STARS = 210;
 
 const num = (v: unknown) => (typeof v === 'number' && isFinite(v) ? v : 0);
 const str = (v: unknown) => (typeof v === 'string' ? v.slice(0, 40) : '');
