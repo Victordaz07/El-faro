@@ -1,4 +1,4 @@
-import { JEST } from './jestFlag';
+import { JEST, SHOP_SIM } from './jestFlag';
 import { jestMenu } from './jest';
 import { initShop, openShop, offerContinue, isClub } from './shop';
 import { CLUB, noteStars, rankStars, shopOf } from './store';
@@ -2215,7 +2215,7 @@ function showMenu() {
   const z = zone();
   void z;
   const nl = nextLevel(save);
-  $('menuinfo').innerHTML = `<button class="chip" id="starchip">${starIco(18)}<b>${totalStars(save)}</b></button><button class="chip" id="coralchip">${coralIco(18)}<b>${Math.floor(save.coral)}</b><i class="plus">+</i></button>` + (!OIL_ON || (oilFree() && !DEV) ? '' : `<button class="chip" id="oilchip">🪔<b></b><small></small></button>`) + (JEST || save.runs > 0 ? `<button class="chip" id="goldchip">🪙<b>${shopOf(save).gold}</b><i class="plus">+</i></button>` : '');
+  $('menuinfo').innerHTML = `<button class="chip" id="starchip">${starIco(18)}<b>${totalStars(save)}</b></button><button class="chip" id="coralchip">${coralIco(18)}<b>${Math.floor(save.coral)}</b><i class="plus">+</i></button>` + (!OIL_ON || (oilFree() && !DEV) ? '' : `<button class="chip" id="oilchip">🪔<b></b><small></small></button>`) + (JEST || SHOP_SIM || save.runs > 0 ? `<button class="chip" id="goldchip">🪙<b>${SHOP_SIM ? L('TIENDA', 'STORE') : shopOf(save).gold}</b><i class="plus">+</i></button>` : '');
   document.getElementById('goldchip')?.addEventListener('click', () => openShop());
   document.getElementById('oilchip')?.addEventListener('click', () => openOil()); oilChip();
   $('starchip').addEventListener('click', () => { buildStars(); open('stars'); });
@@ -4367,7 +4367,7 @@ $('warbtn').addEventListener('click', () => openWar());
 buildPanel();
 showMenu();
 // Primera vez (Fase 3): una tarjeta corta y directo al nivel 1-1
-if (save.runs === 0 && !UNLOCK_ALL && !save.introDone) { iconize($('intro')); $('intro').classList.add('on'); ev('intro'); }
+if (!SHOP_SIM && save.runs === 0 && !UNLOCK_ALL && !save.introDone) { iconize($('intro')); $('intro').classList.add('on'); ev('intro'); }
 $('introgo').addEventListener('click', () => { save.introDone = true; persist(save); ev('intro_go'); $('intro').classList.remove('on'); start(false, nextLevel(save)); });
 $('introskip').addEventListener('click', () => { save.introDone = true; persist(save); ev('intro_skip'); $('intro').classList.remove('on'); sfx.click(); });
 resize();
@@ -4522,3 +4522,4 @@ initShop({
   open: () => open('jshop'),
   changed: () => { if ($('menu').classList.contains('on')) showMenu(); else if ($('oil').classList.contains('on')) buildOil(); },
 });
+if (SHOP_SIM) openShop(); // la prueba de la tienda abre directo en la tienda (después de initShop)
