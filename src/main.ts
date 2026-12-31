@@ -4344,8 +4344,10 @@ function placeFloat() {
   const menu = $('menu'), gb = $('guildbtn'), wb = $('warbtn');
   for (const b of [gb, wb]) { b.style.top = ''; b.style.transform = ''; }
   if (!menu.classList.contains('on')) return;
-  const mr = menu.getBoundingClientRect(), row = menu.querySelector('.mrow')?.getBoundingClientRect(), logo = menu.querySelector('h1')?.getBoundingClientRect();
-  if (!row || !logo) return;
+  const mr = menu.getBoundingClientRect(), row = menu.querySelector('.mrow')?.getBoundingClientRect(), h1 = menu.querySelector('h1');
+  if (!row || !h1) return;
+  // Sitio final del logo: getBoundingClientRect daría uno de paso mientras corre su animación de entrada
+  const logo = { bottom: mr.top + h1.offsetTop + h1.offsetHeight - menu.scrollTop };
   const vis = [gb, wb].filter(b => b.offsetParent !== null);
   if (!vis.length) return;
   const last = vis[vis.length - 1].getBoundingClientRect();
@@ -4362,6 +4364,8 @@ function placeFloat() {
   for (const b of vis) { b.style.transformOrigin = 'top right'; b.style.transform = `scale(${k.toFixed(3)})`; b.style.top = y + 'px'; y += 84 * k; }
 }
 window.addEventListener('resize', () => requestAnimationFrame(placeFloat));
+// El logo cambia de alto cuando termina de cargar su imagen
+try { new ResizeObserver(() => placeFloat()).observe(document.querySelector('#menu h1')!); } catch { /* sin ResizeObserver */ }
 
 // Solo representación local. Las clasificaciones y gremios mantienen la identidad ganada.
 startAlba(() => {
