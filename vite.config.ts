@@ -12,6 +12,12 @@ const stamp = (() => { try { return execSync('git rev-parse --short HEAD').toStr
 // Modo `android` (npm run build:android): lo mismo en dist-android para Capacitor.
 export default defineConfig(({ mode }) => ({
   base: './',
-  define: { __ALBA_URL__: JSON.stringify(mode === 'android' ? process.env.ALBA_URL || '' : ''), __BUILD__: JSON.stringify(stamp) },
-  build: { target: 'es2019', outDir: mode === 'android' ? 'dist-android' : 'dist', assetsInlineLimit: 5400, chunkSizeWarningLimit: 1500 },
+  plugins: mode === 'jest' ? [{
+    name: 'jest-sdk',
+    transformIndexHtml: { order: 'pre' as const, handler: (html: string) => html
+      .replace('src="/src/main.ts"', 'src="/src/jestBoot.ts"')
+      .replace('</head>', '<script defer src="https://cdn.jest.com/sdk/latest/jestsdk.js"></script>\n</head>') },
+  }] : [],
+  define: { __JEST__: JSON.stringify(mode === 'jest'), __TIENDA_SIM__: JSON.stringify(mode === 'tienda'), __ALBA_URL__: JSON.stringify(mode === 'android' ? process.env.ALBA_URL || '' : ''), __BUILD__: JSON.stringify(stamp) },
+  build: { target: 'es2019', outDir: mode === 'android' ? 'dist-android' : mode === 'jest' ? 'dist-jest' : mode === 'tienda' ? 'dist-tienda' : 'dist', assetsInlineLimit: 5400, chunkSizeWarningLimit: 1500 },
 }));

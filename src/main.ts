@@ -1,3 +1,7 @@
+import { JEST } from './jestFlag';
+import { jestMenu } from './jest';
+import { initShop, openShop, offerContinue, isClub } from './shop';
+import { CLUB, noteStars, rankStars, shopOf } from './store';
 import { albaControls, checkAlba, removeAlba, startAlba, wearingAlba } from './alba';
 // Controlador de interfaz: pantallas, panel de mejoras, HUD, tutorial y bucle principal.
 import { BEASTS, BeastInfo } from './bestiary';
@@ -61,7 +65,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt
 
 const save = load();
 // Modo beta (testers): #beta en la dirección lo enciende y queda guardado; #beta=off lo apaga.
-if (/beta=off/.test(location.hash)) save.beta = false;
+if (JEST || /beta=off/.test(location.hash)) save.beta = false; // jest.com prohíbe funciones ocultas
 else if (/beta/.test(location.hash)) save.beta = true;
 setUnlockAll(!!save.beta);
 // Analítica (Fase 3): día desde la primera vez que abrió el juego, para medir si vuelve al día siguiente
@@ -226,12 +230,12 @@ function onEvent(e: GEvent, d?: number) {
     case 'crit': sfx.crit(); break;
     case 'kill': sfx.kill(); break;
     case 'hurt': sfx.hurt(); vibrate(15); break;
-    case 'wave': if (g && !g.daily && d && recordFrom > 0 && d === recordFrom + 1) { setTimeout(() => { banner(t('¡NUEVO RÉCORD!')); sfx.ach(); vibrate(60); }, 1300); }
+    case 'wave': if (g && !g.daily && !g.continued && d && recordFrom > 0 && d === recordFrom + 1) { setTimeout(() => { banner(t('¡NUEVO RÉCORD!')); sfx.ach(); vibrate(60); }, 1300); }
       banner(t('OLEADA') + ' ' + (g?.level ? g.shownWave + '/' + g.level.waves : d) + (g?.mod ? '\n' + g.mod.name : '')); sfx.wave(); tutorialFor(d || 0); if (guideStep >= 1 && (d || 0) >= 4) guideEnd(true); break;
     case 'win': startEnding(true); break;
     case 'boss': sfx.boss(); vibrate(150); if (g?.epicHere && runMode !== 'costa') banner('⚠ ' + runZone.boss, 2.2); if (g?.boss?.type === 'captain') markSeen('captain'); break;
     case 'bossdown': if (lastCardZone) showBossCard(lastCardZone, 'derrota', cardFb(lastCardZone), 2.8, cardBg()); banner(t('¡JEFE DERROTADO!')); sfx.bossdown(); vibrate(80); break;
-    case 'flash': sfx.flash(); vibrate(40); { if (guideStep === 1) guideGo(3); else guideNext(2); } break;
+    case 'flash': sfx.flash(); vibrate(40); flashLearned(); { if (guideStep === 1) guideGo(3); else guideNext(2); } break;
     case 'buy': sfx.buy(); break;
     case 'early': sfx.coin(); sfx.wave(); vibrate(40); break;
     case 'fleet': sfx.wave(); banner(t('¡Llega el buque de guerra!'), 1.6); break;
@@ -315,7 +319,11 @@ function onEvent(e: GEvent, d?: number) {
     case 'cratelost': sfx.crack(); vibrate(40); break;
     case 'crate': sfx.heal(); break;
     case 'shieldblock': sfx.frost(); vibrate(30); break;
-    case 'over': startEnding(false); break;
+    case 'over': {
+      const run = g;
+      if (!(run?.canContinue && offerContinue(go => { if (g !== run) return; if (go) run.secondChance(); else startEnding(false); }))) startEnding(false);
+      break;
+    }
   }
 }
 
@@ -346,11 +354,11 @@ let runT0 = 0;
 /** Cacería semanal: la partida que empieza es una caza (ver «Cacería semanal» al final). */
 let runHunt = false, huntCache: { wk: string; rows: HuntRow[]; at: number } | null = null, huntTab = 0;
 /* ---------- Aceite del faro ---------- */
-const DEV = location.hash.includes('dev');
+const DEV = !JEST && location.hash.includes('dev');
 let oilPaid = false;
 const oilS = () => oilTick(save.oil ||= freshOil(Date.now()), Date.now());
 /** Sin gasto: las primeras partidas (tutorial) y el modo #dev. */
-const oilFree = () => !OIL_ON || DEV || (save.runs || 0) < OIL_FREE_RUNS;
+const oilFree = () => !OIL_ON || DEV || isClub() || (save.runs || 0) < OIL_FREE_RUNS;
 const mmss = (ms: number) => { const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 function oilChip() {
   const el = document.getElementById('oilchip'); if (!el) return;
@@ -369,9 +377,12 @@ function buildOil(empty = false) {
   const b = $('oilbuy') as HTMLButtonElement;
   b.innerHTML = L(`+${OIL_PACK} ACEITE`, `+${OIL_PACK} OIL`) + `<small>${price} ${t('coral')}</small>`;
   b.disabled = save.coral < price;
-  ($('oilreal') as HTMLButtonElement).hidden = !OIL_REAL_SHOP;
+  const real = $('oilreal') as HTMLButtonElement;
+  real.hidden = !OIL_REAL_SHOP && !JEST;
+  if (JEST) real.textContent = L('TIENDA · ACEITE A TOPE', 'STORE · REFILL OIL');
 }
 function openOil(empty = false) { open('oil'); buildOil(empty); }
+$('oilreal').addEventListener('click', () => { if (JEST) openShop(); });
 $('oilbuy').addEventListener('click', () => {
   const o = oilS(), price = oilBuyPrice(o, today());
   if (save.coral < price) return;
@@ -532,14 +543,18 @@ function endRun() {
   guideStep = -1; $('coach').classList.remove('on'); document.querySelectorAll('.coachhi').forEach(e => e.classList.remove('coachhi')); guideLocks();
   stopHold();
   if (!g) return;
+  // Partida continuada en la tienda: récords, ranking, gremio y bandos cuentan solo lo logrado antes de continuar
+  const fair = { wave: g.clean?.wave ?? g.wave, shown: g.clean?.shown ?? g.shownWave, kills: g.clean?.kills ?? g.killsBy, won: g.won && !g.continued };
   const z = runZone, zi = ZONES.indexOf(z);
   const nextWasOpen = zi + 1 < ZONES.length && zoneUnlocked(save, zi + 1);
   const endless = !g.daily && !g.level;
   const prevBest = endless ? save.zoneBest[z.id] || 0 : 0;
   const S = save.stats;
   save.coral += g.earned;
+  const clubCoral = isClub() ? Math.round(g.earned * CLUB.coralK) : 0;
+  save.coral += clubCoral;
   // Gremio: coral extra según su nivel y puntos para el cofre semanal (las oleadas que aguantaste)
-  const gRun = guildRun(g.level ? g.shownWave : g.wave, g.won, g.earned);
+  const gRun = guildRun(g.level ? fair.shown : fair.wave, fair.won, g.earned);
   // Astillero: la madera del viaje (y el extra del Comerciante) queda para mejorar el barco
   let yardWood = 0;
   if (g.mode === 'travesia' && !g.daily) {
@@ -548,9 +563,9 @@ function endRun() {
     save.yard.wood += yardWood;
     if (g.yb.loot > 1) save.coral += Math.round(g.earned * (g.yb.loot - 1));
   }
-  if (endless) save.zoneBest[z.id] = Math.max(prevBest, g.wave);
+  if (endless) save.zoneBest[z.id] = Math.max(prevBest, fair.wave);
   // Ranking semanal: la mejor oleada del Infinito de esta semana (cambia el lunes 00:00 UTC)
-  if (endless) { const wk = weekId(); if (save.week?.id !== wk) save.week = { id: wk, best: 0 }; save.week.best = Math.max(save.week.best, g.wave); }
+  if (endless) { const wk = weekId(); if (save.week?.id !== wk) save.week = { id: wk, best: 0 }; save.week.best = Math.max(save.week.best, fair.wave); }
   // Campaña: estrellas y coral por superar el nivel
   let lvBonus = 0, stars = 0, prevStars = 0, firstClear = false;
   // Cacería semanal: puntaje, mejor de la semana y envío al ranking
@@ -567,6 +582,7 @@ function endRun() {
       stars = starsFor(Math.max(0, g.hp) / g.st.hp);
       firstClear = !prevStars;
       if (firstClear) lvBonus += Math.round(levelClearCoral(g.level.g) * z.reward);
+      noteStars(save, key, stars, g.continued);
       if (stars > prevStars) { lvBonus += 5 * (stars - prevStars); save.camp![key] = stars; }
       save.coral += lvBonus;
     }
@@ -579,7 +595,7 @@ function endRun() {
   save.runs++;
   S.runs++; S.kills += g.kills; S.bosses += g.bosses; S.elites += g.elites; S.puffers += g.puffers;
   S.crits += g.crits; S.cards += g.cards; S.flashes += g.flashes; S.time += g.t;
-  S.bestWave = Math.max(S.bestWave, endless ? g.wave : 0);
+  S.bestWave = Math.max(S.bestWave, endless ? fair.wave : 0);
   if (endless && g.wave > 10 && g.hpLost10 === 0) S.noScratch10 = true;
   if (g.allTurrets) S.allTurrets = true;
   track(save, 'kills', g.kills); track(save, 'boss', g.bosses); track(save, 'buys', g.buys);
@@ -691,15 +707,16 @@ function endRun() {
   } else {
     $('overtitle').textContent = t('EL FARO SE APAGÓ');
     html = L(`${z.name} · llegaste a la <b>oleada ${g.wave}</b>`, `${z.name} · you reached <b>wave ${g.wave}</b>`) +
-      (g.wave > prevBest ? L(' <b style="color:#35e0b0">¡nuevo récord!</b>', ' <b style="color:#35e0b0">new best!</b>') : L(`<br>Récord: ${prevBest}`, `<br>Best: ${prevBest}`));
+      (fair.wave > prevBest ? L(' <b style="color:#35e0b0">¡nuevo récord!</b>', ' <b style="color:#35e0b0">new best!</b>') : L(`<br>Récord: ${prevBest}`, `<br>Best: ${prevBest}`));
   }
-  if (endless && g.wave <= prevBest && prevBest - g.wave <= 3)
+  if (endless && !g.continued && g.wave <= prevBest && prevBest - g.wave <= 3)
     html += L(`<br><b style="color:#7ff0e0">¡Te faltaron ${prevBest - g.wave + 1} oleada${prevBest - g.wave ? 's' : ''} para tu récord!</b>`, `<br><b style="color:#7ff0e0">Just ${prevBest - g.wave + 1} more wave${prevBest - g.wave ? 's' : ''} to beat your best!</b>`);
   if (!g.won && g.hp <= 0 && !g.hunt) html += loseWhy(g);
   html += L(`<br>${g.kills} criaturas · ${g.bosses} jefes · ${g.elites} élites · combo máximo ×${g.bestCombo}` +
     `<br>Coral ganado: <b style="color:#ffb35c">+<span id="overcoral">0</span> ◆</b>`,
     `<br>${g.kills} creatures · ${g.bosses} bosses · ${g.elites} elites · best combo ×${g.bestCombo}` +
     `<br>Coral earned: <b style="color:#ffb35c">+<span id="overcoral">0</span> ◆</b>`);
+  if (clubCoral) html += `<br>⭐ ${L('Club del Farero', "Keeper's Club")}: +${clubCoral} ◆`;
   // Experiencia del farero y desbloqueos
   // Cacería: la experiencia crece con el puntaje (una caza floja no vale como un nivel 10 completo)
   const xpWave = g.hunt ? Math.ceil(g.wave * Math.max(0.15, Math.min(1, huntPts / 1000))) : g.wave;
@@ -715,7 +732,7 @@ function endRun() {
   persist(save);
   // Bandos: puntos de guerra, contrato semanal y rango
   const sideId = side().id;
-  const wr = g.daily ? null : warRun(g.mode, g.level ? g.shownWave : g.wave, g.won, Math.max(0, g.hp) / g.st.hp, RIVAL_SHIPS.reduce((n, k) => n + (g!.killsBy[k] || 0), 0));
+  const wr = g.daily ? null : warRun(g.mode, g.level ? fair.shown : fair.wave, fair.won, Math.max(0, g.hp) / g.st.hp, RIVAL_SHIPS.reduce((n, k) => n + (fair.kills[k] || 0), 0));
   if (wr && sideId) {
     persist(save); warSync();
     html += `<div style="margin-top:8px;font-size:12.5px;color:${SIDES[sideId].col}">${SIDES[sideId].icon} ${esc(sideName(sideId))}: +${wr.pts} ${L('puntos de guerra', 'war points')}` +
@@ -1240,6 +1257,126 @@ function tipNext() {
   showTip(t('NUEVA CRIATURA') + ': ' + c.name, c.desc, '');
 }
 
+/* ---------- El dedito: enseña a tocar criaturas ----------
+   Desde la segunda oleada, hasta que el jugador acierta un toque: la partida se congela un momento y un dedo señala
+   una criatura. Si no la toca en HAND_MAX segundos, sigue sola y vuelve a probar en la próxima partida. */
+const HAND_MAX = 12, HAND_INFO = 6;
+/** Segundos que queda el letrero de los puntitos después del primer toque. */
+let handInfo = 0;
+let handFoe: Game['enemies'][number] | null = null, handT = 0, handRun: Game | null = null, handGaveUp = false;
+const handLearned = () => !!save.seen?.includes('_hand');
+function handOff() {
+  handFoe = null;
+  for (const id of ['taphand', 'tapcard']) document.getElementById(id)?.classList.remove('on');
+  $('taps').classList.remove('glow');
+}
+/** El letrero: qué se puede hacer y los 5 puntitos (siguen a las cargas de verdad). */
+function handCard(used: boolean) {
+  const el = cardEl();
+  el.querySelector('p')!.style.display = '';
+  el.querySelector('b')!.textContent = used ? L('¡Bien hecho!', 'Nice one!') : L('¡Tú también puedes ayudar al faro!', 'You can help the lighthouse too!');
+  el.querySelector('span')!.textContent = used
+    ? L('Cada toque gasta un puntito. Se recargan solos: espera y vuelve a tocar.', 'Each tap uses one dot. They refill on their own: wait and tap again.')
+    : L('Toca a los enemigos para eliminarlos.', 'Tap the enemies to take them down.');
+  // Explicando, los puntitos hacen la demostración despacio (se vacían uno a uno y vuelven); antes, las cargas de verdad
+  const k = Math.floor((HAND_INFO - handInfo) / 0.3) % (TAP_MAX * 2);
+  const shown = used ? (k <= TAP_MAX ? TAP_MAX - k : k - TAP_MAX) : g!.taps;
+  el.querySelectorAll('i').forEach((d, i) => d.classList.toggle('full', i < shown));
+  el.style.top = $('hud').getBoundingClientRect().bottom - $('app').getBoundingClientRect().top + 10 + 'px';
+  el.classList.add('on');
+  $('taps').classList.add('glow');
+  return el;
+}
+/** Un toque acertado: ya sabe, no se vuelve a mostrar. */
+function handDone() {
+  if (handLearned()) return;
+  (save.seen = save.seen || []).push('_hand'); persist(save); ev('hand_tap', { hand: !!handFoe });
+  handOff();
+  handInfo = HAND_INFO;
+}
+/** Mueve el dedo y dice si la partida debe quedarse quieta. */
+function handStep(dt: number): boolean {
+  if (handRun !== g) { handRun = g; handT = handInfo = 0; handGaveUp = false; handOff(); }
+  // Después del toque: el letrero enseña cómo se gastan y vuelven los puntitos, con la partida en marcha
+  if (g && handInfo > 0) { handInfo -= dt; if (handInfo > 0) handCard(true); else handOff(); return false; }
+  if (!g || handLearned() || handGaveUp || g.tv || g.mode === 'costa' || g.preparing || g.shownWave < 2 || g.taps < 1 || guideStep >= 0 || introT > 0 || $('tip').classList.contains('on')) { handOff(); return false; }
+  const r = cv.getBoundingClientRect(), app = $('app').getBoundingClientRect();
+  const top = handCard(false).getBoundingClientRect().bottom + 40, bottom = $('dock').getBoundingClientRect().top - 110;
+  const at = (e: { x: number; y: number }) => ({ x: r.left + lastCam.x + e.x * lastCam.s, y: r.top + lastCam.y + e.y * lastCam.s });
+  const fits = (e: Game['enemies'][number]) => { const p = at(e); return !e.dead && !e.under && !e.camo && !e.kr && e.type !== 'boss' && e.type !== 'bpart' && e.type !== 'tentacle' && p.x > r.left + 80 && p.x < r.right - 80 && p.y > top && p.y < bottom; };
+  if (!handFoe || !g.enemies.includes(handFoe) || !fits(handFoe)) handFoe = g.enemies.filter(fits).sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y))[0] || null;
+  if (!handFoe) { handOff(); return false; }
+  handCard(false);
+  handT += dt;
+  if (handT > HAND_MAX) { handGaveUp = true; handOff(); return false; }
+  const el = handEl();
+  el.classList.remove('atbtn');
+  el.querySelector('b')!.textContent = L('¡TÓCALO!', 'TAP IT!');
+  const p = at(handFoe);
+  el.style.left = p.x - app.left + 'px'; el.style.top = p.y - app.top + 'px';
+  el.classList.add('on');
+  return true;
+}
+
+/* ---------- Lección del Destello: nivel 1-2, segunda oleada ----------
+   Una manada rodea el faro, la partida se congela y el dedo señala el Destello. Se hace hasta que lo use una vez. */
+let flRun: Game | null = null, flStage: 'wait' | 'swarm' | 'ask' | 'done' | 'off' = 'wait', flT = 0;
+/** 'freeze' = partida quieta esperando el Destello; 'show' = letrero con la partida en marcha; null = nada que hacer. */
+function flashStep(dt: number): 'freeze' | 'show' | null {
+  if (!g) return null;
+  if (flRun !== g) { flRun = g; flStage = 'wait'; flT = 0; }
+  if (flStage === 'off' || g.mode !== 'campaign' || !runLevel || runLevel.zi !== 0 || runLevel.n !== 2 || g.autoFlash) return null;
+  if (flStage !== 'done' && save.seen?.includes('_flash')) return null;
+  if (g.shownWave < 2 || g.preparing || $('tip').classList.contains('on') || introT > 0) return null;
+  flT += dt;
+  if (flStage === 'wait') {
+    if (flT < 1.5) return null;
+    g.lessonSwarm(); flStage = 'swarm'; flT = 0; handOff();
+    return 'show';
+  }
+  if (flStage === 'swarm') {
+    if (flT < 2.2) return 'show';
+    g.flashCd = 0; flStage = 'ask'; flT = 0;
+  }
+  if (flStage === 'ask') {
+    if (flT > HAND_MAX) { flStage = 'off'; handOff(); return null; }
+    lessonCard(L('¡Te están rodeando!', "You're surrounded!"), L('Toca el Destello ⚡: aturde y daña a todos los que estén cerca.', 'Tap the Flash ⚡: it stuns and damages everything nearby.'));
+    const b = $('flash').getBoundingClientRect(), app = $('app').getBoundingClientRect();
+    const el = handEl();
+    el.querySelector('b')!.textContent = L('¡DESTELLO!', 'FLASH!');
+    el.style.left = b.left + b.width / 2 - app.left + 'px'; el.style.top = b.top + b.height / 2 - app.top + 'px';
+    el.classList.add('on', 'atbtn');
+    return 'freeze';
+  }
+  if (flT > HAND_INFO) { flStage = 'off'; handOff(); return null; }
+  lessonCard(L('¡Excelente!', 'Excellent!'), L('El Destello se recarga solo: cuando vuelva a brillar, úsalo otra vez.', 'The Flash recharges on its own: when it glows again, use it again.'));
+  return 'show';
+}
+/** El Destello se usó durante la lección. */
+function flashLearned() {
+  if (flStage !== 'ask' && flStage !== 'swarm') return;
+  flStage = 'done'; flT = 0; handOff();
+  (save.seen = save.seen || []).push('_flash'); persist(save); ev('flash_lesson');
+}
+function lessonCard(title: string, text: string) {
+  const el = cardEl();
+  el.querySelector('b')!.textContent = title;
+  el.querySelector('span')!.textContent = text;
+  el.querySelector('p')!.style.display = 'none';
+  el.style.top = $('hud').getBoundingClientRect().bottom - $('app').getBoundingClientRect().top + 10 + 'px';
+  el.classList.add('on');
+}
+function cardEl() {
+  let el = document.getElementById('tapcard');
+  if (!el) { el = document.createElement('div'); el.id = 'tapcard'; el.innerHTML = '<b></b><span></span><p>' + '<i></i>'.repeat(TAP_MAX) + '</p>'; $('app').appendChild(el); }
+  return el;
+}
+function handEl() {
+  let el = document.getElementById('taphand');
+  if (!el) { el = document.createElement('div'); el.id = 'taphand'; el.innerHTML = '<i></i><span>👆</span><b></b>'; $('app').appendChild(el); }
+  return el;
+}
+
 /* ---------- Tocar criaturas ---------- */
 cv.addEventListener('pointerdown', ev => {
   if (!g || paused || g.over || introT > 0) return;
@@ -1256,7 +1393,7 @@ cv.addEventListener('pointerdown', ev => {
     volleyArm = false; $('volley').classList.remove('arm');
     if (y < -6 && g.volley(x, y)) return;
   }
-  g.tapAt(x, y);
+  if (g.tapAt(x, y) === 'hit' && JEST) handDone();
 });
 function hideToolArm() { toolArm = null; for (const j of [0, 1]) $('tool' + j).classList.remove('arm'); }
 /* ---------- Travesía: joystick flotante ---------- */
@@ -1899,7 +2036,7 @@ function setIco(el: HTMLElement, text: string) {
 }
 
 /* ---------- Pantallas ---------- */
-const OVS = ['oil', 'hunt', 'war', 'guild', 'profile', 'settings', 'stars', 'market', 'trials', 'arsenal', 'menu', 'over', 'shop', 'map', 'missions', 'pauseov', 'cards', 'achs', 'rank', 'coll', 'dailyrw', 'endless', 'modes', 'bestiary', 'yard'];
+const OVS = ['jshop', 'oil', 'hunt', 'war', 'guild', 'profile', 'settings', 'stars', 'market', 'trials', 'arsenal', 'menu', 'over', 'shop', 'map', 'missions', 'pauseov', 'cards', 'achs', 'rank', 'coll', 'dailyrw', 'endless', 'modes', 'bestiary', 'yard'];
 let backTo = 'menu';
 function hideAll() { OVS.forEach(i => $(i).classList.remove('on')); }
 function open(id: string, from = 'menu') {
@@ -2016,7 +2153,7 @@ const MENU_OPEN: [string, () => boolean, string, string][] = [
   ['trialbtn', () => cleared(9), 'Pruebas del faro', 'Lighthouse trials'],
   ['arsbtn', () => cleared(5) && !!sealById('aguante') && sealDone(save, sealById('aguante')!) || !!save.gear && (Object.keys(save.gear.own).length > 0 || Object.values(save.gear.prov).some(n => n > 0)), 'Arsenal', 'Arsenal'],
   ['collbtn', () => cleared(9), 'Colección', 'Collection'],
-  ['guildbtn', () => levelUnlocked(save, 1, 1) || !!save.guild, 'Gremios', 'Guilds'],
+  ['guildbtn', () => !JEST && (levelUnlocked(save, 1, 1) || !!save.guild), 'Gremios', 'Guilds'],
 ];
 function menuReveal() {
   const seen = save.menuSeen = save.menuSeen || [];
@@ -2071,13 +2208,15 @@ function showMenu() {
   hideTools(); $('volley').classList.remove('on');
   $('tvroute').classList.remove('on'); $('tvcards').classList.remove('on');
   guildBtnUI(); warBtnUI(); warCheck(); warSync();
+  if (JEST) jestMenu(save.runs);
   runHunt = false; huntBtnUI(); huntSync();
   // Al llegar a farero nivel 8 se ofrece elegir bando (una vez)
-  if (!side().id && !side().asked && levelOf(save.xp || 0).lv >= SIDE_LV && save.runs > 0) setTimeout(() => { if ($('menu').classList.contains('on') && !side().asked) openWar(); }, 900);
+  if (!JEST && !side().id && !side().asked && levelOf(save.xp || 0).lv >= SIDE_LV && save.runs > 0) setTimeout(() => { if ($('menu').classList.contains('on') && !side().asked) openWar(); }, 900);
   const z = zone();
   void z;
   const nl = nextLevel(save);
-  $('menuinfo').innerHTML = `<button class="chip" id="starchip">${starIco(18)}<b>${totalStars(save)}</b></button><button class="chip" id="coralchip">${coralIco(18)}<b>${Math.floor(save.coral)}</b><i class="plus">+</i></button>` + (!OIL_ON || (oilFree() && !DEV) ? '' : `<button class="chip" id="oilchip">🪔<b></b><small></small></button>`);
+  $('menuinfo').innerHTML = `<button class="chip" id="starchip">${starIco(18)}<b>${totalStars(save)}</b></button><button class="chip" id="coralchip">${coralIco(18)}<b>${Math.floor(save.coral)}</b><i class="plus">+</i></button>` + (!OIL_ON || (oilFree() && !DEV) ? '' : `<button class="chip" id="oilchip">🪔<b></b><small></small></button>`) + (JEST || save.runs > 0 ? `<button class="chip" id="goldchip">🪙<b>${shopOf(save).gold}</b><i class="plus">+</i></button>` : '');
+  document.getElementById('goldchip')?.addEventListener('click', () => openShop());
   document.getElementById('oilchip')?.addEventListener('click', () => openOil()); oilChip();
   $('starchip').addEventListener('click', () => { buildStars(); open('stars'); });
   $('coralchip').addEventListener('click', () => { mtab = 0; buildMarket(); open('market'); });
@@ -2726,7 +2865,7 @@ function entry() {
   const ch = save.challenge?.date === today() && save.challenge.score > 0 ? save.challenge : null;
   const wk = weekId();
   return { name: save.name, best: save.stats.bestWave, zone: bz, daily: ch ? { date: ch.date, score: ch.score, wave: ch.wave } : null, av: prof().av, fr: prof().fr,
-    wk, wkBest: save.week?.id === wk ? save.week.best : 0, stars: totalStars(save), lv: levelOf(save.xp || 0).lv, sd: sdCode() };
+    wk, wkBest: save.week?.id === wk ? save.week.best : 0, stars: rankStars(save), lv: levelOf(save.xp || 0).lv, sd: sdCode() };
 }
 async function submitScore() {
   try { const b = await getBoard(); if (save.stats.bestWave > 0 || save.challenge) await b.submit(entry()); } catch { /* sin conexión */ }
@@ -2963,6 +3102,7 @@ $('importfile').addEventListener('change', async e => {
 });
 let betaTaps = 0, betaT = 0;
 document.querySelector('#settings h2')!.addEventListener('click', () => {
+  if (JEST) return;
   const now = Date.now();
   betaTaps = now - betaT < 900 ? betaTaps + 1 : 1; betaT = now;
   if (betaTaps < 7) return;
@@ -3377,6 +3517,8 @@ let exitArm = 0;
 /** Botón atrás de Android y tecla Esc en PC. */
 function backAction() {
   const vis = (id: string) => document.getElementById(id)?.classList.contains('on');
+  const pago = document.querySelector<HTMLElement>('.simpay [data-y=""]') || (vis('jcont') ? $('jcont').querySelector<HTMLElement>('[data-c="no"]') : null);
+  if (pago) { pago.click(); return true; }
   if (vis('oath')) { $('oath').classList.remove('on'); oathThen = null; return true; }
   if (vis('helpov')) { ($('helpov').querySelector('button') as HTMLElement | null)?.click(); return true; }
   if (vis('bmod')) { $('bmod').classList.remove('on'); return true; }
@@ -3497,11 +3639,13 @@ function loop(nowMs: number) {
       if (introT <= 0.5) hideBossCard();
       if (introT <= 0) { stage.classList.remove('cine', 'art'); camFocus.x = camFocus.y = 0; camFocus.z = 1; }
     }
-    let acc = dt * speed * slow;
+    const lesson = JEST ? flashStep(dt) : null; // las dos lecciones nacieron en la versión de Jest y por ahora solo salen ahí
+    let acc = lesson === 'freeze' || (JEST && !lesson && handStep(dt)) ? 0 : dt * speed * slow;
     while (acc > 0) { const h = Math.min(acc, 1 / 60); g.update(h); acc -= h; if (g.over || g.state === 'cards') break; }
     hudT -= dt;
     if (hudT <= 0) { hudT = 0.1; updateHud(); updatePanel(); }
   }
+  if (!g || g.over || paused) handOff();
   if (g && g.mode === 'costa') {
     const dockH = $('dock').getBoundingClientRect().height;
     // Muralla pintada: casi pegada al panel (el pueblo asoma apenas) para dejar todo el espacio al mar (las armas llegan a 300 unidades)
@@ -3520,7 +3664,7 @@ function loop(nowMs: number) {
 }
 
 // acceso para pruebas automáticas
-(window as unknown as { __faro: () => Game | null }).__faro = () => g;
+if (!JEST) (window as unknown as { __faro: () => Game | null }).__faro = () => g;
 (window as unknown as { __cam: typeof camFocus }).__cam = camFocus;
 (window as unknown as { __zone: (id: string) => void }).__zone = (id: string) => { runZone = ZONES.find(z => z.id === id)!; if (g) g.zone = runZone; };
 
@@ -4230,7 +4374,7 @@ resize();
 requestAnimationFrame(loop);
 achievements();
 // Solo para pruebas (capturas): con #dev en la dirección, expone la partida y start()
-if (/dev/.test(location.hash)) (window as unknown as { __faro: unknown }).__faro = { get g() { return g; }, get endT() { return endT; }, start, card: showBossCard, costa(zi: number) { costaZi = zi; }, yard: openYard, save };
+if (!JEST && /dev/.test(location.hash)) (window as unknown as { __faro: unknown }).__faro = { get g() { return g; }, get endT() { return endT; }, start, card: showBossCard, costa(zi: number) { costaZi = zi; }, yard: openYard, save };
 
 /* ---------- Cacería semanal (5 dic, Fase 5; lógica y Firestore en src/hunt.ts) ---------- */
 function huntS() { const h = save.hunt = save.hunt || freshHunt(); rollHunt(h); return h; }
@@ -4371,4 +4515,10 @@ try { new ResizeObserver(() => placeFloat()).observe(document.querySelector('#me
 startAlba(() => {
   levelUI();
   if ($('profile').classList.contains('on') && !$('pnin')) buildProfile();
+});
+
+initShop({
+  save, persist: () => persist(save), toast,
+  open: () => open('jshop'),
+  changed: () => { if ($('menu').classList.contains('on')) showMenu(); else if ($('oil').classList.contains('on')) buildOil(); },
 });

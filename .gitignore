@@ -3,6 +3,8 @@ android/.gradle
 android/app/build
 android/build
 android/local.properties
+dist-jest
+dist-tienda
 dist
 node_modules
 tests/.sim.cjs
@@ -12,3 +14,5 @@ tools/glb-sprite/tmp
 tools/glb-sprite/*.bundle.js
 dist-android
 site/
+dist-jest-sim
+dist-jest-tel
