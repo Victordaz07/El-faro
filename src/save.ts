@@ -1,4 +1,5 @@
 // Guardado local, misiones diarias y desbloqueo de zonas.
+import { SHOP_SIM } from './jestFlag';
 import type { MarketSave } from './market';
 import { sealBlocking } from './story';
 import type { YardSave } from './shipyard';
@@ -84,9 +85,12 @@ export interface Save {
   market?: MarketSave;
   /** Astillero de la Travesía: madera y nivel/camino de cada pieza del barco. */
   yard?: YardSave;
+  /** Tienda: doblones y compras. */
+  shop?: import('./store').ShopSave;
 }
 
-const KEY = 'faro_tormenta_v2';
+/** El build de prueba de la tienda guarda aparte: sus compras simuladas no se mezclan con la partida real. */
+const KEY = SHOP_SIM ? 'faro_tormenta_prueba' : 'faro_tormenta_v2';
 
 /** Fecha del día en UTC: misiones, desafío diario, mercado y premio diario cambian a la misma hora para todos. */
 export function today(): string {
@@ -185,8 +189,13 @@ export function load(): Save {
   return s;
 }
 
+let persisted: (() => void) | null = null;
+/** Avisa después de cada guardado (la versión de jest.com sube ahí la partida a la cuenta del jugador). */
+export function onPersist(cb: () => void) { persisted = cb; }
+
 export function persist(s: Save) {
   try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* ignorar */ }
+  persisted?.();
 }
 
 /* ---------- Exportar / importar el progreso (Ajustes) ---------- */

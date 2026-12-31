@@ -892,7 +892,7 @@ export class Game {
   // Solo la interfaz de campaña solicita preparación. Las simulaciones y retos
   // mantienen su reloj habitual salvo que se active explícitamente.
   preparing = false;
-  private autoFlash = false;
+  autoFlash = false;
   private kelpWait = 0;
   private prepHistory: { id: string; cost: number; hp: number; cooldown: number }[] = [];
 
@@ -1158,6 +1158,18 @@ export class Game {
     this.cardOpts = [];
     this.state = 'pause';
     this.pauseT = 0.8;
+  }
+
+  /** Lección del Destello (nivel 1-2): una manada de cangrejos flojos rodea el faro. */
+  lessonSwarm(n = 14) {
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + 0.2, R = 175 + (i % 2) * 22;
+      const e = this.make('crab', Math.cos(a) * R, Math.sin(a) * R);
+      e.hp = e.max = Math.min(e.max, this.st.dmg * 3.5); e.dmg *= 0.5; // un Destello se los lleva
+      this.waveTotal++;
+    }
+    this.text(0, -130, t('¡UNA MANADA!'), '#ffb35c', true, 1.8);
+    this.emit('enrage');
   }
 
   useFlash() {
@@ -2464,11 +2476,7 @@ export class Game {
     if (this.hp <= 0 && !this.over) {
       if ((this.perm.revive || this.spareLife) && !this.revived) {
         this.revived = true;
-        this.hp = this.st.hp * 0.4;
-        for (const e of this.enemies) { e.stun = 2; const dd = Math.hypot(e.x, e.y) || 1; if (e.type !== 'boss') { if (this.mode === 'costa') e.y -= 40; else { e.x += (e.x / dd) * 40; e.y += (e.y / dd) * 40; } } }
-        this.fx.push({ kind: 'nova', x: 0, y: 0, vx: 0, vy: 0, t: 0.9, max: 0.9, c: '#ffb35c' });
-        this.text(0, -100, t('¡SEGUNDA LLAMA!'), '#ffb35c', true, 1.6);
-        this.emit('revive');
+        this.relight();
       } else this.gameOver();
     }
   }
@@ -2497,6 +2505,28 @@ export class Game {
       }
     }
     this.nets = this.nets.filter(n => n.t > 0);
+  }
+
+  /** Vuelve a encender el faro con 40 % de vida y aleja a las criaturas. */
+  private relight() {
+    this.hp = this.st.hp * 0.4;
+    for (const e of this.enemies) { e.stun = 2; const dd = Math.hypot(e.x, e.y) || 1; if (e.type !== 'boss') { if (this.mode === 'costa') e.y -= 40; else { e.x += (e.x / dd) * 40; e.y += (e.y / dd) * 40; } } }
+    this.fx.push({ kind: 'nova', x: 0, y: 0, vx: 0, vy: 0, t: 0.9, max: 0.9, c: '#ffb35c' });
+    this.text(0, -100, t('¡SEGUNDA LLAMA!'), '#ffb35c', true, 1.6);
+    this.emit('revive');
+  }
+
+  /** Tienda: seguir la partida después de caer, una vez. No aplica al desafío diario ni a la Cacería. */
+  continued = false;
+  /** Lo logrado antes de continuar: es lo único que cuenta para récords, ranking, gremio y bandos. */
+  clean: { wave: number; shown: number; kills: Record<string, number> } | null = null;
+  get canContinue() { return this.over && !this.won && !this.continued && !this.daily && !this.hunt && !this.quit && this.hp <= 0; }
+  secondChance() {
+    if (!this.canContinue) return false;
+    this.clean = { wave: this.wave, shown: this.shownWave, kills: { ...this.killsBy } };
+    this.continued = true; this.over = false; this.earned = 0;
+    this.relight();
+    return true;
   }
 
   // Solo telemetría. No modifica el saldo ni la recompensa de derrota.
