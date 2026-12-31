@@ -13,7 +13,7 @@
 - **Las capturas son anteriores al tutorial, a la historia por sellos y a los mares 6 y 7**: conviene rehacerlas antes de producción.
 
 ## Imágenes en inglés (idioma por defecto)
-`assets/play/en/`: `icon-512.png`, `feature-1024x500.png` y `screenshot-1..8` (1080×2160, 30 dic 2026).
+`assets/play/en/`: `icon-512.png`, `feature-1024x500.png` y `play-1..8` (1080×1920, 9:16, 31 dic 2026).
 
 ## Ficha en español
 **Nombre (30):** Faro en la Tormenta
