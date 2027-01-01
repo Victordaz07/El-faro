@@ -7,6 +7,8 @@ _Última actualización: 23 dic 2026 (en `main` y publicado: Bestiario completo,
 
 **Bitácora ilustrada del proyecto** (resumen visual con capturas reales, 10 dic): https://claude.ai/artifact/Ca2QArfUeTfqAWGTGjwsyA (slug `5db0eea0-248d-4d51-9b45-c5ac85af8231`; fuente en `/home/claude/resumen/site`, capturas con `PW=… LANGS=es node tools/web/resumen.mjs`).
 
+**1 ene 2027 · cuenta de Google en el APK:** en Firebase se registró la app `faro-capacitor` (`com.victordiaz.farotormenta`) con 3 SHA-1 (dos de firma de Google Play y la de subida). Falta que Victor ponga el `google-services.json` nuevo en `android/app/`, corra `npm run android:sync`, firme el AAB (versionCode 5), lo suba a la prueba cerrada y pruebe el inicio de sesión.
+
 ## De qué se trata
 - **Faro en la Tormenta**: juego de defensa por oleadas para celular, de Victor (Victordaz07). Eres el farero de una isla en un mar nocturno; el faro dispara solo y tú eliges mejoras, usas el Destello y tocas criaturas.
 - **Hoy** se juega como página web publicada en un artifact de Claude: https://claude.ai/artifact/QfPSLGwrCg9fgj24d4Vwwk (slug `bf9e4793-037b-48e7-a9bd-1d9d112f054f`). Página de presentación: https://claude.ai/artifact/Xq1ZDE2ymgi7diZoyFCBi1.

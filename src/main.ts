@@ -2894,7 +2894,11 @@ async function cloudConnect() {
   } catch (e) {
     cloudBusy = false;
     const m = String((e as Error)?.message || '');
-    toast('☁ ' + t('No se pudo conectar'), /cancel/i.test(m) ? t('Cancelaste el inicio de sesión') : t('Revisa tu conexión e inténtalo otra vez'));
+    // El motivo real va a analítica y a la vista (corto): sin él no se sabe si falta la huella SHA-1, el archivo de Google o la red
+    const why = [(e as { code?: string })?.code, m].filter(Boolean).join(' ').slice(0, 90);
+    const cancel = /cancel/i.test(why) && !/\b(10|16|28444)\b|developer|reauth/i.test(why);
+    if (!cancel) ev('cloud_error', { why });
+    toast('☁ ' + t('No se pudo conectar'), cancel ? t('Cancelaste el inicio de sesión') : why || t('Revisa tu conexión e inténtalo otra vez'));
     buildCloud();
   }
 }
